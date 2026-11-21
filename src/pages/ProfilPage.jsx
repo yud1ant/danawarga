@@ -4,9 +4,7 @@ import useAppStore from '../store/appStore';
 import { resolveImageUrl } from '../utils';
 import { uploadImage } from '../lib/mediaUpload';
 import CustomSelect from '../components/CustomSelect';
-import {
-  updateCachedAccountPassword,
-} from '../lib/accountMembership';
+import { changeOwnPassword } from '../lib/passwordAuth';
 
 function PasswordEditField({ label, value, onChange, placeholder }) {
   const [visible, setVisible] = useState(false);
@@ -62,7 +60,7 @@ export default function ProfilPage() {
     alamat: w.alamat || '',
     custom_values: w.custom_values || {}
   });
-  const [passwordForm, setPasswordForm] = useState({ password: '', confirm: '' });
+  const [passwordForm, setPasswordForm] = useState({ old: '', password: '', confirm: '' });
   const [passwordError, setPasswordError] = useState('');
 
   const handlePhotoUpload = async (e) => {
@@ -151,6 +149,15 @@ export default function ProfilPage() {
                 </div>
               )}
               <PasswordEditField
+                label="Password Lama"
+                value={passwordForm.old}
+                onChange={e => {
+                  setPasswordError('');
+                  setPasswordForm(p => ({ ...p, old: e.target.value }));
+                }}
+                placeholder="Wajib diisi jika mengganti password"
+              />
+              <PasswordEditField
                 label="Password Baru"
                 value={passwordForm.password}
                 onChange={e => {
@@ -171,7 +178,7 @@ export default function ProfilPage() {
             </div>
             <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
               <button className="btn-ghost" style={{ flex: 1 }} onClick={() => {
-                setPasswordForm({ password: '', confirm: '' });
+                setPasswordForm({ old: '', password: '', confirm: '' });
                 setPasswordError('');
                 setIsEditing(false);
               }}>Batal</button>
@@ -190,24 +197,26 @@ export default function ProfilPage() {
                   }
                 }
 
-                if (nextPassword && user?.account_id) {
-                  try {
-                    const { accountsDb, isSupabaseConfigured } = await import('../lib/supabase');
-                    if (isSupabaseConfigured()) {
-                      await accountsDb.updatePassword(user.account_id, nextPassword);
-                    }
-                    updateCachedAccountPassword(user.account_id, nextPassword);
-                  } catch (err) {
-                    setPasswordError('Password akun global gagal disinkronkan: ' + (err?.message || err));
+                if (nextPassword) {
+                  if (!passwordForm.old) {
+                    setPasswordError('Isi password lama untuk mengganti password.');
+                    return;
+                  }
+                  // Dicek & disimpan di server. Password tidak disimpan di HP.
+                  const loginUsername = useAuthStore.getState().account?.username || user?.username || w.hp || user?.hp;
+                  const result = await changeOwnPassword(loginUsername, passwordForm.old, nextPassword);
+                  if (!result.ok) {
+                    setPasswordError(result.error || 'Password gagal diubah.');
                     return;
                   }
                 }
 
                 const payload = { ...form, hp: w.hp || form.hp };
-                const nextPayload = nextPassword ? { ...payload, password: nextPassword } : payload;
-                setWargaList(wargaList.map(x => x.id === w.id ? { ...x, ...nextPayload, account_id: user?.account_id || x.account_id } : x));
-                updateUser(nextPayload);
-                setPasswordForm({ password: '', confirm: '' });
+                delete payload.password;
+                delete payload.pin;
+                setWargaList(wargaList.map(x => x.id === w.id ? { ...x, ...payload, account_id: user?.account_id || x.account_id } : x));
+                updateUser(payload);
+                setPasswordForm({ old: '', password: '', confirm: '' });
                 setPasswordError('');
                 setIsEditing(false);
               }}>Simpan Perubahan</button>

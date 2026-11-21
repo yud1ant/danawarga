@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LOGO_SRC, BRAND_NAME } from '../../constants';
-import { supabase, isSupabaseConfigured } from '../../lib/supabase';
+import { isSupabaseConfigured } from '../../lib/supabase';
+import { superadminLogin } from '../../lib/passwordAuth';
 
 export default function SuperAdminLogin() {
   const navigate = useNavigate();
@@ -26,43 +27,14 @@ export default function SuperAdminLogin() {
         return;
       }
 
-      // Verify against super_admin_auth table in Supabase
-      const { data, error: dbErr } = await supabase
-        .from('super_admin_auth')
-        .select('id, username, password_hash')
-        .eq('username', u)
-        .eq('aktif', true)
-        .maybeSingle();
-
-      if (dbErr) {
-        console.error('[SuperAdmin] Auth query error:', dbErr.message);
-        setError('Gagal menghubungi server. Coba lagi.');
+      // Password dicek di server (dw_superadmin_login). Hash tidak pernah dikirim ke browser.
+      const result = await superadminLogin(u, p);
+      if (!result.ok) {
+        setError(result.error || 'Username atau password salah.');
         setLoading(false);
         return;
       }
-
-      if (!data) {
-        setError('Username atau password salah.');
-        setLoading(false);
-        return;
-      }
-
-      // Compare password — supports bcrypt hash or plain fallback during migration
-      let isValid = false;
-      if (data.password_hash && data.password_hash.startsWith('$2')) {
-        // bcrypt hash detected
-        const bcrypt = await import('bcryptjs');
-        isValid = await bcrypt.compare(p, data.password_hash);
-      } else {
-        // Plain text fallback (for initial setup, should be migrated to bcrypt)
-        isValid = data.password_hash === p;
-      }
-
-      if (!isValid) {
-        setError('Username atau password salah.');
-        setLoading(false);
-        return;
-      }
+      const data = { id: result.id, username: result.username };
 
       // Store session with a signed token (timestamp + id for basic verification)
       const sessionPayload = {

@@ -64,7 +64,10 @@ export default function RegisterPage() {
         const existingAccount = await accountsDb.getByUsername(form.hp);
         if (existingAccount) {
           const existingMemberships = await membershipsDb.getByAccount(existingAccount.id);
-          const passwordMatches = (existingAccount.password || '') === form.password;
+          // Dicek di server; browser tidak lagi membandingkan password.
+          const { verifyLogin } = await import('../lib/passwordAuth');
+          const passwordMatches = existingMemberships.length === 0
+            && (await verifyLogin(form.hp, form.password)).ok === true;
           if (!passwordMatches || existingMemberships.length > 0) {
             setError('Username sudah terdaftar');
             return;

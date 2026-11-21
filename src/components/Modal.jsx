@@ -9,7 +9,6 @@ import {
   hasUsernameChanged,
   mirrorUsernameToCachedTenantWarga,
   shouldValidateUsernameForWargaSave,
-  updateCachedAccountPassword,
   updateCachedAccountUsername,
   updateCachedMembershipByAccountTenant,
 } from '../lib/accountMembership';
@@ -817,7 +816,7 @@ export default function Modal() {
     modal, closeModal, setModal, settings, wargaList, activeCommunityId,
     loans, payments, txns, withdrawals, arisans, familyGroups, setFamilyGroups
   } = useAppStore();
-  const { user, updateUser } = useAuthStore();
+  const { user } = useAuthStore();
   const store = useAppStore();
   const finance = store.getFin();
   const effectiveCashByFund = Object.fromEntries((finance?.funds || []).map(fund => [
@@ -1460,7 +1459,13 @@ export default function Modal() {
                 previousUsername: modal.data?.hp,
                 nextUsername: cleanUsername,
               });
-              const passwordChanged = modal.data?.id && d.password && d.password !== modal.data.password;
+              // Edit warga: password hanya bisa DIATUR ULANG (admin mengisi password baru +
+              // password admin sendiri), dicek di server. Password lama tidak pernah ditampilkan.
+              const passwordChanged = !!modal.data?.id && !!d.password;
+              if (passwordChanged && !d.admin_password) {
+                alert('Untuk mengatur ulang password warga, isi juga password Anda (admin) sebagai konfirmasi.');
+                return;
+              }
               const phoneDuplicate = cleanPhone && (wargaList || []).some(w =>
                 w.id !== modal.data?.id &&
                 (store.normalizeUsername(w.hp) === cleanPhone || store.normalizeUsername(w.hp2) === cleanPhone)
@@ -1492,7 +1497,7 @@ export default function Modal() {
                 }
               }
 
-              if (modal.data?.account_id && (usernameChanged || passwordChanged)) {
+              if (modal.data?.account_id && usernameChanged) {
                 try {
                   const { accountsDb, isSupabaseConfigured, supabase } = await import('../lib/supabase');
                   if (usernameChanged) {
@@ -1514,13 +1519,6 @@ export default function Modal() {
                     updateCachedAccountUsername(modal.data.account_id, cleanUsername);
                     mirrorUsernameToCachedTenantWarga(modal.data.account_id, cleanUsername);
                   }
-
-                  if (passwordChanged) {
-                    if (isSupabaseConfigured()) {
-                      await accountsDb.updatePassword(modal.data.account_id, d.password);
-                    }
-                    updateCachedAccountPassword(modal.data.account_id, d.password);
-                  }
                 } catch (err) {
                   alert('Gagal menyinkronkan akun global: ' + (err?.message || err));
                   return;
@@ -1530,9 +1528,30 @@ export default function Modal() {
                 return;
               }
 
-              const payload = { ...d, hp: cleanUsername, hp2: cleanPhone };
+              if (passwordChanged) {
+                const { adminSetMemberPassword } = await import('../lib/passwordAuth');
+                const result = await adminSetMemberPassword({
+                  adminUsername: useAuthStore.getState().account?.username || user?.username || user?.hp,
+                  adminPassword: d.admin_password,
+                  tenantId: store.activeCommunityId,
+                  targetUsername: cleanUsername,
+                  newPassword: d.password,
+                });
+                if (!result.ok) {
+                  alert(result.error || 'Password warga gagal diatur ulang.');
+                  return;
+                }
+              }
+
+              const { admin_password: _adminPassword, ...formData } = d;
+              void _adminPassword;
+              const payload = { ...formData, hp: cleanUsername, hp2: cleanPhone };
+              // Warga lama: password tidak ikut disimpan ulang dari form (sudah diatur lewat server).
+              if (modal.data?.id) delete payload.password;
               if (modal.data?.id) {
                 const updatedWarga = { ...modal.data, ...payload };
+                delete updatedWarga.password;
+                delete updatedWarga.pin;
                 store.setWargaListLocal(p => p.map(w => w.id === modal.data.id ? updatedWarga : w));
                 import('../lib/supabaseSync')
                   .then(({ sync }) => sync.warga([updatedWarga], store.activeCommunityId))
@@ -1568,6 +1587,8 @@ export default function Modal() {
                   status: d.status || 'approved',
                   created_at: d.created_at || now,
                 };
+                // Password warga baru dikirim lewat akunnya (server membuat hash), tidak disimpan di data warga.
+                if (accountId) delete newWarga.password;
                 const account = accountId ? {
                   id: accountId,
                   username: cleanUsername,
@@ -1624,23 +1645,15 @@ export default function Modal() {
         {modal.type === 'ganti_password' && (
           <GantiPasswordForm
             user={user} wargaList={wargaList}
-            onSuccess={async (newPass) => {
-              if (user?.account_id) {
-                try {
-                  const { accountsDb, isSupabaseConfigured } = await import('../lib/supabase');
-                  if (isSupabaseConfigured()) {
-                    await accountsDb.updatePassword(user.account_id, newPass);
-                  }
-                  updateCachedAccountPassword(user.account_id, newPass);
-                } catch (err) {
-                  alert('Password akun global gagal disinkronkan: ' + (err?.message || err));
-                  return;
-                }
-              }
-              store.setWargaList(p => p.map(w => w.id === (user?.id || user?.warga_id) ? { ...w, password: newPass } : w));
-              updateUser({ password: newPass });
+            onSuccess={async (newPass, oldPass) => {
+              // Dicek & disimpan di server (wajib password lama). Password tidak disimpan di HP.
+              const loginUsername = useAuthStore.getState().account?.username || user?.username || user?.hp;
+              const { changeOwnPassword } = await import('../lib/passwordAuth');
+              const result = await changeOwnPassword(loginUsername, oldPass, newPass);
+              if (!result.ok) return { error: result.error || 'Password gagal diubah.' };
               alert('Password berhasil diubah!');
               closeModal();
+              return null;
             }}
             onClose={closeModal}
           />

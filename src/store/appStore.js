@@ -2914,6 +2914,19 @@ const useAppStore = create((set, get) => ({
       };
     }
 
+    // File backup tidak boleh berisi password warga.
+    if (Array.isArray(dataToExport.wargaList)) {
+      dataToExport = {
+        ...dataToExport,
+        wargaList: dataToExport.wargaList.map(w => {
+          if (!w || typeof w !== 'object') return w;
+          const { password: _password, pin: _pin, ...rest } = w;
+          void _password; void _pin;
+          return rest;
+        }),
+      };
+    }
+
     const backupData = {
       version: "1.1",
       source: source,

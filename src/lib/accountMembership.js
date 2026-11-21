@@ -89,13 +89,23 @@ export const isApprovedActiveMembership = (membership) => (
   membership.status !== 'ditolak'
 );
 
+// Password tidak pernah ikut disimpan di cache/sesi HP (Fase A keamanan password).
+const withoutPassword = (obj) => {
+  if (!obj || typeof obj !== 'object') return obj;
+  if (!('password' in obj) && !('pin' in obj)) return obj;
+  const next = { ...obj };
+  delete next.password;
+  delete next.pin;
+  return next;
+};
+
 export const composeTenantSessionUser = ({ account, membership, warga }) => {
   if (!account || !membership) return null;
 
   const roles = membership.roles || warga?.roles || [warga?.role || 'warga'];
   return {
-    ...account,
-    ...(warga || {}),
+    ...withoutPassword(account),
+    ...(withoutPassword(warga) || {}),
     account_id: account.id,
     membership_id: membership.id,
     tenant_id: membership.tenant_id,
@@ -108,7 +118,7 @@ export const composeTenantSession = ({ account, membership, warga }) => {
   if (!user || !membership) return null;
 
   return {
-    account,
+    account: withoutPassword(account),
     user,
     tenant_id: membership.tenant_id,
     membership_id: membership.id,
@@ -171,18 +181,8 @@ export const cacheAccount = (account) => {
   const accounts = accountCache.getAll();
   const next = [
     ...accounts.filter(item => item.id !== account.id && item.username !== account.username),
-    account,
+    withoutPassword(account),
   ];
-  accountCache.setAll(next);
-  return next;
-};
-
-export const updateCachedAccountPassword = (accountId, password) => {
-  if (!accountId) return accountCache.getAll();
-
-  const next = accountCache.getAll().map(account =>
-    account.id === accountId ? { ...account, password } : account
-  );
   accountCache.setAll(next);
   return next;
 };
@@ -393,7 +393,6 @@ export const backfillLocalIdentityFromWarga = () => {
         account = {
           id: `acc_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
           username,
-          password: warga.password || '123456',
           nama: warga.nama || '',
           no_hp: warga.hp2 || username,
           created_at: warga.created_at || new Date().toISOString(),

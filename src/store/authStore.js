@@ -19,6 +19,17 @@ const useAuthStore = create((set, get) => ({
     void _settings;
     set({ isLoading: true });
       try {
+        // Password dicek di server (dw_login). Browser tidak membandingkan password lagi.
+        // Hanya jika fungsi server belum dipasang (SQL install belum dijalankan),
+        // pakai cara lama supaya login tidak putus.
+        const { verifyLogin, stripPasswordFields, stripSessionPasswords } = await import('../lib/passwordAuth');
+        const serverCheck = await verifyLogin(hp, password);
+        const serverVerified = serverCheck.ok === true;
+        if (!serverVerified && !serverCheck.missingRpc) {
+          set({ isLoading: false });
+          return { error: serverCheck.error || 'Username atau password salah.' };
+        }
+
         try {
           const [
             { isSupabaseConfigured, accountsDb, membershipsDb, komunitasDb, wargaDb, supabase },
@@ -40,10 +51,12 @@ const useAuthStore = create((set, get) => ({
             const { account, memberships } = await loadAccountIdentityToCache(hp, { accountsDb, membershipsDb });
 
             if (account) {
-              const storedPass = account.password ?? '';
-              if (storedPass !== password) {
-                set({ isLoading: false });
-                return { error: 'Password salah' };
+              if (!serverVerified) {
+                const storedPass = account.password ?? '';
+                if (storedPass !== password) {
+                  set({ isLoading: false });
+                  return { error: 'Password salah' };
+                }
               }
 
               let loginMemberships = memberships;
@@ -196,6 +209,7 @@ const useAuthStore = create((set, get) => ({
                 return { error: 'Akun belum memiliki komunitas aktif.' };
               }
 
+              sessionData = stripSessionPasswords(sessionData);
               ls.s('session', sessionData);
               set({ ...sessionData, isLoading: false });
 
@@ -303,7 +317,7 @@ const useAuthStore = create((set, get) => ({
                   const existingRaw = localStorage.getItem(wargaKey);
                   const existingList = existingRaw ? JSON.parse(existingRaw) : [];
                   if (!existingList.find(w => w.hp === user.hp)) {
-                    existingList.push({ ...user, tenant_id: cId, aktif: true });
+                    existingList.push({ ...stripPasswordFields(user), tenant_id: cId, aktif: true });
                     localStorage.setItem(wargaKey, JSON.stringify(existingList));
                   }
                   console.log('[Auth] Warga cached to', wargaKey, '- total entries:', existingList.length);
@@ -327,10 +341,10 @@ const useAuthStore = create((set, get) => ({
         return { error: 'Username tidak ditemukan' };
       }
 
-      // Local mode: plain text comparison
-      // FIX: Cek kedua field 'password' dan 'pin' untuk kompatibilitas
+      // Password sudah dicek server (serverVerified). Perbandingan lokal hanya
+      // untuk masa sebelum SQL install dijalankan.
       const storedPass = user.password ?? user.pin ?? '';
-      const match = passwordAlreadyMatched || storedPass === password;
+      const match = serverVerified || passwordAlreadyMatched || storedPass === password;
       if (!match) {
         set({ isLoading: false });
         return { error: 'Password salah' };
@@ -338,7 +352,7 @@ const useAuthStore = create((set, get) => ({
 
       const roles = user.roles || [user.role || 'warga'];
       const sessionData = {
-        user: { ...user },
+        user: stripPasswordFields({ ...user }),
         tenant_id: foundTenantId || 'local',
         roles,
         isLoggedIn: true,
@@ -375,7 +389,7 @@ const useAuthStore = create((set, get) => ({
           }
           await cacheCommunitiesForMemberships(memberships, { komunitasDb });
           await cacheWargaForMemberships(memberships, { wargaDb });
-          const enrichedSession = enrichLegacySessionFromCache(ls.g('session', sessionData));
+          const enrichedSession = stripSessionPasswords(enrichLegacySessionFromCache(ls.g('session', sessionData)));
           ls.s('session', enrichedSession);
           set({
             account: enrichedSession.account,
@@ -431,6 +445,8 @@ const useAuthStore = create((set, get) => ({
   updateUser: (data) => {
     const current = get();
     const updatedUser = { ...current.user, ...data };
+    delete updatedUser.password;
+    delete updatedUser.pin;
     const sessionData = { 
       user: updatedUser, 
       tenant_id: current.tenant_id, 

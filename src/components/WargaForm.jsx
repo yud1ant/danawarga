@@ -38,7 +38,9 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
     roles: data?.roles || ['warga'],
     iuran: initIuran,
     foto: data?.foto || '',
-    password: data?.password || '',
+    // Password lama tidak pernah ditampilkan. Untuk warga lama, isi hanya jika ingin mengatur ulang.
+    password: '',
+    admin_password: '',
     nama_tabungan: data?.nama_tabungan || '',
     target_nominal: data?.target_nominal || '',
     penabung_external: data?.penabung_external || false,
@@ -356,11 +358,31 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
 
       {canManageCommunityFields && (
         <div className="field">
-          <label className="lbl">Password Login</label>
-          <input type="text" value={f.password} onChange={e => setF(p => ({ ...p, password: e.target.value }))} placeholder="Atur password baru..." />
+          <label className="lbl">{data?.id ? 'Atur Ulang Password (opsional)' : 'Password Login'}</label>
+          <input
+            type="text"
+            autoComplete="off"
+            value={f.password}
+            onChange={e => setF(p => ({ ...p, password: e.target.value }))}
+            placeholder={data?.id ? 'Kosongkan jika tidak diubah' : 'Kosongkan untuk password awal 123456'}
+          />
           <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 3 }}>
-            Username dan password berlaku untuk semua komunitas yang diikuti akun ini.
+            {data?.id
+              ? 'Password warga tidak bisa dilihat. Isi password baru (min. 6 karakter) hanya jika warga lupa password.'
+              : 'Username dan password berlaku untuk semua komunitas yang diikuti akun ini.'}
           </div>
+          {data?.id && f.password && (
+            <div style={{ marginTop: 10 }}>
+              <label className="lbl">Password Anda (admin)</label>
+              <input
+                type="password"
+                autoComplete="current-password"
+                value={f.admin_password}
+                onChange={e => setF(p => ({ ...p, admin_password: e.target.value }))}
+                placeholder="Konfirmasi dengan password Anda"
+              />
+            </div>
+          )}
         </div>
       )}
 

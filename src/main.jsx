@@ -4,6 +4,7 @@ import './index.css'
 import App from './App.jsx'
 import useAuthStore from './store/authStore'
 import { registerServiceWorker } from './lib/pushNotifications'
+import { scrubStoredPasswords } from './lib/passwordAuth'
 
 const isLocalDevHost = ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname)
 
@@ -41,6 +42,8 @@ window.addEventListener('vite:preloadError', (event) => {
 
 // Pulihkan sesi login dari localStorage SEBELUM render pertama, supaya refresh
 // tetap di halaman yang sama (tidak dilempar ke /login → /hub).
+// Sebelumnya: hapus password yang terlanjur tersimpan di HP (sesi, akun, cache warga).
+scrubStoredPasswords()
 useAuthStore.getState().checkSession()
 
 createRoot(document.getElementById('root')).render(

@@ -64,13 +64,21 @@ function PasswordInput({ label, value, onChange, placeholder, autoFocus }) {
 }
 
 export default function GantiPasswordForm({ onSuccess, onClose }) {
-  const [form, setForm] = useState({ password: '', confirm: '' });
+  const [form, setForm] = useState({ old: '', password: '', confirm: '' });
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
+    if (saving) return;
+    const oldPassword = form.old;
     const password = form.password.trim();
     const confirm = form.confirm.trim();
+
+    if (!oldPassword) {
+      setError('Isi password lama Anda.');
+      return;
+    }
 
     if (password.length < 6) {
       setError('Password minimal 6 karakter.');
@@ -82,7 +90,13 @@ export default function GantiPasswordForm({ onSuccess, onClose }) {
       return;
     }
 
-    onSuccess?.(password);
+    setSaving(true);
+    try {
+      const result = await onSuccess?.(password, oldPassword);
+      if (result?.error) setError(result.error);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -105,6 +119,17 @@ export default function GantiPasswordForm({ onSuccess, onClose }) {
       )}
 
       <PasswordInput
+        label="Password Lama"
+        value={form.old}
+        onChange={e => {
+          setError('');
+          setForm(p => ({ ...p, old: e.target.value }));
+        }}
+        placeholder="Password yang dipakai sekarang"
+        autoFocus
+      />
+
+      <PasswordInput
         label="Password Baru"
         value={form.password}
         onChange={e => {
@@ -112,7 +137,6 @@ export default function GantiPasswordForm({ onSuccess, onClose }) {
           setForm(p => ({ ...p, password: e.target.value }));
         }}
         placeholder="Minimal 6 karakter"
-        autoFocus
       />
 
       <PasswordInput
@@ -127,7 +151,7 @@ export default function GantiPasswordForm({ onSuccess, onClose }) {
 
       <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
         <button type="button" className="btn-ghost" onClick={onClose} style={{ flex: 1 }}>Batal</button>
-        <button type="submit" className="btn-primary" style={{ flex: 1 }}>Simpan</button>
+        <button type="submit" className="btn-primary" style={{ flex: 1 }} disabled={saving}>{saving ? 'Menyimpan...' : 'Simpan'}</button>
       </div>
     </form>
   );

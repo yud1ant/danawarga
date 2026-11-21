@@ -1,7 +1,7 @@
 # Rencana Darurat Keamanan Password DANAWARGA
 
 Tanggal: 7 November 2026
-Status: **RENCANA. Belum dikerjakan, menunggu persetujuan.**
+Status: **Fase A SUDAH DIKERJAKAN di branch `fase-a-keamanan-password` (22 Nov 2026). Belum dijalankan di Supabase, belum di-deploy.** Lihat bagian 7.
 Terkait: `SECURITY-AUTH-RLS-MIGRATION-PLAN.md` (rencana lengkap, Mei 2026), `ANALISIS-PERFORMA-SINKRON-2026-11-07.md` bagian 6b.
 
 ---
@@ -154,3 +154,48 @@ Mengikuti `SECURITY-AUTH-RLS-MIGRATION-PLAN.md`, digabung dengan Tahap 4 perform
 2. Admin mengatur ulang password anggota dengan **memasukkan password admin sendiri** sebagai konfirmasi: oke?
 3. Akun/komunitas mana yang dipakai untuk **uji coba**?
 4. Kapan waktu yang aman untuk menjalankan A3 (pengosongan password)? Sebaiknya saat sepi, dengan pemberitahuan ke admin.
+
+---
+
+## 7. Status pengerjaan Fase A (22 Nov 2026)
+
+Keputusan: Fase A dulu (no. 1 ✅). Admin mengatur ulang password anggota dengan memasukkan password admin sendiri (no. 2 ✅). Akun uji (no. 3) dan waktu finalize (no. 4) ditentukan saat uji coba.
+
+### Perbedaan dari rencana awal (lebih sedikit perubahan kode, lebih aman)
+- **Trigger penangkap password** di `accounts` dan `warga`: setiap password teks biasa yang masuk (daftar, tambah warga, import CSV, keluarga) otomatis dibuatkan hash **hanya jika username itu belum punya hash**. Hash yang sudah ada tidak pernah ditimpa, jadi HP dengan cache lama tidak bisa mengembalikan password lama, dan `upsert` tidak bisa mengambil alih akun. Karena itu `dw_register_account` tidak diperlukan; alur daftar/gabung/import tetap seperti sekarang.
+- Kredensial disimpan per **username** (`danawarga_private.credentials`), termasuk 4 warga lama yang belum punya baris `accounts`. Tidak ada baris `accounts` baru yang dibuat.
+- Batas percobaan di tabel terpisah `danawarga_private.login_attempts` (warga & superadmin).
+- Hash migrasi memakai cost 8 (cepat untuk ±520 akun), naik otomatis ke cost 10 saat pemiliknya login.
+- Masa transisi (sebelum finalize): kalau HP versi lama mengganti password lewat kolom `accounts.password`, hash ikut diperbarui. Setelah finalize, kolom itu diabaikan dan selalu dikosongkan.
+- Kalau aplikasi baru ter-deploy **sebelum** SQL dipasang, login warga otomatis memakai cara lama (tidak putus). Login superadmin, ganti password, dan reset admin butuh SQL sudah terpasang.
+
+### Temuan saat mengerjakan
+- **478 dari 514 akun masih memakai password `123456`** (dari backup 22 Nov). Hash tidak melindungi password yang mudah ditebak; siapa pun yang tahu username warga bisa login. Perlu langkah terpisah (mis. ajakan/kewajiban ganti password, atau larangan `123456`).
+- Password superadmin ternyata **teks biasa** di kolom `password_hash` (bukan bcrypt). Sekarang di-hash oleh SQL install; passwordnya tetap sama.
+
+### File
+| File | Isi |
+|---|---|
+| `supabase-password-security-12-install.sql` | A1: backup privat, tabel hash, migrasi, trigger, fungsi `dw_login`, `dw_change_password`, `dw_admin_set_password`, `dw_superadmin_login`, tutup akses baca `super_admin_auth`. Idempoten, dibatalkan otomatis jika ada akun tanpa hash. |
+| `supabase-password-security-12-finalize.sql` | A3: kosongkan `accounts.password` & `warga.password`, nyalakan saklar pengosongan, hapus default `123456`. `updated_at` tidak berubah. |
+| `supabase-password-security-12-rollback.sql` | Darurat: kembalikan password teks biasa dari backup A1. |
+| `supabase-password-security-12-check.sql` | Cek status (read-only, tanpa menampilkan password/hash). |
+| `src/lib/passwordAuth.js` | Pemanggil fungsi server + pembersih password di HP. |
+| `scripts/test-password-security-sql.mjs`, `scripts/test-password-scrub.mjs` | Tes (`npm run test:password-security`). |
+
+Kode yang diubah: `authStore` (login lewat server, sesi tanpa password), `accountMembership` (cache tanpa password), `main.jsx` (bersihkan password lama di HP setiap aplikasi dibuka), `GantiPasswordForm` + `Modal` + `ProfilPage` (wajib password lama), `WargaForm` + `Modal` (password warga tidak ditampilkan; atur ulang dengan konfirmasi password admin), `SuperAdminLogin` (lewat server, tanpa `bcryptjs` di browser), `RegisterPage` (cek password lewat server), `appStore.exportFullData` (backup tanpa password).
+
+### Verifikasi
+- Tes SQL di PostgreSQL lokal (PGlite): 55 pemeriksaan lulus, termasuk login, kunci 5x salah, ganti/reset password, trigger transisi & finalize, akses publik ditolak, install ulang tidak mengubah hash, rollback.
+- 11 tes keuangan lama tetap lulus. Lint file yang diubah bersih. Build sukses.
+- Di `vite preview`: pembersihan password di HP berjalan; login dengan SQL belum terpasang kembali ke cara lama tanpa error; halaman login superadmin tampil normal.
+- **Belum dites:** login sungguhan dengan akun asli (perlu SQL dipasang di Supabase).
+
+### Urutan menjalankan
+1. Backup (`pg_dump`) — sudah ada `backup-danawarga-2026-11-22.sql`.
+2. Jalankan `supabase-password-security-12-install.sql` di SQL Editor, lalu `...-12-check.sql` (harus `akun_tanpa_hash = 0`, `superadmin_belum_hash = 0`).
+3. Deploy aplikasi dari branch ini (setelah Gelombang 1 terbukti aman).
+4. Uji: login warga/admin/superadmin, ganti password, admin atur ulang password, 5x salah → terkunci.
+5. Beri tahu admin: password warga tidak bisa dilihat lagi, hanya diatur ulang.
+6. Saat sepi: jalankan `...-12-finalize.sql`, lalu `...-12-check.sql` (`akun_masih_teks_biasa = 0`). Warga yang masih memakai versi lama perlu memperbarui aplikasi sekali.
+7. A4: minta admin/bendahara/superadmin ganti password; hapus file `BACKUP_CLOUD_*.json` lama; hapus tabel backup `*_a1` di `danawarga_private` setelah 1–2 minggu aman.
