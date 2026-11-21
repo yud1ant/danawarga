@@ -1,0 +1,249 @@
+import { loadFromSupabase, sync } from './supabaseSync';
+import appStore from '\.\./store/appStore'\;
+import { isSupabaseConfigured, supabase } from './supabase';
+
+// ── Supabase Initialization ──────────────────────────────────────
+// This module handles loading data from Supabase on app startup
+// and provides a wrapper for syncing writes back to Supabase.
+
+let isInitialized = false;
+let currentTenantId = 'default';
+
+// Initialize: load data from Supabase and patch the store
+export async function initSupabase(store, tenantId = 'default') {
+  if (!isSupabaseConfigured()) {
+    console.log('[Supabase] Not configured, using localStorage only');
+    return false;
+  }
+
+  currentTenantId = tenantId;
+  
+  try {
+    console.log('[Supabase] Loading data for tenant:', tenantId);
+    const data = await loadFromSupabase(tenantId);
+    
+    if (!data) {
+      console.log('[Supabase] No data found, using localStorage');
+      return false;
+    }
+
+    // Patch store with Supabase data (only if data exists)
+    const updates = {};
+    
+    if (data.wargaList?.length) {
+      updates.wargaList = data.wargaList;
+      localStorage.setItem(`dw_${tenantId}_warga`, JSON.stringify(data.wargaList));
+    }
+    
+    if (data.settings) {
+      updates.settings = data.settings;
+      localStorage.setItem(`dw_${tenantId}_settings`, JSON.stringify(data.settings));
+    }
+    
+    if (data.funds?.length) {
+      updates.funds = data.funds;
+      localStorage.setItem(`dw_${tenantId}_funds`, JSON.stringify(data.funds));
+    }
+    
+    if (data.txns?.length) {
+      updates.txns = data.txns;
+      localStorage.setItem(`dw_${tenantId}_txns`, JSON.stringify(data.txns));
+    }
+    
+    if (data.loans?.length) {
+      updates.loans = data.loans;
+      localStorage.setItem(`dw_${tenantId}_loans`, JSON.stringify(data.loans));
+    }
+    
+    if (data.payments?.length) {
+      updates.payments = data.payments;
+      localStorage.setItem(`dw_${tenantId}_payments`, JSON.stringify(data.payments));
+    }
+    
+    if (data.withdrawals?.length) {
+      updates.withdrawals = data.withdrawals;
+      localStorage.setItem(`dw_${tenantId}_withdrawals`, JSON.stringify(data.withdrawals));
+    }
+    
+    if (data.arisans?.length) {
+      updates.arisans = data.arisans;
+      localStorage.setItem(`dw_${tenantId}_arisans`, JSON.stringify(data.arisans));
+    }
+    
+    if (data.kataWarga?.length) {
+      updates.kataWarga = data.kataWarga;
+      localStorage.setItem(`dw_${tenantId}_kataWarga`, JSON.stringify(data.kataWarga));
+    }
+    
+    if (data.nomorPenting?.length) {
+      updates.nomorPenting = data.nomorPenting;
+      localStorage.setItem(`dw_${tenantId}_nomorPenting`, JSON.stringify(data.nomorPenting));
+    }
+    
+    if (data.broadcasts?.length) {
+      updates.broadcasts = data.broadcasts;
+      localStorage.setItem(`dw_${tenantId}_broadcasts`, JSON.stringify(data.broadcasts));
+    }
+    
+    if (data.pollingList?.length) {
+      updates.pollingList = data.pollingList;
+      localStorage.setItem(`dw_${tenantId}_pollingList`, JSON.stringify(data.pollingList));
+    }
+    
+    if (data.familyGroups?.length) {
+      updates.familyGroups = data.familyGroups;
+      localStorage.setItem(`dw_${tenantId}_familyGroups`, JSON.stringify(data.familyGroups));
+    }
+    
+    if (data.adminNotifs?.length) {
+      updates.adminNotifs = data.adminNotifs;
+      localStorage.setItem(`dw_${tenantId}_adminNotifs`, JSON.stringify(data.adminNotifs));
+    }
+    
+    if (data.transferReports?.length) {
+      updates.transferReports = data.transferReports;
+      localStorage.setItem(`dw_${tenantId}_transferReports`, JSON.stringify(data.transferReports));
+    }
+
+    // Apply updates to store
+    if (Object.keys(updates).length > 0) {
+      appStore.setState(updates);
+      console.log('[Supabase] Store patched with', Object.keys(updates).length, 'collections');
+    }
+
+    isInitialized = true;
+    return true;
+  } catch (err) {
+    console.error('[Supabase] Init error:', err);
+    return false;
+  }
+}
+
+// Batch sync all local data to Supabase (for initial migration)
+export async function migrateToSupabase(state) {
+  if (!isSupabaseConfigured()) {
+    console.log('[Supabase] Not configured, cannot migrate');
+    return false;
+  }
+
+  // state can be either the store object (with getState) or the raw state
+  const data = state.getState ? state.getState() : state;
+  
+  try {
+    console.log('[Supabase] Starting migration...');
+    console.log('[Supabase] Tenant:', currentTenantId);
+    console.log('[Supabase] Data keys:', Object.keys(data));
+    console.log('[Supabase] Warga count:', (data.wargaList || []).length);
+    console.log('[Supabase] Txns count:', (data.txns || []).length);
+    console.log('[Supabase] Loans count:', (data.loans || []).length);
+    
+    // Test connection and check each table
+    console.log('[Supabase] Testing connection...');
+    const tables = ['komunitas', 'warga', 'settings', 'funds', 'transaksi', 'loans', 'payments', 'withdrawals', 'arisan', 'kata_warga', 'nomor_penting', 'broadcasts', 'polling', 'family_groups', 'admin_notifs', 'transfer_reports'];
+    
+    for (const table of tables) {
+      const { error } = await supabase.from(table).select('id').limit(1);
+      if (error) {
+        console.error(`[Supabase] ✗ Table '${table}' error:`, error.message, error.code);
+      } else {
+        console.log(`[Supabase] ✓ Table '${table}' OK`);
+      }
+    }
+    
+    // Ensure tenant exists
+    const { error: tenantError } = await supabase
+      .from('komunitas')
+      .upsert({ id: currentTenantId, nama: 'Default Community' }, { onConflict: 'id' });
+    if (tenantError) {
+      console.error('[Supabase] Tenant creation failed:', tenantError);
+      return false;
+    }
+    console.log('[Supabase] ✓ Tenant ensured');
+    
+    await sync.settings(data.settings, currentTenantId);
+    console.log('[Supabase] ✓ Settings migrated');
+    
+    await sync.warga(data.wargaList, currentTenantId);
+    console.log('[Supabase] ✓ Warga migrated');
+    
+    await sync.funds(data.funds, currentTenantId);
+    console.log('[Supabase] ✓ Funds migrated');
+    
+    for (const txn of (data.txns || [])) {
+      await sync.txn(txn, currentTenantId);
+    }
+    console.log('[Supabase] ✓ Transaksi migrated');
+    
+    for (const loan of (data.loans || [])) {
+      await sync.loan(loan, currentTenantId);
+    }
+    console.log('[Supabase] ✓ Loans migrated');
+    
+    for (const pay of (data.payments || [])) {
+      await sync.payments([pay], currentTenantId);
+    }
+    console.log('[Supabase] ✓ Payments migrated');
+    
+    for (const wd of (data.withdrawals || [])) {
+      await sync.withdrawal(wd, currentTenantId);
+    }
+    console.log('[Supabase] ✓ Withdrawals migrated');
+    
+    for (const a of (data.arisans || [])) {
+      await sync.arisan(a, currentTenantId);
+    }
+    console.log('[Supabase] ✓ Arisan migrated');
+    
+    for (const msg of (data.kataWarga || [])) {
+      await sync.kataWarga(msg, currentTenantId);
+    }
+    console.log('[Supabase] ✓ KataWarga migrated');
+    
+    for (const b of (data.broadcasts || [])) {
+      await sync.broadcast(b, currentTenantId);
+    }
+    console.log('[Supabase] ✓ Broadcasts migrated');
+    
+    for (const p of (data.pollingList || [])) {
+      await sync.polling(p, currentTenantId);
+    }
+    console.log('[Supabase] ✓ Polling migrated');
+    
+    for (const n of (data.nomorPenting || [])) {
+      await sync.nomorPenting(n, currentTenantId);
+    }
+    console.log('[Supabase] ✓ NomorPenting migrated');
+    
+    for (const fg of (data.familyGroups || [])) {
+      await sync.familyGroup(fg, currentTenantId);
+    }
+    console.log('[Supabase] ✓ FamilyGroups migrated');
+    
+    for (const an of (data.adminNotifs || [])) {
+      await sync.adminNotif(an, currentTenantId);
+    }
+    console.log('[Supabase] ✓ AdminNotifs migrated');
+    
+    for (const tr of (data.transferReports || [])) {
+      await sync.transferReport(tr, currentTenantId);
+    }
+    console.log('[Supabase] ✓ TransferReports migrated');
+    
+    console.log('[Supabase] Migration complete!');
+    return true;
+  } catch (err) {
+    console.error('[Supabase] Migration error:', err);
+    return false;
+  }
+}
+
+// Get current tenant ID
+export function getCurrentTenantId() {
+  return currentTenantId;
+}
+
+// Set tenant ID
+export function setTenantId(tenantId) {
+  currentTenantId = tenantId;
+}
+

@@ -1,0 +1,308 @@
+import React, { Suspense, lazy, useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import useAuthStore from './store/authStore';
+import useAppStore from './store/appStore';
+import { initSupabase } from './lib/supabaseInit';
+import PwaUpdatePrompt from './components/PwaUpdatePrompt';
+
+// Layouts
+const AppLayout = lazy(() => import('./components/layout/AppLayout'));
+
+// Public pages
+const LandingPage = lazy(() => import('./pages/LandingPage'));
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const RegisterPage = lazy(() => import('./pages/RegisterPage'));
+const SeoArticlePage = lazy(() => import('./pages/SeoArticlePage'));
+const SeoRtPintarPage = lazy(() => import('./pages/SeoRtPintarPage'));
+const SeoRtRwResmiPage = lazy(() => import('./pages/SeoRtRwResmiPage'));
+const SeoApaItuDanawargaPage = lazy(() => import('./pages/SeoApaItuDanawargaPage'));
+const AboutPage = lazy(() => import('./pages/AboutPage'));
+const SeoArisanGratisPage = lazy(() => import('./pages/SeoArisanKasPages').then(m => ({ default: m.SeoArisanGratisPage })));
+const SeoBukuKasExcelPage = lazy(() => import('./pages/SeoArisanKasPages').then(m => ({ default: m.SeoBukuKasExcelPage })));
+const SeoBukanPinjolPage = lazy(() => import('./pages/SeoBukanPinjolPage'));
+const SeoAndroidKasRtPage = lazy(() => import('./pages/SeoAndroidKasRtPage'));
+const SeoSimpanPinjamPage = lazy(() => import('./pages/SeoSimpanPinjamPage'));
+const SeoJimpitanRtPage = lazy(() => import('./pages/SeoJimpitanRtPage'));
+const SeoSapaWargaPage = lazy(() => import('./pages/SeoSapaWargaPage'));
+const SeoSayangWargaPage = lazy(() => import('./pages/SeoSayangWargaPage'));
+const SeoIuranLingkunganPage = lazy(() => import('./pages/SeoKeywordArticlePages').then(m => ({ default: m.SeoIuranLingkunganPage })));
+const SeoManajemenIuranPage = lazy(() => import('./pages/SeoKeywordArticlePages').then(m => ({ default: m.SeoManajemenIuranPage })));
+const SeoDataWargaPage = lazy(() => import('./pages/SeoKeywordArticlePages').then(m => ({ default: m.SeoDataWargaPage })));
+const SeoSistemInformasiRtPage = lazy(() => import('./pages/SeoKeywordArticlePages').then(m => ({ default: m.SeoSistemInformasiRtPage })));
+
+// Protected pages
+const HubPage = lazy(() => import('./pages/HubPage'));
+const HomePage = lazy(() => import('./pages/HomePage'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const TransaksiPage = lazy(() => import('./pages/TransaksiPage'));
+const PinjamanPage = lazy(() => import('./pages/PinjamanPage'));
+const ArisanPage = lazy(() => import('./pages/ArisanPage'));
+const SimpananPage = lazy(() => import('./pages/SimpananPage'));
+const IuranWargaPage = lazy(() => import('./pages/IuranWargaPage'));
+const WargaPage = lazy(() => import('./pages/WargaPage'));
+const LaporanPage = lazy(() => import('./pages/LaporanPage'));
+const BackupPage = lazy(() => import('./pages/BackupPage'));
+const LaporanRTPage = lazy(() => import('./pages/LaporanRTPage'));
+const TunggakanPage = lazy(() => import('./pages/TunggakanPage'));
+const BroadcastPage = lazy(() => import('./pages/BroadcastPage'));
+const DirektoriPage = lazy(() => import('./pages/DirektoriPage'));
+const ProfilPage = lazy(() => import('./pages/ProfilPage'));
+const FAQPage = lazy(() => import('./pages/FAQPage'));
+const SettingsPage = lazy(() => import('./pages/SettingsPage'));
+const DonasiPage = lazy(() => import('./pages/DonasiPage'));
+const DonasiWargaPage = lazy(() => import('./pages/DonasiWargaPage'));
+const InventarisPage = lazy(() => import('./pages/InventarisPage'));
+const KataWargaPage = lazy(() => import('./pages/KataWargaPage'));
+const NomorPentingPage = lazy(() => import('./pages/NomorPentingPage'));
+const PollingPage = lazy(() => import('./pages/PollingPage'));
+const FamilyPage = lazy(() => import('./pages/FamilyPage'));
+const GalleryPage = lazy(() => import('./pages/GalleryPage'));
+const KearsipanPage = lazy(() => import('./pages/KearsipanPage'));
+const KeuanganPribadiPage = lazy(() => import('./pages/KeuanganPribadiPage'));
+const InvitePage = lazy(() => import('./pages/InvitePage'));
+const JoinPage = lazy(() => import('./pages/JoinPage'));
+const SHUPage = lazy(() => import('./pages/SHUPage'));
+const SimpanPinjamPage = lazy(() => import('./pages/SimpanPinjamPage'));
+const SyaratKetentuanPage = lazy(() => import('./pages/SyaratKetentuanPage'));
+const SinomanPage = lazy(() => import('./pages/SinomanPage'));
+const SinomanMovedPage = lazy(() => import('./pages/SinomanMovedPage'));
+const SinomanMemberDetailPage = lazy(() => import('./pages/sinoman/SinomanMemberDetailPage'));
+const SuperSettingsPage = lazy(() => import('./pages/superadmin/SuperSettingsPage'));
+
+// SuperAdmin pages
+const SuperAdminLayout = lazy(() => import('./pages/superadmin/SuperAdminLayout'));
+const SuperAdminLogin = lazy(() => import('./pages/superadmin/SuperAdminLogin'));
+const SuperAdminDashboard = lazy(() => import('./pages/superadmin/SuperAdminDashboard'));
+const SuperAdminTenants = lazy(() => import('./pages/superadmin/SuperAdminTenants'));
+const SuperAdminNotifications = lazy(() => import('./pages/superadmin/SuperAdminNotifications'));
+const SuperAdminLanding = lazy(() => import('./pages/superadmin/SuperAdminLanding'));
+
+// ── Protected Route ────────────────────────────────────────────
+function ProtectedRoute({ children }) {
+  const isLoggedIn = useAuthStore(s => s.isLoggedIn);
+  if (!isLoggedIn) return <Navigate to="/login" replace />;
+  return children;
+}
+
+// ── Public Route (redirect jika sudah login) ──────────────────
+function PublicRoute({ children }) {
+  const isLoggedIn = useAuthStore(s => s.isLoggedIn);
+  if (isLoggedIn) return <Navigate to="/hub" replace />;
+  return children;
+}
+
+function RootRoute() {
+  const isLoggedIn = useAuthStore(s => s.isLoggedIn);
+  const isStandalone =
+    window.matchMedia('(display-mode: standalone)').matches ||
+    window.navigator.standalone === true;
+
+  if (isStandalone) {
+    return <Navigate to={isLoggedIn ? '/hub' : '/login'} replace />;
+  }
+
+  return <LandingPage />;
+}
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [pathname]);
+
+  return null;
+}
+
+function PageLoading() {
+  return (
+    <div style={{ minHeight: '100vh', background: '#fff' }} aria-label="Memuat halaman" />
+  );
+}
+
+// ── Error Boundary ────────────────────────────────────────────
+class ErrorBoundary extends React.Component {
+  constructor(props) { super(props); this.state = { hasError: false, error: null }; }
+  static getDerivedStateFromError(error) { return { hasError: true, error }; }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div style={{ padding: 40, background: '#fef2f2', color: '#991b1b', minHeight: '100vh', fontFamily: 'monospace' }}>
+          <h1 style={{ fontSize: 24, fontWeight: 900 }}>🚨 Aplikasi Mengalami Gangguan</h1>
+          <p style={{ marginTop: 10, fontWeight: 700 }}>Error Message:</p>
+          <pre style={{ background: '#fee2e2', padding: 20, borderRadius: 12, marginTop: 10, whiteSpace: 'pre-wrap' }}>
+            {this.state.error?.toString()}
+          </pre>
+          <button onClick={() => window.location.href='/hub'} style={{ marginTop: 20, padding: '12px 24px', background: '#991b1b', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 700, cursor: 'pointer' }}>
+            Kembali ke Hub
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+export default function App() {
+  useEffect(() => {
+    // checkSession() sekarang dipanggil di main.jsx SEBELUM render pertama.
+    // Dulu dipanggil di sini (setelah render pertama), sehingga halaman yang butuh
+    // login sempat mengira "belum login", melempar ke /login lalu /hub saat refresh,
+    // dan komunitas dimuat dua kali (sekali dari sesi, sekali dari klik di Hub).
+
+    // Initialize Supabase sync
+    const tenantId = localStorage.getItem('dw_active_comm_id') || 'default';
+    initSupabase(useAppStore.getState(), tenantId).then(ok => {
+      if (ok) console.log('[App] Supabase initialized');
+    });
+
+    // ── PWA: Install prompt ──
+    let deferredPrompt = null;
+    const promptEventName = 'danawarga:pwa-ready';
+    const isSinomanPath = () => window.location.pathname === '/sinoman' || window.location.pathname.startsWith('/sinoman/');
+    const installBrand = () => isSinomanPath() ? 'SINOMAN' : 'DANAWARGA';
+    const publishPrompt = (prompt) => {
+      window.__danawargaPwaPrompt = prompt;
+      window.dispatchEvent(new Event(promptEventName));
+    };
+    const handleBeforeInstallPrompt = (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      publishPrompt(deferredPrompt);
+      if (localStorage.getItem('pwa-dismissed') === '1') return;
+      if (window.location.pathname === '/') return; // Jangan muncul di Landing Page
+      
+      setTimeout(() => {
+        if (deferredPrompt && !window.matchMedia('(display-mode: standalone)').matches && !document.getElementById('pwa-banner')) {
+          const banner = document.createElement('div');
+          banner.id = 'pwa-banner';
+          banner.style.cssText = 'position:fixed;bottom:70px;left:12px;right:12px;background:#1e293b;color:#fff;border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:12px;z-index:9999;box-shadow:0 4px 20px rgba(0,0,0,.3);font-family:Arial,sans-serif;font-size:13px;';
+          const ico = document.createElement('span'); ico.textContent = '📲'; ico.style.fontSize = '28px';
+          const txt = document.createElement('div'); txt.style.flex = '1';
+          txt.innerHTML = `<div style="font-weight:700;margin-bottom:2px">Install ${installBrand()}</div><div style="color:#94a3b8;font-size:11px">Tambahkan ke layar utama HP Anda</div>`;
+          const btnI = document.createElement('button'); btnI.id = 'pwa-install'; btnI.textContent = 'Install';
+          btnI.style.cssText = 'background:#dc2626;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:12px;white-space:nowrap';
+          const btnC = document.createElement('button'); btnC.id = 'pwa-close'; btnC.textContent = '×';
+          btnC.style.cssText = 'background:transparent;color:#94a3b8;border:none;font-size:20px;cursor:pointer;padding:0 4px';
+          banner.appendChild(ico); banner.appendChild(txt); banner.appendChild(btnI); banner.appendChild(btnC);
+          document.body.appendChild(banner);
+          
+          btnI.onclick = () => {
+            deferredPrompt.prompt();
+            deferredPrompt.userChoice.then(() => {
+              deferredPrompt = null;
+              publishPrompt(null);
+              banner.remove();
+            });
+          };
+          btnC.onclick = () => {
+            banner.remove();
+            localStorage.setItem('pwa-dismissed', '1');
+          };
+        }
+      }, 3000);
+    };
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    if (window.__danawargaPwaPrompt) publishPrompt(window.__danawargaPwaPrompt);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      const b = document.getElementById('pwa-banner');
+      if (b) b.remove();
+      publishPrompt(null);
+    };
+  }, []);
+
+  return (
+    <ErrorBoundary>
+      <BrowserRouter>
+        <ScrollToTop />
+        <PwaUpdatePrompt />
+        <Suspense fallback={<PageLoading />}>
+          <Routes>
+        {/* Public */}
+        <Route path="/" element={<RootRoute />} />
+        <Route path="/aplikasi-iuran-kas-rt-rw" element={<SeoArticlePage />} />
+        <Route path="/aplikasi-rt-pintar" element={<SeoRtPintarPage />} />
+        <Route path="/aplikasi-rt-rw-resmi-indonesia" element={<SeoRtRwResmiPage />} />
+        <Route path="/apa-itu-danawarga" element={<SeoApaItuDanawargaPage />} />
+        <Route path="/about" element={<AboutPage />} />
+        <Route path="/aplikasi-arisan-gratis" element={<SeoArisanGratisPage />} />
+        <Route path="/buku-kas-rt-excel" element={<SeoBukuKasExcelPage />} />
+        <Route path="/danawarga-bukan-aplikasi-pinjol" element={<SeoBukanPinjolPage />} />
+        <Route path="/aplikasi-android-pencatatan-kas-iuran-laporan-rt" element={<SeoAndroidKasRtPage />} />
+        <Route path="/aplikasi-simpan-pinjam-warga" element={<SeoSimpanPinjamPage />} />
+        <Route path="/iuran-jimpitan-rt-digital" element={<SeoJimpitanRtPage />} />
+        <Route path="/aplikasi-sapa-warga-rt-digital" element={<SeoSapaWargaPage />} />
+        <Route path="/aplikasi-sayang-warga-rt-digital" element={<SeoSayangWargaPage />} />
+        <Route path="/aplikasi-iuran-lingkungan-digital" element={<SeoIuranLingkunganPage />} />
+        <Route path="/aplikasi-manajemen-iuran-warga" element={<SeoManajemenIuranPage />} />
+        <Route path="/aplikasi-data-warga-rt-digital" element={<SeoDataWargaPage />} />
+        <Route path="/sistem-informasi-manajemen-rt" element={<SeoSistemInformasiRtPage />} />
+        <Route path="/sinoman/detail-anggota/:memberNumber" element={<SinomanMemberDetailPage />} />
+        <Route path="/sinoman/login" element={<SinomanMovedPage />} />
+        <Route path="/sinoman/anggota" element={<SinomanMovedPage />} />
+        <Route path="/sinoman/anggota/" element={<SinomanMovedPage />} />
+        <Route path="/sinoman" element={<SinomanMovedPage />} />
+        <Route path="/sinoman/" element={<SinomanMovedPage />} />
+        <Route path="/login" element={<PublicRoute><LoginPage /></PublicRoute>} />
+        <Route path="/register" element={<PublicRoute><RegisterPage /></PublicRoute>} />
+        <Route path="/register-community" element={<ProtectedRoute><RegisterPage /></ProtectedRoute>} />
+        <Route path="/hub" element={<ProtectedRoute><HubPage /></ProtectedRoute>} />
+
+        {/* Protected — pakai AppLayout */}
+        <Route path="/" element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
+          <Route path="home" element={<HomePage />} />
+          <Route path="dashboard" element={<Dashboard />} />
+          <Route path="transaksi" element={<TransaksiPage />} />
+          <Route path="pinjaman" element={<PinjamanPage />} />
+          <Route path="arisan" element={<ArisanPage />} />
+          <Route path="simpanan" element={<SimpananPage />} />
+          <Route path="simpan-pinjam" element={<SimpanPinjamPage />} />
+          <Route path="iuran" element={<IuranWargaPage />} />
+          <Route path="warga" element={<WargaPage />} />
+          <Route path="laporan" element={<LaporanPage />} />
+          <Route path="backup" element={<BackupPage />} />
+          <Route path="shu" element={<SHUPage />} />
+          <Route path="laporan-rt" element={<LaporanRTPage />} />
+          <Route path="tunggakan" element={<TunggakanPage />} />
+          <Route path="broadcast" element={<BroadcastPage />} />
+          <Route path="direktori" element={<DirektoriPage />} />
+          <Route path="profil" element={<ProfilPage />} />
+          <Route path="faq" element={<FAQPage />} />
+          <Route path="settings" element={<SettingsPage />} />
+          <Route path="donasi" element={<DonasiPage />} />
+          <Route path="donasi-warga" element={<DonasiWargaPage />} />
+          <Route path="inventaris" element={<InventarisPage />} />
+          <Route path="kata-warga" element={<KataWargaPage />} />
+          <Route path="nomor-penting" element={<NomorPentingPage />} />
+          <Route path="polling" element={<PollingPage />} />
+          <Route path="keluarga" element={<FamilyPage />} />
+          <Route path="keuangan-pribadi" element={<KeuanganPribadiPage />} />
+          <Route path="galeri" element={<GalleryPage />} />
+          <Route path="kearsipan" element={<KearsipanPage />} />
+          <Route path="invite" element={<InvitePage />} />
+          <Route path="syarat-ketentuan" element={<SyaratKetentuanPage />} />
+
+        </Route>
+
+        <Route path="/join" element={<JoinPage />} />
+
+        {/* SuperAdmin */}
+        <Route path="/superadmin/login" element={<SuperAdminLogin />} />
+        <Route path="/superadmin" element={<SuperAdminLayout />}>
+          <Route index element={<SuperAdminDashboard />} />
+          <Route path="tenants" element={<SuperAdminTenants />} />
+          <Route path="settings" element={<SuperSettingsPage />} />
+          <Route path="notif" element={<SuperAdminNotifications />} />
+          <Route path="landing" element={<SuperAdminLanding />} />
+        </Route>
+
+        {/* Fallback */}
+        <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
+    </BrowserRouter>
+    </ErrorBoundary>
+  );
+}

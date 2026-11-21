@@ -1,0 +1,446 @@
+import { create } from 'zustand';
+import { ls, uid } from '../utils';
+import { INIT_SETTINGS, DEFAULT_JENIS_IURAN } from '../constants';
+
+// ── Auth Store ─────────────────────────────────────────────────
+// Local-first: simpan di localStorage, tanpa Supabase saat offline
+// ──────────────────────────────────────────────────────────────
+
+const useAuthStore = create((set, get) => ({
+  user: null,
+  tenant_id: null,
+  roles: [],
+  isLoggedIn: false,
+  isLoading: false,
+
+  // ── Login: cari user dari wargaList di semua tenant ──────────────
+  login: async (hp, password, _wargaList = [], _settings = {}) => {
+    void _wargaList;
+    void _settings;
+    set({ isLoading: true });
+      try {
+        try {
+          const [
+            { isSupabaseConfigured, accountsDb, membershipsDb, komunitasDb, wargaDb, supabase },
+            {
+              cacheMemberships,
+              cacheCommunitiesForMemberships,
+              cacheWargaForMemberships,
+              composeTenantSession,
+              isApprovedActiveMembership,
+              loadAccountIdentityToCache,
+              resolveTenantSessionFromCache,
+            },
+          ] = await Promise.all([
+            import('../lib/supabase'),
+            import('../lib/accountMembership'),
+          ]);
+
+          if (isSupabaseConfigured()) {
+            const { account, memberships } = await loadAccountIdentityToCache(hp, { accountsDb, membershipsDb });
+
+            if (account) {
+              const storedPass = account.password ?? '';
+              if (storedPass !== password) {
+                set({ isLoading: false });
+                return { error: 'Password salah' };
+              }
+
+              let loginMemberships = memberships;
+
+              let activeMembership = loginMemberships.find(isApprovedActiveMembership);
+              if (!activeMembership) {
+                const { data: accountWargaList, error: accountWargaError } = await supabase
+                  .from('warga')
+                  .select('*')
+                  .eq('account_id', account.id);
+
+                if (accountWargaError) throw accountWargaError;
+
+                let approvedWarga = (accountWargaList || []).find(warga =>
+                  warga.aktif !== false &&
+                  warga.status !== 'pending_join' &&
+                  warga.status !== 'pending' &&
+                  warga.status !== 'rejected' &&
+                  warga.status !== 'ditolak'
+                );
+
+                if (!approvedWarga && account.username) {
+                  const { data: usernameWargaList, error: usernameWargaError } = await supabase
+                    .from('warga')
+                    .select('*')
+                    .eq('hp', account.username);
+
+                  if (usernameWargaError) throw usernameWargaError;
+                  approvedWarga = (usernameWargaList || []).find(warga =>
+                    warga.aktif !== false &&
+                    warga.status !== 'pending_join' &&
+                    warga.status !== 'pending' &&
+                    warga.status !== 'rejected' &&
+                    warga.status !== 'ditolak'
+                  );
+                }
+
+                if (approvedWarga?.tenant_id) {
+                  const now = new Date().toISOString();
+                  const existingMembership = loginMemberships.find(item => item.tenant_id === approvedWarga.tenant_id);
+                  const repairedMembership = {
+                    ...(existingMembership || {}),
+                    id: existingMembership?.id || `mem_${uid()}`,
+                    account_id: account.id,
+                    tenant_id: approvedWarga.tenant_id,
+                    warga_id: existingMembership?.warga_id || approvedWarga.id,
+                    roles: existingMembership?.roles || approvedWarga.roles || [approvedWarga.role || 'warga'],
+                    status: 'approved',
+                    aktif: true,
+                    joined_at: existingMembership?.joined_at || approvedWarga.created_at || now,
+                    created_at: existingMembership?.created_at || approvedWarga.created_at || now,
+                    updated_at: now,
+                  };
+
+                  try {
+                    const syncedMembership = await membershipsDb.upsert(repairedMembership);
+                    activeMembership = syncedMembership || repairedMembership;
+                  } catch (repairErr) {
+                    console.warn('[Auth] Membership repair sync skipped:', repairErr);
+                    activeMembership = repairedMembership;
+                  }
+
+                  cacheMemberships([activeMembership]);
+                  loginMemberships = [
+                    ...loginMemberships.filter(item => !(item.account_id === account.id && item.tenant_id === activeMembership.tenant_id)),
+                    activeMembership,
+                  ];
+                }
+              }
+
+              await cacheCommunitiesForMemberships(loginMemberships, { komunitasDb });
+              await cacheWargaForMemberships(loginMemberships, { wargaDb });
+
+              let sessionData = resolveTenantSessionFromCache({
+                accountId: account.id,
+                tenantId: activeMembership?.tenant_id,
+              });
+
+              if (!sessionData && activeMembership?.tenant_id) {
+                const isApprovedWarga = (warga) => (
+                  !!warga &&
+                  warga.aktif !== false &&
+                  warga.status !== 'pending_join' &&
+                  warga.status !== 'pending' &&
+                  warga.status !== 'rejected' &&
+                  warga.status !== 'ditolak'
+                );
+
+                const tenantId = activeMembership.tenant_id;
+                let repairedWarga = null;
+
+                const { data: tenantAccountWarga, error: tenantAccountWargaError } = await supabase
+                  .from('warga')
+                  .select('*')
+                  .eq('tenant_id', tenantId)
+                  .eq('account_id', account.id);
+
+                if (tenantAccountWargaError) throw tenantAccountWargaError;
+                repairedWarga = (tenantAccountWarga || []).find(isApprovedWarga) || null;
+
+                if (!repairedWarga && account.username) {
+                  const { data: tenantUsernameWarga, error: tenantUsernameWargaError } = await supabase
+                    .from('warga')
+                    .select('*')
+                    .eq('tenant_id', tenantId)
+                    .eq('hp', account.username);
+
+                  if (tenantUsernameWargaError) throw tenantUsernameWargaError;
+                  repairedWarga = (tenantUsernameWarga || []).find(isApprovedWarga) || null;
+                }
+
+                if (repairedWarga?.id) {
+                  const repairedMembership = {
+                    ...activeMembership,
+                    warga_id: repairedWarga.id,
+                    roles: activeMembership.roles || repairedWarga.roles || [repairedWarga.role || 'warga'],
+                    status: 'approved',
+                    aktif: true,
+                    updated_at: new Date().toISOString(),
+                  };
+
+                  try {
+                    const syncedMembership = await membershipsDb.upsert(repairedMembership);
+                    activeMembership = syncedMembership || repairedMembership;
+                  } catch (repairErr) {
+                    console.warn('[Auth] Active membership warga repair sync skipped:', repairErr);
+                    activeMembership = repairedMembership;
+                  }
+
+                  cacheMemberships([activeMembership]);
+                  loginMemberships = [
+                    ...loginMemberships.filter(item => !(item.account_id === account.id && item.tenant_id === tenantId)),
+                    activeMembership,
+                  ];
+
+                  await cacheWargaForMemberships([activeMembership], { wargaDb });
+                  sessionData = resolveTenantSessionFromCache({
+                    accountId: account.id,
+                    tenantId,
+                  }) || composeTenantSession({
+                    account,
+                    membership: activeMembership,
+                    warga: repairedWarga,
+                  });
+                }
+              }
+
+              if (!sessionData) {
+                set({ isLoading: false });
+                return { error: 'Akun belum memiliki komunitas aktif.' };
+              }
+
+              ls.s('session', sessionData);
+              set({ ...sessionData, isLoading: false });
+
+              import('./appStore').then(({ default: useAppStore }) => {
+                useAppStore.getState().setActiveCommunityId(sessionData.tenant_id);
+              });
+
+              return { success: true };
+            }
+          }
+        } catch (accountLoginErr) {
+          console.warn('[Auth] Account-first login skipped, trying legacy fallback:', accountLoginErr);
+        }
+
+        console.warn('[Auth] Using legacy warga login fallback. Account path did not complete this login.');
+
+        // Cari di semua tenant yang terdaftar
+        let user = null;
+        let foundTenantId = null;
+        let passwordAlreadyMatched = false;
+      
+      const rawComms = localStorage.getItem('dw_communities');
+      const communities = rawComms ? JSON.parse(rawComms) : [];
+
+      // Loop semua tenant untuk mencari user dengan username tersebut
+      for (const comm of communities) {
+        const rawWarga = localStorage.getItem(`dw_${comm.id}_warga`);
+        if (rawWarga) {
+          const tenantWargaList = JSON.parse(rawWarga);
+          const found = tenantWargaList.find(w => w.hp === hp && w.aktif !== false);
+          if (found) {
+            if (comm.status === 'suspended') {
+              set({ isLoading: false });
+              return { error: 'Komunitas Anda sedang dibekukan oleh sistem.' };
+            }
+            user = found;
+            foundTenantId = comm.id;
+            break;
+          }
+        }
+      }
+
+      if (!user) {
+        // Coba cari di Supabase jika tidak ketemu di lokal (cross-device login)
+        try {
+          const { isSupabaseConfigured, supabase } = await import('../lib/supabase');
+          console.log('[Auth] Supabase configured?', isSupabaseConfigured());
+          if (isSupabaseConfigured()) {
+            console.log('[Auth] Searching in Supabase for username:', hp);
+            // FIX: Gunakan .neq('aktif', false) bukan .eq('aktif', true)
+            // karena di Postgres, NULL != TRUE sehingga user dengan aktif=null tidak akan ditemukan
+            const { data: dbUsers, error: dbErr } = await supabase
+              .from('warga')
+              .select('*')
+              .eq('hp', hp)
+              .neq('aktif', false);
+
+            console.log('[Auth] Supabase query result:', {
+              count: dbUsers?.length || 0,
+              firstUser: dbUsers?.[0] ? { id: dbUsers[0].id, nama: dbUsers[0].nama, tenant_id: dbUsers[0].tenant_id } : null,
+              error: dbErr?.message,
+            });
+
+            if (dbErr) {
+              console.error('[Auth] Supabase warga query error:', dbErr.message);
+            }
+              
+            if (dbUsers?.length) {
+              const sortedUsers = [...dbUsers].sort((a, b) => {
+                const aApproved = a.status === 'approved' ? 0 : 1;
+                const bApproved = b.status === 'approved' ? 0 : 1;
+                if (aApproved !== bApproved) return aApproved - bApproved;
+                return String(a.created_at || a.id || '').localeCompare(String(b.created_at || b.id || ''));
+              });
+              const matchedUser = sortedUsers.find(row => (row.password ?? row.pin ?? '') === password);
+              user = matchedUser || sortedUsers[0];
+              foundTenantId = user.tenant_id;
+              passwordAlreadyMatched = !!matchedUser;
+              console.log('[Auth] User found in Supabase! tenant_id:', foundTenantId);
+              
+              // Daftarkan komunitasnya ke local storage agar bisa diload
+              const { data: commInfo, error: commErr } = await supabase
+                .from('komunitas')
+                .select('id, nama')
+                .eq('id', foundTenantId)
+                .maybeSingle();
+              
+              console.log('[Auth] Community lookup result:', { commInfo, error: commErr?.message });
+                
+              if (commInfo || foundTenantId) {
+                const cId = commInfo ? commInfo.id : foundTenantId;
+                const cNama = commInfo ? commInfo.nama : 'Komunitas Saya';
+                const newComm = { id: cId, nama: cNama, role: user.roles?.[0] || user.role || 'warga' };
+                
+                // Hindari duplikasi
+                const existingComms = communities.filter(c => c.id !== cId);
+                const newCommsList = [...existingComms, newComm];
+                localStorage.setItem('dw_communities', JSON.stringify(newCommsList));
+                console.log('[Auth] dw_communities saved:', JSON.stringify(newCommsList));
+                
+                // FIX BUG 2: Cache warga entry ke localStorage agar HubPage bisa mendeteksi keanggotaan
+                // tanpa harus menunggu Supabase async load
+                try {
+                  const wargaKey = `dw_${cId}_warga`;
+                  const existingRaw = localStorage.getItem(wargaKey);
+                  const existingList = existingRaw ? JSON.parse(existingRaw) : [];
+                  if (!existingList.find(w => w.hp === user.hp)) {
+                    existingList.push({ ...user, tenant_id: cId, aktif: true });
+                    localStorage.setItem(wargaKey, JSON.stringify(existingList));
+                  }
+                  console.log('[Auth] Warga cached to', wargaKey, '- total entries:', existingList.length);
+                } catch (cacheErr) {
+                  console.warn('[Auth] Failed to cache warga to localStorage:', cacheErr);
+                }
+              } else {
+                console.warn('[Auth] Community not found and no tenant_id found');
+              }
+            } else {
+              console.log('[Auth] No user found in Supabase with username:', hp);
+            }
+          }
+        } catch (err) {
+          console.error('[Auth] Supabase lookup error:', err);
+        }
+      }
+
+      if (!user) {
+        set({ isLoading: false });
+        return { error: 'Username tidak ditemukan' };
+      }
+
+      // Local mode: plain text comparison
+      // FIX: Cek kedua field 'password' dan 'pin' untuk kompatibilitas
+      const storedPass = user.password ?? user.pin ?? '';
+      const match = passwordAlreadyMatched || storedPass === password;
+      if (!match) {
+        set({ isLoading: false });
+        return { error: 'Password salah' };
+      }
+
+      const roles = user.roles || [user.role || 'warga'];
+      const sessionData = {
+        user: { ...user },
+        tenant_id: foundTenantId || 'local',
+        roles,
+        isLoggedIn: true,
+      };
+
+      ls.s('session', sessionData);
+      set({ ...sessionData, isLoading: false });
+
+      // Best-effort enrichment when the emergency legacy path is used.
+      try {
+        const [
+          { isSupabaseConfigured, accountsDb, membershipsDb, komunitasDb, wargaDb },
+          {
+            cacheAccount,
+            cacheCommunitiesForMemberships,
+            cacheWargaForMemberships,
+            enrichLegacySessionFromCache,
+            loadAccountIdentityToCache,
+            loadMembershipsToCache,
+          },
+        ] = await Promise.all([
+          import('../lib/supabase'),
+          import('../lib/accountMembership'),
+        ]);
+        if (isSupabaseConfigured()) {
+          let memberships = [];
+          if (user?.account_id) {
+            const account = await accountsDb.getById(user.account_id);
+            if (account) cacheAccount(account);
+            memberships = await loadMembershipsToCache(user.account_id, { membershipsDb });
+          } else {
+            const identity = await loadAccountIdentityToCache(hp, { accountsDb, membershipsDb });
+            memberships = identity.memberships || [];
+          }
+          await cacheCommunitiesForMemberships(memberships, { komunitasDb });
+          await cacheWargaForMemberships(memberships, { wargaDb });
+          const enrichedSession = enrichLegacySessionFromCache(ls.g('session', sessionData));
+          ls.s('session', enrichedSession);
+          set({
+            account: enrichedSession.account,
+            user: enrichedSession.user,
+            membership_id: enrichedSession.membership_id,
+            roles: enrichedSession.roles,
+          });
+        }
+      } catch (identityCacheErr) {
+        console.warn('[Auth] Account/membership cache skipped:', identityCacheErr);
+      }
+      
+      // Auto-switch context ke tenant user tersebut
+      import('./appStore').then(({ default: useAppStore }) => {
+        useAppStore.getState().setActiveCommunityId(foundTenantId);
+      });
+
+      return { success: true };
+    } catch (e) {
+      set({ isLoading: false });
+      return { error: 'Terjadi kesalahan: ' + e.message };
+    }
+  },
+
+  // ── Logout ────────────────────────────────────────────────────
+  logout: () => {
+    ls.r('session');
+    set({ user: null, tenant_id: null, roles: [], isLoggedIn: false });
+  },
+
+  // ── Check session dari localStorage ──────────────────────────
+  checkSession: () => {
+    try {
+      import('../lib/accountMembership').then(({ backfillLocalIdentityFromWarga }) => {
+        backfillLocalIdentityFromWarga();
+      });
+    } catch (err) {
+      console.warn('[Auth] Local identity backfill skipped:', err);
+    }
+
+    const session = ls.g('session', null);
+    if (session?.isLoggedIn) {
+      set(session);
+      if (session.tenant_id && session.tenant_id !== 'default' && session.tenant_id !== 'local') {
+        import('./appStore').then(({ default: useAppStore }) => {
+          useAppStore.getState().setActiveCommunityId(session.tenant_id);
+        });
+      }
+    }
+  },
+
+  // ── Update user data (misal setelah ganti password atau profil) ──────────
+  updateUser: (data) => {
+    const current = get();
+    const updatedUser = { ...current.user, ...data };
+    const sessionData = { 
+      user: updatedUser, 
+      tenant_id: current.tenant_id, 
+      roles: current.roles, 
+      isLoggedIn: true 
+    };
+    
+    ls.s('session', sessionData);
+    set({ user: updatedUser });
+  },
+}));
+
+export default useAuthStore;

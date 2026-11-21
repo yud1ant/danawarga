@@ -1,0 +1,357 @@
+/* SinomanMovedPage.css — halaman info pindahan Sinoman */
+
+.sinoman-moved {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px 32px;
+  background:
+    radial-gradient(1200px 600px at 50% -10%, #dbeafe 0%, transparent 60%),
+    linear-gradient(180deg, #f8fafc 0%, #eff6ff 50%, #ecfdf5 100%);
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: #0f172a;
+}
+
+/* Lapisan langit dekoratif */
+.sinoman-moved__sky {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(80px 80px at 15% 18%, rgba(255, 255, 255, 0.7) 0%, transparent 70%),
+    radial-gradient(120px 120px at 85% 12%, rgba(255, 255, 255, 0.5) 0%, transparent 70%);
+}
+
+/* Awan bergerak */
+.sinoman-moved__cloud {
+  position: absolute;
+  width: 120px;
+  height: 40px;
+  background: #ffffff;
+  border-radius: 999px;
+  opacity: 0.85;
+  box-shadow:
+    28px -18px 0 -8px #ffffff,
+    -28px -10px 0 -10px #ffffff;
+  animation: smm-cloud-swim linear infinite;
+  left: 0;
+}
+.sinoman-moved__cloud--1 {
+  top: 12%;
+  animation-duration: 28s;
+}
+.sinoman-moved__cloud--2 {
+  top: 24%;
+  animation-duration: 36s;
+  animation-delay: -10s;
+  opacity: 0.65;
+}
+.sinoman-moved__cloud--3 {
+  top: 6%;
+  animation-duration: 44s;
+  animation-delay: -22s;
+  opacity: 0.5;
+}
+
+@keyframes smm-cloud-swim {
+  0%  { transform: translateX(-160px); }
+  100% { transform: translateX(calc(100vw + 160px)); }
+}
+
+/* Kartu utama */
+.sinoman-moved__card {
+  position: relative;
+  width: min(100%, 460px);
+  display: grid;
+  gap: 16px;
+  padding: 28px 24px 24px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-radius: 28px;
+  box-shadow:
+    0 30px 80px rgba(15, 23, 42, 0.14),
+    0 6px 18px rgba(15, 23, 42, 0.06);
+  text-align: center;
+  animation: smm-pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  z-index: 2;
+}
+
+@keyframes smm-pop {
+  0% { transform: translateY(14px) scale(0.96); opacity: 0; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+/* Emblem logo */
+.sinoman-moved__emblem {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin-bottom: 2px;
+}
+.sinoman-moved__emblem img {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 16px rgba(4, 120, 87, 0.25));
+  animation: smm-float 4s ease-in-out infinite;
+}
+.sinoman-moved__city {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 6px;
+  color: #047857;
+  margin-left: 6px;
+}
+
+@keyframes smm-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+/* Badge */
+.sinoman-moved__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: center;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  border: 1px solid #fcd34d;
+  color: #92400e;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  box-shadow: 0 6px 14px rgba(245, 158, 11, 0.18);
+}
+.sinoman-moved__badge-icon {
+  font-size: 15px;
+  animation: smm-wiggle 2.2s ease-in-out infinite;
+}
+@keyframes smm-wiggle {
+  0%, 100% { transform: rotate(-8deg); }
+  50% { transform: rotate(8deg); }
+}
+
+/* Judul */
+.sinoman-moved__title {
+  margin: 2px 0 0;
+  font-size: clamp(22px, 6vw, 28px);
+  font-weight: 950;
+  line-height: 1.18;
+  letter-spacing: -0.5px;
+  color: #0f172a;
+}
+.sinoman-moved__title-hl {
+  position: relative;
+  display: inline-block;
+  background: linear-gradient(120deg, #047857 0%, #10b981 50%, #047857 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: smm-shine 3s linear infinite;
+}
+@keyframes smm-shine {
+  0% { background-position: 0% center; }
+  100% { background-position: 200% center; }
+}
+
+/* Deskripsi */
+.sinoman-moved__desc {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #475569;
+  max-width: 340px;
+  justify-self: center;
+}
+
+/* Scene Truck */
+.sinoman-moved__truck-scene {
+  margin: 4px auto 2px;
+  width: min(100%, 300px);
+  position: relative;
+}
+.sinoman-moved__truck-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 12px 20px rgba(4, 120, 87, 0.18));
+}
+
+/* Roda muter */
+.sinoman-moved__wheel circle:first-child {
+  transform-origin: center;
+  transform-box: fill-box;
+}
+.sinoman-moved__wheel--1,
+.sinoman-moved__wheel--2,
+.sinoman-moved__wheel--3 {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: smm-spin 0.8s linear infinite;
+}
+.sinoman-moved__wheel--2 { animation-duration: 0.85s; }
+.sinoman-moved__wheel--3 { animation-duration: 0.9s; }
+@keyframes smm-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Garis jalan bergerak */
+.sinoman-moved__road {
+  animation: smm-road 0.6s linear infinite;
+}
+@keyframes smm-road {
+  to { stroke-dashoffset: -18; }
+}
+
+/* Truck body & cabin goyang halus */
+.sinoman-moved__truck-body,
+.sinoman-moved__truck-cabin {
+  transform-origin: center bottom;
+  transform-box: fill-box;
+  animation: smm-bounce 0.9s ease-in-out infinite alternate;
+}
+@keyframes smm-bounce {
+  0% { transform: translateY(0) rotate(0deg); }
+  100% { transform: translateY(-1px) rotate(0.4deg); }
+}
+
+/* Kotak melayang */
+.sinoman-moved__floater {
+  transform-box: fill-box;
+}
+.sinoman-moved__floater--1 {
+  animation: smm-float-item 3s ease-in-out infinite;
+  transform-origin: 8px 8px;
+}
+.sinoman-moved__floater--2 {
+  animation: smm-float-item 3.6s ease-in-out infinite reverse;
+  animation-delay: -1s;
+  transform-origin: 6px 6px;
+}
+.sinoman-moved__floater--3 {
+  animation: smm-float-item 2.8s ease-in-out infinite;
+  animation-delay: -0.6s;
+  transform-origin: 0 0;
+}
+@keyframes smm-float-item {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  50% { transform: translate(4px, -10px) rotate(15deg); }
+}
+
+/* Box alamat baru */
+.sinoman-moved__address {
+  display: grid;
+  gap: 2px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+  border: 1px dashed #10b981;
+}
+.sinoman-moved__address-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #047857;
+}
+.sinoman-moved__address-url {
+  font-size: clamp(16px, 5vw, 20px);
+  font-weight: 900;
+  letter-spacing: -0.3px;
+  color: #064e3b;
+  word-break: break-all;
+}
+
+/* Tombol CTA */
+.sinoman-moved__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 20px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #047857 0%, #059669 100%);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  text-decoration: none;
+  box-shadow:
+    0 12px 24px rgba(4, 120, 87, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  justify-self: center;
+  width: 100%;
+  max-width: 320px;
+}
+.sinoman-moved__cta:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 30px rgba(4, 120, 87, 0.36);
+}
+.sinoman-moved__cta:active {
+  transform: translateY(0);
+}
+.sinoman-moved__cta svg {
+  transition: transform 0.2s ease;
+}
+.sinoman-moved__cta:hover svg {
+  transform: translateX(3px);
+}
+
+/* Hint */
+.sinoman-moved__hint {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #64748b;
+}
+
+/* Footer */
+.sinoman-moved__foot {
+  padding-top: 8px;
+  border-top: 1px solid rgba(15, 23, 42, 0.06);
+}
+.sinoman-moved__powered {
+  font-size: 11px;
+  font-weight: 600;
+  color: #94a3b8;
+  text-decoration: none;
+  letter-spacing: 0.2px;
+}
+.sinoman-moved__powered strong {
+  color: #64748b;
+  font-weight: 800;
+}
+
+/* Responsive compact */
+@media (max-width: 380px) {
+  .sinoman-moved__card { padding: 22px 18px 20px; gap: 14px; }
+  .sinoman-moved__emblem img { width: 60px; height: 60px; }
+  .sinoman-moved__truck-scene { width: 100%; max-width: 260px; }
+  .sinoman-moved__desc { font-size: 13px; }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .sinoman-moved__cloud,
+  .sinoman-moved__wheel--1,
+  .sinoman-moved__wheel--2,
+  .sinoman-moved__wheel--3,
+  .sinoman-moved__road,
+  .sinoman-moved__truck-body,
+  .sinoman-moved__truck-cabin,
+  .sinoman-moved__floater,
+  .sinoman-moved__emblem img,
+  .sinoman-moved__badge-icon,
+  .sinoman-moved__title-hl,
+  .sinoman-moved__card {
+    animation: none !important;
+  }
+}

@@ -1,0 +1,442 @@
+const readJson = (key, fallback) => {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+};
+
+const writeJson = (key, value) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Cache writes are best-effort only.
+  }
+};
+
+export const normalizeUsername = (value) => (value || '').toString().trim();
+
+export const hasUsernameChanged = (previousUsername, nextUsername) => (
+  normalizeUsername(previousUsername) !== normalizeUsername(nextUsername)
+);
+
+export const shouldValidateUsernameForWargaSave = ({ wargaId, previousUsername, nextUsername }) => {
+  const cleanUsername = normalizeUsername(nextUsername);
+  if (!cleanUsername) return false;
+  return !wargaId || hasUsernameChanged(previousUsername, cleanUsername);
+};
+
+export const accountCache = {
+  getAll() {
+    return readJson('dw_accounts', []);
+  },
+
+  setAll(accounts = []) {
+    writeJson('dw_accounts', accounts);
+  },
+
+  findByUsername(username) {
+    const cleanUsername = normalizeUsername(username);
+    if (!cleanUsername) return null;
+    return accountCache.getAll().find(account => account.username === cleanUsername) || null;
+  },
+
+  findById(id) {
+    if (!id) return null;
+    return accountCache.getAll().find(account => account.id === id) || null;
+  },
+};
+
+export const membershipCache = {
+  getAll() {
+    return readJson('dw_memberships', []);
+  },
+
+  setAll(memberships = []) {
+    writeJson('dw_memberships', memberships);
+  },
+
+  findByAccount(accountId) {
+    if (!accountId) return [];
+    return membershipCache.getAll().filter(membership => membership.account_id === accountId);
+  },
+
+  findByAccountAndTenant(accountId, tenantId) {
+    if (!accountId || !tenantId) return null;
+    return membershipCache.getAll().find(membership =>
+      membership.account_id === accountId && membership.tenant_id === tenantId
+    ) || null;
+  },
+};
+
+export const getTenantWargaList = (tenantId) => {
+  if (!tenantId) return [];
+  return readJson(`dw_${tenantId}_warga`, []);
+};
+
+export const findWargaForMembership = (membership) => {
+  if (!membership?.tenant_id || !membership?.warga_id) return null;
+  return getTenantWargaList(membership.tenant_id).find(warga => warga.id === membership.warga_id) || null;
+};
+
+export const isApprovedActiveMembership = (membership) => (
+  !!membership &&
+  membership.aktif !== false &&
+  membership.status !== 'pending_join' &&
+  membership.status !== 'pending' &&
+  membership.status !== 'rejected' &&
+  membership.status !== 'ditolak'
+);
+
+export const composeTenantSessionUser = ({ account, membership, warga }) => {
+  if (!account || !membership) return null;
+
+  const roles = membership.roles || warga?.roles || [warga?.role || 'warga'];
+  return {
+    ...account,
+    ...(warga || {}),
+    account_id: account.id,
+    membership_id: membership.id,
+    tenant_id: membership.tenant_id,
+    roles,
+  };
+};
+
+export const composeTenantSession = ({ account, membership, warga }) => {
+  const user = composeTenantSessionUser({ account, membership, warga });
+  if (!user || !membership) return null;
+
+  return {
+    account,
+    user,
+    tenant_id: membership.tenant_id,
+    membership_id: membership.id,
+    roles: user.roles || ['warga'],
+    isLoggedIn: true,
+  };
+};
+
+export const resolveTenantSessionFromCache = ({ accountId, username, tenantId }) => {
+  const account = accountId ? accountCache.findById(accountId) : accountCache.findByUsername(username);
+  if (!account || !tenantId) return null;
+
+  const membership = membershipCache.findByAccountAndTenant(account.id, tenantId);
+  if (!isApprovedActiveMembership(membership)) return null;
+
+  const warga = findWargaForMembership(membership);
+  if (!warga) return null;
+  return composeTenantSession({ account, membership, warga });
+};
+
+export const persistTenantSession = (session) => {
+  if (!session) return null;
+  writeJson('dw_session', session);
+  return session;
+};
+
+export const enrichLegacySessionFromCache = (session) => {
+  const username = session?.user?.hp || session?.account?.username;
+  const tenantId = session?.tenant_id;
+  const account = session?.account || accountCache.findByUsername(username);
+  if (!session || !account || !tenantId) return session;
+
+  const membership = membershipCache.findByAccountAndTenant(account.id, tenantId);
+  if (!membership) return {
+    ...session,
+    account,
+    user: {
+      ...session.user,
+      account_id: account.id,
+    },
+  };
+
+  return {
+    ...session,
+    account,
+    membership_id: membership.id,
+    roles: membership.roles || session.roles,
+    user: {
+      ...session.user,
+      account_id: account.id,
+      membership_id: membership.id,
+      roles: membership.roles || session.user?.roles || session.roles,
+    },
+  };
+};
+
+export const cacheAccount = (account) => {
+  if (!account?.id) return accountCache.getAll();
+
+  const accounts = accountCache.getAll();
+  const next = [
+    ...accounts.filter(item => item.id !== account.id && item.username !== account.username),
+    account,
+  ];
+  accountCache.setAll(next);
+  return next;
+};
+
+export const updateCachedAccountPassword = (accountId, password) => {
+  if (!accountId) return accountCache.getAll();
+
+  const next = accountCache.getAll().map(account =>
+    account.id === accountId ? { ...account, password } : account
+  );
+  accountCache.setAll(next);
+  return next;
+};
+
+export const updateCachedAccountUsername = (accountId, username) => {
+  const cleanUsername = normalizeUsername(username);
+  if (!accountId || !cleanUsername) return accountCache.getAll();
+
+  const next = accountCache.getAll().map(account =>
+    account.id === accountId ? { ...account, username: cleanUsername } : account
+  );
+  accountCache.setAll(next);
+  return next;
+};
+
+export const mirrorUsernameToCachedTenantWarga = (accountId, username) => {
+  const cleanUsername = normalizeUsername(username);
+  if (!accountId || !cleanUsername) return [];
+
+  const touchedTenantIds = [];
+  const communities = readJson('dw_communities', []);
+  communities.forEach(community => {
+    const tenantId = community?.id;
+    if (!tenantId) return;
+
+    const key = `dw_${tenantId}_warga`;
+    const wargaList = readJson(key, []);
+    let touched = false;
+    const nextWargaList = wargaList.map(warga => {
+      if (warga.account_id !== accountId) return warga;
+      touched = true;
+      return { ...warga, hp: cleanUsername };
+    });
+
+    if (touched) {
+      writeJson(key, nextWargaList);
+      touchedTenantIds.push(tenantId);
+    }
+  });
+
+  return touchedTenantIds;
+};
+
+export const cacheMemberships = (memberships = []) => {
+  const validMemberships = memberships.filter(membership => membership?.id);
+  if (!validMemberships.length) return membershipCache.getAll();
+
+  const incomingIds = new Set(validMemberships.map(membership => membership.id));
+  const existing = membershipCache.getAll().filter(membership => !incomingIds.has(membership.id));
+  const next = [...existing, ...validMemberships];
+  membershipCache.setAll(next);
+  return next;
+};
+
+export const updateCachedMembershipByAccountTenant = (accountId, tenantId, updates = {}) => {
+  if (!accountId || !tenantId) return membershipCache.getAll();
+
+  const next = membershipCache.getAll().map(membership =>
+    membership.account_id === accountId && membership.tenant_id === tenantId
+      ? { ...membership, ...updates, updated_at: new Date().toISOString() }
+      : membership
+  );
+  membershipCache.setAll(next);
+  return next;
+};
+
+export const loadAccountIdentityToCache = async (username, { accountsDb, membershipsDb } = {}) => {
+  if (!accountsDb || !membershipsDb) {
+    throw new Error('accountsDb and membershipsDb are required');
+  }
+
+  const account = await accountsDb.getByUsername(username);
+  if (!account) return { account: null, memberships: [] };
+
+  const memberships = await membershipsDb.getByAccount(account.id);
+  cacheAccount(account);
+  cacheMemberships(memberships);
+
+  return { account, memberships };
+};
+
+export const loadMembershipsToCache = async (accountId, { membershipsDb } = {}) => {
+  if (!membershipsDb) {
+    throw new Error('membershipsDb is required');
+  }
+
+  const memberships = await membershipsDb.getByAccount(accountId);
+  cacheMemberships(memberships);
+  return memberships;
+};
+
+export const cacheCommunitiesForMemberships = async (memberships = [], { komunitasDb } = {}) => {
+  if (!komunitasDb) {
+    throw new Error('komunitasDb is required');
+  }
+
+  const activeMemberships = memberships.filter(isApprovedActiveMembership);
+  if (!activeMemberships.length) return readJson('dw_communities', []);
+
+  const existingCommunities = readJson('dw_communities', []);
+  const existingById = new Map(existingCommunities.map(community => [community.id, community]));
+  const nextById = new Map(existingById);
+
+  for (const membership of activeMemberships) {
+    const tenantId = membership.tenant_id;
+    if (!tenantId) continue;
+
+    let community = existingById.get(tenantId);
+    if (!community) {
+      try {
+        community = await komunitasDb.getById(tenantId);
+      } catch {
+        community = null;
+      }
+    }
+
+    let settingsName = '';
+    try {
+      const { isSupabaseConfigured, supabase } = await import('./supabase');
+      if (isSupabaseConfigured()) {
+        const { data } = await supabase
+          .from('settings')
+          .select('nama_komunitas')
+          .eq('tenant_id', tenantId)
+          .maybeSingle();
+        settingsName = data?.nama_komunitas || '';
+      }
+    } catch {
+      settingsName = '';
+    }
+
+    const existingName = existingById.get(tenantId)?.nama || '';
+    const communityName = community?.nama || '';
+    const resolvedName = settingsName || (
+      communityName && communityName.toLowerCase() !== tenantId.toLowerCase()
+        ? communityName
+        : ''
+    ) || (
+      existingName && existingName.toLowerCase() !== tenantId.toLowerCase()
+        ? existingName
+        : ''
+    ) || 'Komunitas Saya';
+
+    nextById.set(tenantId, {
+      ...(community || {}),
+      id: tenantId,
+      nama: resolvedName,
+      role: membership.roles?.[0] || 'warga',
+    });
+  }
+
+  const nextCommunities = Array.from(nextById.values());
+  writeJson('dw_communities', nextCommunities);
+  return nextCommunities;
+};
+
+export const cacheWargaForMemberships = async (memberships = [], { wargaDb } = {}) => {
+  if (!wargaDb) {
+    throw new Error('wargaDb is required');
+  }
+
+  const tenantIds = Array.from(new Set(
+    memberships
+      .filter(isApprovedActiveMembership)
+      .map(membership => membership.tenant_id)
+      .filter(Boolean)
+  ));
+
+  const results = {};
+  for (const tenantId of tenantIds) {
+    try {
+      const wargaList = await wargaDb.getByTenant(tenantId);
+      writeJson(`dw_${tenantId}_warga`, wargaList);
+      results[tenantId] = wargaList;
+    } catch {
+      results[tenantId] = null;
+    }
+  }
+
+  return results;
+};
+
+export const backfillLocalIdentityFromWarga = () => {
+  const communities = readJson('dw_communities', []);
+  const accountsByUsername = new Map(accountCache.getAll().map(account => [account.username, account]));
+  const membershipsByAccountTenant = new Map(
+    membershipCache.getAll().map(membership => [`${membership.account_id}:${membership.tenant_id}`, membership])
+  );
+  const touchedTenantIds = [];
+
+  communities.forEach(community => {
+    const tenantId = community?.id;
+    if (!tenantId) return;
+
+    const key = `dw_${tenantId}_warga`;
+    const wargaList = readJson(key, []);
+    let tenantTouched = false;
+
+    const nextWargaList = wargaList.map(warga => {
+      const username = normalizeUsername(warga?.hp);
+      if (!username) return warga;
+
+      let account = warga.account_id
+        ? Array.from(accountsByUsername.values()).find(item => item.id === warga.account_id)
+        : accountsByUsername.get(username);
+
+      if (!account) {
+        account = {
+          id: `acc_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
+          username,
+          password: warga.password || '123456',
+          nama: warga.nama || '',
+          no_hp: warga.hp2 || username,
+          created_at: warga.created_at || new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        };
+        accountsByUsername.set(username, account);
+      }
+
+      const membershipKey = `${account.id}:${tenantId}`;
+      if (!membershipsByAccountTenant.has(membershipKey)) {
+        membershipsByAccountTenant.set(membershipKey, {
+          id: `mem_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
+          account_id: account.id,
+          tenant_id: tenantId,
+          warga_id: warga.id,
+          roles: warga.roles || [warga.role || 'warga'],
+          status: warga.status || 'approved',
+          aktif: warga.aktif !== false,
+          joined_at: warga.created_at || new Date().toISOString(),
+          created_at: warga.created_at || new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        });
+      }
+
+      if (warga.account_id === account.id) return warga;
+      tenantTouched = true;
+      return { ...warga, account_id: account.id };
+    });
+
+    if (tenantTouched) {
+      writeJson(key, nextWargaList);
+      touchedTenantIds.push(tenantId);
+    }
+  });
+
+  const accounts = Array.from(accountsByUsername.values());
+  const memberships = Array.from(membershipsByAccountTenant.values());
+  accountCache.setAll(accounts);
+  membershipCache.setAll(memberships);
+
+  return {
+    accounts,
+    memberships,
+    touchedTenantIds,
+  };
+};

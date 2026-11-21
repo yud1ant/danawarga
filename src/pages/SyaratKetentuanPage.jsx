@@ -1,0 +1,229 @@
+import { useEffect, useRef, useState } from 'react';
+
+const sectionTitleStyle = {
+  color: '#0f172a',
+  fontSize: 16,
+  fontWeight: 900,
+  margin: '0 0 10px',
+};
+
+const paragraphStyle = {
+  color: '#475569',
+  fontSize: 14,
+  lineHeight: 1.75,
+  margin: '0 0 12px',
+};
+
+const listStyle = {
+  margin: 0,
+  paddingLeft: 20,
+  color: '#475569',
+  fontSize: 14,
+  lineHeight: 1.75,
+};
+
+const listItemStyle = {
+  marginBottom: 8,
+};
+
+export default function SyaratKetentuanPage() {
+  const audioRef = useRef(null);
+  const [needsPlayTap, setNeedsPlayTap] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
+
+  const playMars = async () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    try {
+      await audio.play();
+      setIsPlaying(true);
+      setNeedsPlayTap(false);
+    } catch {
+      setNeedsPlayTap(true);
+      setIsPlaying(false);
+    }
+  };
+
+  const toggleMars = () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (audio.paused) {
+      playMars();
+      return;
+    }
+    audio.pause();
+    setIsPlaying(false);
+  };
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return undefined;
+
+    const handlePlay = () => {
+      setIsPlaying(true);
+      setNeedsPlayTap(false);
+    };
+    const handlePause = () => setIsPlaying(false);
+
+    audio.addEventListener('play', handlePlay);
+    audio.addEventListener('pause', handlePause);
+    audio.play().catch(() => setNeedsPlayTap(true));
+
+    return () => {
+      audio.removeEventListener('play', handlePlay);
+      audio.removeEventListener('pause', handlePause);
+      audio.pause();
+      audio.currentTime = 0;
+    };
+  }, []);
+
+  return (
+    <div className="page">
+      <audio ref={audioRef} src="/DANAWARGA.mp3" loop preload="auto" />
+      <div className="card" style={{ padding: 22 }}>
+        <div style={{ marginBottom: 20 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 14 }}>
+            <div style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              color: '#be123c',
+              background: '#fff1f2',
+              border: '1px solid #fecdd3',
+              borderRadius: 999,
+              padding: '7px 11px',
+              fontSize: 11,
+              fontWeight: 900,
+              letterSpacing: '.4px',
+              textTransform: 'uppercase',
+            }}>
+              Anda Wajib Tahu
+            </div>
+            <button
+              type="button"
+              onClick={toggleMars}
+              aria-label={isPlaying ? 'Jeda Mars DANAWARGA' : 'Putar Mars DANAWARGA'}
+              title={isPlaying ? 'Jeda Mars DANAWARGA' : 'Putar Mars DANAWARGA'}
+              style={{
+                border: '1px solid #fecdd3',
+                borderRadius: '50%',
+                background: needsPlayTap ? '#dc2626' : '#fff1f2',
+                color: needsPlayTap ? '#fff' : '#be123c',
+                width: 40,
+                height: 40,
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: 16,
+                fontWeight: 900,
+                cursor: 'pointer',
+                flexShrink: 0,
+              }}
+            >
+              {isPlaying ? '❚❚' : '▶'}
+            </button>
+          </div>
+          <h1 style={{ color: '#0f172a', fontSize: 22, fontWeight: 900, margin: '0 0 8px' }}>
+            Apa, Siapa, dan Bagaimana Danawarga?
+          </h1>
+          <div style={{ color: '#64748b', fontSize: 13, lineHeight: 1.6 }}>
+            Danawarga dikembangkan oleh aktivis sosial kemasyarakatan sebagai alat bantu untuk membantu komunitas kecil mencatat dan mengelola administrasi keuangan. Supaya tidak salah paham, berikut hal-hal penting yang perlu diketahui warga dan pengurus.
+          </div>
+        </div>
+
+        <div style={{ display: 'grid', gap: 22 }}>
+          <section>
+            <h2 style={sectionTitleStyle}>1. Definisi</h2>
+            <ul style={listStyle}>
+              <li style={listItemStyle}><strong>DANAWARGA</strong> - platform yang dikembangkan untuk membantu pengelolaan dan pencatatan keuangan komunitas.</li>
+              <li style={listItemStyle}><strong>Batasan Peran DANAWARGA</strong> - DANAWARGA hanya alat pencatatan/pengelolaan administrasi, bukan pihak yang mengelola, menyimpan, memegang, menyalurkan, menjamin, atau bertanggung jawab atas dana komunitas.</li>
+              <li style={listItemStyle}><strong>Status DANAWARGA</strong> - DANAWARGA bukan lembaga keuangan, koperasi, layanan pinjaman online, penyelenggara pinjaman, penjamin transaksi, atau pihak yang memberikan keputusan atas simpanan maupun pinjaman di dalam komunitas.</li>
+              <li style={listItemStyle}><strong>Komunitas</strong> - organisasi warga yang mendaftarkan diri sebagai pengguna platform.</li>
+              <li style={listItemStyle}><strong>Admin Komunitas</strong> - perwakilan resmi komunitas yang bertanggung jawab atas pengelolaan akun dan data komunitas.</li>
+              <li style={listItemStyle}><strong>Anggota</strong> - orang terdaftar di dalam komunitas.</li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 style={sectionTitleStyle}>2. Kewajiban Admin Komunitas</h2>
+            <p style={paragraphStyle}>Admin Komunitas bertanggung jawab untuk:</p>
+            <ol style={listStyle}>
+              <li style={listItemStyle}>Memastikan keakuratan data komunitas yang didaftarkan.</li>
+              <li style={listItemStyle}>Mengelola data anggota sesuai dengan ketentuan privasi yang berlaku.</li>
+              <li style={listItemStyle}>Menjaga kerahasiaan kredensial akun (username dan password).</li>
+              <li style={listItemStyle}>Memastikan penggunaan platform sesuai dengan tujuan pengelolaan keuangan komunitas yang sah.</li>
+              <li style={listItemStyle}>Menginformasikan kepada anggota mengenai kebijakan privasi dan penggunaan data yang berlaku di DANAWARGA.</li>
+            </ol>
+          </section>
+
+          <section>
+            <h2 style={sectionTitleStyle}>3. Penggunaan Platform</h2>
+            <p style={paragraphStyle}>3.1 Platform DANAWARGA <strong>hanya boleh digunakan</strong> untuk keperluan pengelolaan keuangan komunitas yang sah, termasuk namun tidak terbatas pada: iuran warga, simpanan, pinjaman, dan pengelolaan dana komunitas.</p>
+            <p style={paragraphStyle}>3.2 Seluruh keputusan, persetujuan, pencairan, penagihan, penyimpanan, dan pengelolaan dana merupakan tanggung jawab komunitas dan pengurus komunitas masing-masing.</p>
+            <p style={paragraphStyle}>3.3 Komunitas <strong>dilarang</strong> menggunakan platform untuk:</p>
+            <ul style={listStyle}>
+              <li style={listItemStyle}>Kegiatan yang melanggar hukum yang berlaku di Indonesia.</li>
+              <li style={listItemStyle}>Penipuan, penggelapan dana, atau tindakan merugikan anggota komunitas.</li>
+              <li style={listItemStyle}>Menyimpan atau memproses data yang tidak berkaitan dengan pengelolaan komunitas.</li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 style={sectionTitleStyle}>4. Data dan Privasi</h2>
+            <p style={paragraphStyle}>4.1 Data yang dimasukkan ke dalam platform (termasuk data anggota dan data keuangan) adalah milik komunitas yang bersangkutan.</p>
+            <p style={paragraphStyle}>4.2 DANAWARGA berkomitmen untuk tidak menjual atau menyebarkan data komunitas kepada pihak ketiga tanpa izin.</p>
+            <p style={paragraphStyle}>4.3 DANAWARGA berhak menggunakan data secara agregat dan anonim untuk keperluan pengembangan layanan.</p>
+            <p style={paragraphStyle}>4.4 Admin Komunitas wajib memperoleh persetujuan dari anggota sebelum memasukkan data pribadi mereka ke dalam platform.</p>
+            <p style={paragraphStyle}>4.5 Data setiap komunitas dikelola secara terpisah. Informasi anggota, transaksi, iuran, simpanan, pinjaman, dan data administrasi dari satu komunitas tidak tercampur dengan komunitas lain, serta hanya dapat diakses oleh anggota atau admin komunitas yang bersangkutan.</p>
+          </section>
+
+          <section>
+            <h2 style={sectionTitleStyle}>5. Layanan dan Ketersediaan</h2>
+            <p style={paragraphStyle}>5.1 DANAWARGA akan berusaha semaksimal mungkin menjaga ketersediaan layanan, namun tidak menjamin layanan bebas gangguan sepenuhnya.</p>
+            <p style={paragraphStyle}>5.2 DANAWARGA berhak melakukan pemeliharaan berkala dengan pemberitahuan terlebih dahulu.</p>
+            <p style={paragraphStyle}>5.3 DANAWARGA berhak memperbarui fitur, tampilan, dan ketentuan layanan sewaktu-waktu dengan pemberitahuan kepada Admin Komunitas.</p>
+          </section>
+
+          <section>
+            <h2 style={sectionTitleStyle}>6. Biaya Layanan</h2>
+            <p style={paragraphStyle}>DANAWARGA merupakan proyek sosial yang didedikasikan untuk membantu pengelolaan keuangan komunitas warga Indonesia.</p>
+            <p style={paragraphStyle}>Layanan inti DANAWARGA disediakan secara gratis. Jika di kemudian hari terdapat fitur tambahan berbayar, hal tersebut akan diinformasikan terlebih dahulu kepada pengguna.</p>
+            <p style={paragraphStyle}>DANAWARGA berkomitmen untuk tetap dapat diakses oleh seluruh komunitas.</p>
+          </section>
+
+          <section>
+            <h2 style={sectionTitleStyle}>7. Penghentian Akun</h2>
+            <p style={paragraphStyle}>7.1 Admin Komunitas dapat mengajukan penghentian akun kapan saja dengan menghubungi tim DANAWARGA.</p>
+            <p style={paragraphStyle}>7.2 DANAWARGA berhak menonaktifkan akun komunitas apabila terdapat pelanggaran terhadap ketentuan ini, dengan pemberitahuan terlebih dahulu kecuali dalam kasus pelanggaran berat.</p>
+            <p style={paragraphStyle}>7.3 Setelah akun dinonaktifkan, data komunitas akan disimpan selama <strong>30 hari</strong> sebelum dihapus permanen, kecuali ada permintaan ekspor data sebelumnya.</p>
+          </section>
+
+          <section>
+            <h2 style={sectionTitleStyle}>8. Batasan Tanggung Jawab</h2>
+            <p style={paragraphStyle}>DANAWARGA tidak bertanggung jawab atas:</p>
+            <ul style={listStyle}>
+              <li style={listItemStyle}>Kesalahan input data yang dilakukan oleh Admin Komunitas atau anggota.</li>
+              <li style={listItemStyle}>Perselisihan internal komunitas yang berkaitan dengan pengelolaan dana.</li>
+              <li style={listItemStyle}>Keputusan simpanan, pinjaman, iuran, pencairan, penagihan, atau penggunaan dana yang dilakukan oleh komunitas.</li>
+              <li style={listItemStyle}>Kerugian yang timbul dari penyalahgunaan akun, kelalaian pengurus, atau penggunaan platform di luar tujuan yang sah.</li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 style={sectionTitleStyle}>9. Persetujuan</h2>
+            <p style={paragraphStyle}>Dengan mendaftarkan komunitas di DANAWARGA, Admin Komunitas menyatakan bahwa:</p>
+            <ol style={listStyle}>
+              <li style={listItemStyle}>Telah membaca, memahami, dan menyetujui seluruh syarat dan ketentuan ini.</li>
+              <li style={listItemStyle}>Berwenang untuk mendaftarkan komunitas atas nama pengurus yang bersangkutan.</li>
+              <li style={listItemStyle}>Bersedia mematuhi ketentuan yang berlaku dan setiap pembaruannya.</li>
+            </ol>
+          </section>
+
+          <p style={{ ...paragraphStyle, fontStyle: 'italic', marginBottom: 0 }}>
+            Untuk sementara, pengembang DANAWARGA tidak menerima pertanyaan, masukan, atau kritikan karena sedang terlalu sibuk terlihat produktif. Namun, jika Anda tetap memaksa, Anda dapat menghubungi kami <a href="mailto:yudianto@me.com" style={{ color: '#2563eb', fontWeight: 800 }}>di sini</a>.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}

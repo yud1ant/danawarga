@@ -1,0 +1,1048 @@
+import { supabase, db, isSupabaseConfigured } from './supabase';
+import { createOrderedWriter } from './orderedWrites';
+import { financialSyncToken, canApplyFinancialSnapshot, trackFinancialWrite } from './financialSyncState';
+
+const enqueueFundWrite = createOrderedWriter();
+const enqueueTransactionWrite = createOrderedWriter();
+const guardedTenants = new Set();
+const missingRpc = error => ['PGRST202', '42883'].includes(error?.code);
+
+export const isGuardedTenant = tenantId => guardedTenants.has(tenantId);
+
+async function checkBalanceGuard(tenantId) {
+  if (guardedTenants.has(tenantId)) return true;
+  const { data, error } = await supabase.rpc('is_financial_balance_guarded', { p_tenant_id: tenantId });
+  if (error && !missingRpc(error)) throw error;
+  if (data === true) guardedTenants.add(tenantId);
+  return data === true;
+}
+
+export async function loadFinancialRows(tenantId) {
+  const token = financialSyncToken(tenantId);
+  const { data, error } = await supabase.rpc('get_financial_sync_snapshot', { p_tenant_id: tenantId });
+  if (error && !missingRpc(error)) throw error;
+  if (!error) {
+    if (data?.tenant_id !== tenantId || !Array.isArray(data.funds) || !Array.isArray(data.txns)) {
+      throw new Error('Snapshot keuangan tidak lengkap.');
+    }
+    if (data.guarded === true) guardedTenants.add(tenantId);
+    return { ...data, token };
+  }
+  // Compatibility before SQL installation. A failed fetch must not look like an empty ledger.
+  const funds = await db.select('funds', { tenant_id: tenantId });
+  const txns = await db.selectAll('transaksi', { tenant_id: tenantId, orderBy: { column: 'created_at' } });
+  return { funds, txns, token, guarded: false };
+}
+
+// ── Supabase Sync Layer ──────────────────────────────────────────
+// This module provides functions to sync data between Zustand store and Supabase.
+// It's designed to be imported into appStore.js without breaking existing logic.
+
+// Check if Supabase is available
+const canSync = () => {
+  const ok = isSupabaseConfigured();
+  if (!ok) console.warn('[Supabase Sync] Not configured — skipping sync');
+  return ok;
+};
+
+const isValidTenantId = (tenantId = '') => {
+  const clean = String(tenantId || '').trim();
+  return !!clean && clean !== 'default' && clean !== 'local';
+};
+
+const resolveTenantId = (recordTenantId, fallbackTenantId, context, payload) => {
+  const targetTenantId = isValidTenantId(recordTenantId) ? recordTenantId : fallbackTenantId;
+  if (!isValidTenantId(targetTenantId)) {
+    console.warn(`[Sync] ${context} skipped: tenant_id belum valid.`, payload);
+    return null;
+  }
+  return targetTenantId;
+};
+
+export const mapDawisCollectionRow = (row = {}) => ({
+  id: row.id,
+  dawis: row.dawis || '',
+  coordinatorId: row.coordinator_id || row.coordinatorId || '',
+  coordinatorName: row.coordinator_name || row.coordinatorName || '',
+  depositorName: row.depositor_name || row.depositorName || '',
+  paymentMethod: row.payment_method || row.paymentMethod || 'cash',
+  paymentProof: row.payment_proof || row.paymentProof || '',
+  status: row.status || 'draft',
+  items: Array.isArray(row.items) ? row.items : [],
+  notes: row.notes || '',
+  submittedAt: row.submitted_at || row.submittedAt || '',
+  acceptedAt: row.accepted_at || row.acceptedAt || '',
+  acceptedBy: row.accepted_by || row.acceptedBy || '',
+  rejectedAt: row.rejected_at || row.rejectedAt || '',
+  rejectedBy: row.rejected_by || row.rejectedBy || '',
+  rejectReason: row.reject_reason || row.rejectReason || '',
+  coordinatorReadAt: row.coordinator_read_at || row.coordinatorReadAt || (
+    Array.isArray(row.items) ? (row.items.find(item => item?.coordinatorReadAt)?.coordinatorReadAt || '') : ''
+  ),
+  transactionIds: Array.isArray(row.transaction_ids)
+    ? row.transaction_ids
+    : (Array.isArray(row.transactionIds) ? row.transactionIds : []),
+  created_at: row.created_at,
+  updated_at: row.updated_at,
+});
+
+const serializeDawisCollection = (batch = {}) => ({
+  id: batch.id,
+  dawis: batch.dawis || '',
+  coordinator_id: batch.coordinatorId || null,
+  coordinator_name: batch.coordinatorName || null,
+  depositor_name: batch.depositorName || null,
+  payment_method: batch.paymentMethod || 'cash',
+  payment_proof: batch.paymentProof || null,
+  status: batch.status || 'draft',
+  items: Array.isArray(batch.items) ? batch.items : [],
+  notes: batch.notes || null,
+  submitted_at: batch.submittedAt || null,
+  accepted_at: batch.acceptedAt || null,
+  accepted_by: batch.acceptedBy || null,
+  rejected_at: batch.rejectedAt || null,
+  rejected_by: batch.rejectedBy || null,
+  reject_reason: batch.rejectReason || null,
+  transaction_ids: Array.isArray(batch.transactionIds) ? batch.transactionIds : [],
+  created_at: batch.created_at || new Date().toISOString(),
+  updated_at: batch.updated_at || new Date().toISOString(),
+});
+
+// ── READ: Load data from Supabase ────────────────────────────────
+
+const mapKataWargaRow = (row = {}) => ({
+  id: row.id,
+  tenant_id: row.tenant_id,
+  senderId: row.sender_id || row.senderId || '',
+  senderName: row.sender_name || row.senderName || 'Warga',
+  text: row.text || '',
+  timestamp: row.timestamp || row.created_at || new Date().toISOString(),
+});
+
+const serializeKataWarga = (msg = {}, tenant_id) => ({
+  id: msg.id,
+  tenant_id,
+  sender_id: msg.senderId || msg.sender_id || null,
+  sender_name: msg.senderName || msg.sender_name || null,
+  text: msg.text || '',
+  timestamp: msg.timestamp || msg.created_at || new Date().toISOString(),
+});
+
+export const mapBroadcastDismissalRow = (row = {}) => ({
+  id: row.id || `${row.tenant_id || ''}__${row.broadcast_id || ''}__${row.user_key || ''}`,
+  tenant_id: row.tenant_id,
+  broadcast_id: row.broadcast_id,
+  user_key: row.user_key,
+  dismissed_at: row.dismissed_at || row.created_at || new Date().toISOString(),
+});
+
+// Muat ulang data yang dibutuhkan halaman Pinjaman saja (pengganti muat ulang
+// 21 tabel). Tabel yang gagal dimuat dikembalikan null (tidak dianggap kosong).
+// Data keuangan (dana + transaksi) TIDAK dimuat di sini; pemanggil memakai
+// refreshFinancialFromCloud yang sudah memeriksa token snapshot.
+export async function loadLoanDataFromSupabase(tenant_id) {
+  if (!canSync()) return null;
+  const safe = promise => promise.catch(error => {
+    console.warn('[Supabase Sync] Loan data load failed:', error?.message || error);
+    return null;
+  });
+  const [loans, payments, withdrawals, transferReports] = await Promise.all([
+    safe(db.select('loans', { tenant_id })),
+    safe(db.select('payments', { tenant_id })),
+    safe(db.select('withdrawals', { tenant_id })),
+    safe(db.select('transfer_reports', { tenant_id })),
+  ]);
+  return { loans, payments, withdrawals, transferReports };
+}
+
+export async function loadFromSupabase(tenant_id) {
+  if (!canSync()) return null;
+  
+  try {
+    const [
+      warga,
+      settingsData,
+      financialRows,
+      loans,
+      payments,
+      withdrawals,
+      arisans,
+      kataWarga,
+      kataSaya,
+      nomorPenting,
+      broadcasts,
+      broadcastDismissals,
+      pollingList,
+      familyGroups,
+      adminNotifs,
+      transferReports,
+      dawisCollections,
+      inventaris,
+      barangWarga,
+      galleryAlbums,
+      archives,
+    ] = await Promise.all([
+      db.select('warga', { tenant_id }).catch(() => []),
+      db.select('settings', { tenant_id }).then(d => d[0] || null).catch(() => null),
+      // Snapshot keuangan gagal (mis. statement timeout 57014) tidak boleh membuang
+      // tabel lain. Token null -> canApplyFinancialSnapshot false -> data keuangan
+      // tidak dipakai sama sekali, dan pemanggil mencoba ulang.
+      loadFinancialRows(tenant_id).catch(error => {
+        console.warn('[Supabase Sync] Financial snapshot failed:', error?.code || '', error?.message || error);
+        return { funds: null, txns: null, token: null, failed: true };
+      }),
+      db.select('loans', { tenant_id }).catch(() => []),
+      db.select('payments', { tenant_id }).catch(() => []),
+      db.select('withdrawals', { tenant_id }).catch(() => []),
+      db.select('arisan', { tenant_id }).catch(() => []),
+      db.select('kata_warga', { tenant_id }).catch(() => []),
+      db.select('kata_saya', { tenant_id }).catch(() => []),
+      db.select('nomor_penting', { tenant_id }).catch(() => []),
+      db.select('broadcasts', { tenant_id }).catch(() => []),
+      db.select('broadcast_dismissals', { tenant_id }).catch(() => []),
+      db.select('polling', { tenant_id }).catch(() => []),
+      db.select('family_groups', { tenant_id }).catch(() => []),
+      db.select('admin_notifs', { tenant_id }).catch(() => []),
+      db.select('transfer_reports', { tenant_id }).catch(() => []),
+      db.select('dawis_collections', { tenant_id }).catch(() => []),
+      db.select('inventaris', { tenant_id }).catch(() => []),
+      db.select('barang_warga', { tenant_id }).catch(() => []),
+      db.select('gallery_albums', { tenant_id }).catch(() => []),
+      db.select('community_archives', { tenant_id }).catch(() => []),
+    ]);
+
+    return {
+      wargaList: warga,
+      settings: settingsData,
+      funds: canApplyFinancialSnapshot(tenant_id, financialRows.token) ? financialRows.funds : null,
+      txns: canApplyFinancialSnapshot(tenant_id, financialRows.token) ? financialRows.txns : null,
+      financialToken: financialRows.token,
+      financialSnapshot: Boolean(canApplyFinancialSnapshot(tenant_id, financialRows.token)),
+      financialFailed: financialRows.failed === true,
+      loans,
+      payments,
+      withdrawals,
+      arisans,
+      kataWarga: (kataWarga || []).map(mapKataWargaRow),
+      kataSaya,
+      nomorPenting,
+      broadcasts,
+      broadcastDismissals: (broadcastDismissals || []).map(mapBroadcastDismissalRow),
+      pollingList,
+      familyGroups,
+      adminNotifs,
+      transferReports,
+      dawisCollections: (dawisCollections || []).map(mapDawisCollectionRow),
+      inventaris,
+      barangWarga,
+      galleryAlbums,
+      archives,
+    };
+  } catch (err) {
+    console.error('[Supabase Sync] Load error:', err);
+    return null;
+  }
+}
+
+// ── WRITE: Save to Supabase (alongside localStorage) ─────────────
+
+export async function saveToSupabase(table, data, tenant_id) {
+  if (!canSync()) return;
+  
+  try {
+    const targetTenantId = resolveTenantId(data?.tenant_id, tenant_id, `Save ${table}`, data);
+    if (!targetTenantId) return;
+    const row = { ...data, tenant_id: targetTenantId };
+    
+    // Upsert (insert or update based on id)
+    await db.upsert(table, row);
+  } catch (err) {
+    console.error(`[Supabase Sync] Save error (${table}):`, err);
+    // Don't throw — localStorage is still the source of truth for now
+  }
+}
+
+export async function deleteFromSupabase(table, id) {
+  if (!canSync()) return;
+  
+  try {
+    await db.delete(table, id);
+  } catch (err) {
+    console.error(`[Supabase Sync] Delete error (${table}):`, err);
+  }
+}
+
+// ── Specific Sync Functions ──────────────────────────────────────
+
+export const sync = {
+  async warga(wargaList, tenant_id) {
+    if (!canSync()) return;
+    try {
+      console.log('[Sync] Syncing warga:', wargaList?.length || 0, 'items');
+      // Allowed columns for warga table (prevent schema mismatch errors)
+      const WARGA_COLS = ['id','tenant_id','account_id','nama','hp','hp2','password','alamat','dawis','roles','aktif','status','is_sub_account','parent_id','source','registered_by','referred_by','invited_by','foto','nama_tabungan','target_nominal','penabung_external','custom_values','iuran','created_at','updated_at'];
+      for (const w of (wargaList || [])) {
+        const targetTenantId = resolveTenantId(w?.tenant_id, tenant_id, 'Warga', w);
+        if (!targetTenantId) continue;
+        // Filter only known columns
+        const filtered = {};
+        for (const k of WARGA_COLS) {
+          if (w[k] !== undefined) filtered[k] = w[k];
+        }
+        filtered.tenant_id = targetTenantId;
+        const { error } = await supabase.from('warga').upsert(filtered, { onConflict: 'id' });
+        if (error) console.error('[Sync] Warga upsert error:', error.message, w);
+      }
+      console.log('[Sync] ✓ Warga synced');
+    } catch (err) {
+      console.error('[Sync] Warga error:', err);
+    }
+  },
+
+  async settings(settings, tenant_id) {
+    if (!canSync()) return;
+    try {
+      console.log('[Sync] Syncing settings...');
+
+      const targetTenantId = resolveTenantId(settings?.tenant_id, tenant_id, 'Settings', settings);
+      if (!targetTenantId) return;
+      const payload = { ...settings, tenant_id: targetTenantId };
+      const skippedColumns = [];
+      let error = null;
+
+      for (let attempt = 0; attempt < 12; attempt += 1) {
+        const result = await supabase.from('settings').upsert(payload, { onConflict: 'tenant_id' });
+        error = result.error;
+        if (!error) break;
+
+        const missingColumn = error.message?.match(/'([^']+)' column/)?.[1];
+        if (!missingColumn || !(missingColumn in payload)) break;
+
+        delete payload[missingColumn];
+        skippedColumns.push(missingColumn);
+      }
+
+      if (error) {
+        console.error('[Sync] Settings upsert error:', error.message);
+      } else {
+        if (skippedColumns.length > 0) {
+          console.warn('[Sync] Settings skipped missing columns:', skippedColumns.join(', '));
+        }
+        console.log('[Sync] Settings synced');
+
+        // Update the community name in 'komunitas' table so HubPage displays it correctly for new logins
+        if (settings.nama_komunitas) {
+          const { error: commErr } = await supabase.from('komunitas').upsert(
+            { id: targetTenantId, nama: settings.nama_komunitas },
+            { onConflict: 'id' }
+          );
+          if (commErr) console.error('[Sync] Komunitas name update error:', commErr.message);
+        }
+      }
+    } catch (err) {
+      console.error('[Sync] Settings error:', err);
+    }
+  },
+
+  async funds(funds, tenant_id) {
+    if (!canSync()) return;
+    try {
+      console.log('[Sync] Syncing funds:', funds?.length || 0, 'items');
+      const writes = (funds || []).map(f => {
+        const targetTenantId = resolveTenantId(f?.tenant_id, tenant_id, 'Funds', f);
+        if (!targetTenantId) return Promise.resolve();
+        const row = { ...f, tenant_id: targetTenantId };
+        // Enqueue every row now so overlapping batches preserve invocation order.
+        return trackFinancialWrite(targetTenantId, () => enqueueFundWrite(JSON.stringify([targetTenantId, f.id]), async () => {
+          const guarded = await checkBalanceGuard(targetTenantId);
+          const { error } = guarded
+            ? await supabase.rpc('save_fund_metadata', {
+                p_tenant_id: targetTenantId,
+                p_fund: Object.fromEntries(Object.entries(row).filter(([key]) => !['saldo', 'balance_revision'].includes(key))),
+              })
+            : await supabase.from('funds').upsert(row, { onConflict: 'tenant_id,id' });
+          if (error) throw error;
+        }));
+      });
+      const results = await Promise.allSettled(writes);
+      const failed = results.find(result => result.status === 'rejected');
+      if (failed) throw failed.reason;
+      console.log('[Sync] ✓ Funds synced');
+    } catch (err) {
+      console.error('[Sync] Funds error:', err);
+    }
+  },
+
+  async txn(txn, tenant_id) {
+    if (!canSync()) return;
+    try {
+      const targetTenantId = resolveTenantId(txn?.tenant_id, tenant_id, 'Txn', txn);
+      if (!targetTenantId) return;
+      const TXN_COLS = ['id','tenant_id','tanggal','jenis_txn','jenis','dana','jumlah','keterangan','warga_id','jenis_simpanan','bulan','bukti','bukti_url','loan_id','talangan','metode','created_by','created_at','arisan_id','round_no','metadata'];
+      const filtered = {};
+      TXN_COLS.forEach(k => { if (txn[k] !== undefined) filtered[k] = txn[k]; });
+      filtered.tenant_id = targetTenantId;
+      await trackFinancialWrite(targetTenantId, () => enqueueTransactionWrite(JSON.stringify([targetTenantId, txn.id]), async () => {
+        const { error } = await supabase.from('transaksi').upsert(filtered, { onConflict: 'id' });
+        if (error) throw error;
+      }));
+      return { success: true };
+    } catch (err) {
+      console.error('[Sync] Txn error:', err);
+      return { success: false, error: err };
+    }
+  },
+
+  async deleteTxn(txnId, tenant_id) {
+    if (!canSync() || !txnId) return;
+    try {
+      const targetTenantId = resolveTenantId(null, tenant_id, 'Txn delete', { id: txnId });
+      if (!targetTenantId) return;
+      await trackFinancialWrite(targetTenantId, () => enqueueTransactionWrite(JSON.stringify([targetTenantId, txnId]), async () => {
+        const { error } = await supabase.from('transaksi').delete().eq('id', txnId).eq('tenant_id', targetTenantId);
+        if (error) throw error;
+      }));
+      return { success: true };
+    } catch (err) {
+      console.error('[Sync] Txn delete error:', err);
+      return { success: false, error: err };
+    }
+  },
+
+  async txns(txns, tenant_id) {
+    if (!canSync()) return;
+    try {
+      await trackFinancialWrite(tenant_id, async () => {
+        for (const t of (txns || [])) {
+          const result = await sync.txn(t, tenant_id);
+          if (result?.success === false) throw result.error;
+        }
+      });
+    } catch (err) {
+      console.error('[Sync] Txns error:', err);
+    }
+  },
+
+  async loan(loan, tenant_id) {
+    if (!canSync()) return;
+    try {
+      const targetTenantId = resolveTenantId(loan?.tenant_id, tenant_id, 'Loan', loan);
+      if (!targetTenantId) return;
+      const { error } = await supabase.from('loans').upsert({ ...loan, tenant_id: targetTenantId }, { onConflict: 'id' });
+      if (error) console.error('[Sync] Loan upsert error:', error.message, loan);
+    } catch (err) {
+      console.error('[Sync] Loan error:', err);
+    }
+  },
+
+  async withdrawal(withdrawal, tenant_id) {
+    if (!canSync()) return;
+    try {
+      const targetTenantId = resolveTenantId(withdrawal?.tenant_id, tenant_id, 'Withdrawal', withdrawal);
+      if (!targetTenantId) return;
+      const { error } = await supabase.from('withdrawals').upsert({ ...withdrawal, tenant_id: targetTenantId }, { onConflict: 'id' });
+      if (error) console.error('[Sync] Withdrawal upsert error:', error.message, withdrawal);
+    } catch (err) {
+      console.error('[Sync] Withdrawal error:', err);
+    }
+  },
+
+  async arisan(arisan, tenant_id) {
+    if (!canSync()) return;
+    try {
+      const targetTenantId = resolveTenantId(arisan?.tenant_id, tenant_id, 'Arisan', arisan);
+      if (!targetTenantId) return;
+      const { error } = await supabase.from('arisan').upsert({ ...arisan, tenant_id: targetTenantId }, { onConflict: 'id' });
+      if (error) console.error('[Sync] Arisan upsert error:', error.message, arisan);
+    } catch (err) {
+      console.error('[Sync] Arisan error:', err);
+    }
+  },
+
+  async kataWarga(msg, tenant_id) {
+    if (!canSync()) return;
+    try {
+      const targetTenantId = resolveTenantId(msg?.tenant_id, tenant_id, 'KataWarga', msg);
+      if (!targetTenantId) return;
+      const { error } = await supabase.from('kata_warga').upsert(serializeKataWarga(msg, targetTenantId), { onConflict: 'id' });
+      if (error) console.error('[Sync] KataWarga upsert error:', error.message, msg);
+    } catch (err) {
+      console.error('[Sync] KataWarga error:', err);
+    }
+  },
+
+  async broadcast(broadcast, tenant_id) {
+    if (!canSync()) return;
+    try {
+      const targetTenantId = resolveTenantId(broadcast?.tenant_id, tenant_id, 'Broadcast', broadcast);
+      if (!targetTenantId) return;
+      const { error } = await supabase.from('broadcasts').upsert({ ...broadcast, tenant_id: targetTenantId }, { onConflict: 'id' });
+      if (error) console.error('[Sync] Broadcast upsert error:', error.message, broadcast);
+    } catch (err) {
+      console.error('[Sync] Broadcast error:', err);
+    }
+  },
+
+  async polling(poll, tenant_id) {
+    if (!canSync()) return;
+    try {
+      const targetTenantId = resolveTenantId(poll?.tenant_id, tenant_id, 'Polling', poll);
+      if (!targetTenantId) return;
+      const { error } = await supabase.from('polling').upsert({ ...poll, tenant_id: targetTenantId }, { onConflict: 'id' });
+      if (error) console.error('[Sync] Polling upsert error:', error.message, poll);
+    } catch (err) {
+      console.error('[Sync] Polling error:', err);
+    }
+  },
+
+  async nomorPenting(nomor, tenant_id) {
+    if (!canSync()) return;
+    try {
+      const targetTenantId = resolveTenantId(nomor?.tenant_id, tenant_id, 'NomorPenting', nomor);
+      if (!targetTenantId) return;
+      const { error } = await supabase.from('nomor_penting').upsert({ ...nomor, tenant_id: targetTenantId }, { onConflict: 'id' });
+      if (error) console.error('[Sync] NomorPenting upsert error:', error.message, nomor);
+    } catch (err) {
+      console.error('[Sync] NomorPenting error:', err);
+    }
+  },
+
+  async familyGroup(group, tenant_id) {
+    if (!canSync()) return;
+    try {
+      const targetTenantId = resolveTenantId(group?.tenant_id, tenant_id, 'FamilyGroup', group);
+      if (!targetTenantId) return;
+      const { error } = await supabase.from('family_groups').upsert({ ...group, tenant_id: targetTenantId }, { onConflict: 'id' });
+      if (error) console.error('[Sync] FamilyGroup upsert error:', error.message, group);
+    } catch (err) {
+      console.error('[Sync] FamilyGroup error:', err);
+    }
+  },
+
+  async adminNotif(notif, tenant_id) {
+    if (!canSync()) return;
+    try {
+      const targetTenantId = resolveTenantId(notif?.tenant_id, tenant_id, 'AdminNotif', notif);
+      if (!targetTenantId) return;
+      const clean = { ...notif };
+      delete clean.isNew;
+      const { error } = await supabase.from('admin_notifs').upsert({ ...clean, tenant_id: targetTenantId }, { onConflict: 'id' });
+      if (error) console.error('[Sync] AdminNotif upsert error:', error.message, notif);
+    } catch (err) {
+      console.error('[Sync] AdminNotif error:', err);
+    }
+  },
+
+  async transferReport(report, tenant_id) {
+    if (!canSync()) return;
+    try {
+      const targetTenantId = resolveTenantId(report?.tenant_id, tenant_id, 'TransferReport', report);
+      if (!targetTenantId) return;
+      const { error } = await supabase.from('transfer_reports').upsert({ ...report, tenant_id: targetTenantId }, { onConflict: 'id' });
+      if (error) console.error('[Sync] TransferReport upsert error:', error.message, report);
+    } catch (err) {
+      console.error('[Sync] TransferReport error:', err);
+    }
+  },
+
+  async claimTransferReport(reportId, tenant_id) {
+    if (!canSync()) return { success: true, skipped: true };
+    if (!reportId) return { success: false, reason: 'missing_id' };
+    try {
+      const targetTenantId = resolveTenantId(tenant_id, tenant_id, 'ClaimTransferReport', { id: reportId });
+      if (!targetTenantId) return { success: false, reason: 'invalid_tenant' };
+      const { data, error } = await supabase
+        .from('transfer_reports')
+        .update({ status: 'DIPROSES', read: false })
+        .eq('id', reportId)
+        .eq('tenant_id', targetTenantId)
+        .eq('status', 'MENUNGGU_KONFIRMASI')
+        .select('id, tenant_id, status, read')
+        .maybeSingle();
+      if (error) {
+        console.error('[Sync] TransferReport claim error:', error.message, reportId);
+        return { success: false, reason: 'error', error };
+      }
+      if (!data) return { success: false, reason: 'already_processed' };
+      return { success: true, report: data };
+    } catch (err) {
+      console.error('[Sync] TransferReport claim error:', err);
+      return { success: false, reason: 'error', error: err };
+    }
+  },
+
+  async deleteTransferReport(reportId, tenant_id) {
+    if (!canSync() || !reportId) return;
+    try {
+      const targetTenantId = resolveTenantId(tenant_id, tenant_id, 'DeleteTransferReport', { id: reportId });
+      if (!targetTenantId) return;
+      const { error } = await supabase
+        .from('transfer_reports')
+        .delete()
+        .eq('id', reportId)
+        .eq('tenant_id', targetTenantId);
+      if (error) console.error('[Sync] TransferReport delete error:', error.message, reportId);
+    } catch (err) {
+      console.error('[Sync] TransferReport delete error:', err);
+    }
+  },
+
+  async dawisCollections(collections, tenant_id) {
+    if (!canSync()) return;
+    try {
+      for (const batch of (collections || [])) {
+        const targetTenantId = resolveTenantId(batch?.tenant_id, tenant_id, 'DawisCollections', batch);
+        if (!targetTenantId) continue;
+        const { error } = await supabase.from('dawis_collections').upsert({ ...serializeDawisCollection(batch), tenant_id: targetTenantId }, { onConflict: 'id' });
+        if (error) console.error('[Sync] DawisCollections upsert error:', error.message, batch);
+      }
+    } catch (err) {
+      console.error('[Sync] DawisCollections error:', err);
+    }
+  },
+
+  async inventarisItem(item, tenant_id) {
+    if (!canSync()) return;
+    try {
+      const targetTenantId = resolveTenantId(item?.tenant_id, tenant_id, 'Inventaris', item);
+      if (!targetTenantId) return;
+      const { error } = await supabase.from('inventaris').upsert({ ...item, tenant_id: targetTenantId }, { onConflict: 'id' });
+      if (error) console.error('[Sync] Inventaris upsert error:', error.message, item);
+      else console.log('[Sync] ✓ Inventaris item synced:', item.id);
+    } catch (err) {
+      console.error('[Sync] Inventaris error:', err);
+    }
+  },
+
+  async inventarisList(items, tenant_id) {
+    if (!canSync()) return;
+    try {
+      for (const item of (items || [])) {
+        const targetTenantId = resolveTenantId(item?.tenant_id, tenant_id, 'InventarisList', item);
+        if (!targetTenantId) continue;
+        const { error } = await supabase.from('inventaris').upsert({ ...item, tenant_id: targetTenantId }, { onConflict: 'id' });
+        if (error) console.error('[Sync] InventarisList upsert error:', error.message, item);
+      }
+      console.log('[Sync] ✓ Inventaris list synced');
+    } catch (err) {
+      console.error('[Sync] InventarisList error:', err);
+    }
+  },
+
+  // ── Batch sync functions (for set* actions) ────────────────────
+  async deleteInventaris(id) {
+    await deleteFromSupabase('inventaris', id);
+  },
+
+  async barangWargaItem(item, tenant_id) {
+    if (!canSync()) return;
+    try {
+      const targetTenantId = resolveTenantId(item?.tenant_id, tenant_id, 'BarangWarga', item);
+      if (!targetTenantId) return;
+      const { error } = await supabase.from('barang_warga').upsert({ ...item, tenant_id: targetTenantId }, { onConflict: 'id' });
+      if (error) console.error('[Sync] BarangWarga upsert error:', error.message, item);
+      else console.log('[Sync] BarangWarga item synced:', item.id);
+    } catch (err) {
+      console.error('[Sync] BarangWarga error:', err);
+    }
+  },
+
+  async barangWargaList(items, tenant_id) {
+    if (!canSync()) return;
+    try {
+      for (const item of (items || [])) {
+        const targetTenantId = resolveTenantId(item?.tenant_id, tenant_id, 'BarangWargaList', item);
+        if (!targetTenantId) continue;
+        const { error } = await supabase.from('barang_warga').upsert({ ...item, tenant_id: targetTenantId }, { onConflict: 'id' });
+        if (error) console.error('[Sync] BarangWargaList upsert error:', error.message, item);
+      }
+      console.log('[Sync] BarangWarga list synced');
+    } catch (err) {
+      console.error('[Sync] BarangWargaList error:', err);
+    }
+  },
+
+  async deleteBarangWarga(id) {
+    await deleteFromSupabase('barang_warga', id);
+  },
+
+  async loans(loans, tenant_id) {
+    if (!canSync()) return;
+    const errors = [];
+    try {
+      const LOAN_COLS = [
+        'id', 'tenant_id', 'warga_id', 'nama_peminjam', 'jumlah', 'sisa', 'status',
+        'tanggal', 'tgl_lunas', 'tujuan', 'jenis_pelunasan', 'jumlah_cicilan',
+        'penjamin_nama', 'penjamin_hp', 'metode', 'admin_fee', 'admin_fee_lunas',
+        'proporsi', 'keterangan', 'rek_bank', 'rek_nomor', 'rek_nama',
+        'tanggal_disetujui', 'tanggal_disetujui_admin', 'tanggal_dicairkan',
+        'bukti_pencairan', 'bukti_cair_url',
+        'created_at', 'updated_at'
+      ];
+      const DATE_COLS = ['tanggal', 'tgl_lunas', 'tanggal_disetujui', 'tanggal_disetujui_admin', 'tanggal_dicairkan'];
+      for (const l of (loans || [])) {
+        const targetTenantId = resolveTenantId(l?.tenant_id, tenant_id, 'Loans', l);
+        if (!targetTenantId) continue;
+        const filtered = {};
+        for (const k of LOAN_COLS) {
+          if (l[k] !== undefined) filtered[k] = l[k];
+        }
+        DATE_COLS.forEach(k => {
+          if (filtered[k] === '') filtered[k] = null;
+        });
+        filtered.tenant_id = targetTenantId;
+        const { error } = await supabase.from('loans').upsert(filtered, { onConflict: 'id' });
+        if (error) {
+          errors.push({ id: l.id, nama: l.nama_peminjam, error: error.message });
+          console.error('[Sync] Loans upsert error:', error.message, l);
+        }
+      }
+      return { success: errors.length === 0, count: (loans || []).length - errors.length, errors };
+    } catch (err) {
+      console.error('[Sync] Loans error:', err);
+      return { success: false, count: 0, errors: [{ error: err.message }] };
+    }
+  },
+
+  async payments(payments, tenant_id) {
+    if (!canSync()) return;
+    const errors = [];
+    try {
+      const PAYMENT_COLS = [
+        'id', 'tenant_id', 'loan_id', 'warga_id', 'jumlah', 'tanggal',
+        'metode', 'bukti_url', 'keterangan', 'created_at'
+      ];
+      for (const p of (payments || [])) {
+        const targetTenantId = resolveTenantId(p?.tenant_id, tenant_id, 'Payments', p);
+        if (!targetTenantId) continue;
+        const filtered = {};
+        for (const k of PAYMENT_COLS) {
+          if (p[k] !== undefined) filtered[k] = p[k];
+        }
+        filtered.jumlah = p.jumlah ?? p.jumlah_bayar ?? p.total_bayar ?? 0;
+        if (filtered.tanggal === '') filtered.tanggal = null;
+        filtered.tenant_id = targetTenantId;
+        const { error } = await supabase.from('payments').upsert(filtered, { onConflict: 'id' });
+        if (error) {
+          errors.push({ id: p.id, loan_id: p.loan_id, error: error.message });
+          console.error('[Sync] Payments upsert error:', error.message, p);
+        }
+      }
+      return { success: errors.length === 0, count: (payments || []).length - errors.length, errors };
+    } catch (err) {
+      console.error('[Sync] Payments error:', err);
+      return { success: false, count: 0, errors: [{ error: err.message }] };
+    }
+  },
+
+  async withdrawals(withdrawals, tenant_id) {
+    if (!canSync()) return;
+    try {
+      for (const w of (withdrawals || [])) {
+        const targetTenantId = resolveTenantId(w?.tenant_id, tenant_id, 'Withdrawals', w);
+        if (!targetTenantId) continue;
+        const { error } = await supabase.from('withdrawals').upsert({ ...w, tenant_id: targetTenantId }, { onConflict: 'id' });
+        if (error) console.error('[Sync] Withdrawals upsert error:', error.message, w);
+      }
+    } catch (err) {
+      console.error('[Sync] Withdrawals error:', err);
+    }
+  },
+
+  async transferReports(reports, tenant_id) {
+    if (!canSync()) return;
+    try {
+      for (const r of (reports || [])) {
+        const targetTenantId = resolveTenantId(r?.tenant_id, tenant_id, 'TransferReports', r);
+        if (!targetTenantId) continue;
+        const { error } = await supabase.from('transfer_reports').upsert({ ...r, tenant_id: targetTenantId }, { onConflict: 'id' });
+        if (error) console.error('[Sync] TransferReports upsert error:', error.message, r);
+      }
+    } catch (err) {
+      console.error('[Sync] TransferReports error:', err);
+    }
+  },
+
+  async arisans(arisans, tenant_id) {
+    if (!canSync()) return;
+    try {
+      for (const a of (arisans || [])) {
+        const targetTenantId = resolveTenantId(a?.tenant_id, tenant_id, 'Arisans', a);
+        if (!targetTenantId) continue;
+        const { error } = await supabase.from('arisan').upsert({ ...a, tenant_id: targetTenantId }, { onConflict: 'id' });
+        if (error) console.error('[Sync] Arisans upsert error:', error.message, a);
+      }
+    } catch (err) {
+      console.error('[Sync] Arisans error:', err);
+    }
+  },
+
+  async deleteArisan(id) {
+    await deleteFromSupabase('arisan', id);
+  },
+
+  async kataWargaList(messages, tenant_id) {
+    if (!canSync()) return;
+    try {
+      for (const m of (messages || [])) {
+        const targetTenantId = resolveTenantId(m?.tenant_id, tenant_id, 'KataWargaList', m);
+        if (!targetTenantId) continue;
+        const { error } = await supabase.from('kata_warga').upsert(serializeKataWarga(m, targetTenantId), { onConflict: 'id' });
+        if (error) console.error('[Sync] KataWargaList upsert error:', error.message, m);
+      }
+    } catch (err) {
+      console.error('[Sync] KataWargaList error:', err);
+    }
+  },
+
+  async kataSayaList(items, tenant_id) {
+    if (!canSync()) return;
+    try {
+      for (const item of (items || [])) {
+        const targetTenantId = resolveTenantId(item?.tenant_id, tenant_id, 'KataSayaList', item);
+        if (!targetTenantId) continue;
+        const { error } = await supabase.from('kata_saya').upsert({ ...item, tenant_id: targetTenantId }, { onConflict: 'id' });
+        if (error) console.error('[Sync] KataSayaList upsert error:', error.message, item);
+      }
+    } catch (err) {
+      console.error('[Sync] KataSayaList error:', err);
+    }
+  },
+
+  async nomorPentingList(nomors, tenant_id) {
+    if (!canSync()) return;
+    try {
+      for (const n of (nomors || [])) {
+        const targetTenantId = resolveTenantId(n?.tenant_id, tenant_id, 'NomorPentingList', n);
+        if (!targetTenantId) continue;
+        const { error } = await supabase.from('nomor_penting').upsert({ ...n, tenant_id: targetTenantId }, { onConflict: 'id' });
+        if (error) console.error('[Sync] NomorPentingList upsert error:', error.message, n);
+      }
+    } catch (err) {
+      console.error('[Sync] NomorPentingList error:', err);
+    }
+  },
+
+  async broadcastsList(broadcasts, tenant_id) {
+    if (!canSync()) return;
+    try {
+      for (const b of (broadcasts || [])) {
+        const targetTenantId = resolveTenantId(b?.tenant_id, tenant_id, 'BroadcastsList', b);
+        if (!targetTenantId) continue;
+        const { error } = await supabase.from('broadcasts').upsert({ ...b, tenant_id: targetTenantId }, { onConflict: 'id' });
+        if (error) console.error('[Sync] BroadcastsList upsert error:', error.message, b);
+      }
+    } catch (err) {
+      console.error('[Sync] BroadcastsList error:', err);
+    }
+  },
+
+  async broadcastDismissal(item, tenant_id) {
+    if (!canSync()) return;
+    try {
+      const targetTenantId = resolveTenantId(item?.tenant_id, tenant_id, 'BroadcastDismissal', item);
+      if (!targetTenantId || !item?.broadcast_id || !item?.user_key) return;
+      const row = {
+        tenant_id: targetTenantId,
+        broadcast_id: item.broadcast_id,
+        user_key: item.user_key,
+        dismissed_at: item.dismissed_at || new Date().toISOString(),
+      };
+      const { error } = await supabase
+        .from('broadcast_dismissals')
+        .upsert(row, { onConflict: 'tenant_id,broadcast_id,user_key' });
+      if (error) console.error('[Sync] BroadcastDismissal upsert error:', error.message, item);
+    } catch (err) {
+      console.error('[Sync] BroadcastDismissal error:', err);
+    }
+  },
+
+  async pollingList(polls, tenant_id) {
+    if (!canSync()) return;
+    try {
+      for (const p of (polls || [])) {
+        const targetTenantId = resolveTenantId(p?.tenant_id, tenant_id, 'PollingList', p);
+        if (!targetTenantId) continue;
+        const { error } = await supabase.from('polling').upsert({ ...p, tenant_id: targetTenantId }, { onConflict: 'id' });
+        if (error) console.error('[Sync] PollingList upsert error:', error.message, p);
+      }
+    } catch (err) {
+      console.error('[Sync] PollingList error:', err);
+    }
+  },
+
+  async familyGroups(groups, tenant_id) {
+    if (!canSync()) return;
+    try {
+      for (const g of (groups || [])) {
+        const targetTenantId = resolveTenantId(g?.tenant_id, tenant_id, 'FamilyGroups', g);
+        if (!targetTenantId) continue;
+        const { error } = await supabase.from('family_groups').upsert({ ...g, tenant_id: targetTenantId }, { onConflict: 'id' });
+        if (error) console.error('[Sync] FamilyGroups upsert error:', error.message, g);
+      }
+    } catch (err) {
+      console.error('[Sync] FamilyGroups error:', err);
+    }
+  },
+
+  async galleryAlbum(album, tenant_id) {
+    if (!canSync()) return;
+    try {
+      const targetTenantId = resolveTenantId(album?.tenant_id, tenant_id, 'GalleryAlbum', album);
+      if (!targetTenantId) return;
+      const { error } = await supabase.from('gallery_albums').upsert({ ...album, tenant_id: targetTenantId }, { onConflict: 'id' });
+      if (error) console.error('[Sync] GalleryAlbum upsert error:', error.message, album);
+    } catch (err) {
+      console.error('[Sync] GalleryAlbum error:', err);
+    }
+  },
+
+  async galleryAlbums(albums, tenant_id) {
+    if (!canSync()) return;
+    try {
+      for (const album of (albums || [])) {
+        const targetTenantId = resolveTenantId(album?.tenant_id, tenant_id, 'GalleryAlbums', album);
+        if (!targetTenantId) continue;
+        const { error } = await supabase.from('gallery_albums').upsert({ ...album, tenant_id: targetTenantId }, { onConflict: 'id' });
+        if (error) console.error('[Sync] GalleryAlbums upsert error:', error.message, album);
+      }
+    } catch (err) {
+      console.error('[Sync] GalleryAlbums error:', err);
+    }
+  },
+
+  async deleteGalleryAlbum(id) {
+    await deleteFromSupabase('gallery_albums', id);
+  },
+
+  async archiveItem(item, tenant_id) {
+    if (!canSync()) return;
+    try {
+      const targetTenantId = resolveTenantId(item?.tenant_id, tenant_id, 'Archive', item);
+      if (!targetTenantId) return;
+      const { error } = await supabase.from('community_archives').upsert({ ...item, tenant_id: targetTenantId }, { onConflict: 'id' });
+      if (error) console.error('[Sync] Archive upsert error:', error.message, item);
+    } catch (err) {
+      console.error('[Sync] Archive error:', err);
+    }
+  },
+
+  async archivesList(items, tenant_id) {
+    if (!canSync()) return;
+    try {
+      for (const item of (items || [])) {
+        const targetTenantId = resolveTenantId(item?.tenant_id, tenant_id, 'ArchivesList', item);
+        if (!targetTenantId) continue;
+        const { error } = await supabase.from('community_archives').upsert({ ...item, tenant_id: targetTenantId }, { onConflict: 'id' });
+        if (error) console.error('[Sync] ArchivesList upsert error:', error.message, item);
+      }
+    } catch (err) {
+      console.error('[Sync] ArchivesList error:', err);
+    }
+  },
+
+  async deleteArchive(id) {
+    await deleteFromSupabase('community_archives', id);
+  },
+
+  async adminNotifs(notifs, tenant_id) {
+    if (!canSync()) return;
+    try {
+      for (const n of (notifs || [])) {
+        const targetTenantId = resolveTenantId(n?.tenant_id, tenant_id, 'AdminNotifs', n);
+        if (!targetTenantId) continue;
+        const clean = { ...n };
+        delete clean.isNew;
+        const { error } = await supabase.from('admin_notifs').upsert({ ...clean, tenant_id: targetTenantId }, { onConflict: 'id' });
+        if (error) console.error('[Sync] AdminNotifs upsert error:', error.message, n);
+      }
+    } catch (err) {
+      console.error('[Sync] AdminNotifs error:', err);
+    }
+  },
+
+  async resetFinancialData(tenant_id) {
+    if (!canSync()) return;
+    try {
+      const targetTenantId = resolveTenantId(null, tenant_id, 'ResetFinancialData', {});
+      if (!targetTenantId) return;
+      const deletions = await Promise.all([
+        supabase.from('transaksi').delete().eq('tenant_id', targetTenantId),
+        supabase.from('loans').delete().eq('tenant_id', targetTenantId),
+        supabase.from('withdrawals').delete().eq('tenant_id', targetTenantId),
+        supabase.from('payments').delete().eq('tenant_id', targetTenantId),
+        supabase.from('transfer_reports').delete().eq('tenant_id', targetTenantId),
+        supabase.from('dawis_collections').delete().eq('tenant_id', targetTenantId),
+        supabase.from('arisan').delete().eq('tenant_id', targetTenantId)
+      ]);
+      const failed = deletions.find(result => result.error);
+      if (failed) throw failed.error;
+      if (await checkBalanceGuard(targetTenantId)) {
+        const { error } = await supabase.rpc('reset_empty_financial_funds', { p_tenant_id: targetTenantId });
+        if (error) throw error;
+      }
+      console.log('[Sync] Financial data deleted from Supabase.');
+    } catch (err) {
+      console.error('[Sync] Reset data error:', err);
+    }
+  },
+};
+
+// ── Realtime Subscription Manager ────────────────────────────────
+const realtimeChannelKeys = new Set();
+
+// onReconnect(table): dipanggil saat channel tersambung lagi setelah sempat
+// putus (CHANNEL_ERROR / TIMED_OUT / CLOSED). Event selama putus tidak dikirim
+// ulang oleh Supabase, jadi pemanggil perlu sinkron ulang.
+export function subscribeToChanges(tenant_id, onUpdate, { onReconnect } = {}) {
+  if (!canSync()) return () => {};
+  let closing = false;
+
+  const tables = [
+    'warga', 'funds', 'transaksi', 'loans', 'payments', 'withdrawals',
+    'arisan', 'kata_warga', 'kata_saya', 'broadcasts', 'broadcast_dismissals', 'polling', 'nomor_penting',
+    'family_groups', 'admin_notifs', 'transfer_reports', 'dawis_collections', 'settings', 'inventaris', 'barang_warga', 'gallery_albums', 'community_archives'
+  ];
+
+  const channels = tables.map(table => {
+    const channelKey = `${table}-${tenant_id}`;
+    if (realtimeChannelKeys.has(channelKey)) {
+      const existing = supabase.getChannels?.().find(channel => channel.topic === `realtime:${channelKey}`);
+      if (existing) supabase.removeChannel(existing);
+      realtimeChannelKeys.delete(channelKey);
+    }
+    realtimeChannelKeys.add(channelKey);
+    let wasDisconnected = false;
+    return supabase
+      .channel(channelKey)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table,
+        filter: `tenant_id=eq.${tenant_id}`,
+      }, (payload) => {
+        console.log(`[Realtime] ${table}:`, payload.eventType);
+        onUpdate(table, payload.eventType, payload.new, payload.old);
+      })
+      .subscribe((status) => {
+        if (closing) return;
+        if (status === 'SUBSCRIBED') {
+          if (wasDisconnected && typeof onReconnect === 'function') onReconnect(table);
+          wasDisconnected = false;
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          wasDisconnected = true;
+        }
+      });
+  });
+
+  // Return cleanup function
+  return () => {
+    closing = true;
+    channels.forEach(ch => {
+      realtimeChannelKeys.delete(ch.topic?.replace(/^realtime:/, '') || '');
+      supabase.removeChannel(ch);
+    });
+  };
+}
+
+

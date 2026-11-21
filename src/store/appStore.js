@@ -1,0 +1,3342 @@
+import { create } from 'zustand';
+import { sync, loadFromSupabase, loadLoanDataFromSupabase, loadFinancialRows, subscribeToChanges, mapDawisCollectionRow, mapBroadcastDismissalRow, isGuardedTenant } from '../lib/supabaseSync';
+import {
+  ls,
+  buildFundsFromSettings,
+  uid,
+  todayStr,
+  computeFin,
+  fmt,
+  deriveFundsWithLedgerSaldo,
+  getArisanParticipantSlots,
+  getArisanWinnersPerDraw,
+  getArisanTargetPot,
+  getArisanPayoutDue,
+  getArisanHistoryMonth,
+  getArisanDrawTickets,
+} from '../utils';
+import { INIT_SETTINGS, DEFAULT_JENIS_IURAN } from '../constants';
+import { scheduleFinancialSnapshotComparison } from '../lib/financialSnapshotMonitor';
+import { shouldDetectAutomaticTalangan } from '../lib/financialTransactions';
+import { getSpWithdrawalLiquidity } from '../lib/withdrawalLiquidity';
+import { applyFinancialRealtimeEvent, mergeFinancialFundDefaults } from '../lib/financialRealtime';
+import { canApplyFinancialSnapshot, financialSyncToken, observeFinancialChange, subscribeFinancialWrites } from '../lib/financialSyncState';
+import { disburseLoan } from '../lib/loanDisbursementRpc';
+
+const fundsFromFinancialSnapshot = (funds, settings, arisans = []) => mergeFinancialFundDefaults(funds, [
+  ...buildFundsFromSettings(settings),
+  ...arisans.map(a => ({ id: `FUND-${a.id}`, nama: `Arisan: ${a.nama}`, saldo: 0, is_arisan: true, arisan_id: a.id })),
+]);
+
+const normalizeJenisIuran = (list = []) => list.map(j => ({
+  berlaku_kk: j?.berlaku_kk !== false,
+  berlaku_anggota: j?.berlaku_anggota === true,
+  ...j,
+}));
+
+const sortNewestFirst = (list = []) => [...list].sort((a, b) => {
+  const aKey = a?.created_at || a?.updated_at || a?.tanggal || a?.submitted_at || a?.id || '';
+  const bKey = b?.created_at || b?.updated_at || b?.tanggal || b?.submitted_at || b?.id || '';
+  return String(bKey).localeCompare(String(aKey));
+});
+
+const reconcileFundsFromLedger = (funds = [], txns = []) => deriveFundsWithLedgerSaldo(funds, txns);
+
+const isOpeningBalanceTxn = (txn = {}) => txn?.jenis_txn === 'SALDO_AWAL';
+
+const isLoanDisbursementTxn = (txn = {}) => (
+  txn?.jenis_txn === 'PENGELUARAN'
+  && String(txn?.keterangan || '').toLowerCase().includes('pencairan pinjaman')
+);
+
+const isLoanPrincipalTxn = (txn = {}) => txn?.jenis_txn === 'ANGSURAN' || isLoanDisbursementTxn(txn);
+
+const signedTxnAmount = (txn = {}) => {
+  const amount = Number(txn?.jumlah) || 0;
+  return txn?.jenis === 'KELUAR' ? -amount : amount;
+};
+
+const getFallbackFundName = (fundId = '') => {
+  if (fundId === 'LL') return 'Dana Lain-Lain';
+  if (fundId === 'SP') return 'Dana Simpan Pinjam';
+  return `Dana ${fundId}`;
+};
+
+const calculateFundSaldoFromLedger = (fundId, txns = []) => (
+  (txns || [])
+    .filter(txn => txn?.dana === fundId)
+    .filter(txn => !isLoanPrincipalTxn(txn))
+    .reduce((total, txn) => total + signedTxnAmount(txn), 0)
+);
+
+const reconcileSingleFundFromLedger = (funds = [], txns = [], fundId = '') => {
+  if (!fundId) return funds || [];
+  const nextSaldo = calculateFundSaldoFromLedger(fundId, txns);
+  const exists = (funds || []).some(f => f.id === fundId);
+  if (exists) {
+    return (funds || []).map(f => (f.id === fundId ? { ...f, saldo: nextSaldo } : f));
+  }
+  return [...(funds || []), { id: fundId, nama: getFallbackFundName(fundId), saldo: nextSaldo }];
+};
+
+const getCurrentInputActor = () => {
+  try {
+    const rawSession = localStorage.getItem('dw_session');
+    const session = rawSession ? JSON.parse(rawSession) : null;
+    const user = session?.user;
+    if (!user) return null;
+    return {
+      id: user.warga_id || user.id || user.hp || '',
+      nama: user.nama || user.name || user.hp || 'Pengguna',
+      roles: user.roles || session.roles || [],
+    };
+  } catch {
+    return null;
+  }
+};
+
+const getReliableTenantId = (fallback = 'default') => {
+  try {
+    const rawSession = localStorage.getItem('dw_session');
+    const session = rawSession ? JSON.parse(rawSession) : null;
+    if (session?.tenant_id && session.tenant_id !== 'local' && session.tenant_id !== 'default') {
+      return session.tenant_id;
+    }
+  } catch {
+    // Ignore malformed session cache.
+  }
+
+  const active = localStorage.getItem('dw_active_comm_id') || fallback;
+  return active || fallback;
+};
+
+const isValidTenantId = (tenantId = '') => {
+  const clean = String(tenantId || '').trim();
+  return !!clean && clean !== 'default' && clean !== 'local';
+};
+
+const getArisanFundId = (arisan = {}) => arisan?.fund_id || (arisan?.id ? `FUND-${arisan.id}` : '');
+const getArisanIuranId = (arisan = {}) => arisan?.jenis_iuran_id || (arisan?.id ? `IURAN-${arisan.id}` : '');
+const getArisanRound = (arisan = {}) => Math.max(1, Number(arisan?.current_round || arisan?.round_no || 1) || 1);
+
+const normalizeArisanData = (arisan = {}, tenantId = '') => {
+  const currentRound = getArisanRound(arisan);
+  const fundId = getArisanFundId(arisan);
+  const jenisIuranId = getArisanIuranId(arisan);
+  const winnersPerDraw = getArisanWinnersPerDraw(arisan);
+  const history = (arisan.history || [])
+    .filter(Boolean)
+    .map((item, idx) => ({
+      ...item,
+      period_no: Number(item.period_no || idx + 1),
+      round_no: Number(item.round_no || item.putaran || currentRound || 1),
+      source: item.source || 'draw',
+      winners_per_draw: Number(item.winners_per_draw || winnersPerDraw),
+    }));
+
+  return {
+    ...arisan,
+    tenant_id: tenantId || arisan.tenant_id,
+    current_round: currentRound,
+    winners_per_draw: winnersPerDraw,
+    fund_id: fundId,
+    jenis_iuran_id: jenisIuranId,
+    participants: Array.isArray(arisan.participants) ? arisan.participants : [],
+    history,
+  };
+};
+
+const getCurrentRoundHistory = (arisan = {}) => {
+  const roundNo = getArisanRound(arisan);
+  return (arisan.history || []).filter(item => item && Number(item.round_no || 1) === roundNo);
+};
+
+const getLoanFundAllocations = (loan = {}, amount = 0) => {
+  const totalAmount = Math.round(Number(amount) || 0);
+  if (totalAmount <= 0) return [];
+
+  const proporsiEntries = Object.entries(loan.proporsi || {})
+    .map(([fundId, ratio]) => [fundId, Number(ratio) || 0])
+    .filter(([fundId, ratio]) => fundId && ratio > 0);
+
+  if (!proporsiEntries.length) return [{ fundId: 'SP', amount: totalAmount }];
+
+  const ratioTotal = proporsiEntries.reduce((sum, [, ratio]) => sum + ratio, 0);
+  if (ratioTotal <= 0) return [{ fundId: 'SP', amount: totalAmount }];
+
+  let allocated = 0;
+  return proporsiEntries
+    .map(([fundId, ratio], index) => {
+      const isLast = index === proporsiEntries.length - 1;
+      const fundAmount = isLast
+        ? totalAmount - allocated
+        : Math.round(totalAmount * (ratio / ratioTotal));
+      allocated += fundAmount;
+      return { fundId, amount: fundAmount };
+    })
+    .filter(item => item.amount > 0);
+};
+
+const useAppStore = create((set, get) => ({
+  // ── State ────────────────────────────────────────────────────
+  settings: (() => {
+    const saved = ls.g('settings', {});
+    const merged = { ...INIT_SETTINGS, ...saved };
+    if (!merged.jenis_iuran || !merged.jenis_iuran.length) merged.jenis_iuran = DEFAULT_JENIS_IURAN;
+    merged.jenis_iuran = normalizeJenisIuran(merged.jenis_iuran);
+    return merged;
+  })(),
+  funds: (() => {
+    const savedSettings = ls.g('settings', {});
+    const merged = { ...INIT_SETTINGS, ...savedSettings };
+    const baseFunds = buildFundsFromSettings(merged, ls.g('funds', null));
+    
+    // Dynamically inject Arisan funds if they exist
+    const savedArisans = ls.g('arisans', []);
+    savedArisans.forEach(a => {
+      if (!baseFunds.find(f => f.id === `FUND-${a.id}`)) {
+        baseFunds.push({
+          id: `FUND-${a.id}`,
+          nama: `Arisan: ${a.nama}`,
+          saldo: 0,
+          is_arisan: true,
+          arisan_id: a.id
+        });
+      }
+    });
+    return baseFunds;
+  })(),
+  txns: ls.g('txns', []),
+  loans: ls.g('loans', []),
+  payments: ls.g('payments', []),
+  wargaList: ls.g('warga', []),
+  withdrawals: ls.g('withdrawals', []),
+  transferReports: ls.g('transfer_reports', []),
+  dawisCollections: ls.g('dawis_collections', []),
+  arisans: ls.g('arisans', []),
+  activeCommunityId: ls.g('active_comm_id', 'default'),
+  communities: ls.g('communities', []),
+  kataWarga: ls.g('kataWarga', []),
+  kataSaya: ls.g('kataSaya', []),
+  nomorPenting: ls.g('nomorPenting', []),
+  adminNotifs: ls.g('adminNotifs', []),
+  broadcasts: ls.g('broadcasts', []),
+  broadcastDismissals: ls.g('broadcast_dismissals', []),
+  pollingList: ls.g('pollingList', []),
+  familyGroups: ls.g('familyGroups', []),
+  inventaris: ls.g('inventaris', []),
+  barangWarga: ls.g('barangWarga', []),
+  galleryAlbums: ls.g('galleryAlbums', []),
+  archives: ls.g('archives', []),
+  superSettings: ls.g('superSettings', { qris: '', msg: 'Dukung pengembangan DanaWarga agar tetap gratis dan bisa melayani lebih banyak warga.', goals: [] }),
+  platformDonations: ls.g('platformDonations', []),
+  modal: null,
+  toast: null, // { msg: string, type: 'success' | 'error' | 'info' }
+
+  setToast: (msg, type = 'success') => {
+    set({ toast: { msg, type } });
+    setTimeout(() => set({ toast: null }), 3000);
+  },
+
+  isSpEnabled: () => get().settings?.sp_aktif === true,
+  getSpDisabledMessage: () => 'Modul Simpan Pinjam sedang nonaktif.',
+
+  normalizeUsername: (value) => (value || '').toString().trim(),
+
+  findGlobalUsernameMatch: (username, options = {}) => {
+    const cleanUsername = get().normalizeUsername(username);
+    if (!cleanUsername) return null;
+
+    const excludeId = options.excludeId || null;
+    const activeTenantId = get().activeCommunityId || 'default';
+    const currentMatch = (get().wargaList || []).find(w =>
+      get().normalizeUsername(w.hp) === cleanUsername && w.id !== excludeId
+    );
+    if (currentMatch) return { tenant_id: activeTenantId, warga: currentMatch };
+
+    const currentCommunities = get().communities || [];
+    const storedCommunities = (() => {
+      try {
+        return JSON.parse(localStorage.getItem('dw_communities') || '[]');
+      } catch {
+        return [];
+      }
+    })();
+
+    const communities = [...currentCommunities, ...storedCommunities].filter(Boolean);
+    const seenTenantIds = new Set();
+
+    for (const comm of communities) {
+      const tenantId = comm?.id;
+      if (!tenantId || tenantId === activeTenantId || seenTenantIds.has(tenantId)) continue;
+      seenTenantIds.add(tenantId);
+
+      try {
+        const rawWarga = localStorage.getItem(`dw_${tenantId}_warga`);
+        if (!rawWarga) continue;
+        const wargaList = JSON.parse(rawWarga);
+        const match = wargaList.find(w =>
+          get().normalizeUsername(w.hp) === cleanUsername && w.id !== excludeId
+        );
+        if (match) return { tenant_id: tenantId, warga: match };
+      } catch {
+        // ignore malformed tenant cache
+      }
+    }
+
+    return null;
+  },
+
+  isUsernameTakenGlobal: (username, options = {}) => !!get().findGlobalUsernameMatch(username, options),
+
+  // ── Computed fin (derived) ───────────────────────────────────
+  getFin: () => {
+    const { funds, loans, settings, txns, withdrawals, arisans } = get();
+    return computeFin(funds, loans, settings, txns, withdrawals, arisans);
+  },
+
+  // ── Persist helpers ──────────────────────────────────────────
+  _persist: (key, data) => ls.s(key, data),
+
+  // ── Settings ─────────────────────────────────────────────────
+  setSettings: (s) => {
+    const newSettings = typeof s === 'function' ? s(get().settings) : s;
+    ls.s('settings', newSettings);
+    
+    // Sinkronkan daftar Akun Dana (agar Jasa Admin muncul jika aktif)
+    const newFunds = buildFundsFromSettings(newSettings, get().funds);
+    ls.s('funds', newFunds);
+    
+    // Update nama komunitas di cache HubPage jika berubah
+    const activeId = get().activeCommunityId;
+    if (activeId && activeId !== 'default' && newSettings.nama_komunitas) {
+      const rawComms = localStorage.getItem('dw_communities');
+      if (rawComms) {
+        try {
+          const comms = JSON.parse(rawComms);
+          const updatedComms = comms.map(c => c.id === activeId ? { ...c, nama: newSettings.nama_komunitas } : c);
+          localStorage.setItem('dw_communities', JSON.stringify(updatedComms));
+          set({ communities: updatedComms });
+        } catch {
+          // Cache komunitas boleh gagal dibaca; settings utama tetap disimpan.
+        }
+      }
+    }
+    
+    set({ settings: newSettings, funds: newFunds });
+    sync.settings(newSettings, get().activeCommunityId);
+  },
+
+  setSuperSettings: (s) => {
+    const newS = typeof s === 'function' ? s(get().superSettings) : s;
+    ls.s('superSettings', newS);
+    set({ superSettings: newS });
+  },
+
+  setPlatformDonations: (d) => {
+    const newD = typeof d === 'function' ? d(get().platformDonations) : d;
+    ls.s('platformDonations', newD);
+    set({ platformDonations: newD });
+  },
+
+  addPlatformDonation: (donation) => {
+    const nominalNum = Number(donation.nominal) || 0;
+    if (nominalNum <= 0) return alert('Nominal tidak valid');
+    
+    const newD = [{ ...donation, nominal: nominalNum, id: uid(), created_at: new Date().toISOString() }, ...get().platformDonations];
+    get().setPlatformDonations(newD);
+    alert(`Terima kasih! Dukungan sebesar ${fmt(nominalNum)} telah tercatat.`);
+  },
+
+  // ── Funds ────────────────────────────────────────────────────
+  setFunds: (f) => {
+    const previousFunds = get().funds;
+    const newFunds = typeof f === 'function' ? f(previousFunds) : f;
+    const reconciledFunds = reconcileFundsFromLedger(newFunds, get().txns);
+    const changedFunds = reconciledFunds.filter(fund => {
+      const previous = previousFunds.find(item => item.id === fund.id);
+      return !previous || JSON.stringify(previous) !== JSON.stringify(fund);
+    });
+    ls.s('funds', reconciledFunds);
+    set({ funds: reconciledFunds });
+    if (changedFunds.length) sync.funds(changedFunds, get().activeCommunityId);
+  },
+
+  // ── Warga ─────────────────────────────────────────────────────
+  setWargaList: (w) => {
+    const newW = typeof w === 'function' ? w(get().wargaList) : w;
+    ls.s('warga', newW);
+    set({ wargaList: newW });
+    sync.warga(newW, get().activeCommunityId);
+  },
+
+  setWargaListLocal: (w) => {
+    const newW = typeof w === 'function' ? w(get().wargaList) : w;
+    ls.s('warga', newW);
+    set({ wargaList: newW });
+  },
+
+  // ── Transaksi ─────────────────────────────────────────────────
+  addTxn: (jenis_txn, dana, jumlah, ket, tgl, warga_id = null, jenis_simpanan = 'reguler', bulan = null, bukti = '', options = {}) => {
+    const isSpRelatedTxn = ['SIMPANAN', 'ANGSURAN', 'PENARIKAN'].includes(jenis_txn) || dana === 'SP';
+    if (isSpRelatedTxn && !get().isSpEnabled()) {
+      alert(get().getSpDisabledMessage());
+      return null;
+    }
+
+    const amount = +jumlah;
+    const tenantId = isValidTenantId(options.tenant_id) ? options.tenant_id : getReliableTenantId(get().activeCommunityId);
+    if (!isValidTenantId(tenantId)) {
+      console.warn('[Transaksi] Add skipped: tenant_id belum valid.', { jenis_txn, dana, jumlah, warga_id });
+      alert('Komunitas belum terbaca. Transaksi tidak disimpan agar tidak masuk tenant default.');
+      return null;
+    }
+    if (tenantId !== get().activeCommunityId) {
+      console.warn('[Transaksi] Add skipped: tenant transaksi berbeda dari komunitas aktif.', {
+        tenantId,
+        activeCommunityId: get().activeCommunityId,
+      });
+      alert('Komunitas aktif berubah. Muat ulang data sebelum menyimpan transaksi.');
+      return null;
+    }
+    const currentFunds = get().funds;
+    const targetFund = currentFunds.find(f => f.id === dana);
+    const inputActor = options.input_by || options.created_by || getCurrentInputActor();
+    const arisanMeta = options.arisan || options.arisan_meta || options.metadata?.arisan || null;
+    const baseMetadata = options.metadata || (arisanMeta ? { arisan: arisanMeta } : null);
+    const actorMetadata = inputActor ? {
+      id: inputActor.id || '',
+      nama: inputActor.nama || '',
+      roles: Array.isArray(inputActor.roles) ? inputActor.roles : [],
+    } : null;
+    const transactionMetadata = actorMetadata && (!baseMetadata || (typeof baseMetadata === 'object' && !Array.isArray(baseMetadata)))
+      ? { ...(baseMetadata || {}), actor: baseMetadata?.actor || actorMetadata }
+      : baseMetadata;
+    
+    // ── Logic Stempel Talangan Otomatis (Jejak Digital) ──
+    let talanganMetadata = null;
+    if (shouldDetectAutomaticTalangan(options) && jenis_txn === 'PENGELUARAN') {
+      const fin = get().getFin();
+      const getEffectiveAvailable = (fund = {}) => Math.max(0, Number(fund?.saldo || 0) - Number(fin?.piutangByFund?.[fund?.id] || 0));
+      const available = getEffectiveAvailable(targetFund);
+      if (amount > available) {
+        const richFunds = currentFunds
+          .filter(f => f.id !== dana && f.id !== 'SP' && !f.is_arisan)
+          .sort((a, b) => getEffectiveAvailable(b) - getEffectiveAvailable(a));
+        const bailoutFund = richFunds[0];
+        if (bailoutFund && getEffectiveAvailable(bailoutFund) > 0) talanganMetadata = { type: 'BAILOUT', source: bailoutFund.nama };
+      }
+    } else if (shouldDetectAutomaticTalangan(options) && jenis_txn !== 'PENGELUARAN' && (targetFund?.saldo || 0) < 0) {
+      // Jika MASUK ke dana yang sedang minus
+      const richFunds = currentFunds
+        .filter(f => f.id !== dana && f.id !== 'SP' && !f.is_arisan)
+        .sort((a, b) => b.saldo - a.saldo);
+      const bailoutFund = richFunds[0];
+      if (bailoutFund) talanganMetadata = { type: 'REPAYMENT', source: bailoutFund.nama };
+    }
+
+    const t = {
+      id: uid(), tanggal: tgl, jenis_txn,
+      tenant_id: tenantId,
+      jenis: (jenis_txn === 'PENGELUARAN' || jenis_txn === 'PENARIKAN') ? 'KELUAR' : 'MASUK',
+      dana, jumlah: amount, keterangan: ket,
+      warga_id, jenis_simpanan, bulan, bukti: bukti || '',
+      loan_id: options.loan_id || null,
+      source_report_id: options.source_report_id || '',
+      arisan_id: options.arisan_id || arisanMeta?.arisan_id || null,
+      round_no: options.round_no || arisanMeta?.round_no || null,
+      ...(options.metode ? { metode: options.metode } : {}),
+      metadata: transactionMetadata,
+      created_at: new Date().toISOString(),
+      created_by: inputActor?.id || '',
+      created_by_name: inputActor?.nama || '',
+      created_by_roles: inputActor?.roles || [],
+      talangan: talanganMetadata, // Tambahkan stempel
+    };
+    
+    const newTxns = [t, ...get().txns];
+    ls.s('txns', newTxns);
+    set({ txns: newTxns });
+    sync.txn(t, tenantId);
+    
+    if (!options.skipFundUpdate) {
+      // Update saldo jatah dana tersebut
+      get().setFunds(p => {
+        const exists = p.find(f => f.id === dana);
+        if (exists) {
+          return p.map(f => f.id === dana ? { ...f, saldo: f.saldo + (t.jenis === 'MASUK' ? amount : -amount) } : f);
+        } else {
+          // Fallback jika dana belum ada di list funds
+          const fundName = dana === 'LL' ? 'Dana Lain-Lain' : dana === 'SP' ? 'Dana Simpan Pinjam' : 'Dana ' + dana;
+          return [...p, { id: dana, nama: fundName, saldo: (t.jenis === 'MASUK' ? amount : -amount) }];
+        }
+      });
+    }
+
+    return t;
+  },
+
+  setTxns: (t) => {
+    const newT = typeof t === 'function' ? t(get().txns) : t;
+    ls.s('txns', newT);
+    set({ txns: newT });
+    // Batch sync not needed — individual txns synced via addTxn
+  },
+
+  applyCommittedBalanceTransaction: (txn) => {
+    if (!txn?.id || !txn?.dana) return false;
+    const currentTxns = get().txns || [];
+    if (currentTxns.some(item => item.id === txn.id)) return false;
+
+    const nextTxns = sortNewestFirst([txn, ...currentTxns]);
+    ls.s('txns', nextTxns);
+    // RPC already posted the balance. Its caller refreshes the server snapshot.
+    set({ txns: nextTxns });
+    return true;
+  },
+
+  applyCommittedFundTransfer: (result = {}) => {
+    const committed = (Array.isArray(result.transactions) ? result.transactions : [])
+      .filter(txn => txn?.id && txn?.dana);
+    if (!committed.length) return false;
+
+    const currentTxns = get().txns || [];
+    const existingIds = new Set(currentTxns.map(txn => txn.id));
+    const newTransactions = committed.filter(txn => !existingIds.has(txn.id));
+    const nextTxns = sortNewestFirst([...newTransactions, ...currentTxns]);
+    ls.s('txns', nextTxns);
+    // An RPC response can arrive after a newer funds event. Refresh owns balances.
+    set({ txns: nextTxns });
+    return true;
+  },
+
+  deleteTxn: (txnId) => {
+    const { txns } = get();
+    const txn = txns.find(t => t.id === txnId);
+    if (!txn) return;
+
+    // 1. Kembalikan saldo dana (kebalikan dari transaksi asli)
+    const amount = txn.jumlah;
+    // 2. Hapus dari riwayat
+    const nextTxns = txns.filter(t => t.id !== txnId);
+    get().setTxns(nextTxns);
+    if (isOpeningBalanceTxn(txn)) {
+      const nextFunds = reconcileSingleFundFromLedger(get().funds, nextTxns, txn.dana);
+      ls.s('funds', nextFunds);
+      set({ funds: nextFunds });
+      sync.funds(nextFunds, get().activeCommunityId);
+    } else if (!isLoanPrincipalTxn(txn)) {
+      get().setFunds(p => p.map(f => f.id === txn.dana ? {
+        ...f,
+        saldo: f.saldo + (txn.jenis === 'MASUK' ? -amount : amount)
+      } : f));
+    }
+    sync.deleteTxn(txnId, get().activeCommunityId);
+  },
+
+  updateTxnAmount: (txnId, newAmount) => {
+    const { txns } = get();
+    const txn = txns.find(t => t.id === txnId);
+    const amount = Number(newAmount) || 0;
+    if (!txn || amount <= 0) return { success: false, msg: 'Nominal tidak valid' };
+
+    const oldAmount = Number(txn.jumlah) || 0;
+    const delta = amount - oldAmount;
+    if (delta === 0) return { success: true, txn };
+
+    const updated = { ...txn, jumlah: amount };
+    const nextTxns = txns.map(t => t.id === txnId ? updated : t);
+    get().setTxns(nextTxns);
+    if (isOpeningBalanceTxn(txn)) {
+      const nextFunds = reconcileSingleFundFromLedger(get().funds, nextTxns, txn.dana);
+      ls.s('funds', nextFunds);
+      set({ funds: nextFunds });
+      sync.funds(nextFunds, get().activeCommunityId);
+    } else if (!isLoanPrincipalTxn(txn)) {
+      const direction = txn.jenis === 'MASUK' ? 1 : -1;
+      get().setFunds(p => p.map(f => f.id === txn.dana ? {
+        ...f,
+        saldo: f.saldo + (direction * delta)
+      } : f));
+    }
+    sync.txn(updated, get().activeCommunityId);
+
+    return { success: true, txn: updated };
+  },
+
+  setFundCurrentSaldo: (fundId, targetSaldo) => {
+    if (isGuardedTenant(get().activeCommunityId)) {
+      return { success: false, msg: 'Saldo dilindungi database. Gunakan transaksi penyesuaian dengan alasan yang jelas.' };
+    }
+    const amount = Number(targetSaldo) || 0;
+    if (!fundId) return { success: false, msg: 'Dompet dana tidak valid' };
+    if (amount < 0) return { success: false, msg: 'Saldo dompet tidak boleh minus' };
+
+    const currentFunds = get().funds || [];
+    const targetFund = currentFunds.find(f => f.id === fundId);
+    const nextFunds = targetFund
+      ? currentFunds.map(f => f.id === fundId ? { ...f, saldo: amount } : f)
+      : [...currentFunds, { id: fundId, nama: fundId === 'LL' ? 'Dana Lain-Lain' : fundId === 'SP' ? 'Dana Simpan Pinjam' : `Dana ${fundId}`, saldo: amount }];
+
+    ls.s('funds', nextFunds);
+    set({ funds: nextFunds });
+    sync.funds(nextFunds, get().activeCommunityId);
+
+    return { success: true, previousSaldo: Number(targetFund?.saldo) || 0, targetSaldo: amount, delta: amount - (Number(targetFund?.saldo) || 0) };
+  },
+
+  setOpeningBalance: (fundId, targetAmount, date = null) => {
+    const amount = Number(targetAmount) || 0;
+    if (!fundId) return { success: false, msg: 'Dompet dana tidak valid' };
+    if (amount < 0) return { success: false, msg: 'Nominal saldo awal tidak boleh minus' };
+    if (fundId === 'SP' && get().settings?.sp_aktif !== true) {
+      return { success: false, msg: 'Aktifkan Modul Simpan Pinjam dulu untuk mengatur saldo awal Dana Simpan Pinjam.' };
+    }
+    if (fundId === 'LL' && get().settings?.ll_aktif !== true) {
+      return { success: false, msg: 'Aktifkan Dana Lain-Lain dulu untuk mengatur saldo awal Dana Lain-Lain.' };
+    }
+
+    const txns = get().txns || [];
+    const tenantId = getReliableTenantId(get().activeCommunityId);
+    if (!isValidTenantId(tenantId)) return { success: false, msg: 'Komunitas belum terbaca' };
+    const openingTxns = txns.filter(t => t.dana === fundId && isOpeningBalanceTxn(t));
+    const existingOpening = openingTxns[0] || null;
+    const currentOpening = openingTxns.reduce((total, txn) => total + signedTxnAmount(txn), 0);
+    const currentFund = get().funds.find(f => f.id === fundId);
+    const previousSaldo = Number(currentFund?.saldo) || 0;
+    let nextTxns = txns;
+
+    if (amount === 0) {
+      nextTxns = txns.filter(t => !(t.dana === fundId && isOpeningBalanceTxn(t)));
+      openingTxns.forEach(t => sync.deleteTxn(t.id, tenantId));
+    } else {
+      const openingTxn = {
+        ...(existingOpening || {}),
+        id: existingOpening?.id || `SA-${tenantId}-${fundId}`,
+        tenant_id: tenantId,
+        tanggal: date || existingOpening?.tanggal || todayStr(),
+        jenis_txn: 'SALDO_AWAL',
+        jenis: 'MASUK',
+        dana: fundId,
+        jumlah: amount,
+        keterangan: 'SALDO AWAL (KONFIGURASI)',
+        created_at: existingOpening?.created_at || new Date().toISOString(),
+      };
+
+      if (existingOpening) {
+        nextTxns = txns
+          .filter(t => !(t.dana === fundId && isOpeningBalanceTxn(t) && t.id !== existingOpening.id))
+          .map(t => (t.id === existingOpening.id ? openingTxn : t));
+        openingTxns
+          .filter(t => t.id !== existingOpening.id)
+          .forEach(t => sync.deleteTxn(t.id, tenantId));
+      } else {
+        nextTxns = [openingTxn, ...txns];
+      }
+      sync.txn(openingTxn, tenantId);
+    }
+
+    const nextFunds = reconcileSingleFundFromLedger(get().funds, nextTxns, fundId);
+    const nextFund = nextFunds.find(f => f.id === fundId);
+    const nextSaldo = Number(nextFund?.saldo) || 0;
+
+    ls.s('txns', nextTxns);
+    ls.s('funds', nextFunds);
+    set({ txns: nextTxns, funds: nextFunds });
+    sync.funds(nextFunds, tenantId);
+
+    return { success: true, delta: nextSaldo - previousSaldo, currentOpening, targetOpening: amount };
+  },
+
+  cleanupErrorTransactions: () => {
+    const { txns } = get();
+    const errors = txns.filter(t => t.jumlah > 1000000000);
+    if (errors.length > 0) {
+      console.log(`[DanaWarga] Cleaning up ${errors.length} error transactions...`);
+      errors.forEach(t => get().deleteTxn(t.id));
+    }
+  },
+
+  resetFinancialData: async () => {
+    // 1. Kosongkan semua list transaksi & finansial
+    const empty = [];
+    ls.s('txns', empty);
+    ls.s('loans', empty);
+    ls.s('withdrawals', empty);
+    ls.s('payments', empty);
+    ls.s('transfer_reports', empty);
+    ls.s('dawis_collections', empty);
+    ls.s('arisans', empty); // Arisan juga direset karena terkait keuangan
+    
+    // 2. Nol-kan semua saldo di Akun Dana
+    const resetFunds = get().funds.map(f => ({ ...f, saldo: 0 }));
+    ls.s('funds', resetFunds);
+
+    set({ 
+      txns: empty, 
+      loans: empty, 
+      withdrawals: empty, 
+      payments: empty, 
+      transferReports: empty,
+      dawisCollections: empty,
+      arisans: empty,
+      funds: resetFunds 
+    });
+    
+    // 3. Hapus data di Supabase Cloud (wajib di-await agar tidak muncul lagi saat reload)
+    const tenantId = get().activeCommunityId;
+    if (tenantId) {
+      await sync.resetFinancialData(tenantId);
+      await sync.funds(resetFunds, tenantId);
+    }
+    
+    console.log('[DanaWarga] Financial data has been fully reset.');
+  },
+
+  // ── Loans ─────────────────────────────────────────────────────
+  setLoans: (l) => {
+    const newL = typeof l === 'function' ? l(get().loans) : l;
+    ls.s('loans', newL);
+    set({ loans: newL });
+    sync.loans(newL, get().activeCommunityId);
+  },
+
+  submitLoan: (data, user) => {
+    if (!get().isSpEnabled()) {
+      alert(get().getSpDisabledMessage());
+      return { success: false, msg: get().getSpDisabledMessage() };
+    }
+    const settings = get().settings || {};
+    const maxCicilan = Math.max(1, Number(settings.pinjaman_max_cicilan) || 12);
+    const jumlahCicilan = data.jenis_pelunasan === 'angsur' ? Math.max(1, Number(data.jumlah_cicilan) || 1) : 1;
+    if (data.jenis_pelunasan === 'angsur' && jumlahCicilan > maxCicilan) {
+      const msg = `Jumlah cicilan maksimal ${maxCicilan} kali.`;
+      alert(msg);
+      return { success: false, msg };
+    }
+    const wargaId = user.id || user.warga_id;
+    const blockingStatuses = ['PENDING', 'MENUNGGU_BENDAHARA', 'DISETUJUI', 'AKTIF', 'TERLAMBAT'];
+    const hasBlockingLoan = settings.pinjaman_boleh_aktif_ganda === false
+      && (get().loans || []).some(l => l.warga_id === wargaId && blockingStatuses.includes(l.status));
+    if (hasBlockingLoan) {
+      const msg = 'Masih ada pinjaman berjalan. Pengajuan baru belum bisa dibuat.';
+      alert(msg);
+      return { success: false, msg };
+    }
+    const tenantId = getReliableTenantId(get().activeCommunityId);
+    if (!isValidTenantId(tenantId)) {
+      return { success: false, msg: 'Komunitas belum terbaca. Pengajuan tidak disimpan agar tidak masuk tenant default.' };
+    }
+    const loan = {
+      id: uid(), tenant_id: tenantId, warga_id: wargaId, nama_peminjam: user.nama,
+      jumlah: +data.jumlah, sisa: +data.jumlah, status: 'PENDING',
+      tanggal: data.tanggal, tgl_lunas: data.tgl_lunas, tujuan: data.tujuan,
+      jenis_pelunasan: data.jenis_pelunasan,
+      jumlah_cicilan: jumlahCicilan,
+      siklus_angsuran: data.siklus_angsuran || 'bulanan',
+      penjamin_nama: data.penjamin_nama || '', penjamin_hp: data.penjamin_hp || '',
+      metode: data.metode || 'cash', admin_fee: 0, proporsi: null,
+      keterangan: data.keterangan || '',
+      rek_bank: data.rek_bank || '', rek_nomor: data.rek_nomor || '', rek_nama: data.rek_nama || '',
+      tanggal_disetujui: null, created_at: new Date().toISOString(),
+    };
+    get().setLoans(p => [loan, ...p]);
+    return { success: true, loan };
+  },
+
+  importInitialLoan: (data) => {
+    if (!get().isSpEnabled()) {
+      alert(get().getSpDisabledMessage());
+      return { success: false, msg: get().getSpDisabledMessage() };
+    }
+
+    const warga = (get().wargaList || []).find(w => w.id === data.warga_id);
+    if (!warga) return { success: false, msg: 'Warga peminjam tidak ditemukan' };
+    const tenantId = getReliableTenantId(get().activeCommunityId);
+    if (!isValidTenantId(tenantId)) {
+      return { success: false, msg: 'Komunitas belum terbaca. Pinjaman awal tidak disimpan agar tidak masuk tenant default.' };
+    }
+
+    const jumlah = Number(data.jumlah) || 0;
+    const sudahBayar = Math.min(jumlah, Number(data.sudah_bayar) || 0);
+    const sisa = Math.max(0, jumlah - sudahBayar);
+    const loanId = uid();
+    const nowIso = new Date().toISOString();
+    const tanggal = data.tanggal || todayStr();
+    const settings = get().settings || {};
+    const calculatedFee = settings?.admin_fee_aktif ? Math.round(jumlah * ((settings.admin_fee_persen || 0) / 100)) : 0;
+    const adminFee = settings?.admin_fee_aktif ? Math.max(calculatedFee, settings.admin_fee_minimal || 0) : 0;
+
+    const loan = {
+      id: loanId,
+      tenant_id: tenantId,
+      warga_id: warga.id,
+      nama_peminjam: warga.nama,
+      jumlah,
+      sisa,
+      status: sisa <= 0 ? 'LUNAS' : 'AKTIF',
+      tanggal,
+      tgl_lunas: data.tgl_lunas || '',
+      tujuan: data.tujuan || 'Pinjaman sebelum sistem',
+      jenis_pelunasan: 'angsur',
+      jumlah_cicilan: 1,
+      penjamin_nama: '',
+      penjamin_hp: '',
+      metode: 'cash',
+      admin_fee: adminFee,
+      admin_fee_lunas: adminFee <= 0,
+      is_initial_loan: true,
+      proporsi: null,
+      keterangan: data.keterangan || 'Migrasi pinjaman awal sebelum memakai DANAWARGA',
+      rek_bank: '',
+      rek_nomor: '',
+      rek_nama: '',
+      tanggal_disetujui: tanggal,
+      tanggal_dicairkan: tanggal,
+      created_at: nowIso,
+    };
+
+    const initialPayment = sudahBayar > 0 ? {
+      id: uid(),
+      tenant_id: tenantId,
+      loan_id: loanId,
+      warga_id: warga.id,
+      tanggal: data.tanggal_bayar || tanggal,
+      jumlah: sudahBayar,
+      jumlah_bayar: sudahBayar,
+      admin_fee_bayar: 0,
+      total_bayar: sudahBayar,
+      metode: 'migrasi',
+      keterangan: 'Angsuran sebelum sistem',
+      bukti: '',
+      created_at: nowIso,
+    } : null;
+
+    set(state => ({
+      loans: [loan, ...state.loans],
+      payments: initialPayment ? [initialPayment, ...state.payments] : state.payments,
+    }));
+
+    ls.s('loans', get().loans);
+    ls.s('payments', get().payments);
+    sync.loans([loan], tenantId);
+    if (initialPayment) sync.payments([initialPayment], tenantId);
+
+    return { success: true, loan, payment: initialPayment };
+  },
+
+  editLoan: (loanId, data) => {
+    if (!get().isSpEnabled()) {
+      alert(get().getSpDisabledMessage());
+      return;
+    }
+    const settings = get().settings || {};
+    const maxCicilan = Math.max(1, Number(settings.pinjaman_max_cicilan) || 12);
+    const jumlahCicilan = data.jenis_pelunasan === 'angsur' ? Math.max(1, Number(data.jumlah_cicilan) || 1) : 1;
+    if (data.jenis_pelunasan === 'angsur' && jumlahCicilan > maxCicilan) {
+      alert(`Jumlah cicilan maksimal ${maxCicilan} kali.`);
+      return;
+    }
+    get().setLoans(p => p.map(l => l.id === loanId ? {
+      ...l, jumlah: +data.jumlah, sisa: +data.jumlah,
+      tujuan: data.tujuan, jenis_pelunasan: data.jenis_pelunasan,
+      jumlah_cicilan: jumlahCicilan,
+      siklus_angsuran: data.siklus_angsuran || 'bulanan',
+      tanggal: data.tanggal, tgl_lunas: data.tgl_lunas,
+      penjamin_nama: data.penjamin_nama || '', penjamin_hp: data.penjamin_hp || '',
+      metode: data.metode || 'cash',
+      keterangan: data.keterangan || '',
+      rek_bank: data.rek_bank || '', rek_nomor: data.rek_nomor || '', rek_nama: data.rek_nama || '',
+    } : l));
+  },
+
+  restructureLoan: (loanId, data = {}) => {
+    if (!get().isSpEnabled()) {
+      alert(get().getSpDisabledMessage());
+      return { success: false, msg: get().getSpDisabledMessage() };
+    }
+    const now = new Date().toISOString();
+    const jenisPelunasan = data.jenis_pelunasan === 'angsur' ? 'angsur' : 'sekaligus';
+    const jumlahCicilan = jenisPelunasan === 'angsur' ? Math.max(1, Number(data.jumlah_cicilan) || 1) : 1;
+    const settings = get().settings || {};
+    const maxCicilan = Math.max(1, Number(settings.pinjaman_max_cicilan) || 12);
+    if (jenisPelunasan === 'angsur' && jumlahCicilan > maxCicilan) {
+      const msg = `Jumlah cicilan maksimal ${maxCicilan} kali.`;
+      alert(msg);
+      return { success: false, msg };
+    }
+    const note = (data.catatan || '').trim();
+    let updated = null;
+    get().setLoans(p => p.map(l => {
+      if (l.id !== loanId) return l;
+      const logLine = `Restruktur pembayaran ${todayStr()}: ${jenisPelunasan === 'angsur' ? `diangsur ${jumlahCicilan}x` : 'sekali lunas'}${note ? ` - ${note}` : ''}`;
+      updated = {
+        ...l,
+        jenis_pelunasan: jenisPelunasan,
+        jumlah_cicilan: jumlahCicilan,
+        siklus_angsuran: data.siklus_angsuran || l.siklus_angsuran || 'bulanan',
+        tgl_lunas: data.tgl_lunas || l.tgl_lunas || '',
+        keterangan: [l.keterangan, logLine].filter(Boolean).join('\n'),
+        restructured_at: now,
+        restructure_note: note,
+        updated_at: now,
+      };
+      return updated;
+    }));
+    return updated ? { success: true, loan: updated } : { success: false, msg: 'Pinjaman tidak ditemukan.' };
+  },
+
+  deleteLoan: (loanId) => get().setLoans(p => p.filter(l => l.id !== loanId)),
+
+  approveLoan: (loanId, asBendahara = false) => {
+    if (!get().isSpEnabled()) {
+      alert(get().getSpDisabledMessage());
+      return;
+    }
+    const { loans, settings, funds, setTransferReports } = get();
+    const loan = loans.find(l => l.id === loanId);
+    if (!loan) return;
+    const fin = get().getFin();
+    if (settings?.approval_2tahap && !asBendahara && loan.status === 'PENDING') {
+      get().setLoans(p => p.map(l => l.id === loanId ? { ...l, status: 'MENUNGGU_BENDAHARA', tanggal_disetujui_admin: todayStr() } : l));
+      return;
+    }
+    if (fin.danaArsedia < loan.jumlah) { alert('Dana tersedia tidak mencukupi'); return; }
+    const proporsi = funds.reduce((o, f) => ({ ...o, [f.id]: 0 }), {});
+    const fundQueue = [...funds]
+      .filter(f => f.bisa_dipinjam !== false && !f.id.startsWith('FUND-'))
+      .sort((a, b) => {
+        if (a.id === 'SP') return -1;
+        if (b.id === 'SP') return 1;
+        return (fin.loanCapacityByFund?.[b.id] || 0) - (fin.loanCapacityByFund?.[a.id] || 0);
+      });
+    let remainingLoan = Number(loan.jumlah) || 0;
+
+    fundQueue.forEach(f => {
+      if (remainingLoan <= 0) return;
+      const capacity = fin.loanCapacityByFund?.[f.id] || 0;
+      const used = Math.min(remainingLoan, capacity);
+      proporsi[f.id] = loan.jumlah > 0 ? used / loan.jumlah : 0;
+      remainingLoan -= used;
+    });
+
+    if (remainingLoan > 1) { alert('Dana tersedia tidak mencukupi'); return; }
+    const calculatedFee = settings?.admin_fee_aktif ? Math.round(loan.jumlah * (settings.admin_fee_persen / 100)) : 0;
+    const adminFee = settings?.admin_fee_aktif ? Math.max(calculatedFee, settings.admin_fee_minimal || 0) : 0;
+    
+    get().setLoans(p => p.map(l => l.id === loanId ? { ...l, status: 'DISETUJUI', tanggal_disetujui: todayStr(), proporsi, admin_fee: adminFee, admin_fee_lunas: false } : l));
+    
+    // Kirim notifikasi disetujui
+    setTransferReports(p => [{
+      id: uid(), warga_id: loan.warga_id, status: 'DISETUJUI', label: `Pengajuan Pinjaman: ${loan.tujuan || 'Tanpa Tujuan'}`,
+      nominal: loan.jumlah, tgl: todayStr(), read: false, type: 'loan_status'
+    }, ...p]);
+  },
+
+  loanDisbursements: {},
+  cairkanLoan: async (loanId, bukti = '') => {
+    if (!get().isSpEnabled()) {
+      return { success: false, msg: get().getSpDisabledMessage() };
+    }
+    const { loans, activeCommunityId: tenantId } = get();
+    const loan = loans.find(l => l.id === loanId);
+    if (!loan || !isValidTenantId(tenantId) || (loan.tenant_id && loan.tenant_id !== tenantId)) {
+      return { success: false, msg: 'Pinjaman atau komunitas tidak valid. Muat ulang data.' };
+    }
+    if (get().loanDisbursements[loanId]) return { success: false, msg: 'Pencairan sedang diproses.' };
+    set(state => ({ loanDisbursements: { ...state.loanDisbursements, [loanId]: true } }));
+    const buktiUrl = typeof bukti === 'string' ? bukti : (bukti?.url || '');
+    try {
+      const result = await disburseLoan({ tenantId, loanId, date: todayStr(), proof: buktiUrl, actor: getCurrentInputActor() || {} });
+      if (get().activeCommunityId !== tenantId) {
+        return { success: false, msg: 'Pencairan tersimpan, tetapi komunitas aktif berubah. Muat ulang komunitas asal.' };
+      }
+      const nextLoans = get().loans.map(l => l.id === loanId ? result.loan : l);
+      ls.s('loans', nextLoans);
+      set({ loans: nextLoans });
+      get().applyCommittedFundTransfer(result);
+      await get().refreshFinancialFromCloud(tenantId);
+      if (!result.duplicate && get().activeCommunityId === tenantId) get().setTransferReports(p => [{
+        id: uid(), warga_id: loan.warga_id, status: 'DICAIRKAN', label: `Dana Pinjaman Cair: ${loan.tujuan}`,
+        nominal: loan.jumlah, tgl: todayStr(), read: false, type: 'loan_status'
+      }, ...p]);
+      return { success: true, duplicate: result.duplicate };
+    } catch (error) {
+      return { success: false, msg: error.message || 'Pencairan gagal. Muat ulang data dan periksa sebelum mencoba lagi.' };
+    } finally {
+      set(state => {
+        const next = { ...state.loanDisbursements };
+        delete next[loanId];
+        return { loanDisbursements: next };
+      });
+    }
+  },
+
+  rejectLoan: (loanId, alasan = '') => {
+    if (!get().isSpEnabled()) {
+      alert(get().getSpDisabledMessage());
+      return;
+    }
+    const { loans, setTransferReports } = get();
+    const loan = loans.find(l => l.id === loanId);
+    get().setLoans(p => p.map(l => l.id === loanId ? { ...l, status: 'DITOLAK', alasan_tolak: alasan, tanggal_ditolak: todayStr() } : l));
+    
+    if (loan) {
+      setTransferReports(p => [{
+        id: uid(), warga_id: loan.warga_id, status: 'DITOLAK', label: `Pinjaman Ditolak: ${loan.tujuan}`,
+        nominal: loan.jumlah, tgl: todayStr(), read: false, type: 'loan_status', alasan
+      }, ...p]);
+    }
+  },
+
+  // ── Payments ──────────────────────────────────────────────────
+  setPayments: (p) => {
+    const newP = typeof p === 'function' ? p(get().payments) : p;
+    ls.s('payments', newP);
+    set({ payments: newP });
+    sync.payments(newP, get().activeCommunityId);
+  },
+
+  syncLoansAndPaymentsToCloud: async () => {
+    const { loans, payments, activeCommunityId } = get();
+    const tenantId = getReliableTenantId(activeCommunityId);
+    if (tenantId && tenantId !== activeCommunityId) {
+      set({ activeCommunityId: tenantId });
+      localStorage.setItem('dw_active_comm_id', tenantId);
+    }
+    const loanResult = await sync.loans(loans, tenantId);
+    const paymentResult = await sync.payments(payments, tenantId);
+    return {
+      success: loanResult?.success !== false && paymentResult?.success !== false,
+      tenant_id: tenantId,
+      loans: loanResult?.count ?? loans.length,
+      payments: paymentResult?.count ?? payments.length,
+      loanErrors: loanResult?.errors || [],
+      paymentErrors: paymentResult?.errors || [],
+    };
+  },
+
+  addPayment: (loanId, pokok, admin = 0, tgl, metode = 'cash', bukti = '', options = {}) => {
+    if (!get().isSpEnabled()) {
+      alert(get().getSpDisabledMessage());
+      return;
+    }
+    const { loans } = get();
+    const loan = loans.find(l => l.id === loanId);
+    if (!loan) return;
+    const tenantId = isValidTenantId(options.tenant_id)
+      ? options.tenant_id
+      : (isValidTenantId(loan.tenant_id) ? loan.tenant_id : getReliableTenantId(get().activeCommunityId));
+    if (!isValidTenantId(tenantId)) {
+      console.warn('[Payment] Add skipped: tenant_id belum valid.', { loanId, pokok, admin });
+      alert('Komunitas belum terbaca. Pembayaran pinjaman tidak disimpan agar tidak masuk tenant default.');
+      return;
+    }
+    if (tenantId !== get().activeCommunityId) {
+      console.warn('[Payment] Add skipped: tenant pembayaran berbeda dari komunitas aktif.', {
+        tenantId,
+        activeCommunityId: get().activeCommunityId,
+      });
+      alert('Komunitas aktif berubah. Muat ulang data sebelum menyimpan pembayaran.');
+      return;
+    }
+    
+    // Pastikan angka benar-benar angka (cegah NaN dari typo kiriman data)
+    const pokokBayar = Number(pokok) || 0;
+    const adminBayar = Number(admin) || 0;
+    const totalBayar = pokokBayar + adminBayar;
+    const tglFix = (tgl && tgl.includes('-')) ? tgl : todayStr();
+    const metodeFix = String(metode || 'cash').toLowerCase() === 'transfer' ? 'transfer' : 'cash';
+    const metodeLabel = metodeFix === 'transfer' ? 'Transfer' : 'Cash';
+    const paymentMeta = {
+      payment: { loan_id: loanId, metode: metodeFix },
+      ...(options.entry_source ? { entry_source: options.entry_source } : {}),
+      payment_method: metodeFix,
+    };
+    
+    // 1. Catat Transaksi Pokok ke Buku Besar sesuai proporsi sumber dana pinjaman
+    if (pokokBayar > 0) {
+      getLoanFundAllocations(loan, pokokBayar).forEach(({ fundId, amount }) => {
+        get().addTxn('ANGSURAN', fundId, amount, `Angsuran: ${loan.tujuan || 'Pinjaman'} (${loan.nama_peminjam}) - ${metodeLabel}`, tglFix, loan.warga_id, 'reguler', null, bukti, { skipFundUpdate: true, tenant_id: tenantId, metode: metodeFix, metadata: paymentMeta });
+      });
+    }
+    
+    // 2. Catat Transaksi Jasa Admin ke Buku Besar
+    if (adminBayar > 0) {
+      get().addTxn('LAIN_LAIN', 'JASA_ADMIN', adminBayar, `Pendapatan Jasa Admin: ${loan.tujuan || 'Pinjaman'} (${loan.nama_peminjam}) - ${metodeLabel}`, tglFix, loan.warga_id, 'reguler', null, bukti, { tenant_id: tenantId, metode: metodeFix, metadata: paymentMeta, loan_id: loanId });
+    }
+
+    const pay = { 
+      id: uid(), 
+      tenant_id: tenantId,
+      loan_id: loanId, 
+      warga_id: loan.warga_id, 
+      tanggal: tglFix, 
+      jumlah_bayar: pokokBayar, 
+      admin_fee_bayar: adminBayar, 
+      total_bayar: totalBayar, 
+      metode: metodeFix, 
+      bukti,
+      created_at: new Date().toISOString() 
+    };
+
+    set(state => ({
+      payments: [pay, ...state.payments],
+      loans: state.loans.map(l => l.id === loanId ? { 
+        ...l, 
+        sisa: l.sisa - pokokBayar, 
+        status: (l.sisa - pokokBayar) <= 0 ? 'LUNAS' : l.status, 
+        admin_fee_lunas: adminBayar > 0 ? true : l.admin_fee_lunas 
+      } : l)
+    }));
+
+    // Simpan ke LocalStorage
+    ls.s('payments', get().payments);
+    ls.s('loans', get().loans);
+    
+    // Sync to Supabase
+    sync.payments([pay], tenantId);
+    const updatedLoan = get().loans.find(l => l.id === loanId);
+    if (updatedLoan) sync.loan(updatedLoan, tenantId);
+  },
+
+  // ── Withdrawals ───────────────────────────────────────────────
+  setWithdrawals: (w) => {
+    const newW = typeof w === 'function' ? w(get().withdrawals) : w;
+    ls.s('withdrawals', newW);
+    set({ withdrawals: newW });
+    sync.withdrawals(newW, get().activeCommunityId);
+  },
+
+  submitWithdrawal: (warga_id, nama_penarik, jumlah, ket, metode = 'cash', nama_rek = '', no_rek = '', bank = '', allocation = [], jenis_simpanan = 'reguler') => {
+    if (!get().isSpEnabled()) {
+      alert(get().getSpDisabledMessage());
+      return { success: false, msg: get().getSpDisabledMessage() };
+    }
+    const targets = (allocation && allocation.length > 0)
+      ? allocation
+      : [{ warga_id, nama: nama_penarik, jumlah }];
+    const activeWd = (get().withdrawals || []).find(w => (
+      ['PENDING', 'DISETUJUI'].includes(w.status)
+      && (w.jenis_simpanan || 'reguler') === jenis_simpanan
+      && targets.some(t => t.warga_id === w.warga_id)
+    ));
+    if (activeWd) {
+      const lockedName = activeWd.nama_penarik || activeWd.nama || targets.find(t => t.warga_id === activeWd.warga_id)?.nama || 'rekening ini';
+      const msg = `${lockedName} masih punya penarikan yang sedang diproses. Tunggu selesai dulu sebelum mengajukan penarikan baru.`;
+      alert(msg);
+      return { success: false, msg };
+    }
+    const amount = Number(jumlah);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      const msg = 'Nominal penarikan harus lebih dari nol.';
+      alert(msg);
+      return { success: false, msg };
+    }
+    const spLiquidity = getSpWithdrawalLiquidity(get().getFin(), get().withdrawals);
+    if (amount > spLiquidity.availableCash) {
+      const msg = `Kas Simpan Pinjam saat ini belum mencukupi untuk penarikan tersebut. Silakan ajukan nominal maksimal ${fmt(spLiquidity.availableCash)}, atau hubungi Admin/Bendahara.`;
+      alert(msg);
+      return { success: false, msg };
+    }
+    const wd = { 
+      id: uid(), warga_id, nama_penarik, jumlah: amount, keterangan: ket, 
+      metode, nama_rek, no_rek, bank, allocation, jenis_simpanan,
+      tanggal: todayStr(), status: 'PENDING', created_at: new Date().toISOString() 
+    };
+    get().setWithdrawals(p => [wd, ...p]);
+    return { success: true, withdrawal: wd };
+  },
+
+  approveWithdrawal: (wdId) => {
+    if (!get().isSpEnabled()) {
+      alert(get().getSpDisabledMessage());
+      return;
+    }
+    const { withdrawals } = get();
+    const wd = withdrawals.find(w => w.id === wdId);
+    if (!wd || wd.status !== 'PENDING') return;
+    
+    // Status DISETUJUI berarti lampu hijau, tapi saldo belum terpotong di ledger
+    get().setWithdrawals(p => p.map(w => w.id === wdId ? { ...w, status: 'DISETUJUI', tanggal_approve: todayStr() } : w));
+  },
+
+  cairkanWithdrawal: (wdId, buktiAdmin) => {
+    if (!get().isSpEnabled()) {
+      alert(get().getSpDisabledMessage());
+      return { success: false, msg: get().getSpDisabledMessage() };
+    }
+    if (!buktiAdmin) {
+      const msg = 'Wajib upload bukti pencairan (foto/screenshot)!';
+      alert(msg);
+      return { success: false, msg };
+    }
+    
+    const { withdrawals, txns } = get();
+    const wd = withdrawals.find(w => w.id === wdId);
+    if (!wd || wd.status !== 'DISETUJUI') return { success: false, msg: 'Pengajuan penarikan tidak ditemukan atau belum disetujui.' };
+
+    const spLiquidity = getSpWithdrawalLiquidity(get().getFin(), withdrawals, wdId);
+    if (Number(wd.jumlah) > spLiquidity.availableCash) {
+      const msg = `Pencairan ditunda karena Kas SP tersedia hanya ${fmt(spLiquidity.availableCash)}. Hubungi Admin/Bendahara untuk menambah kas SP terlebih dahulu.`;
+      alert(msg);
+      return { success: false, msg };
+    }
+    
+    // 1. Validasi Saldo Akhir (Double Check)
+    const targets = (wd.allocation && wd.allocation.length > 0) 
+      ? wd.allocation 
+      : [{ warga_id: wd.warga_id, nama: wd.nama_penarik || wd.nama, jumlah: wd.jumlah, jenis_simpanan: wd.jenis_simpanan || 'reguler' }];
+
+    for (const t of targets) {
+      const sld = txns.filter(tx => tx.dana === 'SP' && tx.warga_id === t.warga_id && tx.jenis_txn === 'SIMPANAN' && tx.jenis === 'MASUK').reduce((s, tx) => s + tx.jumlah, 0)
+        - txns.filter(tx => tx.dana === 'SP' && tx.warga_id === t.warga_id && tx.jenis_txn === 'PENARIKAN').reduce((s, tx) => s + tx.jumlah, 0);
+      
+      if (t.jumlah > sld) {
+        const msg = `Gagal: Saldo ${t.nama} mendadak tidak cukup. Mungkin ada transaksi lain?`;
+        alert(msg);
+        return { success: false, msg };
+      }
+    }
+
+    // 2. Update Status Penarikan jadi APPROVED (Selesai)
+    get().setWithdrawals(p => p.map(w => w.id === wdId ? { ...w, status: 'APPROVED', tanggal_dicairkan: todayStr(), bukti_admin: buktiAdmin } : w));
+    
+    // 3. Catat Transaksi Pengeluaran Uang di Buku Besar
+    targets.forEach(t => {
+      get().addTxn('PENARIKAN', 'SP', t.jumlah, `Penarikan Simpanan: ${wd.keterangan || wd.nama_penarik || wd.nama} (${t.nama})`, todayStr(), t.warga_id, t.jenis_simpanan || 'reguler', null, buktiAdmin);
+    });
+    return { success: true };
+  },
+
+  rejectWithdrawal: (wdId, alasan = '') => {
+    if (!get().isSpEnabled()) {
+      alert(get().getSpDisabledMessage());
+      return;
+    }
+    get().setWithdrawals(p => p.map(w => w.id === wdId ? { ...w, status: 'DITOLAK', alasan_tolak: alasan, tanggal_ditolak: todayStr() } : w));
+  },
+
+  // ── Transfer Reports ──────────────────────────────────────────
+  setTransferReports: (r) => {
+    const newR = typeof r === 'function' ? r(get().transferReports) : r;
+    const tenantId = getReliableTenantId(get().activeCommunityId);
+    const safeReports = (newR || []).map(report => ({
+      ...report,
+      tenant_id: isValidTenantId(report?.tenant_id) ? report.tenant_id : tenantId,
+    }));
+    ls.s('transfer_reports', safeReports);
+    set({ transferReports: safeReports });
+    if (!isValidTenantId(tenantId)) {
+      console.warn('[TransferReports] Sync skipped: tenant_id belum valid.', { tenantId });
+      return;
+    }
+    sync.transferReports(safeReports, tenantId);
+  },
+
+  updateTransferReport: (reportId, patch) => {
+    let updatedReport = null;
+    const tenantId = getReliableTenantId(get().activeCommunityId);
+    const nextReports = (get().transferReports || []).map(report => {
+      if (report.id !== reportId) return report;
+      const nextPatch = typeof patch === 'function' ? patch(report) : patch;
+      updatedReport = {
+        ...report,
+        ...nextPatch,
+        tenant_id: isValidTenantId(nextPatch?.tenant_id)
+          ? nextPatch.tenant_id
+          : (isValidTenantId(report?.tenant_id) ? report.tenant_id : tenantId),
+      };
+      return updatedReport;
+    });
+
+    if (!updatedReport) return null;
+    ls.s('transfer_reports', nextReports);
+    set({ transferReports: nextReports });
+
+    const targetTenantId = isValidTenantId(updatedReport.tenant_id) ? updatedReport.tenant_id : tenantId;
+    if (!isValidTenantId(targetTenantId)) {
+      console.warn('[TransferReports] Single sync skipped: tenant_id belum valid.', { reportId });
+      return updatedReport;
+    }
+    sync.transferReport(updatedReport, targetTenantId);
+    return updatedReport;
+  },
+
+  deleteTransferReport: (reportId) => {
+    if (!reportId) return;
+    const currentReports = get().transferReports || [];
+    const deletedReport = currentReports.find(report => report.id === reportId);
+    const nextReports = currentReports.filter(report => report.id !== reportId);
+    const tenantId = getReliableTenantId(get().activeCommunityId);
+    const targetTenantId = isValidTenantId(deletedReport?.tenant_id) ? deletedReport.tenant_id : tenantId;
+
+    ls.s('transfer_reports', nextReports);
+    set({ transferReports: nextReports });
+
+    if (!isValidTenantId(targetTenantId)) {
+      console.warn('[TransferReports] Delete sync skipped: tenant_id belum valid.', { reportId });
+      return;
+    }
+    sync.deleteTransferReport(reportId, targetTenantId);
+  },
+
+  // ── Kas Dawis / Koordinator ───────────────────────────────────
+  setDawisCollections: (r) => {
+    const newR = typeof r === 'function' ? r(get().dawisCollections) : r;
+    ls.s('dawis_collections', newR);
+    set({ dawisCollections: newR });
+    if (sync.dawisCollections) sync.dawisCollections(newR, get().activeCommunityId);
+  },
+
+  addDawisCollectionItem: (data = {}, actor = {}) => {
+    const result = get().addDawisCollectionItems([data], actor);
+    return result?.success
+      ? { success: true, item: result.items?.[0] }
+      : result;
+  },
+
+  addDawisCollectionItems: (rows = [], actor = {}) => {
+    const inputRows = (Array.isArray(rows) ? rows : [rows]).filter(Boolean);
+    if (!inputRows.length) return { success: false, msg: 'Belum ada item penerimaan untuk disimpan.' };
+
+    const dawis = inputRows[0]?.dawis || actor.dawis || '';
+    if (!dawis) return { success: false, msg: 'Dawis koordinator belum terbaca.' };
+
+    for (const data of inputRows) {
+      const itemType = data.itemType || 'iuran';
+      if (!data.dana || !data.jumlah || Number(data.jumlah) <= 0) return { success: false, msg: 'Data penerimaan belum lengkap.' };
+      if (itemType === 'iuran' && (!data.warga_id || !data.bulan)) return { success: false, msg: 'Data iuran belum lengkap.' };
+      if (itemType === 'arisan' && !data.warga_id) return { success: false, msg: 'Data setoran arisan belum lengkap.' };
+    }
+
+    const collections = get().dawisCollections || [];
+    const lockedIuran = new Set();
+    collections
+      .filter(batch => ['draft', 'submitted', 'accepted'].includes(batch.status))
+      .forEach(batch => (batch.items || []).forEach(item => {
+        if ((item.itemType || 'iuran') !== 'iuran') return;
+        lockedIuran.add(`${item.warga_id}__${item.dana}__${item.bulan}`);
+      }));
+    (get().txns || [])
+      .filter(txn => txn.metadata?.dawisCollection && txn.jenis_txn === 'IURAN' && txn.warga_id && txn.dana && txn.bulan)
+      .forEach(txn => lockedIuran.add(`${txn.warga_id}__${txn.dana}__${txn.bulan}`));
+
+    const incomingIuran = new Set();
+    for (const data of inputRows) {
+      const itemType = data.itemType || 'iuran';
+      if (itemType !== 'iuran') continue;
+      const key = `${data.warga_id}__${data.dana}__${data.bulan}`;
+      if (lockedIuran.has(key) || incomingIuran.has(key)) {
+        return { success: false, msg: 'Iuran ini sudah ada di Kas Dawis atau sudah disetor.' };
+      }
+      incomingIuran.add(key);
+    }
+
+    const now = new Date().toISOString();
+    const coordinatorId = actor.id || actor.warga_id || actor.hp || '';
+    const coordinatorName = actor.nama || actor.name || `Koordinator ${dawis}`;
+    const items = inputRows.map(data => {
+      const itemType = data.itemType || 'iuran';
+      return {
+        id: uid(),
+        itemType,
+        warga_id: data.warga_id || null,
+        dana: data.dana,
+        jenis_iuran_id: data.jenis_iuran_id || data.dana,
+        bulan: data.bulan || null,
+        jumlah: Number(data.jumlah || 0),
+        ket: data.ket || '',
+        label: data.label || '',
+        arisan_id: data.arisan_id || null,
+        arisan_nama: data.arisan_nama || '',
+        round_no: data.round_no || null,
+        metadata: data.metadata || null,
+        bukti: data.bukti || '',
+        tgl: data.tgl || todayStr(),
+        status: 'collected',
+        created_at: now,
+      };
+    });
+
+    const draft = collections.find(batch => (
+      batch.status === 'draft' && batch.dawis === dawis && (batch.coordinatorId || '') === coordinatorId
+    ));
+    const next = draft
+      ? collections.map(batch => batch.id === draft.id ? {
+          ...batch,
+          items: [...(batch.items || []), ...items],
+          updated_at: now,
+        } : batch)
+      : [{
+          id: 'dawis_batch_' + uid(),
+          dawis,
+          coordinatorId,
+          coordinatorName,
+          depositorName: '',
+          paymentMethod: 'cash',
+          paymentProof: '',
+          status: 'draft',
+          items,
+          created_at: now,
+          updated_at: now,
+        }, ...collections];
+    get().setDawisCollections(next);
+    return { success: true, items };
+  },
+
+  submitDawisCollectionBatch: (batchId, data = {}) => {
+    const batch = (get().dawisCollections || []).find(item => item.id === batchId);
+    if (!batch || batch.status !== 'draft') return { success: false, msg: 'Batch Kas Dawis tidak ditemukan.' };
+    if (!(batch.items || []).length) return { success: false, msg: 'Belum ada item penerimaan untuk disetor.' };
+    const now = new Date().toISOString();
+    get().setDawisCollections(list => list.map(item => item.id === batchId ? {
+      ...item,
+      status: 'submitted',
+      submittedAt: now,
+      depositorName: data.depositorName || item.coordinatorName || '',
+      paymentMethod: data.paymentMethod || 'cash',
+      paymentProof: data.paymentProof || '',
+      notes: data.notes || item.notes || '',
+      items: (item.items || []).map(row => ({ ...row, status: 'submitted' })),
+      updated_at: now,
+    } : item));
+    get().setToast('Setoran Kas Dawis dikirim ke bendahara.', 'success');
+    return { success: true };
+  },
+
+  acceptDawisCollectionBatch: (batchId, receiverName = '') => {
+    const batch = (get().dawisCollections || []).find(item => item.id === batchId);
+    if (!batch || batch.status !== 'submitted') return { success: false, msg: 'Setoran tidak ditemukan.' };
+    const txIds = [];
+    const acceptedAt = new Date().toISOString();
+    const receiverActor = getCurrentInputActor() || {};
+    const receiverLabel = receiverName || receiverActor.nama || 'Bendahara';
+    const findExistingDawisTxn = (item = {}) => {
+      const itemType = item.itemType || 'iuran';
+      const txnType = itemType === 'lain_lain' ? 'LAIN_LAIN' : 'IURAN';
+      const dana = itemType === 'lain_lain' ? 'LL' : item.dana;
+      const bulan = (itemType === 'iuran' || itemType === 'arisan') ? (item.bulan || '') : '';
+      return (get().txns || []).find(txn => (
+        txn.metadata?.dawisCollection?.itemId === item.id
+        || (
+          txn.metadata?.dawisCollection
+          && txn.jenis_txn === txnType
+          && (txn.warga_id || '') === (item.warga_id || '')
+          && (txn.dana || '') === (dana || '')
+          && (txn.bulan || '') === bulan
+          && Number(txn.jumlah || 0) === Number(item.jumlah || 0)
+        )
+      ));
+    };
+    (batch.items || []).forEach(item => {
+      const existingTxn = findExistingDawisTxn(item);
+      if (existingTxn?.id) {
+        txIds.push(existingTxn.id);
+        return;
+      }
+      const itemType = item.itemType || 'iuran';
+      const txnType = itemType === 'lain_lain' ? 'LAIN_LAIN' : 'IURAN';
+      const dana = itemType === 'lain_lain' ? 'LL' : item.dana;
+      const bulan = (itemType === 'iuran' || itemType === 'arisan') ? item.bulan : null;
+      const fallbackKet = itemType === 'arisan'
+        ? `Setoran Arisan: ${item.arisan_nama || item.label || 'Arisan'}`
+        : itemType === 'lain_lain'
+          ? (item.label || 'Penerimaan lain-lain')
+          : `Setoran Kas Dawis ${batch.dawis}`;
+      const metadata = {
+        ...(item.metadata || {}),
+        dawisCollection: {
+          batchId: batch.id,
+          itemId: item.id || '',
+          dawis: batch.dawis || '',
+          coordinatorId: batch.coordinatorId || '',
+          coordinatorName: batch.coordinatorName || `Koordinator ${batch.dawis || ''}`.trim(),
+          depositorName: batch.depositorName || batch.coordinatorName || '',
+          paymentMethod: batch.paymentMethod || 'cash',
+          submittedAt: batch.submittedAt || '',
+          acceptedAt,
+          acceptedById: receiverActor.id || '',
+          acceptedByName: receiverLabel,
+          acceptedByRoles: receiverActor.roles?.length ? receiverActor.roles : ['bendahara'],
+        },
+      };
+      const txn = get().addTxn(txnType, dana, item.jumlah, item.ket || fallbackKet, item.tgl || todayStr(), item.warga_id || null, 'reguler', bulan, item.bukti || batch.paymentProof || '', {
+        input_by: {
+          id: receiverActor.id || '',
+          nama: receiverLabel,
+          roles: receiverActor.roles?.length ? receiverActor.roles : ['bendahara'],
+        },
+        arisan_id: item.arisan_id || item.metadata?.arisan?.arisan_id || null,
+        round_no: item.round_no || item.metadata?.arisan?.round_no || null,
+        metadata,
+      });
+      if (txn?.id) txIds.push(txn.id);
+    });
+    get().setDawisCollections(list => list.map(item => item.id === batchId ? {
+      ...item,
+      status: 'accepted',
+      acceptedAt,
+      acceptedBy: receiverLabel,
+      transactionIds: txIds,
+      items: (item.items || []).map(row => ({ ...row, status: 'accepted' })),
+      updated_at: acceptedAt,
+    } : item));
+    get().setToast('Setoran Kas Dawis diterima dan masuk kas resmi.', 'success');
+    return { success: true, transactionIds: txIds };
+  },
+
+  rejectDawisCollectionBatch: (batchId, reason = '') => {
+    const batch = (get().dawisCollections || []).find(item => item.id === batchId);
+    if (!batch || batch.status !== 'submitted') return { success: false, msg: 'Setoran tidak ditemukan.' };
+    const now = new Date().toISOString();
+    get().setDawisCollections(list => list.map(item => item.id === batchId ? {
+      ...item,
+      status: 'rejected',
+      rejectedAt: now,
+      rejectedBy: getCurrentInputActor()?.nama || 'Bendahara',
+      rejectReason: reason,
+      coordinatorReadAt: '',
+      items: (item.items || []).map(row => ({ ...row, status: 'rejected', coordinatorReadAt: '' })),
+      updated_at: now,
+    } : item));
+    get().setToast('Setoran Kas Dawis ditolak.', 'info');
+    return { success: true };
+  },
+
+  markDawisCollectionRead: (batchId) => {
+    if (!batchId) return;
+    const now = new Date().toISOString();
+    get().setDawisCollections(list => list.map(item => item.id === batchId ? {
+      ...item,
+      coordinatorReadAt: item.coordinatorReadAt || now,
+      items: (item.items || []).map(row => ({ ...row, coordinatorReadAt: row.coordinatorReadAt || now })),
+      updated_at: now,
+    } : item));
+  },
+
+  // ── Arisan Actions ──────────────────────────────────────────
+  setArisans: (fn) => set(p => {
+    const tenantId = getReliableTenantId(get().activeCommunityId);
+    const next = typeof fn === 'function' ? fn(p.arisans) : fn;
+    if (!isValidTenantId(tenantId)) {
+      console.warn('[Arisan] Update skipped: tenant_id belum valid.', next);
+      return { arisans: p.arisans };
+    }
+
+    const normalized = (next || [])
+      .filter(a => !isValidTenantId(a?.tenant_id) || a.tenant_id === tenantId)
+      .map(a => normalizeArisanData(a, tenantId));
+
+    ls.s('arisans', normalized);
+    sync.arisans(normalized, tenantId);
+    return { arisans: normalized };
+  }),
+  
+  createArisan: (data) => {
+    const tenantId = getReliableTenantId(get().activeCommunityId);
+    if (!isValidTenantId(tenantId)) {
+      alert('Komunitas belum terbaca. Grup arisan tidak dibuat agar tidak masuk tenant default.');
+      return { success: false, msg: 'Komunitas belum terbaca.' };
+    }
+
+    const id = 'AR-' + Date.now().toString(36);
+    const fundId = `FUND-${id}`;
+    const jenisIuranId = `IURAN-${id}`;
+    const winnersPerDraw = getArisanWinnersPerDraw(data);
+    const newArisan = {
+      ...data,
+      id,
+      tenant_id: tenantId,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+      status: 'RECRUITING', 
+      current_round: 1,
+      winners_per_draw: winnersPerDraw,
+      fund_id: fundId,
+      jenis_iuran_id: jenisIuranId,
+      participants: [], 
+      history: [] 
+    };
+    
+    // Create a matching Fund Account for this Arisan
+    const newFund = {
+      id: fundId,
+      tenant_id: tenantId,
+      nama: `Arisan: ${data.nama}`,
+      saldo: 0,
+      is_arisan: true,
+      arisan_id: id
+    };
+    const newJenisIuran = {
+      id: jenisIuranId,
+      nama: data.nama,
+      fund_id: fundId,
+      nominal_default: Number(data.nominal) || 0,
+      warna: '#db2777',
+      berlaku_kk: true,
+      berlaku_anggota: false,
+      is_arisan: true,
+      arisan_id: id,
+    };
+
+    get().setArisans(p => [...p, newArisan]);
+    get().setFunds(p => [...p, newFund]);
+    get().setSettings(s => {
+      const jenis = normalizeJenisIuran(s?.jenis_iuran || []);
+      const exists = jenis.some(j => j.id === jenisIuranId || j.fund_id === fundId);
+      return exists ? s : { ...s, jenis_iuran: [...jenis, newJenisIuran] };
+    });
+    return { success: true, arisan: newArisan };
+  },
+
+  inviteToArisan: (arisanId, wargaIds) => get().setArisans(p => p.map(a => {
+    if (a.id !== arisanId) return a;
+    const existing = new Set((a.participants || []).map(p => p.warga_id));
+    const newOnes = wargaIds.filter(id => !existing.has(id)).map(id => ({
+      warga_id: id,
+      status: 'INVITED',
+      slots: 1,
+      invited_at: new Date().toISOString()
+    }));
+    return { ...a, participants: [...(a.participants || []), ...newOnes] };
+  })),
+
+  updateArisan: (id, data) => {
+    const current = (get().arisans || []).find(a => a.id === id);
+    get().setArisans(p => p.map(a => a.id === id ? normalizeArisanData({ ...a, ...data, tenant_id: a.tenant_id, updated_at: new Date().toISOString() }, a.tenant_id) : a));
+    if (current && (data.nama !== undefined || data.nominal !== undefined)) {
+      const fundId = getArisanFundId(current);
+      const jenisIuranId = getArisanIuranId(current);
+      get().setSettings(s => ({
+        ...s,
+        jenis_iuran: normalizeJenisIuran(s?.jenis_iuran || []).map(j => (
+          j.id === jenisIuranId || j.fund_id === fundId || j.arisan_id === id
+            ? {
+                ...j,
+                nama: data.nama !== undefined ? data.nama : j.nama,
+                nominal_default: data.nominal !== undefined ? Number(data.nominal) || 0 : j.nominal_default,
+                is_arisan: true,
+                arisan_id: id,
+                fund_id: fundId,
+              }
+            : j
+        )),
+      }));
+      if (data.nama !== undefined) {
+        get().setFunds(p => p.map(f => f.id === fundId ? { ...f, nama: `Arisan: ${data.nama}` } : f));
+      }
+    }
+  },
+  
+  deleteArisan: (id) => {
+    get().setArisans(p => p.filter(a => a.id !== id));
+    get().setFunds(p => p.filter(f => f.arisan_id !== id));
+    get().setSettings(s => ({
+      ...s,
+      jenis_iuran: normalizeJenisIuran(s?.jenis_iuran || []).filter(j => j.arisan_id !== id),
+    }));
+    sync.deleteArisan(id);
+  },
+
+  addParticipant: (arisanId, wargaId) => get().setArisans(p => p.map(a => {
+    if (a.id !== arisanId) return a;
+    const parts = [...(a.participants || [])];
+    const idx = parts.findIndex(p => p.warga_id === wargaId);
+    if (idx > -1) {
+      parts[idx] = { ...parts[idx], status: 'ACCEPTED' };
+    } else {
+      parts.push({ 
+        warga_id: wargaId, 
+        status: 'ACCEPTED', 
+        slots: 1, 
+        invited_at: new Date().toISOString() 
+      });
+    }
+    return { ...a, participants: parts };
+  })),
+
+  respondToArisan: (arisanId, wargaId, status) => get().setArisans(p => p.map(a => {
+    if (a.id !== arisanId) return a;
+    return { ...a, participants: a.participants.map(pt => pt.warga_id === wargaId ? { ...pt, status } : pt) };
+  })),
+
+  drawWinner: (arisanId, options = {}) => {
+    const arisans = get().arisans;
+    const a = arisans.find(x => x.id === arisanId);
+    if (!a) return null;
+    
+    const normalized = normalizeArisanData(a, a.tenant_id);
+    const roundNo = getArisanRound(normalized);
+    const roundHistory = getCurrentRoundHistory(normalized);
+    const drawMonth = options.month || todayStr().slice(0, 7);
+    const winnersPerDraw = getArisanWinnersPerDraw(normalized);
+    const monthlyDrawHistory = roundHistory.filter(h => {
+      const isDraw = !h.source || h.source === 'draw';
+      return isDraw && getArisanHistoryMonth(h) === drawMonth;
+    });
+    if (monthlyDrawHistory.length >= winnersPerDraw) return null;
+
+    const winCountByWarga = roundHistory.reduce((acc, h) => {
+      acc[h.winner_id] = (acc[h.winner_id] || 0) + 1;
+      return acc;
+    }, {});
+    const candidates = getArisanDrawTickets(normalized, drawMonth, roundNo);
+    
+    if (candidates.length === 0) return null;
+
+    const winnerTicket = options.winner_ticket_id
+      ? candidates.find(ticket => ticket.ticket_id === options.winner_ticket_id)
+      : options.winner_id
+        ? candidates.find(ticket => (
+            ticket.warga_id === options.winner_id
+            && (!options.winner_slot_no || ticket.slot_no === Number(options.winner_slot_no))
+          ))
+        : candidates[Math.floor(Math.random() * candidates.length)];
+    if (!winnerTicket) return null;
+    const winnerParticipant = normalized.participants.find(pt => pt.warga_id === winnerTicket.warga_id);
+    if (!winnerParticipant) return null;
+    const winner = { ...winnerParticipant, ...winnerTicket };
+    const period_no = roundHistory.length + 1;
+    const targetPot = getArisanTargetPot(normalized);
+    const payoutDue = getArisanPayoutDue(normalized);
+    const winnerOrder = monthlyDrawHistory.length + 1;
+    const eventId = monthlyDrawHistory[0]?.event_id || `EVT-${roundNo}-${drawMonth}-${uid()}`;
+    const historyId = `WIN-${uid()}`;
+
+    const newHistory = [...normalized.history, { 
+      id: historyId,
+      period_no, 
+      round_no: roundNo,
+      bulan: drawMonth,
+      event_id: eventId,
+      winner_order: winnerOrder,
+      winners_per_draw: winnersPerDraw,
+      winner_id: winner.warga_id, 
+      winner_slot_no: winner.slot_no,
+      winner_ticket_id: winner.ticket_id,
+      amount: payoutDue,
+      target_pot: targetPot,
+      payout_due: payoutDue,
+      payout_paid: 0,
+      payout_remaining: payoutDue,
+      payout_status: 'UNPAID',
+      payout_txn_ids: [],
+      date: new Date().toISOString(),
+      source: 'draw',
+    }];
+
+    // Update Arisan state
+    const nextWinCount = { ...winCountByWarga, [winner.warga_id]: (winCountByWarga[winner.warga_id] || 0) + 1 };
+    const remaining = normalized.participants.filter(pt => (
+      pt.status === 'ACCEPTED' &&
+      (nextWinCount[pt.warga_id] || 0) < getArisanParticipantSlots(pt)
+    ));
+    get().setArisans(p => p.map(x => x.id === arisanId ? { ...x, history: newHistory, status: remaining.length === 0 ? 'CLOSED' : 'ACTIVE', current_round: roundNo, updated_at: new Date().toISOString() } : x));
+
+    return {
+      winner,
+      amount: payoutDue,
+      payout_due: payoutDue,
+      period_no,
+      history_id: historyId,
+      event_id: eventId,
+      winner_order: winnerOrder,
+      winners_per_draw: winnersPerDraw,
+      month: drawMonth,
+      is_event_complete: winnerOrder >= winnersPerDraw,
+    };
+  },
+
+  markArisanWinner: (arisanId, wargaId, data = {}) => {
+    const a = (get().arisans || []).find(x => x.id === arisanId);
+    if (!a || !wargaId) return { success: false, msg: 'Data arisan tidak lengkap.' };
+    const normalized = normalizeArisanData(a, a.tenant_id);
+    const roundNo = getArisanRound(normalized);
+    const roundHistory = getCurrentRoundHistory(normalized);
+    const participant = normalized.participants.find(pt => pt.warga_id === wargaId && pt.status === 'ACCEPTED');
+    if (!participant) return { success: false, msg: 'Peserta belum aktif di arisan ini.' };
+    const currentWins = roundHistory.filter(item => item.winner_id === wargaId).length;
+    if (currentWins >= getArisanParticipantSlots(participant)) {
+      return { success: false, msg: 'Jatah slot peserta ini sudah dapat semua pada putaran aktif.' };
+    }
+    const acceptedSlots = normalized.participants
+      .filter(pt => pt.status === 'ACCEPTED')
+      .reduce((sum, pt) => sum + getArisanParticipantSlots(pt), 0);
+    const newHistory = [...normalized.history, {
+      period_no: roundHistory.length + 1,
+      round_no: roundNo,
+      winner_id: wargaId,
+      amount: acceptedSlots * Number(normalized.nominal || 0),
+      date: data.date || new Date().toISOString(),
+      source: data.source || 'manual_offline',
+      note: data.note || 'Ditandai manual oleh admin',
+    }];
+    const nextRoundHistory = newHistory.filter(item => Number(item.round_no || 1) === roundNo);
+    const nextWinCountByWarga = nextRoundHistory.reduce((acc, h) => {
+      acc[h.winner_id] = (acc[h.winner_id] || 0) + 1;
+      return acc;
+    }, {});
+    const remaining = normalized.participants.filter(pt => (
+      pt.status === 'ACCEPTED' &&
+      (nextWinCountByWarga[pt.warga_id] || 0) < getArisanParticipantSlots(pt)
+    ));
+    get().setArisans(p => p.map(x => x.id === arisanId ? {
+      ...x,
+      history: newHistory,
+      current_round: roundNo,
+      status: remaining.length === 0 ? 'CLOSED' : 'ACTIVE',
+      updated_at: new Date().toISOString(),
+    } : x));
+    return { success: true };
+  },
+
+  unmarkArisanWinner: (arisanId, wargaId) => {
+    const a = (get().arisans || []).find(x => x.id === arisanId);
+    if (!a || !wargaId) return { success: false, msg: 'Data arisan tidak lengkap.' };
+    const roundNo = getArisanRound(a);
+    let removed = false;
+    const nextHistory = [...(a.history || [])].reverse().filter(item => {
+      const match = !removed && item.winner_id === wargaId && Number(item.round_no || 1) === roundNo;
+      if (match) removed = true;
+      return !match;
+    }).reverse();
+    get().setArisans(p => p.map(x => x.id === arisanId ? {
+      ...x,
+      history: nextHistory,
+      status: 'ACTIVE',
+      updated_at: new Date().toISOString(),
+    } : x));
+    return { success: true };
+  },
+
+  startNewArisanRound: (arisanId) => {
+    const a = (get().arisans || []).find(x => x.id === arisanId);
+    if (!a) return { success: false, msg: 'Grup arisan tidak ditemukan.' };
+    const normalized = normalizeArisanData(a, a.tenant_id);
+    const fundId = getArisanFundId(normalized);
+    const fund = (get().funds || []).find(f => f.id === fundId);
+    const saldo = Number(fund?.saldo || 0);
+    if (normalized.status !== 'CLOSED') return { success: false, msg: 'Putaran terakhir belum closed.' };
+    if (Math.abs(saldo) > 0) return { success: false, msg: `Saldo dompet arisan masih ${fmt(saldo)}.` };
+
+    const hasPendingDawis = (get().dawisCollections || []).some(batch =>
+      ['draft', 'submitted'].includes(String(batch.status || '').toLowerCase()) &&
+      (batch.items || []).some(item => item.arisan_id === arisanId || item.dana === fundId || item.metadata?.arisan?.arisan_id === arisanId)
+    );
+    if (hasPendingDawis) return { success: false, msg: 'Masih ada setoran arisan koordinator/dawis yang belum diproses.' };
+
+    const nextRound = getArisanRound(normalized) + 1;
+    get().setArisans(p => p.map(x => x.id === arisanId ? {
+      ...x,
+      current_round: nextRound,
+      status: 'ACTIVE',
+      updated_at: new Date().toISOString(),
+      round_started_at: new Date().toISOString(),
+    } : x));
+    return { success: true, round_no: nextRound };
+  },
+
+  checkArisanExpiries: () => {
+    const now = new Date();
+    get().setArisans(p => p.map(a => {
+      if (a.status !== 'RECRUITING') return a;
+      let changed = false;
+      const newParticipants = a.participants.map(pt => {
+        if (pt.status === 'INVITED') {
+          const diff = (now - new Date(pt.invited_at)) / (1000 * 60 * 60 * 24);
+          if (diff >= 3) {
+            changed = true;
+            return { ...pt, status: 'EXPIRED' };
+          }
+        }
+        return pt;
+      });
+      return changed ? { ...a, participants: newParticipants } : a;
+    }));
+  },
+
+  // ── Kata Warga ────────────────────────────────────────────────
+  setKataWarga: (kw) => {
+    const tenantId = getReliableTenantId(get().activeCommunityId);
+    if (!isValidTenantId(tenantId)) {
+      console.warn('[KataWarga] Sync skipped: tenant_id belum valid.', kw);
+      return;
+    }
+    const rawKw = typeof kw === 'function' ? kw(get().kataWarga) : kw;
+    const newKw = (rawKw || [])
+      .filter(msg => !isValidTenantId(msg?.tenant_id) || msg.tenant_id === tenantId)
+      .map(msg => ({
+        ...msg,
+        tenant_id: tenantId,
+        senderId: msg.senderId || msg.sender_id || '',
+        senderName: msg.senderName || msg.sender_name || 'Warga',
+        timestamp: msg.timestamp || msg.created_at || new Date().toISOString(),
+      }));
+    ls.s('kataWarga', newKw);
+    set({ kataWarga: newKw });
+    sync.kataWargaList(newKw, tenantId);
+  },
+  addKataWarga: (senderId, senderName, text) => {
+    const tenantId = getReliableTenantId(get().activeCommunityId);
+    if (!isValidTenantId(tenantId)) {
+      console.warn('[KataWarga] Add skipped: tenant_id belum valid.', { senderId, text });
+      return null;
+    }
+    const msg = { id: uid(), tenant_id: tenantId, senderId, senderName, text, timestamp: new Date().toISOString() };
+    get().setKataWarga(p => [...p, msg]);
+    return msg;
+  },
+  setKataSaya: (items) => {
+    const newItems = typeof items === 'function' ? items(get().kataSaya) : items;
+    ls.s('kataSaya', newItems);
+    set({ kataSaya: newItems });
+    sync.kataSayaList?.(newItems, get().activeCommunityId);
+  },
+  addKataSaya: ({ senderId, senderName, message, userId = null, wargaId = null }) => {
+    const cleanMessage = (message || '').trim().slice(0, 2000);
+    if (!cleanMessage) return null;
+    const tenantId = getReliableTenantId(get().activeCommunityId);
+    if (!isValidTenantId(tenantId)) return null;
+
+    const now = new Date().toISOString();
+    const item = {
+      id: uid(),
+      community_id: tenantId,
+      tenant_id: tenantId,
+      user_id: userId || senderId,
+      warga_id: wargaId || senderId,
+      senderId,
+      senderName: senderName || 'Warga',
+      message: cleanMessage,
+      admin_reply: '',
+      replied_by: '',
+      replied_by_name: '',
+      replied_at: null,
+      read_by_admin_at: null,
+      reply_read_by_user_at: null,
+      created_at: now,
+      updated_at: now,
+    };
+    get().setKataSaya(p => [item, ...p]);
+    return item;
+  },
+  replyKataSaya: (id, reply, admin = {}) => {
+    const cleanReply = (reply || '').trim().slice(0, 2000);
+    const now = new Date().toISOString();
+    get().setKataSaya(p => (p || []).map(item => {
+      if (item.id !== id) return item;
+      return {
+        ...item,
+        admin_reply: cleanReply,
+        replied_by: cleanReply ? (admin.id || admin.warga_id || '') : '',
+        replied_by_name: cleanReply ? (admin.nama || admin.name || 'Pengurus') : '',
+        replied_at: cleanReply ? now : null,
+        read_by_admin_at: item.read_by_admin_at || now,
+        reply_read_by_user_at: cleanReply === item.admin_reply ? item.reply_read_by_user_at : null,
+        updated_at: now,
+      };
+    }));
+  },
+  markKataSayaReadForAdmin: () => {
+    const now = new Date().toISOString();
+    get().setKataSaya(p => (p || []).map(item => item.read_by_admin_at ? item : { ...item, read_by_admin_at: now, updated_at: now }));
+  },
+  markKataSayaReplyReadForUser: (senderId) => {
+    const now = new Date().toISOString();
+    get().setKataSaya(p => (p || []).map(item => {
+      if (item.senderId !== senderId && item.warga_id !== senderId && item.user_id !== senderId) return item;
+      if (!item.admin_reply || item.reply_read_by_user_at) return item;
+      return { ...item, reply_read_by_user_at: now, updated_at: now };
+    }));
+  },
+
+  // ── Nomor Penting ─────────────────────────────────────────────
+  setNomorPenting: (np) => {
+    const newNp = typeof np === 'function' ? np(get().nomorPenting) : np;
+    ls.s('nomorPenting', newNp);
+    set({ nomorPenting: newNp });
+    sync.nomorPentingList(newNp, get().activeCommunityId);
+  },
+  addNomorPenting: (judul, nomor, keterangan, creatorId) => {
+    const item = { id: uid(), judul, nomor, keterangan, creatorId, created_at: new Date().toISOString() };
+    get().setNomorPenting(p => [item, ...p]);
+  },
+  deleteNomorPenting: (id) => {
+    get().setNomorPenting(p => p.filter(x => x.id !== id));
+  },
+  updateNomorPenting: (id, updates) => {
+    get().setNomorPenting(p => p.map(x => x.id === id ? { ...x, ...updates } : x));
+  },
+
+  // ── Inventaris ────────────────────────────────────────────────
+  setInventaris: (inv) => {
+    const newInv = typeof inv === 'function' ? inv(get().inventaris) : inv;
+    ls.s('inventaris', newInv);
+    set({ inventaris: newInv });
+    sync.inventarisList(newInv, get().activeCommunityId);
+  },
+  addInventaris: (data) => {
+    const item = { id: uid(), ...data, created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
+    get().setInventaris(p => [item, ...p]);
+    sync.inventarisItem(item, get().activeCommunityId);
+  },
+  updateInventaris: (id, updates) => {
+    get().setInventaris(p => p.map(x => x.id === id ? { ...x, ...updates, updated_at: new Date().toISOString() } : x));
+  },
+  deleteInventaris: (id) => {
+    const newInv = (get().inventaris || []).filter(x => x.id !== id);
+    ls.s('inventaris', newInv);
+    set({ inventaris: newInv });
+    sync.deleteInventaris(id);
+  },
+
+  // ── Galeri Komunitas ──────────────────────────────────────────
+  setBarangWarga: (items) => {
+    const newItems = typeof items === 'function' ? items(get().barangWarga) : items;
+    ls.s('barangWarga', newItems);
+    set({ barangWarga: newItems });
+    sync.barangWargaList(newItems, get().activeCommunityId);
+  },
+  addBarangWarga: (data) => {
+    const item = { id: uid(), ...data, created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
+    get().setBarangWarga(p => [item, ...p]);
+    sync.barangWargaItem(item, get().activeCommunityId);
+  },
+  updateBarangWarga: (id, updates) => {
+    get().setBarangWarga(p => p.map(x => x.id === id ? { ...x, ...updates, updated_at: new Date().toISOString() } : x));
+  },
+  deleteBarangWarga: (id) => {
+    const newItems = (get().barangWarga || []).filter(x => x.id !== id);
+    ls.s('barangWarga', newItems);
+    set({ barangWarga: newItems });
+    sync.deleteBarangWarga(id);
+  },
+
+  setGalleryAlbums: (albums) => {
+    const newAlbums = typeof albums === 'function' ? albums(get().galleryAlbums) : albums;
+    ls.s('galleryAlbums', newAlbums);
+    set({ galleryAlbums: newAlbums });
+    sync.galleryAlbums(newAlbums, get().activeCommunityId);
+  },
+  addGalleryAlbum: (data) => {
+    const album = {
+      id: uid(),
+      title: data.title,
+      category: data.category || 'Kegiatan',
+      event_date: data.event_date || todayStr(),
+      location: data.location || '',
+      description: data.description || '',
+      cover_photo_id: data.cover_photo_id || data.photos?.[0]?.id || '',
+      created_by: data.created_by || '',
+      created_by_name: data.created_by_name || 'Pengurus',
+      photos: data.photos || [],
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    };
+    get().setGalleryAlbums(p => [album, ...p]);
+    sync.galleryAlbum(album, get().activeCommunityId);
+    return album;
+  },
+  updateGalleryAlbum: (id, updates) => {
+    get().setGalleryAlbums(p => p.map(album => {
+      if (album.id !== id) return album;
+      const next = { ...album, ...updates, updated_at: new Date().toISOString() };
+      const coverExists = next.photos?.some(photo => photo.id === next.cover_photo_id);
+      if (!coverExists) next.cover_photo_id = next.photos?.[0]?.id || '';
+      return next;
+    }));
+  },
+  deleteGalleryAlbum: (id) => {
+    get().setGalleryAlbums(p => p.filter(album => album.id !== id));
+    sync.deleteGalleryAlbum(id);
+  },
+
+  setArchives: (items) => {
+    const newItems = typeof items === 'function' ? items(get().archives) : items;
+    ls.s('archives', newItems);
+    set({ archives: newItems });
+    sync.archivesList(newItems, get().activeCommunityId);
+  },
+  addArchive: (data) => {
+    const item = {
+      id: uid(),
+      title: data.title,
+      category: data.category || 'Lainnya',
+      document_date: data.document_date || todayStr(),
+      visibility: data.visibility || 'public',
+      description: data.description || '',
+      file: data.file || null,
+      created_by: data.created_by || '',
+      created_by_name: data.created_by_name || 'Admin',
+      metadata: data.metadata || {},
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    get().setArchives(p => [item, ...p]);
+    sync.archiveItem(item, get().activeCommunityId);
+    return item;
+  },
+  updateArchive: (id, updates) => {
+    const current = get().archives.find(item => item.id === id);
+    if (current?.metadata?.generatedFrom === 'laporan') {
+      get().setToast('Laporan resmi tidak dapat diedit. Buat revisi dari menu Laporan.', 'info');
+      return;
+    }
+    get().setArchives(p => p.map(item => item.id === id ? { ...item, ...updates, updated_at: new Date().toISOString() } : item));
+  },
+  deleteArchive: (id) => {
+    const current = get().archives.find(item => item.id === id);
+    if (current?.metadata?.generatedFrom === 'laporan') {
+      get().setToast('Laporan resmi tidak dapat dihapus. Buat revisi dari menu Laporan.', 'info');
+      return;
+    }
+    get().setArchives(p => p.filter(item => item.id !== id));
+    sync.deleteArchive(id);
+  },
+
+  // ── Super Admin Notifications ─────────────────────────────────
+  setAdminNotifs: (an) => {
+    const newAn = typeof an === 'function' ? an(get().adminNotifs) : an;
+    ls.s('adminNotifs', newAn);
+    set({ adminNotifs: newAn });
+    sync.adminNotifs(newAn, get().activeCommunityId);
+  },
+  addAdminNotif: (judul) => {
+    const item = { id: uid(), judul, waktu: new Date().toISOString(), isNew: true };
+    get().setAdminNotifs(p => [item, ...p]);
+  },
+  setBroadcasts: (bc) => {
+    const newBc = typeof bc === 'function' ? bc(get().broadcasts) : bc;
+    ls.s('broadcasts', newBc);
+    set({ broadcasts: newBc });
+    sync.broadcastsList(newBc, get().activeCommunityId);
+  },
+  dismissBroadcastForUser: ({ broadcastId, userKey }) => {
+    if (!broadcastId || !userKey) return;
+    const tenantId = getReliableTenantId(get().activeCommunityId);
+    const item = {
+      id: `${tenantId}__${broadcastId}__${userKey}`,
+      tenant_id: tenantId,
+      broadcast_id: broadcastId,
+      user_key: userKey,
+      dismissed_at: new Date().toISOString(),
+    };
+    const current = get().broadcastDismissals || [];
+    const next = current.some(row => (
+      row.broadcast_id === item.broadcast_id
+      && row.user_key === item.user_key
+      && row.tenant_id === item.tenant_id
+    ))
+      ? current.map(row => (
+        row.broadcast_id === item.broadcast_id && row.user_key === item.user_key && row.tenant_id === item.tenant_id
+          ? { ...row, dismissed_at: item.dismissed_at }
+          : row
+      ))
+      : [item, ...current];
+    ls.s('broadcast_dismissals', next);
+    set({ broadcastDismissals: next });
+    if (isValidTenantId(tenantId)) sync.broadcastDismissal(item, tenantId);
+  },
+  addBroadcast: (judul, pesan, tipe, target) => {
+    const item = { id: uid(), judul, pesan, tipe, target, created_at: new Date().toISOString() };
+    get().setBroadcasts(p => [item, ...p]);
+  },
+
+  // ── Polling ───────────────────────────────────────────────────
+  setPollingList: (pl) => {
+    const newPl = typeof pl === 'function' ? pl(get().pollingList) : pl;
+    ls.s('pollingList', newPl);
+    set({ pollingList: newPl });
+    sync.pollingList(newPl, get().activeCommunityId);
+  },
+  addPolling: (pertanyaan, opsiArray, creatorId) => {
+    const item = {
+      id: uid(),
+      pertanyaan,
+      opsi: opsiArray.map(o => ({ id: uid(), teks: o, votes: [] })),
+      creatorId,
+      status: 'active',
+      created_at: new Date().toISOString()
+    };
+    get().setPollingList(p => [item, ...p]);
+  },
+  votePolling: (pollId, opsiId, wargaId) => {
+    get().setPollingList(p => p.map(poll => {
+      if (poll.id !== pollId) return poll;
+      const newOpsi = poll.opsi.map(o => {
+        // Remove vote from all options first
+        const votesWithoutUser = o.votes.filter(v => v !== wargaId);
+        // Add to the selected option
+        if (o.id === opsiId) return { ...o, votes: [...votesWithoutUser, wargaId] };
+        return { ...o, votes: votesWithoutUser };
+      });
+      return { ...poll, opsi: newOpsi };
+    }));
+  },
+  closePolling: (pollId) => {
+    get().setPollingList(p => p.map(poll => poll.id === pollId ? { ...poll, status: 'closed' } : poll));
+  },
+  deletePolling: (pollId) => {
+    get().setPollingList(p => p.filter(poll => poll.id !== pollId));
+  },
+
+  // ── Family Groups ─────────────────────────────────────────────
+  setFamilyGroups: (fg) => {
+    const newFg = typeof fg === 'function' ? fg(get().familyGroups) : fg;
+    ls.s('familyGroups', newFg);
+    set({ familyGroups: newFg });
+    sync.familyGroups(newFg, get().activeCommunityId);
+  },
+  createFamily: (nama, adminId) => {
+    const fam = {
+      id: uid(),
+      nama,
+      admin_id: adminId,
+      anggota: [{ id: adminId, role: 'admin', status: 'active' }],
+      goals: [],
+      created_at: new Date().toISOString()
+    };
+    get().setFamilyGroups(p => [fam, ...p]);
+  },
+  inviteMember: (familyId, hpTarget) => {
+    const targetWarga = get().wargaList.find(w => w.hp === hpTarget && !w.is_sub_account);
+    if (!targetWarga) return { success: false, msg: 'Warga dengan username tersebut tidak ditemukan' };
+    
+    // Check if already in this family
+    const fam = get().familyGroups.find(f => f.id === familyId);
+    if (fam && fam.anggota.some(a => a.id === targetWarga.id)) {
+      return { success: false, msg: 'Warga tersebut sudah tergabung atau diundang ke keluarga ini' };
+    }
+
+    get().setFamilyGroups(p => p.map(f => f.id === familyId ? {
+      ...f, anggota: [...f.anggota, { id: targetWarga.id, role: 'member', status: 'pending_invite' }]
+    } : f));
+    return { success: true, targetId: targetWarga.id };
+  },
+  acceptInvite: (familyId, wargaId) => {
+    get().setFamilyGroups(p => p.map(f => f.id === familyId ? {
+      ...f, anggota: f.anggota.map(a => a.id === wargaId ? { ...a, status: 'active' } : a)
+    } : f));
+  },
+  createSubAccount: (familyId, namaAnak, adminId) => {
+    const tenantId = getReliableTenantId(get().activeCommunityId);
+    if (!isValidTenantId(tenantId)) {
+      return { success: false, msg: 'Komunitas belum terbaca. Sub akun tidak disimpan agar tidak masuk tenant default.' };
+    }
+    const subAccountId = uid();
+    // Add to wargaList
+    const newWarga = {
+      id: subAccountId,
+      nama: namaAnak,
+      hp: '',
+      is_sub_account: true,
+      parent_id: adminId,
+      roles: ['warga'],
+      aktif: true,
+      status: 'approved',
+      tenant_id: tenantId,
+      created_at: new Date().toISOString()
+    };
+    get().setWargaList(p => [...p, newWarga]);
+    
+    // Add to family
+    get().setFamilyGroups(p => p.map(f => f.id === familyId ? {
+      ...f, anggota: [...f.anggota, { id: subAccountId, role: 'sub_account', status: 'active' }]
+    } : f));
+  },
+  registerFamilyMember: (familyId, nama, hp, adminId, adminName) => {
+    const { activeCommunityId } = get();
+    const tenantId = getReliableTenantId(activeCommunityId);
+    if (!isValidTenantId(tenantId)) {
+      return { success: false, msg: 'Komunitas belum terbaca. Anggota keluarga tidak disimpan agar tidak masuk tenant default.' };
+    }
+    const cleanHp = get().normalizeUsername(hp);
+      
+    // 1. Cek username duplikat
+    if (get().isUsernameTakenGlobal(cleanHp)) {
+      return { success: false, msg: 'Username sudah terdaftar di aplikasi' };
+    }
+
+    const newId = uid();
+    // 2. Buat warga baru
+    const newWarga = {
+      id: newId,
+      nama,
+      hp: cleanHp,
+      password: '123456',
+      roles: ['warga'],
+      aktif: true,
+      status: 'approved',
+      source: `family of ${adminName}`,
+      registered_by: adminId,
+      created_at: new Date().toISOString(),
+      tenant_id: tenantId
+    };
+    get().setWargaList(p => [...p, newWarga]);
+
+    // 3. Masukkan ke keluarga
+    get().setFamilyGroups(p => p.map(f => f.id === familyId ? {
+      ...f, anggota: [...f.anggota, { id: newId, role: 'member', status: 'active' }]
+    } : f));
+
+    return { success: true, newWarga };
+  },
+  addFamilyGoal: (familyId, nama, target) => {
+    if (!get().isSpEnabled()) {
+      alert(get().getSpDisabledMessage());
+      return { success: false, msg: get().getSpDisabledMessage() };
+    }
+    get().setFamilyGroups(p => p.map(f => f.id === familyId ? {
+      ...f, 
+      goals: [...(f.goals || []), { id: `goal_${uid()}`, nama, target: Number(target), created_at: new Date().toISOString() }]
+    } : f));
+    return { success: true };
+  },
+  deleteFamilyGoal: (familyId, goalId) => {
+    if (!get().isSpEnabled()) {
+      alert(get().getSpDisabledMessage());
+      return { success: false, msg: get().getSpDisabledMessage() };
+    }
+    get().setFamilyGroups(p => p.map(f => f.id === familyId ? {
+      ...f, 
+      goals: (f.goals || []).filter(g => g.id !== goalId)
+    } : f));
+    return { success: true };
+  },
+
+  // ── Settings ─────────────────────────────────────────────────────
+  setModal: (m) => set({ modal: m }),
+  closeModal: () => set({ modal: null }),
+
+  // ── Multi-Community Actions ──────────────────────────────────
+  setActiveCommunityId: (id) => {
+    localStorage.setItem('dw_active_comm_id', id);
+    
+    // Load and merge settings properly
+    const savedSettings = ls.g('settings', {});
+    const mergedSettings = { ...INIT_SETTINGS, ...savedSettings };
+    if (!mergedSettings.jenis_iuran || !mergedSettings.jenis_iuran.length) {
+      mergedSettings.jenis_iuran = DEFAULT_JENIS_IURAN;
+    }
+
+    // Force reload by re-reading everything from ls.g (which now uses the new activeId)
+    const currentArisans = ls.g('arisans', []);
+    const currentTxns = ls.g('txns', []);
+    const currentFunds = buildFundsFromSettings(mergedSettings, ls.g('funds', null));
+    
+    // Inject Arisan funds
+    currentArisans.forEach(a => {
+      if (!currentFunds.find(f => f.id === `FUND-${a.id}`)) {
+        currentFunds.push({
+          id: `FUND-${a.id}`,
+          nama: `Arisan: ${a.nama}`,
+          saldo: 0,
+          is_arisan: true,
+          arisan_id: a.id
+        });
+      }
+    });
+
+    // Reload communities from localStorage to ensure AppLayout always finds the active community
+    const freshComms = (() => {
+      try { return JSON.parse(localStorage.getItem('dw_communities') || '[]'); } catch { return []; }
+    })();
+
+    set({
+      activeCommunityId: id,
+      communities: freshComms,
+      settings: mergedSettings,
+      funds: currentFunds,
+      txns: currentTxns,
+      loans: ls.g('loans', []),
+      payments: ls.g('payments', []),
+      wargaList: ls.g('warga', []),
+      withdrawals: ls.g('withdrawals', []),
+      transferReports: ls.g('transfer_reports', []),
+      dawisCollections: ls.g('dawis_collections', []),
+      arisans: currentArisans,
+      kataWarga: ls.g('kataWarga', []),
+      kataSaya: ls.g('kataSaya', []),
+      nomorPenting: ls.g('nomorPenting', []),
+      adminNotifs: ls.g('adminNotifs', []),
+      broadcasts: ls.g('broadcasts', []),
+      broadcastDismissals: ls.g('broadcast_dismissals', []),
+      pollingList: ls.g('pollingList', []),
+      familyGroups: ls.g('familyGroups', []),
+      barangWarga: ls.g('barangWarga', []),
+      galleryAlbums: ls.g('galleryAlbums', []),
+      archives: ls.g('archives', []),
+    });
+
+    // Load from Supabase (async, non-blocking)
+    // Kalau snapshot keuangan awal tidak terpakai (gagal/timeout atau dibuang karena
+    // ada perubahan saat memuat), sinkron keuangan dijadwalkan ulang di .finally.
+    let initialFinancialApplied = false;
+    loadFromSupabase(id).then(data => {
+      if (!data || get().activeCommunityId !== id) return;
+      // Merge Supabase data into store (Supabase is source of truth for cloud data)
+      // Semua perubahan dikumpulkan lalu dipasang dengan SATU set() (dulu ±22 set()
+      // terpisah = ±22 kali layout + halaman digambar ulang). Isi dan syaratnya sama
+      // persis dengan sebelumnya, termasuk syarat token snapshot keuangan.
+      const updates = {};
+      let finalSettings = mergedSettings;
+      if (data.settings) {
+        finalSettings = { ...mergedSettings, ...data.settings };
+        updates.settings = finalSettings;
+      }
+
+      const finalArisans = data.arisans || currentArisans;
+      if (data.arisans?.length) updates.arisans = data.arisans;
+
+      if (data.wargaList?.length) updates.wargaList = data.wargaList;
+      if (data.financialSnapshot && canApplyFinancialSnapshot(id, data.financialToken)) {
+        updates.funds = fundsFromFinancialSnapshot(data.funds, finalSettings, finalArisans);
+        updates.txns = sortNewestFirst(data.txns);
+        initialFinancialApplied = true;
+      }
+      if (data.loans?.length) updates.loans = data.loans;
+      if (data.payments?.length) updates.payments = data.payments;
+      if (data.withdrawals?.length) updates.withdrawals = data.withdrawals;
+      if (data.dawisCollections?.length) updates.dawisCollections = data.dawisCollections;
+      if (data.kataWarga?.length) updates.kataWarga = data.kataWarga;
+      if (data.kataSaya?.length) updates.kataSaya = data.kataSaya;
+      if (data.nomorPenting?.length) updates.nomorPenting = data.nomorPenting;
+      if (data.broadcasts?.length) updates.broadcasts = data.broadcasts;
+      if (data.pollingList?.length) updates.pollingList = data.pollingList;
+      if (data.familyGroups?.length) updates.familyGroups = data.familyGroups;
+      if (data.galleryAlbums?.length) updates.galleryAlbums = data.galleryAlbums;
+      if (data.archives?.length) updates.archives = data.archives;
+      if (data.inventaris?.length) updates.inventaris = data.inventaris;
+      if (data.barangWarga?.length) updates.barangWarga = data.barangWarga;
+      if (data.adminNotifs?.length) updates.adminNotifs = data.adminNotifs;
+      if (data.broadcastDismissals?.length) updates.broadcastDismissals = data.broadcastDismissals;
+      if (data.transferReports?.length) updates.transferReports = data.transferReports;
+
+      set(updates);
+
+      // Simpan cache SETELAH layar diperbarui (sama seperti sebelumnya: hanya
+      // transaksi, dana, dismissals, dan transfer reports).
+      if (initialFinancialApplied) {
+        ls.s('txns', updates.txns);
+        ls.s('funds', updates.funds);
+      }
+      if (updates.broadcastDismissals) ls.s('broadcast_dismissals', updates.broadcastDismissals);
+      if (updates.transferReports) ls.s('transfer_reports', updates.transferReports);
+      console.log('[Supabase] Data loaded for community:', id);
+      // Audit pembanding saldo hanya bermakna kalau data keuangan cloud sudah terpasang.
+      if (initialFinancialApplied) scheduleFinancialSnapshotComparison(id, get);
+    }).catch(err => {
+      console.warn('[Supabase] Load failed, using localStorage:', err);
+    }).finally(() => {
+      if (!initialFinancialApplied && get().activeCommunityId === id) scheduleRefresh();
+    });
+
+    // Subscribe to realtime changes
+    if (get()._unsubscribeRealtime) get()._unsubscribeRealtime();
+    // Sinkron keuangan penuh (transaksi + dana) tetap dipakai sebagai sumber
+    // kebenaran saldo: saldo SP dihitung dari daftar transaksi, tabel funds tidak
+    // ikut realtime, dan event DELETE tidak terkirim. Yang diatur di sini hanya
+    // KAPAN sinkron dijalankan, bukan apa yang dimuat.
+    const LOCAL_WRITE_REFRESH_DELAY_MS = 200;    // setelah HP ini sendiri menyimpan
+    const REMOTE_REFRESH_DELAY_MS = 1500;        // setelah event dari HP lain (gabungkan event beruntun)
+    const REMOTE_REFRESH_MAX_WAIT_MS = 5000;     // input beruntun tetap tersinkron paling lambat 5 detik
+    const RESUME_RESYNC_AFTER_MS = 60000;        // aplikasi di background > 1 menit -> sinkron saat dibuka lagi
+    let refreshTimer;
+    let refreshRunning = false;
+    let firstQueuedAt = 0;
+    let deferredWhileHidden = false;
+    let hiddenSince = 0;
+    const isPageHidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden';
+    // Snapshot gagal (mis. timeout 57014): coba ulang dengan jeda makin panjang,
+    // supaya server yang sedang berat tidak dibanjiri permintaan.
+    const FAILED_REFRESH_RETRY_DELAYS_MS = [2000, 5000, 10000, 20000, 30000];
+    let failedRefreshCount = 0;
+    let disposed = false;
+    let refreshDeadline = 0;
+    const scheduleRefresh = (delay = LOCAL_WRITE_REFRESH_DELAY_MS, maxWait = REMOTE_REFRESH_MAX_WAIT_MS) => {
+      if (disposed) return;
+      const now = Date.now();
+      if (!firstQueuedAt) firstQueuedAt = now;
+      // Jadwal yang sudah lebih awal (mis. refresh 200 ms setelah HP ini menyimpan)
+      // tidak boleh mundur karena event realtime yang datang sesudahnya.
+      let deadline = Math.min(now + delay, firstQueuedAt + maxWait);
+      if (refreshDeadline > 0) deadline = Math.min(deadline, refreshDeadline);
+      refreshDeadline = deadline;
+      const wait = Math.max(0, deadline - now);
+      clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(async () => {
+        firstQueuedAt = 0;
+        refreshDeadline = 0;
+        if (get().activeCommunityId !== id) return;
+        if (financialSyncToken(id).pending || refreshRunning) { scheduleRefresh(); return; }
+        refreshRunning = true;
+        try {
+          const result = await get().refreshFinancialFromCloud(id);
+          if (result?.failed) {
+            const retryDelay = FAILED_REFRESH_RETRY_DELAYS_MS[Math.min(failedRefreshCount, FAILED_REFRESH_RETRY_DELAYS_MS.length - 1)];
+            failedRefreshCount += 1;
+            // Aplikasi di background: tunggu sampai dibuka lagi, jangan coba ulang terus.
+            if (isPageHidden()) deferredWhileHidden = true;
+            else scheduleRefresh(retryDelay, Infinity);
+          } else {
+            failedRefreshCount = 0;
+            if (result?.retry) scheduleRefresh();
+          }
+        } finally { refreshRunning = false; }
+      }, wait);
+    };
+    // Event dari HP lain: baris baru sudah langsung tampil lewat applyFinancialRealtimeEvent.
+    // Sinkron penuh ditunda sebentar, dan ditunda sampai aplikasi dibuka lagi kalau sedang di background.
+    const scheduleRemoteRefresh = () => {
+      if (isPageHidden()) { deferredWhileHidden = true; return; }
+      scheduleRefresh(REMOTE_REFRESH_DELAY_MS);
+    };
+    const handleVisibilityChange = () => {
+      if (get().activeCommunityId !== id) return;
+      if (isPageHidden()) { hiddenSince = Date.now(); return; }
+      const hiddenLong = hiddenSince > 0 && Date.now() - hiddenSince > RESUME_RESYNC_AFTER_MS;
+      hiddenSince = 0;
+      if (deferredWhileHidden || hiddenLong) {
+        deferredWhileHidden = false;
+        scheduleRefresh();
+      }
+    };
+    const handleOnline = () => {
+      if (get().activeCommunityId === id) scheduleRefresh();
+    };
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', handleVisibilityChange);
+    if (typeof window !== 'undefined') window.addEventListener('online', handleOnline);
+    let txnPersistTimer;
+    const scheduleTxnPersist = () => {
+      clearTimeout(txnPersistTimer);
+      txnPersistTimer = setTimeout(() => {
+        if (get().activeCommunityId === id) ls.s('txns', get().txns);
+      }, 1000);
+    };
+    const stopWriteListener = subscribeFinancialWrites(({ tenantId, pending, error }) => {
+      if (tenantId !== id || get().activeCommunityId !== id) return;
+      if (error) alert('Perubahan keuangan belum tersimpan. Data akan dimuat ulang dari server. Periksa koneksi dan coba lagi.');
+      if (!pending) scheduleRefresh();
+    });
+    const unsubscribe = subscribeToChanges(id, (table, eventType, newRow, oldRow) => {
+      if (get().activeCommunityId !== id) return;
+      if (table === 'funds' || table === 'transaksi') {
+        observeFinancialChange(id);
+        const updates = applyFinancialRealtimeEvent(get(), table, eventType, newRow, oldRow);
+        set(updates);
+        if (updates.funds) ls.s('funds', updates.funds);
+        if (updates.txns) scheduleTxnPersist();
+        scheduleRemoteRefresh();
+        return;
+      }
+      let nextRow = table === 'dawis_collections' && newRow
+        ? mapDawisCollectionRow(newRow)
+        : (table === 'broadcast_dismissals' && newRow ? mapBroadcastDismissalRow(newRow) : newRow);
+      const prevRow = table === 'dawis_collections' && oldRow
+        ? mapDawisCollectionRow(oldRow)
+        : (table === 'broadcast_dismissals' && oldRow ? mapBroadcastDismissalRow(oldRow) : oldRow);
+      const state = get();
+      const keyMap = {
+        warga: 'wargaList', transaksi: 'txns', loans: 'loans', payments: 'payments', kata_warga: 'kataWarga', kata_saya: 'kataSaya',
+        nomor_penting: 'nomorPenting', family_groups: 'familyGroups',
+        admin_notifs: 'adminNotifs', transfer_reports: 'transferReports', dawis_collections: 'dawisCollections',
+        arisan: 'arisans',
+        broadcast_dismissals: 'broadcastDismissals',
+        polling: 'pollingList', gallery_albums: 'galleryAlbums', community_archives: 'archives',
+        inventaris: 'inventaris', barang_warga: 'barangWarga',
+      };
+      const storageKeyMap = { wargaList: 'warga', txns: 'txns', loans: 'loans', payments: 'payments', transferReports: 'transfer_reports', dawisCollections: 'dawis_collections', arisans: 'arisans', broadcastDismissals: 'broadcast_dismissals' };
+      const stateKey = keyMap[table] || table;
+      const current = state[stateKey] || [];
+
+      if (table === 'dawis_collections' && nextRow?.id) {
+        const localRow = current.find(r => r.id === nextRow.id);
+        const localItems = Array.isArray(localRow?.items) ? localRow.items : [];
+        const remoteItems = Array.isArray(nextRow.items) ? nextRow.items : [];
+        const sameStatus = String(localRow?.status || 'draft') === String(nextRow.status || 'draft');
+        const remoteItemIds = new Set(remoteItems.map(item => item?.id).filter(Boolean));
+        const missingLocalItems = localItems.filter(item => item?.id && !remoteItemIds.has(item.id));
+        if (sameStatus && missingLocalItems.length > 0 && localItems.length > remoteItems.length) {
+          nextRow = {
+            ...nextRow,
+            items: [...remoteItems, ...missingLocalItems],
+            updated_at: localRow?.updated_at || nextRow.updated_at,
+          };
+        }
+      }
+      
+      if (eventType === 'INSERT') {
+        if (!current.find(r => r.id === nextRow.id)) {
+          const next = [nextRow, ...current];
+          set({ [stateKey]: next });
+          if (storageKeyMap[stateKey]) ls.s(storageKeyMap[stateKey], next);
+          
+        }
+      } else if (eventType === 'UPDATE') {
+        const next = current.map(r => r.id === nextRow.id ? nextRow : r);
+        set({ [stateKey]: next });
+        if (storageKeyMap[stateKey]) ls.s(storageKeyMap[stateKey], next);
+
+      } else if (eventType === 'DELETE') {
+        const next = current.filter(r => r.id !== prevRow.id);
+        set({ [stateKey]: next });
+        if (storageKeyMap[stateKey]) ls.s(storageKeyMap[stateKey], next);
+
+      }
+    }, {
+      // Hanya channel transaksi yang memicu sinkron ulang: event yang terlewat saat
+      // koneksi putus perlu ditambal dari server.
+      onReconnect: (table) => {
+        if (table === 'transaksi' && get().activeCommunityId === id) scheduleRefresh();
+      },
+    });
+    set({ _unsubscribeRealtime: () => {
+      disposed = true;
+      unsubscribe();
+      stopWriteListener();
+      clearTimeout(refreshTimer);
+      clearTimeout(txnPersistTimer);
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', handleVisibilityChange);
+      if (typeof window !== 'undefined') window.removeEventListener('online', handleOnline);
+    } });
+    // Tidak ada refresh awal tanpa syarat: muatan awal di atas sudah membawa snapshot
+    // keuangan. Kalau tidak terpakai, .finally di atas yang menjadwalkan refresh.
+  },
+
+  refreshFinancialFromCloud: async (id = get().activeCommunityId) => {
+    if (!id || id !== get().activeCommunityId) return { success: false };
+    try {
+      const snapshot = await loadFinancialRows(id);
+      if (id !== get().activeCommunityId) return { success: false };
+      if (!canApplyFinancialSnapshot(id, snapshot.token)) return { success: false, retry: true };
+      const txns = sortNewestFirst(snapshot.txns);
+      const funds = fundsFromFinancialSnapshot(snapshot.funds, get().settings, get().arisans);
+      set({ funds, txns });
+      ls.s('funds', funds);
+      ls.s('txns', txns);
+      return { success: true };
+    } catch (error) {
+      console.warn('[Supabase] Financial refresh failed; keeping current data:', error);
+      return { success: false, failed: true };
+    }
+  },
+
+  // Untuk halaman Pinjaman: muat ulang pinjaman, pembayaran, penarikan, laporan
+  // transfer, dan snapshot keuangan (dana + transaksi). Dulu halaman ini memanggil
+  // refreshCommunityFromCloud (21 tabel). Aturan gabung sama: daftar cloud yang
+  // kosong/gagal tidak menimpa data yang ada.
+  refreshLoanDataFromCloud: async (id = get().activeCommunityId) => {
+    if (!id || id !== get().activeCommunityId) return { success: false };
+    const [data, financialResult] = await Promise.all([
+      loadLoanDataFromSupabase(id),
+      get().refreshFinancialFromCloud(id),
+    ]);
+    if (!data || id !== get().activeCommunityId) return { success: false };
+    const current = get();
+    const keepWhenCloudEmpty = (cloudList, localList) => {
+      if (Array.isArray(cloudList) && cloudList.length > 0) return cloudList;
+      return Array.isArray(localList) ? localList : [];
+    };
+    const updates = {
+      loans: keepWhenCloudEmpty(data.loans, current.loans),
+      payments: keepWhenCloudEmpty(data.payments, current.payments),
+      withdrawals: keepWhenCloudEmpty(data.withdrawals, current.withdrawals),
+      transferReports: keepWhenCloudEmpty(data.transferReports, current.transferReports),
+    };
+    set(updates);
+    ls.s('loans', updates.loans);
+    ls.s('payments', updates.payments);
+    ls.s('withdrawals', updates.withdrawals);
+    ls.s('transfer_reports', updates.transferReports);
+    return { success: financialResult?.success !== false, financial: financialResult };
+  },
+
+  refreshCommunityFromCloud: async (id = get().activeCommunityId) => {
+    if (!id) return { success: false, msg: 'Komunitas aktif tidak ditemukan' };
+    if (id !== get().activeCommunityId) {
+      return { success: false, msg: 'Refresh dibatalkan karena komunitas aktif sudah berbeda' };
+    }
+
+    const data = await loadFromSupabase(id);
+    if (!data) return { success: false, msg: 'Data cloud tidak tersedia' };
+    if (id !== get().activeCommunityId) {
+      return { success: false, msg: 'Refresh dibatalkan karena komunitas aktif berubah' };
+    }
+    if (!data.financialSnapshot || !canApplyFinancialSnapshot(id, data.financialToken)) {
+      return { success: false, retry: true, msg: 'Menunggu perubahan keuangan selesai.' };
+    }
+    const current = get();
+    const keepWhenCloudEmpty = (cloudList, localList) => {
+      if (Array.isArray(cloudList) && cloudList.length > 0) return cloudList;
+      return Array.isArray(localList) ? localList : [];
+    };
+
+    const mergedSettings = { ...INIT_SETTINGS, ...get().settings, ...(data.settings || {}) };
+    if (!mergedSettings.jenis_iuran || !mergedSettings.jenis_iuran.length) {
+      mergedSettings.jenis_iuran = DEFAULT_JENIS_IURAN;
+    }
+
+    const cloudArisans = data.arisans || [];
+    const finalFunds = fundsFromFinancialSnapshot(data.funds, mergedSettings, cloudArisans);
+
+    const mergedTxns = sortNewestFirst(data.txns);
+    const baseFunds = finalFunds;
+
+    const updates = {
+      settings: mergedSettings,
+      txns: mergedTxns,
+      funds: baseFunds,
+      loans: keepWhenCloudEmpty(data.loans, current.loans),
+      payments: keepWhenCloudEmpty(data.payments, current.payments),
+      wargaList: keepWhenCloudEmpty(data.wargaList, current.wargaList),
+      withdrawals: keepWhenCloudEmpty(data.withdrawals, current.withdrawals),
+      transferReports: keepWhenCloudEmpty(data.transferReports, current.transferReports),
+      dawisCollections: keepWhenCloudEmpty(data.dawisCollections, current.dawisCollections),
+      arisans: keepWhenCloudEmpty(data.arisans, current.arisans),
+      kataWarga: keepWhenCloudEmpty(data.kataWarga, current.kataWarga),
+      kataSaya: keepWhenCloudEmpty(data.kataSaya, current.kataSaya),
+      nomorPenting: keepWhenCloudEmpty(data.nomorPenting, current.nomorPenting),
+      adminNotifs: keepWhenCloudEmpty(data.adminNotifs, current.adminNotifs),
+      broadcasts: keepWhenCloudEmpty(data.broadcasts, current.broadcasts),
+      broadcastDismissals: keepWhenCloudEmpty(data.broadcastDismissals, current.broadcastDismissals),
+      pollingList: keepWhenCloudEmpty(data.pollingList, current.pollingList),
+      familyGroups: keepWhenCloudEmpty(data.familyGroups, current.familyGroups),
+      barangWarga: keepWhenCloudEmpty(data.barangWarga, current.barangWarga),
+      galleryAlbums: keepWhenCloudEmpty(data.galleryAlbums, current.galleryAlbums),
+      archives: keepWhenCloudEmpty(data.archives, current.archives),
+      inventaris: keepWhenCloudEmpty(data.inventaris, current.inventaris),
+    };
+
+    set(updates);
+    ls.s('settings', updates.settings);
+    ls.s('funds', updates.funds);
+    ls.s('txns', updates.txns);
+    ls.s('loans', updates.loans);
+    ls.s('payments', updates.payments);
+    ls.s('warga', updates.wargaList);
+    ls.s('withdrawals', updates.withdrawals);
+    ls.s('transfer_reports', updates.transferReports);
+    ls.s('dawis_collections', updates.dawisCollections);
+    ls.s('arisans', updates.arisans);
+    ls.s('kataWarga', updates.kataWarga);
+    ls.s('kataSaya', updates.kataSaya);
+    ls.s('nomorPenting', updates.nomorPenting);
+    ls.s('adminNotifs', updates.adminNotifs);
+    ls.s('broadcasts', updates.broadcasts);
+    ls.s('broadcast_dismissals', updates.broadcastDismissals);
+    ls.s('pollingList', updates.pollingList);
+    ls.s('familyGroups', updates.familyGroups);
+    ls.s('barangWarga', updates.barangWarga);
+    ls.s('galleryAlbums', updates.galleryAlbums);
+    ls.s('archives', updates.archives);
+    ls.s('inventaris', updates.inventaris);
+
+    scheduleFinancialSnapshotComparison(id, get);
+
+    return {
+      success: true,
+      loans: updates.loans.length,
+      payments: updates.payments.length,
+      txns: updates.txns.length,
+    };
+  },
+
+  joinCommunity: async (code, currentUser) => {
+    const cleanCode = code.trim().toLowerCase();
+    
+    // 1. Cari komunitas yang cocok dengan kode (menggunakan ID)
+    const rawComms = localStorage.getItem('dw_communities');
+    if (!rawComms) {
+      return { ok: false, error: 'Sistem belum memiliki komunitas terdaftar.' };
+    }
+    
+    const communities = JSON.parse(rawComms);
+    const targetComm = communities.find(c => c.id.toLowerCase() === cleanCode);
+    
+    if (!targetComm) {
+      return { ok: false, error: `Komunitas dengan kode "${code}" tidak ditemukan. Pastikan kodenya benar.` };
+    }
+
+    if (!currentUser) {
+      return { ok: false, error: 'Sesi Anda tidak valid. Silakan login kembali.' };
+    }
+
+    // 3. Tambahkan user ke daftar warga komunitas tujuan
+    try {
+      const wargaKey = `dw_${targetComm.id}_warga`;
+      const rawWarga = localStorage.getItem(wargaKey);
+      const wargaList = rawWarga ? JSON.parse(rawWarga) : [];
+      
+      const existing = wargaList.find(w => w.hp === currentUser.hp);
+      if (existing?.status === 'pending_join') {
+        return { ok: true, status: 'pending', communityId: targetComm.id, message: 'Permintaan gabung Anda masih menunggu persetujuan admin.' };
+      }
+      if (existing && existing.aktif !== false) {
+        return { ok: true, status: 'joined', communityId: targetComm.id, message: 'Anda sudah tergabung dalam komunitas ini.' };
+      }
+
+      // Tambahkan sebagai request warga baru. Admin komunitas tujuan harus menyetujui dulu.
+      const newUser = {
+        ...currentUser,
+        id: `${currentUser.id || uid()}_${targetComm.id}`,
+        role: 'warga',
+        roles: ['warga'],
+        tenant_id: targetComm.id,
+        status: 'pending_join',
+        aktif: false,
+        join_requested_at: new Date().toISOString(),
+        created_at: new Date().toISOString()
+      };
+      
+      wargaList.push(newUser);
+      localStorage.setItem(wargaKey, JSON.stringify(wargaList));
+      
+      // Memaksa HubPage untuk re-render
+      set({ communities: [...communities] }); 
+      
+      return { ok: true, status: 'pending', communityId: targetComm.id, message: 'Permintaan gabung sudah dikirim. Tunggu persetujuan admin komunitas tujuan.' };
+    } catch (e) {
+      console.error('Gagal bergabung:', e);
+      return { ok: false, error: 'Gagal mengirim permintaan gabung.' };
+    }
+  },
+
+  updateCommunityRole: (id, role) => {
+    const newComms = get().communities.map(c => c.id === id ? { ...c, role } : c);
+    set({ communities: newComms });
+    localStorage.setItem('dw_communities', JSON.stringify(newComms));
+  },
+
+  registerAndJoin: async (data) => {
+    const { nama, password, communityId } = data;
+    const hp = get().normalizeUsername(data.hp);
+    const cleanId = communityId.trim().toLowerCase();
+
+    // 1. Cari komunitas
+    const rawComms = localStorage.getItem('dw_communities');
+    const communities = rawComms ? JSON.parse(rawComms) : [];
+    const targetComm = communities.find(c => c.id.toLowerCase() === cleanId);
+
+    if (!targetComm) throw new Error('Kode komunitas tidak ditemukan.');
+
+    // 2. Cek apakah username sudah ada di sistem (Global Check)
+    if (get().isUsernameTakenGlobal(hp)) {
+      throw new Error('Username sudah terdaftar di sistem. Silakan Masuk saja.');
+    }
+
+    const wargaKey = `dw_${targetComm.id}_warga`;
+    const rawWarga = localStorage.getItem(wargaKey);
+    const wargaList = rawWarga ? JSON.parse(rawWarga) : [];
+
+    // 3. Buat user baru
+    const newUser = {
+      id: Date.now().toString(36),
+      nama,
+      hp,
+      password, // In real app, hash this!
+      role: 'warga',
+      roles: ['warga'],
+      tenant_id: targetComm.id,
+      created_at: new Date().toISOString(),
+      aktif: true
+    };
+
+    wargaList.push(newUser);
+    localStorage.setItem(wargaKey, JSON.stringify(wargaList));
+    
+    // Trigger re-sync
+    set({ communities: [...communities] });
+
+    return { id: targetComm.id, user: newUser };
+  },
+
+  // ── Reset all (untuk logout) ──────────────────────────────────
+  reset: () => {
+    // Unsubscribe realtime
+    if (get()._unsubscribeRealtime) get()._unsubscribeRealtime();
+    localStorage.removeItem('dw_active_comm_id');
+    set({
+      activeCommunityId: 'default',
+      settings: INIT_SETTINGS,
+      funds: [], txns: [], loans: [], payments: [],
+      wargaList: [], withdrawals: [], transferReports: [], arisans: [], kataWarga: [], kataSaya: [], nomorPenting: [], adminNotifs: [], broadcasts: [], broadcastDismissals: [], pollingList: [], familyGroups: [], barangWarga: [], galleryAlbums: [], archives: [], modal: null,
+      _unsubscribeRealtime: null,
+    });
+  },
+
+  // ── Backup & Restore (Full JSON) ─────────────────────────────
+  exportFullData: async () => {
+    const tenantId = get().activeCommunityId;
+    let dataToExport = null;
+    let source = 'Cloud';
+
+    try {
+      // 1. Coba ambil data terbaru langsung dari Supabase
+      const cloudData = await loadFromSupabase(tenantId);
+      // Backup cloud wajib berisi data keuangan lengkap. Kalau snapshot keuangan
+      // gagal/tertunda, jangan buat backup "cloud" tanpa transaksi.
+      if (cloudData && Array.isArray(cloudData.txns) && Array.isArray(cloudData.funds)) {
+        dataToExport = cloudData;
+      } else {
+        throw new Error("Gagal mengambil data dari Cloud.");
+      }
+    } catch (err) {
+      console.warn('[Backup] Cloud fetch failed, falling back to local state:', err);
+      // 2. Fallback ke data lokal jika offline atau error
+      if (!window.confirm("Gagal mengambil data terbaru dari Cloud (mungkin offline). Ingin tetap backup menggunakan data yang ada di browser saat ini?")) {
+        return null;
+      }
+      source = 'Local Cache';
+      const state = get();
+      dataToExport = {
+        settings: state.settings,
+        funds: state.funds,
+        txns: state.txns,
+        loans: state.loans,
+        payments: state.payments,
+        wargaList: state.wargaList,
+        withdrawals: state.withdrawals,
+        transferReports: state.transferReports,
+        dawisCollections: state.dawisCollections,
+        arisans: state.arisans,
+        kataWarga: state.kataWarga,
+        kataSaya: state.kataSaya,
+        nomorPenting: state.nomorPenting,
+        adminNotifs: state.adminNotifs,
+        broadcasts: state.broadcasts,
+        broadcastDismissals: state.broadcastDismissals,
+        pollingList: state.pollingList,
+        familyGroups: state.familyGroups,
+        barangWarga: state.barangWarga,
+        galleryAlbums: state.galleryAlbums,
+        archives: state.archives,
+      };
+    }
+
+    const backupData = {
+      version: "1.1",
+      source: source,
+      timestamp: new Date().toISOString(),
+      community_id: tenantId,
+      community_name: dataToExport.settings?.nama_komunitas || 'DanaWarga',
+      data: dataToExport
+    };
+
+    const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const fileName = `BACKUP_CLOUD_${(dataToExport.settings?.nama_komunitas || 'DANAWARGA').replace(/\s+/g, '_').toUpperCase()}_${new Date().toISOString().slice(0, 10)}.json`;
+    
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    
+    return { fileName, source };
+  },
+
+  importFullData: async (backupJson) => {
+    try {
+      if (!backupJson.data || !backupJson.community_id) {
+        throw new Error("Format file backup tidak valid.");
+      }
+
+      const { data, community_id } = backupJson;
+      const tenantId = get().activeCommunityId;
+
+      if (community_id !== tenantId) {
+        if (!window.confirm(`Peringatan: Backup ini berasal dari ID komunitas "${community_id}", sedangkan Anda saat ini berada di "${tenantId}". Data akan diimpor ke komunitas saat ini. Lanjutkan?`)) {
+          return { success: false, msg: 'Dibatalkan oleh pengguna.' };
+        }
+      }
+
+      // 1. Update Zustand State
+      set({
+        settings: data.settings || get().settings,
+        funds: data.funds || [],
+        txns: data.txns || [],
+        loans: data.loans || [],
+        payments: data.payments || [],
+        wargaList: data.wargaList || [],
+        withdrawals: data.withdrawals || [],
+        transferReports: data.transferReports || [],
+        arisans: data.arisans || [],
+        kataWarga: data.kataWarga || [],
+        kataSaya: data.kataSaya || [],
+        nomorPenting: data.nomorPenting || [],
+        adminNotifs: data.adminNotifs || [],
+        broadcasts: data.broadcasts || [],
+        broadcastDismissals: data.broadcastDismissals || [],
+        pollingList: data.pollingList || [],
+        familyGroups: data.familyGroups || [],
+        barangWarga: data.barangWarga || [],
+        galleryAlbums: data.galleryAlbums || [],
+        archives: data.archives || [],
+        dawisCollections: data.dawisCollections || [],
+      });
+
+      // 2. Persist to LocalStorage (Atomic update)
+      const keys = {
+        settings: 'settings', funds: 'funds', txns: 'txns', 
+        loans: 'loans', payments: 'payments', wargaList: 'warga',
+        withdrawals: 'withdrawals', transferReports: 'transfer_reports', dawisCollections: 'dawis_collections',
+        arisans: 'arisans', kataWarga: 'kataWarga', kataSaya: 'kataSaya', nomorPenting: 'nomorPenting',
+        adminNotifs: 'adminNotifs', broadcasts: 'broadcasts', broadcastDismissals: 'broadcast_dismissals',
+        pollingList: 'pollingList', familyGroups: 'familyGroups', barangWarga: 'barangWarga', galleryAlbums: 'galleryAlbums', archives: 'archives'
+      };
+
+      Object.entries(keys).forEach(([dataKey, lsKey]) => {
+        if (data[dataKey]) ls.s(lsKey, data[dataKey]);
+      });
+
+      // 3. Sync to Supabase (Full Overwrite Sync)
+      // We use the individual sync functions to push everything
+      if (tenantId) {
+        console.log('[Backup] Starting Supabase full sync...');
+        const s = sync;
+        await Promise.all([
+          s.settings(data.settings, tenantId),
+          s.funds(data.funds, tenantId),
+          s.warga(data.wargaList, tenantId),
+          s.txns(data.txns, tenantId),
+          s.loans(data.loans, tenantId),
+          s.payments(data.payments, tenantId),
+          s.withdrawals(data.withdrawals, tenantId),
+          s.arisans(data.arisans, tenantId),
+          s.kataWargaList(data.kataWarga, tenantId),
+          s.nomorPentingList(data.nomorPenting, tenantId),
+          s.broadcastsList(data.broadcasts, tenantId),
+          s.pollingList(data.pollingList, tenantId),
+          s.familyGroups(data.familyGroups, tenantId),
+          s.barangWargaList(data.barangWarga, tenantId),
+          s.galleryAlbums(data.galleryAlbums, tenantId),
+          s.archivesList(data.archives, tenantId),
+          s.adminNotifs(data.adminNotifs, tenantId),
+          s.transferReports(data.transferReports, tenantId),
+          s.dawisCollections?.(data.dawisCollections, tenantId),
+        ]);
+        console.log('[Backup] Supabase full sync completed.');
+      }
+
+      return { success: true };
+    } catch (err) {
+      console.error('[Backup] Import error:', err);
+      return { success: false, msg: err.message };
+    }
+  },
+
+  // ── Bulk Import Simpan Pinjam ───────────────────────────────
+  importSPData: (dataArray) => {
+    if (!get().isSpEnabled()) {
+      return { success: false, msg: get().getSpDisabledMessage() };
+    }
+    const tenantId = getReliableTenantId(get().activeCommunityId);
+    if (!isValidTenantId(tenantId)) {
+      return { success: false, msg: 'Komunitas belum terbaca. Import SP tidak disimpan agar tidak masuk tenant default.' };
+    }
+    // dataArray: [{ warga_id, saldo_simpanan, total_pinjaman, sisa_pinjaman }]
+    const { txns, loans, wargaList } = get();
+    let newTxns = [...txns];
+    let newLoans = [...loans];
+    let newFunds = [...get().funds];
+
+    dataArray.forEach(row => {
+      const warga = wargaList.find(w => w.id === row.warga_id);
+      if (!warga) return;
+
+      // 1. Injeksi Saldo Simpanan (jika > 0)
+      if (Number(row.saldo_simpanan) > 0) {
+        const t = {
+          id: uid(), 
+          tenant_id: tenantId,
+          tanggal: todayStr(), 
+          jenis_txn: 'SIMPANAN',
+          jenis: 'MASUK',
+          dana: 'SP', 
+          jumlah: Number(row.saldo_simpanan), 
+          keterangan: 'Migrasi Saldo Awal',
+          warga_id: warga.id, 
+          jenis_simpanan: 'reguler',
+          created_at: new Date().toISOString(),
+          created_by: getCurrentInputActor()?.id || '',
+          created_by_name: getCurrentInputActor()?.nama || '',
+          created_by_roles: getCurrentInputActor()?.roles || [],
+        };
+        newTxns = [t, ...newTxns];
+        // Update fund SP
+        newFunds = newFunds.map(f => f.id === 'SP' ? { ...f, saldo: f.saldo + t.jumlah } : f);
+      }
+
+      // 2. Injeksi Pinjaman (jika sisa > 0)
+      if (Number(row.sisa_pinjaman) > 0) {
+        const l = {
+          id: uid(), 
+          tenant_id: tenantId,
+          warga_id: warga.id, 
+          nama_peminjam: warga.nama,
+          jumlah: Number(row.total_pinjaman) || Number(row.sisa_pinjaman), 
+          sisa: Number(row.sisa_pinjaman), 
+          status: 'AKTIF',
+          tanggal: todayStr(), 
+          keterangan: 'Migrasi Pinjaman Berjalan',
+          created_at: new Date().toISOString(),
+        };
+        newLoans = [l, ...newLoans];
+      }
+    });
+
+    // Persist all changes
+    ls.s('txns', newTxns);
+    ls.s('loans', newLoans);
+    ls.s('funds', newFunds);
+    set({ txns: newTxns, loans: newLoans, funds: newFunds });
+    
+    // Sync to Supabase
+    sync.txns(newTxns, tenantId);
+    sync.loans(newLoans, tenantId);
+    sync.funds(newFunds, tenantId);
+    
+    return { success: true, count: dataArray.length };
+  },
+
+  // ── Bulk Import Warga ───────────────────────────────────────
+  importWarga: (dataArray) => {
+    const { wargaList, activeCommunityId, familyGroups } = get();
+    const tenantId = getReliableTenantId(activeCommunityId);
+    if (!isValidTenantId(tenantId)) {
+      return { success: false, msg: 'Komunitas belum terbaca. Import warga tidak disimpan agar tidak masuk tenant default.' };
+    }
+    let newWarga = [...wargaList];
+    let newFamilyGroups = [...familyGroups];
+    let added = 0;
+    let updated = 0;
+    let skipped = 0;
+    let familiesCreated = 0;
+    let familiesUpdated = 0;
+    const familyWarnings = [];
+    const familyBuckets = new Map();
+
+    const normalizeFamilyRole = (role) => {
+      const val = (role || '').toString().trim().toLowerCase();
+      if (!val) return '';
+      if (['admin', 'kepala', 'kepala_keluarga', 'kepala keluarga'].includes(val)) return 'admin';
+      return 'member';
+    };
+
+    dataArray.forEach(row => {
+      const nama = (row.nama || '').toString().trim();
+      const cleanUsername = get().normalizeUsername((row.username || row.nik || row.hp || '').toString().trim().replace(/^['"]|['"]$/g, ''));
+      const cleanPhone = get().normalizeUsername((row.no_hp || row.hp2 || row.nomor_hp || '').toString().trim().replace(/^['"]|['"]$/g, ''));
+      const legacyNik = get().normalizeUsername((row.nik || '').toString().trim().replace(/^['"]|['"]$/g, ''));
+      const noKk = (row.no_kk || '').toString().trim().replace(/^['"]|['"]$/g, '');
+      const roleKeluarga = normalizeFamilyRole(row.role_keluarga);
+      const tanggalLahir = (row.tanggal_lahir || row.tgl_lahir || row.birth_date || '').toString().trim();
+      const customValues = {
+        ...(row.custom_values || {}),
+        ...(legacyNik ? { nik: legacyNik } : {}),
+        ...(noKk ? { no_kk: noKk } : {}),
+        ...(roleKeluarga ? { role_keluarga: roleKeluarga } : {}),
+        ...(tanggalLahir ? { tanggal_lahir: tanggalLahir } : {}),
+      };
+
+      if (!nama || cleanUsername === '' || cleanPhone === '') {
+        skipped++;
+        return;
+      }
+
+      const existsIdx = newWarga.findIndex(w => get().normalizeUsername(w.hp) === cleanUsername);
+      let wargaId = null;
+      let wargaNama = nama;
+
+      if (existsIdx > -1) {
+        const phoneUsed = newWarga.some((w, idx) => idx !== existsIdx && (
+          get().normalizeUsername(w.hp) === cleanPhone || get().normalizeUsername(w.hp2) === cleanPhone
+        ));
+        if (phoneUsed) {
+          skipped++;
+          return;
+        }
+        newWarga[existsIdx] = {
+          ...newWarga[existsIdx],
+          nama: nama || newWarga[existsIdx].nama,
+          hp2: cleanPhone || newWarga[existsIdx].hp2,
+          alamat: row.alamat || newWarga[existsIdx].alamat,
+          dawis: row.dawis || newWarga[existsIdx].dawis,
+          custom_values: { ...(newWarga[existsIdx].custom_values || {}), ...customValues }
+        };
+        wargaId = newWarga[existsIdx].id;
+        wargaNama = newWarga[existsIdx].nama;
+        updated++;
+      } else {
+        const phoneUsed = newWarga.some(w =>
+          get().normalizeUsername(w.hp) === cleanPhone || get().normalizeUsername(w.hp2) === cleanPhone
+        );
+        if (get().isUsernameTakenGlobal(cleanUsername) || phoneUsed) {
+          skipped++;
+          return;
+        }
+        const w = {
+          id: uid(),
+          nama: nama || 'Tanpa Nama',
+          hp: cleanUsername,
+          hp2: cleanPhone,
+          password: row.password_default || row.password || '123456',
+          alamat: row.alamat || '',
+          dawis: row.dawis || '',
+          roles: ['warga'],
+          aktif: true,
+          status: 'approved',
+          custom_values: customValues,
+          created_at: new Date().toISOString(),
+          tenant_id: tenantId
+        };
+        newWarga.push(w);
+        wargaId = w.id;
+        wargaNama = w.nama;
+        added++;
+      }
+
+      if (noKk) {
+        const bucket = familyBuckets.get(noKk) || [];
+        bucket.push({ id: wargaId, nama: wargaNama, role: roleKeluarga || 'member' });
+        familyBuckets.set(noKk, bucket);
+      }
+    });
+
+    familyBuckets.forEach((members, noKk) => {
+      const uniqMembers = Array.from(new Map(members.map(m => [m.id, m])).values());
+      const admins = uniqMembers.filter(m => m.role === 'admin');
+
+      if (admins.length !== 1) {
+        familyWarnings.push(`KK ${noKk}: perlu tepat 1 admin, ditemukan ${admins.length}.`);
+        return;
+      }
+
+      const admin = admins[0];
+      const conflictFamily = newFamilyGroups.find(f =>
+        f.admin_id !== admin.id &&
+        (f.anggota || []).some(a => uniqMembers.some(m => m.id === a.id))
+      );
+      const existingFamily = newFamilyGroups.find(f => f.admin_id === admin.id);
+
+      if (conflictFamily && (!existingFamily || existingFamily.id !== conflictFamily.id)) {
+        familyWarnings.push(`KK ${noKk}: ada anggota yang sudah tergabung di keluarga lain.`);
+        return;
+      }
+
+      const familyPayload = {
+        id: existingFamily?.id || uid(),
+        nama: existingFamily?.nama || `Keluarga ${admin.nama}`,
+        admin_id: admin.id,
+        anggota: uniqMembers.map(m => ({
+          id: m.id,
+          role: m.id === admin.id ? 'admin' : 'member',
+          status: 'active'
+        })),
+        goals: existingFamily?.goals || [],
+        created_at: existingFamily?.created_at || new Date().toISOString()
+      };
+
+      if (existingFamily) {
+        newFamilyGroups = newFamilyGroups.map(f => f.id === existingFamily.id ? familyPayload : f);
+        familiesUpdated++;
+      } else {
+        newFamilyGroups = [familyPayload, ...newFamilyGroups];
+        familiesCreated++;
+      }
+    });
+
+    ls.s('warga', newWarga);
+    ls.s('familyGroups', newFamilyGroups);
+    set({ wargaList: newWarga, familyGroups: newFamilyGroups });
+
+    sync.warga(newWarga, tenantId);
+    sync.familyGroups(newFamilyGroups, tenantId);
+
+    return {
+      success: true,
+      added,
+      updated,
+      skipped,
+      total: newWarga.length,
+      familiesCreated,
+      familiesUpdated,
+      familyWarnings
+    };
+  },
+
+  // ── SHU & Interest Helpers ─────────────────────────────────────
+  getSHUMetrics: (year = new Date().getFullYear()) => {
+    const { txns, wargaList, settings } = get();
+    const months = [`${year}-01`, `${year}-02`, `${year}-03`, `${year}-04`, `${year}-05`, `${year}-06`, `${year}-07`, `${year}-08`, `${year}-09`, `${year}-10`, `${year}-11`, `${year}-12`];
+    const today = todayStr();
+    const currentMonth = today.slice(0, 7);
+    
+    // 1. Calculate Total Interest Income for the year (from JASA_ADMIN fund)
+    const yearTxns = txns.filter(t => (t.tanggal || t.tgl) && (t.tanggal || t.tgl).startsWith(String(year)));
+    const totalInterest = yearTxns
+      .filter(t => t.dana === 'JASA_ADMIN' && t.jenis === 'MASUK')
+      .reduce((s, t) => s + t.jumlah, 0);
+
+    const poolPenabung = Math.round(totalInterest * (settings.shu_split_penabung / 100));
+    const poolPeminjam = Math.round(totalInterest * (settings.shu_split_peminjam / 100));
+    const poolPengurus = Math.round(totalInterest * (settings.shu_split_pengurus / 100));
+
+    // 2. Calculate Borrower Stats (Interest Paid per Person)
+    const borrowerStats = {};
+    yearTxns.filter(t => t.dana === 'JASA_ADMIN' && t.jenis === 'MASUK' && t.warga_id).forEach(t => {
+      borrowerStats[t.warga_id] = (borrowerStats[t.warga_id] || 0) + t.jumlah;
+    });
+
+    // 3. Calculate Saver Points (Bulan Mengendap Logic)
+    // Points = Sum of (Balance at the start of each month)
+    const saverPoints = {};
+    let totalGrandPoints = 0;
+
+    wargaList.filter(w => w.aktif !== false).forEach(w => {
+      let memberTotalPoints = 0;
+      months.forEach(m => {
+        if (m >= currentMonth) return; // Only count full past months
+        
+        // Balance at start of month M = balance at end of month M-1
+        // (Sum of all txns before 1st of month M)
+        const balAtStart = txns
+          .filter(t => t.warga_id === w.id && t.dana === 'SP' && (t.tanggal || t.tgl) && (t.tanggal || t.tgl) < m + '-01')
+          .reduce((s, t) => s + (t.jenis === 'MASUK' ? t.jumlah : -t.jumlah), 0);
+          
+        memberTotalPoints += Math.max(0, balAtStart);
+      });
+      saverPoints[w.id] = memberTotalPoints;
+      totalGrandPoints += memberTotalPoints;
+    });
+
+    return {
+      totalInterest,
+      pools: { penabung: poolPenabung, peminjam: poolPeminjam, pengurus: poolPengurus },
+      borrowerStats,
+      saverPoints,
+      totalGrandPoints
+    };
+  },
+}));
+
+// ── Migration Check ─────────────────────────────────────────────
+// If no community-specific data exists but global data does, migrate it to 'default'
+const migrateToDefault = () => {
+const isolated = ['settings', 'funds', 'txns', 'loans', 'payments', 'warga', 'arisans', 'withdrawals', 'transfer_reports', 'dawis_collections', 'kataWarga', 'kataSaya', 'nomorPenting', 'adminNotifs', 'broadcasts', 'pollingList', 'familyGroups', 'inventaris', 'barangWarga', 'galleryAlbums', 'archives'];
+  isolated.forEach(k => {
+    const globalKey = `dw_${k}`;
+    const localKey = `dw_default_${k}`;
+    const globalData = localStorage.getItem(globalKey);
+    if (globalData && !localStorage.getItem(localKey)) {
+      localStorage.setItem(localKey, globalData);
+      // We keep globalData for now to avoid breaking things if something goes wrong
+    }
+  });
+};
+migrateToDefault();
+
+export default useAppStore;

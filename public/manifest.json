@@ -1,0 +1,27 @@
+{
+  "name": "DANAWARGA",
+  "short_name": "DANAWARGA",
+  "id": "/",
+  "start_url": "/login",
+  "scope": "/",
+  "display": "standalone",
+  "lang": "id",
+  "background_color": "#ffffff",
+  "theme_color": "#dc2626",
+  "description": "Aplikasi Keuangan Komunitas Digital",
+  "categories": ["finance", "productivity", "utilities"],
+  "icons": [
+    {
+      "src": "/logo-danawarga-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/logo-danawarga-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

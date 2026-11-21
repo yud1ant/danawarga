@@ -1,0 +1,1047 @@
+import { useState, useEffect, lazy, Suspense } from 'react';
+import { Outlet, useNavigate, useLocation } from 'react-router-dom';
+import useAuthStore from '../../store/authStore';
+import useAppStore from '../../store/appStore';
+import { useShallow } from 'zustand/react/shallow';
+import { LOGO_SRC, BRAND_NAME } from '../../constants';
+// Modal (+14 form di dalamnya, ±100 KB) baru diunduh saat pertama kali ada modal
+// dibuka, bukan saat aplikasi dibuka. Isi dan perilaku modal tidak berubah.
+const Modal = lazy(() => import('../Modal'));
+import { enablePushNotifications, getPushStatus, isPushSupported } from '../../lib/pushNotifications';
+import { fmtDateLong, getEffectiveDawis, isBirthdayToday, normalizeTxnMetadata, todayStr } from '../../utils';
+
+const normalizeTransferStatus = (status = '') => String(status || '').trim().toUpperCase().replace(/\s+/g, '_');
+const isReportTxn = (txn, reportId) => (
+  txn?.source_report_id === reportId
+  || String(txn?.keterangan || '').includes(`[TR:${reportId}]`)
+);
+const getDawisItemOfficialKey = (item = {}) => {
+  const itemType = item.itemType || 'iuran';
+  const txnType = itemType === 'lain_lain' ? 'LAIN_LAIN' : 'IURAN';
+  const dana = itemType === 'lain_lain' ? 'LL' : item.dana;
+  const bulan = (itemType === 'iuran' || itemType === 'arisan') ? (item.bulan || '') : '';
+  return `${txnType}__${item.warga_id || ''}__${dana || ''}__${bulan}__${Number(item.jumlah || 0)}`;
+};
+const getDawisTxnOfficialKey = (txn = {}) => (
+  `${txn.jenis_txn || ''}__${txn.warga_id || ''}__${txn.dana || ''}__${txn.bulan || ''}__${Number(txn.jumlah || 0)}`
+);
+
+function AppIcon({ children, size = 18, bg = '#fff1f2', color = '#dc2626' }) {
+  return (
+    <span
+      style={{
+        width: size + 14,
+        height: size + 14,
+        borderRadius: 10,
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: '#ffe4e6',
+        color,
+        flexShrink: 0,
+        border: '1px solid #fecdd3',
+        boxShadow: '0 4px 10px rgba(220, 38, 38, 0.08)',
+      }}
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        style={{ width: size, height: size }}
+        aria-hidden="true"
+      >
+        {children}
+      </svg>
+    </span>
+  );
+}
+
+// Tab definitions per role
+const ICONS = {
+  home: <AppIcon><path d="M3 11.5L12 4l9 7.5" /><path d="M5 10.5V20h14v-9.5" /><path d="M9 20v-5h6v5" /></AppIcon>,
+  dashboard: <AppIcon><path d="M5 19V9" /><path d="M12 19V5" /><path d="M19 19v-7" /></AppIcon>,
+  transaksi: <AppIcon><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H19v14H6.5A2.5 2.5 0 0 1 4 16.5z" /><path d="M19 9h-4.5a2.5 2.5 0 0 0 0 5H19" /><circle cx="14.5" cy="11.5" r=".75" fill="currentColor" stroke="none" /></AppIcon>,
+  simpanPinjam: <AppIcon><ellipse cx="12" cy="7" rx="6" ry="2.5" /><path d="M6 7v6c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V7" /><path d="M6 11.5c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5" /></AppIcon>,
+  keluarga: <AppIcon><path d="M16.5 19a4.5 4.5 0 0 0-9 0" /><circle cx="12" cy="9" r="3" /><path d="M19 19a3.5 3.5 0 0 0-2.8-3.4" /><path d="M5 19a3.5 3.5 0 0 1 2.8-3.4" /></AppIcon>,
+  arisan: <AppIcon><rect x="5" y="5" width="14" height="14" rx="3" /><circle cx="9" cy="9" r="1" fill="currentColor" stroke="none" /><circle cx="15" cy="9" r="1" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none" /><circle cx="9" cy="15" r="1" fill="currentColor" stroke="none" /><circle cx="15" cy="15" r="1" fill="currentColor" stroke="none" /></AppIcon>,
+  warga: <AppIcon><path d="M16.5 19a4.5 4.5 0 0 0-9 0" /><circle cx="12" cy="9" r="3" /></AppIcon>,
+  inventaris: <AppIcon><path d="M3 7l9-4 9 4-9 4-9-4z" /><path d="M3 7v10l9 4 9-4V7" /><path d="M12 11v10" /></AppIcon>,
+  nomorPenting: <AppIcon><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.4 2.6a2 2 0 0 1-.6 1.8L7 9.9a16 16 0 0 0 7.1 7.1l1.8-1.9a2 2 0 0 1 1.8-.6l2.6.4a2 2 0 0 1 1.7 2z" /></AppIcon>,
+  kataWarga: <AppIcon><path d="M5 6h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H11l-4.5 3V17H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z" /></AppIcon>,
+  laporan: <AppIcon><path d="M8 3h6l4 4v14H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /><path d="M14 3v4h4" /></AppIcon>,
+  backup: <AppIcon><path d="M12 3v11" /><path d="M8 10l4 4 4-4" /><path d="M5 18v3h14v-3" /></AppIcon>,
+  shu: <AppIcon><path d="M21.21 15.89A10 10 0 1 1 8 2.83" /><path d="M22 12A10 10 0 0 0 12 2v10z" /></AppIcon>,
+  settings: <AppIcon><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.6 1.6 0 0 0 1 1.5h.1a1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.2a1.6 1.6 0 0 0-1.5 1z" /></AppIcon>,
+  polling: <AppIcon><path d="M4 7h16v12H4z" /><path d="M8 11l2 2 4-4" /></AppIcon>,
+  support: <AppIcon><path d="M5 16.5a5.5 5.5 0 0 1 11 0" /><circle cx="10" cy="8" r="2.5" /><path d="M16 11.5l1.2 1.2L20 10" /></AppIcon>,
+  invite: <AppIcon><path d="M4 12v7" /><path d="M4 19h7" /><path d="M20 4l-8 8" /><path d="M15 4h5v5" /></AppIcon>,
+  galeri: <AppIcon><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="8.5" cy="10" r="1.5" fill="currentColor" stroke="none" /><path d="M21 16l-5.5-5.5L8 18" /></AppIcon>,
+  kearsipan: <AppIcon><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H10l2 2h5.5A2.5 2.5 0 0 1 20 8.5V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" /><path d="M8 12h8" /><path d="M8 16h5" /></AppIcon>,
+  donasi: <AppIcon><path d="M12 20s-6.5-4.2-8.5-8.1C1.8 8.7 3.7 5 7.3 5c2 0 3.1 1.1 4.7 3 1.6-1.9 2.7-3 4.7-3 3.6 0 5.5 3.7 3.8 6.9C18.5 15.8 12 20 12 20z" /></AppIcon>,
+  tunggakan: <AppIcon><path d="M12 9v4" /><path d="M12 17h.01" /><path d="M10.3 3.8L2.6 18a2 2 0 0 0 1.8 3h15.2a2 2 0 0 0 1.8-3L13.7 3.8a2 2 0 0 0-3.4 0z" /></AppIcon>,
+  profil: <AppIcon><circle cx="12" cy="8" r="3.2" /><path d="M6 20a6 6 0 0 1 12 0" /></AppIcon>,
+  faq: <AppIcon><path d="M9.5 9a2.5 2.5 0 1 1 4.3 1.7c-.9.8-1.8 1.4-1.8 2.8" /><path d="M12 17h.01" /><circle cx="12" cy="12" r="9" /></AppIcon>,
+  broadcast: <AppIcon><path d="M4 11v2a2 2 0 0 0 2 2h2l5 4V5L8 9H6a2 2 0 0 0-2 2z" /><path d="M16 9.5a3 3 0 0 1 0 5" /><path d="M18.5 7a6 6 0 0 1 0 10" /></AppIcon>,
+  iuran: <AppIcon><path d="M9 7h10M9 12h10M9 17h10" /><path d="M4.5 7l1.5 1.5L8 6.5" /><path d="M4.5 12l1.5 1.5L8 11.5" /><path d="M4.5 17l1.5 1.5L8 16.5" /></AppIcon>,
+  keuanganPribadi: <AppIcon><rect x="4" y="5" width="16" height="14" rx="3" /><path d="M8 9h8" /><path d="M8 13h4" /><path d="M16 13h.01" /><path d="M16 16h.01" /><path d="M12 16h.01" /><path d="M8 16h.01" /></AppIcon>,
+  syarat: <AppIcon><path d="M8 3h6l4 4v14H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /><path d="M14 3v4h4" /><path d="M9 12h6" /><path d="M9 16h5" /></AppIcon>
+};
+
+const TERMS_TAB = {
+  id: 'syarat_ketentuan',
+  icon: <img src={LOGO_SRC} alt="" style={{ width: 28, height: 28, objectFit: 'contain', borderRadius: 6 }} />,
+  label: 'Penting',
+  path: '/syarat-ketentuan',
+};
+
+const OLD_BIRTHDAY_TEMPLATE = 'Selamat ulang tahun untuk {nama}. Semoga sehat, berkah, dan selalu guyub bersama warga.';
+const DEFAULT_BIRTHDAY_TEMPLATE = 'Selamat ulang tahun untuk {nama} - tanggal {tanggal}. Semoga sehat, berkah, dan selalu guyub bersama warga.';
+
+const ADMIN_TABS = [
+  { id: 'home', icon: ICONS.home, label: 'Home', path: '/home' },
+  { id: 'dashboard', icon: ICONS.dashboard, label: 'Dashboard', path: '/dashboard' },
+  { id: 'transaksi', icon: ICONS.transaksi, label: 'Transaksi', path: '/transaksi' },
+  { id: 'simpan_pinjam', icon: ICONS.simpanPinjam, label: 'SIMPIN', path: '/simpan-pinjam' },
+  { id: 'keluarga', icon: ICONS.keluarga, label: 'Keluargaku', path: '/keluarga' },
+  { id: 'keuangan_pribadi', icon: ICONS.keuanganPribadi, label: 'Keuangan Pribadi', path: '/keuangan-pribadi' },
+  { id: 'arisan', icon: ICONS.arisan, label: 'Arisan', path: '/arisan' },
+  { id: 'warga', icon: ICONS.warga, label: 'Warga', path: '/warga' },
+  { id: 'tunggakan', icon: ICONS.tunggakan, label: 'Tunggakan', path: '/tunggakan' },
+  { id: 'broadcast', icon: ICONS.broadcast, label: 'Broadcast', path: '/broadcast' },
+  { id: 'inventaris', icon: ICONS.inventaris, label: 'Inventaris', path: '/inventaris' },
+  { id: 'nomor_penting', icon: ICONS.nomorPenting, label: 'No Penting', path: '/nomor-penting' },
+  { id: 'kata_warga', icon: ICONS.kataWarga, label: 'Kata Warga', path: '/kata-warga' },
+  { id: 'laporan', icon: ICONS.laporan, label: 'Laporan', path: '/laporan' },
+  { id: 'backup', icon: ICONS.backup, label: 'Backup', path: '/backup' },
+  { id: 'shu', icon: ICONS.shu, label: 'Bagi Hasil', path: '/shu' },
+  { id: 'settings', icon: ICONS.settings, label: 'Setting', path: '/settings' },
+  { id: 'polling', icon: ICONS.polling, label: 'Polling', path: '/polling' },
+  { id: 'support', icon: ICONS.support, label: 'Support', path: '/donasi' },
+  { id: 'invite', icon: ICONS.invite, label: 'Undang Teman', path: '/invite' },
+  { id: 'profil', icon: ICONS.profil, label: 'Profil', path: '/profil' },
+  { id: 'galeri', icon: ICONS.galeri, label: 'Galeri', path: '/galeri' },
+  { id: 'kearsipan', icon: ICONS.kearsipan, label: 'Kearsipan', path: '/kearsipan' },
+  TERMS_TAB,
+];
+const BENDAHARA_TABS = [
+  { id: 'home', icon: ICONS.home, label: 'Home', path: '/home' },
+  { id: 'dashboard', icon: ICONS.dashboard, label: 'Dashboard', path: '/dashboard' },
+  { id: 'transaksi', icon: ICONS.transaksi, label: 'Transaksi', path: '/transaksi' },
+  { id: 'simpan_pinjam', icon: ICONS.simpanPinjam, label: 'SIMPIN', path: '/simpan-pinjam' },
+  { id: 'keluarga', icon: ICONS.keluarga, label: 'Keluargaku', path: '/keluarga' },
+  { id: 'keuangan_pribadi', icon: ICONS.keuanganPribadi, label: 'Keuangan Pribadi', path: '/keuangan-pribadi' },
+  { id: 'arisan', icon: ICONS.arisan, label: 'Arisan', path: '/arisan' },
+  { id: 'laporan', icon: ICONS.laporan, label: 'Laporan', path: '/laporan' },
+  { id: 'backup', icon: ICONS.backup, label: 'Backup', path: '/backup' },
+  { id: 'shu', icon: ICONS.shu, label: 'Bagi Hasil', path: '/shu' },
+  { id: 'tunggakan', icon: ICONS.tunggakan, label: 'Tunggakan', path: '/tunggakan' },
+  { id: 'broadcast', icon: ICONS.broadcast, label: 'Broadcast', path: '/broadcast' },
+  { id: 'donasi_warga', icon: ICONS.donasi, label: 'Donasi', path: '/donasi-warga' },
+  { id: 'inventaris', icon: ICONS.inventaris, label: 'Inventaris', path: '/inventaris' },
+  { id: 'nomor_penting', icon: ICONS.nomorPenting, label: 'No Penting', path: '/nomor-penting' },
+  { id: 'kata_warga', icon: ICONS.kataWarga, label: 'Kata Warga', path: '/kata-warga' },
+  { id: 'polling', icon: ICONS.polling, label: 'Polling', path: '/polling' },
+  { id: 'faq', icon: ICONS.faq, label: 'FAQ', path: '/faq' },
+  { id: 'support', icon: ICONS.support, label: 'Support', path: '/donasi' },
+  { id: 'profil', icon: ICONS.profil, label: 'Profil', path: '/profil' },
+  { id: 'galeri', icon: ICONS.galeri, label: 'Galeri', path: '/galeri' },
+  { id: 'kearsipan', icon: ICONS.kearsipan, label: 'Kearsipan', path: '/kearsipan' },
+  TERMS_TAB,
+];
+
+const KOORDINATOR_TABS = [
+  { id: 'home', icon: ICONS.home, label: 'Home', path: '/home' },
+  { id: 'dashboard', icon: ICONS.dashboard, label: 'Dashboard', path: '/dashboard' },
+  { id: 'transaksi', icon: ICONS.transaksi, label: 'Transaksi', path: '/transaksi' },
+  { id: 'simpan_pinjam', icon: ICONS.simpanPinjam, label: 'SIMPIN', path: '/simpan-pinjam' },
+  { id: 'keluarga', icon: ICONS.keluarga, label: 'Keluargaku', path: '/keluarga' },
+  { id: 'keuangan_pribadi', icon: ICONS.keuanganPribadi, label: 'Keuangan Pribadi', path: '/keuangan-pribadi' },
+  { id: 'arisan', icon: ICONS.arisan, label: 'Arisan', path: '/arisan' },
+  { id: 'warga', icon: ICONS.warga, label: 'Warga', path: '/warga' },
+  { id: 'tunggakan', icon: ICONS.tunggakan, label: 'Tunggakan', path: '/tunggakan' },
+  { id: 'donasi_warga', icon: ICONS.donasi, label: 'Donasi', path: '/donasi-warga' },
+  { id: 'inventaris', icon: ICONS.inventaris, label: 'Inventaris', path: '/inventaris' },
+  { id: 'nomor_penting', icon: ICONS.nomorPenting, label: 'No Penting', path: '/nomor-penting' },
+  { id: 'kata_warga', icon: ICONS.kataWarga, label: 'Kata Warga', path: '/kata-warga' },
+  { id: 'polling', icon: ICONS.polling, label: 'Polling', path: '/polling' },
+  { id: 'support', icon: ICONS.support, label: 'Support', path: '/donasi' },
+  { id: 'profil', icon: ICONS.profil, label: 'Profil', path: '/profil' },
+  { id: 'galeri', icon: ICONS.galeri, label: 'Galeri', path: '/galeri' },
+  { id: 'kearsipan', icon: ICONS.kearsipan, label: 'Kearsipan', path: '/kearsipan' },
+  TERMS_TAB,
+];
+
+const WARGA_TABS = [
+  { id: 'home', icon: ICONS.home, label: 'Home', path: '/home' },
+  { id: 'laporan_rt', icon: ICONS.dashboard, label: 'Dashboard', path: '/laporan-rt' },
+  { id: 'iuran', icon: ICONS.iuran, label: 'Iuran', path: '/iuran' },
+  { id: 'simpan_pinjam', icon: ICONS.simpanPinjam, label: 'SIMPIN', path: '/simpan-pinjam' },
+  { id: 'transaksi', icon: ICONS.transaksi, label: 'Transaksi', path: '/transaksi' },
+  { id: 'keluarga', icon: ICONS.keluarga, label: 'Keluargaku', path: '/keluarga' },
+  { id: 'keuangan_pribadi', icon: ICONS.keuanganPribadi, label: 'Keuangan Pribadi', path: '/keuangan-pribadi' },
+  { id: 'shu', icon: ICONS.shu, label: 'Bagi Hasil', path: '/shu' },
+  { id: 'inventaris', icon: ICONS.inventaris, label: 'Inventaris', path: '/inventaris' },
+  { id: 'arisan', icon: ICONS.arisan, label: 'Arisan', path: '/arisan' },
+  { id: 'galeri', icon: ICONS.galeri, label: 'Galeri', path: '/galeri' },
+  { id: 'kearsipan', icon: ICONS.kearsipan, label: 'Kearsipan', path: '/kearsipan' },
+  { id: 'donasi_warga', icon: ICONS.donasi, label: 'Donasi', path: '/donasi-warga' },
+  { id: 'direktori', icon: ICONS.warga, label: 'Warga', path: '/direktori' },
+  { id: 'kata_warga', icon: ICONS.kataWarga, label: 'Kata Warga', path: '/kata-warga' },
+  { id: 'nomor_penting', icon: ICONS.nomorPenting, label: 'No Penting', path: '/nomor-penting' },
+  { id: 'polling', icon: ICONS.polling, label: 'Polling', path: '/polling' },
+  { id: 'faq', icon: ICONS.faq, label: 'FAQ', path: '/faq' },
+  { id: 'invite', icon: ICONS.invite, label: 'Undang Teman', path: '/invite' },
+  { id: 'profil', icon: ICONS.profil, label: 'Profil', path: '/profil' },
+  { id: 'support', icon: ICONS.support, label: 'Support', path: '/donasi' },
+  TERMS_TAB,
+];
+
+const PENABUNG_TABS = [
+  { id: 'home', icon: ICONS.home, label: 'Home', path: '/home' },
+  { id: 'simpanan', icon: ICONS.simpanPinjam, label: 'Simpanan', path: '/simpanan' },
+  { id: 'transaksi', icon: ICONS.transaksi, label: 'Transaksi', path: '/transaksi' },
+  { id: 'arisan', icon: ICONS.arisan, label: 'Arisan', path: '/arisan' },
+  { id: 'keluarga', icon: ICONS.keluarga, label: 'Keluargaku', path: '/keluarga' },
+  { id: 'keuangan_pribadi', icon: ICONS.keuanganPribadi, label: 'Keuangan Pribadi', path: '/keuangan-pribadi' },
+  { id: 'donasi_warga', icon: ICONS.donasi, label: 'Donasi', path: '/donasi-warga' },
+  { id: 'inventaris', icon: ICONS.inventaris, label: 'Inventaris', path: '/inventaris' },
+  { id: 'direktori', icon: ICONS.warga, label: 'Warga', path: '/direktori' },
+  { id: 'nomor_penting', icon: ICONS.nomorPenting, label: 'No Penting', path: '/nomor-penting' },
+  { id: 'kata_warga', icon: ICONS.kataWarga, label: 'Kata Warga', path: '/kata-warga' },
+  { id: 'profil', icon: ICONS.profil, label: 'Profil', path: '/profil' },
+  { id: 'polling', icon: ICONS.polling, label: 'Polling', path: '/polling' },
+  { id: 'faq', icon: ICONS.faq, label: 'FAQ', path: '/faq' },
+  { id: 'support', icon: ICONS.support, label: 'Support', path: '/donasi' },
+  { id: 'invite', icon: ICONS.invite, label: 'Undang Teman', path: '/invite' },
+  { id: 'galeri', icon: ICONS.galeri, label: 'Galeri', path: '/galeri' },
+  { id: 'kearsipan', icon: ICONS.kearsipan, label: 'Kearsipan', path: '/kearsipan' },
+  TERMS_TAB,
+];
+
+const PENABUNG_EXTERNAL_TABS = [
+  { id: 'home', icon: ICONS.home, label: 'Home', path: '/home' },
+  { id: 'simpanan', icon: ICONS.simpanPinjam, label: 'Simpanan', path: '/simpanan' },
+  { id: 'transaksi', icon: ICONS.transaksi, label: 'Transaksi', path: '/transaksi' },
+  { id: 'keuangan_pribadi', icon: ICONS.keuanganPribadi, label: 'Keuangan Pribadi', path: '/keuangan-pribadi' },
+  { id: 'donasi_warga', icon: ICONS.donasi, label: 'Donasi', path: '/donasi-warga' },
+  { id: 'direktori', icon: ICONS.warga, label: 'Warga', path: '/direktori' },
+  { id: 'nomor_penting', icon: ICONS.nomorPenting, label: 'No Penting', path: '/nomor-penting' },
+  { id: 'profil', icon: ICONS.profil, label: 'Profil', path: '/profil' },
+  { id: 'galeri', icon: ICONS.galeri, label: 'Galeri', path: '/galeri' },
+  { id: 'faq', icon: ICONS.faq, label: 'FAQ', path: '/faq' },
+  { id: 'support', icon: ICONS.support, label: 'Support', path: '/donasi' },
+  TERMS_TAB,
+];
+
+const EXTERNAL_INTERNAL_ONLY_PATHS = [
+  '/arisan',
+  '/keluarga',
+  '/inventaris',
+  '/kata-warga',
+  '/polling',
+  '/kearsipan',
+  '/invite',
+];
+
+function ExternalInternalOnlyNotice({ activeLabel }) {
+  return (
+    <div className="card" style={{ padding: 28, textAlign: 'center', maxWidth: 520, margin: '24px auto' }}>
+      <div style={{ fontSize: 44, marginBottom: 14 }}>🔒</div>
+      <h2 style={{ fontSize: 20, fontWeight: 900, color: '#0f172a', margin: '0 0 10px' }}>
+        Akses Terbatas
+      </h2>
+      <p style={{ fontSize: 14, color: '#64748b', lineHeight: 1.6, margin: 0 }}>
+        Menu {activeLabel || 'ini'} tidak tersedia untuk role Penabung. Anda tetap bisa melihat simpanan, transaksi, galeri, direktori, nomor penting, donasi, dan profil.
+      </p>
+    </div>
+  );
+}
+
+const SUPER_ADMIN_HP = '08123456789';
+
+export default function AppLayout() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { user, roles, logout } = useAuthStore();
+  // Selector: layout hanya digambar ulang kalau salah satu nilai di bawah berubah
+  // (dulu: setiap perubahan apa pun di store).
+  const {
+    settings, loans, withdrawals, transferReports, dawisCollections, arisans, txns,
+    modal, closeModal, toast, wargaList, familyGroups, broadcasts, broadcastDismissals,
+    activeCommunityId, communities, setBroadcasts, dismissBroadcastForUser, kataWarga, kataSaya
+  } = useAppStore(useShallow(s => ({
+    settings: s.settings,
+    loans: s.loans,
+    withdrawals: s.withdrawals,
+    transferReports: s.transferReports,
+    dawisCollections: s.dawisCollections,
+    arisans: s.arisans,
+    txns: s.txns,
+    modal: s.modal,
+    closeModal: s.closeModal,
+    toast: s.toast,
+    wargaList: s.wargaList,
+    familyGroups: s.familyGroups,
+    broadcasts: s.broadcasts,
+    broadcastDismissals: s.broadcastDismissals,
+    activeCommunityId: s.activeCommunityId,
+    communities: s.communities,
+    setBroadcasts: s.setBroadcasts,
+    dismissBroadcastForUser: s.dismissBroadcastForUser,
+    kataWarga: s.kataWarga,
+    kataSaya: s.kataSaya,
+  })));
+
+  // Unduh kode Modal di latar belakang setelah aplikasi tenang, supaya modal
+  // pertama tetap terbuka cepat tanpa membebani saat aplikasi dibuka.
+  useEffect(() => {
+    const timer = setTimeout(() => { import('../Modal').catch(() => {}); }, 4000);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const activeComm = communities?.find(c => c.id === activeCommunityId) || (communities ? communities[0] : null);
+
+  const [activeMode, setActiveMode] = useState(null);
+  const [showMore, setShowMore] = useState(false);
+  const [pushStatus, setPushStatus] = useState('checking');
+  const [pushBusy, setPushBusy] = useState(false);
+  const [dismissedBcs, setDismissedBcs] = useState(() => {
+    try {
+      const saved = localStorage.getItem('dw_dismissed_broadcasts');
+      return (saved && saved !== 'undefined') ? JSON.parse(saved) : [];
+    } catch { return []; }
+  });
+
+  // â”€â”€ Determine roles â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  const currentUserWarga = (wargaList || []).find(w => {
+    if (!w) return false;
+    const sameTenant = !activeCommunityId || !w.tenant_id || w.tenant_id === activeCommunityId;
+    if (!sameTenant) return false;
+    return (
+      (user?.warga_id && w.id === user.warga_id) ||
+      (user?.id && w.id === user.id) ||
+      (user?.account_id && w.account_id === user.account_id) ||
+      (user?.hp && w.hp === user.hp)
+    );
+  });
+  const sessionRoles = Array.isArray(roles) && roles.length ? roles : (user?.roles || [user?.role || 'warga']);
+  const latestRoles = Array.isArray(currentUserWarga?.roles) && currentUserWarga.roles.length
+    ? currentUserWarga.roles
+    : sessionRoles;
+  const userRoles = [...new Set(latestRoles.filter(Boolean))];
+  const effectiveDawis = currentUserWarga
+    ? getEffectiveDawis(currentUserWarga, familyGroups, wargaList)
+    : (user?.dawis || '');
+  const effectiveUser = currentUserWarga
+    ? {
+        ...user,
+        ...currentUserWarga,
+        dawis: effectiveDawis,
+        account_id: user?.account_id || currentUserWarga.account_id,
+        membership_id: user?.membership_id,
+        roles: userRoles,
+        role: userRoles[0] || user?.role || 'warga',
+      }
+    : { ...user, dawis: effectiveDawis, roles: userRoles, role: userRoles[0] || user?.role || 'warga' };
+  const isAdmin = userRoles.includes('admin');
+  const isBendahara = userRoles.includes('bendahara');
+  const isKoordinator = userRoles.includes('koordinator') || userRoles.includes('kolektor');
+  const isWarga = userRoles.includes('warga');
+  const isPenabung = userRoles.includes('penabung');
+  const isExternalPenabung = isPenabung && !isWarga;
+  const isFotografer = userRoles.includes('fotografer');
+
+  useEffect(() => {
+    if (!activeCommunityId || !Array.isArray(wargaList) || wargaList.length === 0) return;
+
+    const today = todayStr();
+    const birthdayId = `birthday_${String(activeCommunityId).replace(/[^a-z0-9_-]/gi, '_')}_${today}`;
+    if ((broadcasts || []).some(bc => bc.id === birthdayId)) return;
+
+    const birthdayPeople = wargaList
+      .filter(w => w.aktif !== false && (w.roles || ['warga']).includes('warga') && isBirthdayToday(w))
+      .map(w => w.nama)
+      .filter(Boolean);
+
+    if (birthdayPeople.length === 0) return;
+
+    const names = birthdayPeople.slice(0, 3).join(', ');
+    const extraCount = Math.max(0, birthdayPeople.length - 3);
+    const nameText = extraCount > 0 ? `${names}, dan ${extraCount} warga lainnya` : names;
+    const birthdayDateText = fmtDateLong(today);
+    const rawBirthdayTemplate = settings?.birthday_template || DEFAULT_BIRTHDAY_TEMPLATE;
+    const birthdayTemplate = (rawBirthdayTemplate === OLD_BIRTHDAY_TEMPLATE ? DEFAULT_BIRTHDAY_TEMPLATE : rawBirthdayTemplate).trim();
+    const birthdayMessageWithName = birthdayTemplate.includes('{nama}')
+      ? birthdayTemplate.replaceAll('{nama}', nameText)
+      : `${birthdayTemplate} ${nameText}`;
+    const birthdayMessage = birthdayMessageWithName.replaceAll('{tanggal}', birthdayDateText);
+
+    const item = {
+      id: birthdayId,
+      judul: 'Ucapan Ulang Tahun Warga',
+      pesan: birthdayMessage,
+      tipe: 'success',
+      target: 'all',
+      created_at: new Date().toISOString(),
+    };
+
+    setBroadcasts(prev => {
+      if ((prev || []).some(bc => bc.id === birthdayId)) return prev;
+      return [item, ...(prev || [])];
+    });
+  }, [activeCommunityId, wargaList, broadcasts, settings?.birthday_template, setBroadcasts]);
+
+  useEffect(() => {
+    let cancelled = false;
+    getPushStatus()
+      .then(status => {
+        if (cancelled) return;
+        setPushStatus(status);
+        if (status === 'enabled' && activeCommunityId && user?.id) {
+          enablePushNotifications({
+            tenantId: activeCommunityId,
+            user: effectiveUser,
+            role: userRoles[0] || 'warga',
+          }).catch(err => console.warn('[Push] Failed to refresh subscription:', err));
+        }
+      })
+      .catch(() => { if (!cancelled) setPushStatus('unsupported'); });
+    return () => { cancelled = true; };
+  }, [user?.id, activeCommunityId, userRoles[0]]);
+  
+  const sebutan = settings?.sebutan_anggota || 'Warga';
+  const sebutanKoor = settings?.sebutan_koordinator || 'Koordinator';
+
+  // â”€â”€ Available modes â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  const availableModes = [];
+  if (isAdmin) availableModes.push({ id: 'admin', label: `${'\u{1F511}'} Admin`, tabs: ADMIN_TABS });
+  if (isBendahara) availableModes.push({ id: 'bendahara', label: `${'\u{1F4B0}'} Bendahara`, tabs: BENDAHARA_TABS });
+  if (isKoordinator) availableModes.push({ id: 'koordinator', label: `${'\u{1F3D8}\uFE0F'} ${sebutanKoor}`, tabs: KOORDINATOR_TABS });
+  if (isWarga) availableModes.push({ id: 'warga', label: `${'\u{1F3E1}'} ${sebutan}`, tabs: WARGA_TABS });
+  if (isPenabung && !isWarga) {
+    availableModes.push({
+      id: 'penabung',
+      label: `${'\u{1F3E6}'} Penabung`,
+      tabs: PENABUNG_EXTERNAL_TABS,
+    });
+  }
+
+  const defaultMode = availableModes[0]?.id || 'warga';
+  const effectiveMode = activeMode && availableModes.find(m => m.id === activeMode) ? activeMode : defaultMode;
+  const currentModeObj = availableModes.find(m => m.id === effectiveMode) || availableModes[0];
+  let tabs = [...(currentModeObj?.tabs || WARGA_TABS)];
+  const isWargaLaporanDisabled = (tab) => effectiveMode === 'warga' && tab?.id === 'laporan';
+  const showLaporanRedesignToast = () => {
+    useAppStore.getState().setToast('Menu Laporan untuk warga sedang didesain ulang.', 'info');
+  };
+
+  // Super admin shortcut removed as per user preference (keep SA separate in its own portal)
+
+
+  // â”€â”€ Badge counts â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  const pendingLoans = (loans || []).filter(l => l.status === 'PENDING').length;
+  const pendingBendahara = (loans || []).filter(l => l.status === 'MENUNGGU_BENDAHARA').length;
+  const pendingLoanForBendahara = settings?.approval_2tahap ? pendingBendahara : pendingLoans;
+  const hasProcessedTransferReport = (report) => (txns || []).some(txn => isReportTxn(txn, report.id));
+  const pendingWithdrawalForRole = (withdrawals || []).filter(w => {
+    if (effectiveMode === 'bendahara') return w.status === 'PENDING' || w.status === 'DISETUJUI';
+    if (effectiveMode === 'admin') return w.status === 'PENDING';
+    return false;
+  }).length;
+  const pendingTransfer = pendingWithdrawalForRole
+    + (transferReports || []).filter(r => normalizeTransferStatus(r.status) === 'MENUNGGU_KONFIRMASI' && !hasProcessedTransferReport(r)).length;
+  const dawisOfficialIndex = (() => {
+    const keys = new Set();
+    const itemIds = new Set();
+    (txns || []).forEach(txn => {
+      const audit = normalizeTxnMetadata(txn.metadata).dawisCollection || null;
+      if (!audit) return;
+      keys.add(getDawisTxnOfficialKey(txn));
+      if (audit.itemId) itemIds.add(audit.itemId);
+    });
+    return { keys, itemIds };
+  })();
+  const isDawisBatchOfficiallyRecorded = (batch = {}) => {
+    const items = Array.isArray(batch.items) ? batch.items : [];
+    if (!items.length) return false;
+    return items.every(item => (
+      (item.id && dawisOfficialIndex.itemIds.has(item.id))
+      || dawisOfficialIndex.keys.has(getDawisItemOfficialKey(item))
+    ));
+  };
+  const pendingDawisCollections = (dawisCollections || []).filter(batch => (
+    batch.status === 'submitted' && !isDawisBatchOfficiallyRecorded(batch)
+  )).length;
+  const unreadRejectedDawisCollections = (dawisCollections || []).filter(batch => (
+    batch.status === 'rejected'
+    && !batch.coordinatorReadAt
+    && (!effectiveUser?.dawis || batch.dawis === effectiveUser.dawis)
+  )).length;
+  const pendingWarga = (wargaList || []).filter(w => w.status === 'pending_join' && (w.roles || ['warga']).includes('warga')).length;
+  const pendingPenabung = (wargaList || []).filter(w => w.status === 'pending' && (w.roles || []).includes('penabung')).length;
+  
+  const realWargaId = currentUserWarga?.id || effectiveUser?.warga_id || effectiveUser?.id;
+  const broadcastViewerKey = effectiveUser?.account_id || realWargaId || effectiveUser?.hp || '';
+  const lastReadKwKey = `lastRead_kataWarga_${realWargaId}`;
+  const lastReadKwTime = localStorage.getItem(lastReadKwKey) || '2000-01-01T00:00:00.000Z';
+  const unreadKataWarga = (kataWarga || []).filter(msg => msg.timestamp > lastReadKwTime).length;
+  const kataSayaItems = kataSaya || [];
+  const canManageKataSaya = isAdmin || isBendahara || isKoordinator;
+  const unreadKataSaya = canManageKataSaya
+    ? kataSayaItems.filter(item => !item.read_by_admin_at).length
+    : kataSayaItems.filter(item =>
+        (item.senderId === realWargaId || item.warga_id === realWargaId || item.user_id === realWargaId) &&
+        item.admin_reply &&
+        !item.reply_read_by_user_at
+      ).length;
+
+  const pendingInvites = (arisans || []).filter(a => (a.participants || []).some(p => p.warga_id === realWargaId && p.status === 'INVITED')).length;
+  const unreadReports = (transferReports || []).filter(r => r.warga_id === realWargaId && normalizeTransferStatus(r.status) !== 'MENUNGGU_KONFIRMASI' && r.read === false).length;
+  const matchesBroadcastTarget = (bc) => {
+    if (!bc || !bc.id) return false;
+    if (bc.target === 'admin_only' && !isAdmin) return false;
+    if (bc.target === 'warga_only' && !(isWarga || isPenabung)) return false;
+    if (bc.target === 'bendahara_only' && !isBendahara) return false;
+    if (bc.target === 'koordinator_only' && !isKoordinator) return false;
+    if (bc.target === 'user_ids') {
+      const targetIds = Array.isArray(bc.target_user_ids) ? bc.target_user_ids : [];
+      return targetIds.includes(realWargaId);
+    }
+    return true;
+  };
+  const visibleBroadcasts = (broadcasts || []).filter(bc => {
+    const dismissedLocally = Array.isArray(dismissedBcs) && dismissedBcs.includes(bc?.id);
+    const dismissedInCloud = (broadcastDismissals || []).some(item => (
+      item?.tenant_id === activeCommunityId
+      && item?.broadcast_id === bc?.id
+      && item?.user_key === broadcastViewerKey
+    ));
+    if (dismissedLocally || dismissedInCloud) return false;
+    return matchesBroadcastTarget(bc);
+  });
+  const unreadIuranReminders = visibleBroadcasts.filter(bc => bc.target === 'user_ids' && bc.tipe === 'warning').length;
+
+  // â”€â”€ Current path â†’ active tab â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  const currentPath = location.pathname;
+  const activeTabObj = (tabs || []).find(t => t.path === currentPath || currentPath.startsWith(t.path + '/')) || tabs?.[0] || { label: 'DanaWarga' };
+  const isExternalInternalOnlyPath = isExternalPenabung && EXTERNAL_INTERNAL_ONLY_PATHS.some(path => currentPath === path || currentPath.startsWith(path + '/'));
+
+  // â”€â”€ Active Broadcast â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  const activeBroadcast = visibleBroadcasts[0];
+  const isBirthdayBroadcast = activeBroadcast?.id?.startsWith('birthday_');
+  const activeBroadcastIcon = isBirthdayBroadcast
+    ? '🎊'
+    : activeBroadcast?.tipe === 'warning'
+      ? '⚠️'
+      : activeBroadcast?.tipe === 'success'
+        ? '🎉'
+        : '📢';
+
+  const clearAppBadge = () => {
+    if ('clearAppBadge' in navigator) {
+      navigator.clearAppBadge().catch(() => {});
+    }
+  };
+
+  const dismissBroadcast = (id) => {
+    const newD = [...dismissedBcs, id];
+    setDismissedBcs(newD);
+    localStorage.setItem('dw_dismissed_broadcasts', JSON.stringify(newD));
+    if (broadcastViewerKey) dismissBroadcastForUser({ broadcastId: id, userKey: broadcastViewerKey });
+    clearAppBadge();
+  };
+
+  const handleNav = (tab) => {
+    if (isWargaLaporanDisabled(tab)) {
+      setShowMore(false);
+      showLaporanRedesignToast();
+      return;
+    }
+    navigate(tab.path);
+    setShowMore(false);
+  };
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login');
+  };
+
+  const handleEnablePush = async () => {
+    if (pushBusy) return;
+    setPushBusy(true);
+    try {
+      await enablePushNotifications({
+        tenantId: activeCommunityId,
+        user,
+        role: roles?.[0] || user?.role || 'warga',
+      });
+      setPushStatus('enabled');
+      useAppStore.getState().setToast('Notifikasi aktif', 'success');
+    } catch (err) {
+      useAppStore.getState().setToast(err.message || 'Gagal mengaktifkan notifikasi', 'error');
+      getPushStatus().then(setPushStatus).catch(() => setPushStatus('unsupported'));
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
+  const setBadge = (tabId) => {
+    if (tabId === 'simpan_pinjam' && settings?.sp_aktif === false) return 0;
+    if (tabId === 'simpan_pinjam' && (effectiveMode === 'admin') && pendingLoans > 0) return pendingLoans;
+    if (tabId === 'simpan_pinjam' && effectiveMode === 'bendahara' && pendingLoanForBendahara > 0) return pendingLoanForBendahara;
+    if (tabId === 'transaksi' && (effectiveMode === 'admin' || effectiveMode === 'bendahara') && (pendingTransfer + pendingDawisCollections) > 0) return pendingTransfer + pendingDawisCollections;
+    if (tabId === 'transaksi' && effectiveMode === 'koordinator' && unreadRejectedDawisCollections > 0) return unreadRejectedDawisCollections;
+    if (tabId === 'transaksi' && (effectiveMode === 'warga' || effectiveMode === 'penabung') && unreadReports > 0) return unreadReports;
+    if (tabId === 'arisan' && pendingInvites > 0) return pendingInvites;
+    if (tabId === 'warga' && effectiveMode === 'admin' && (pendingWarga + pendingPenabung) > 0) return pendingWarga + pendingPenabung;
+    if (tabId === 'kata_warga' && (unreadKataWarga + unreadKataSaya) > 0) return unreadKataWarga + unreadKataSaya;
+    if (tabId === 'iuran' && (effectiveMode === 'warga' || effectiveMode === 'penabung') && unreadIuranReminders > 0) return unreadIuranReminders;
+    return 0;
+  };
+
+  const namaKomunitas = settings?.nama_komunitas || activeComm?.nama || BRAND_NAME;
+  const namaRt = settings?.nama_rt || '';
+  const uNama = user?.nama?.toUpperCase() || '';
+  const roleLabel = (currentModeObj?.label ? currentModeObj.label.split(' ')[0] : '\u{1F464}') + ' ' + uNama;
+  const roleBadges = [
+    isFotografer ? { id: 'fotografer', label: 'Fotografer' } : null,
+  ].filter(Boolean);
+
+  // Sidebar tab
+  const SidebarTab = ({ tab }) => {
+    const badge = setBadge(tab.id);
+    const isDisabled = isWargaLaporanDisabled(tab);
+    const isActive = !isDisabled && (currentPath === tab.path || currentPath.startsWith(tab.path + '/'));
+    return (
+      <button 
+        className={`sidebar-tab${isActive ? ' active' : ''}`} 
+        onClick={() => { if (tab.id === 'support') return; handleNav(tab); }}
+        title={isDisabled ? 'Sedang didesain ulang' : undefined}
+        style={{
+          opacity: (tab.id === 'support' || isDisabled) ? 0.5 : 1,
+          cursor: (tab.id === 'support' || isDisabled) ? 'not-allowed' : 'pointer',
+          filter: isDisabled ? 'grayscale(1)' : 'none',
+        }}
+      >
+        <span style={{ fontSize: 18, width: 24, textAlign: 'center', position: 'relative' }}>
+          {tab.icon}
+          {badge > 0 && <span style={{ position: 'absolute', top: -4, right: -6, background: '#dc2626', color: '#fff', fontSize: 9, borderRadius: 10, padding: '1px 4px', lineHeight: 1.2 }}>{badge}</span>}
+        </span>
+        <span>{tab.label}</span>
+        {isDisabled && (
+          <span style={{ marginLeft: 'auto', fontSize: 9, fontWeight: 900, color: '#94a3b8', background: '#f1f5f9', borderRadius: 999, padding: '3px 6px', letterSpacing: '.2px' }}>
+            DESAIN
+          </span>
+        )}
+      </button>
+    );
+  };
+
+  // Layar "Mempersiapkan Komunitas" dan "Dibekukan" ditaruh SETELAH semua hook.
+  // Dulu ditaruh sebelum useState/useEffect, sehingga jumlah hook berubah antar render
+  // (React error "Rendered more hooks than during the previous render").
+  if (!activeComm && useAuthStore.getState().isLoggedIn) {
+    return (
+      <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0f172a', color: '#fff' }}>
+        <div style={{ textAlign: 'center' }}>
+          <div style={{ fontSize: 40, marginBottom: 20 }}>⌛</div>
+          <h2 style={{ fontWeight: 800 }}>Mempersiapkan Komunitas...</h2>
+          <p style={{ color: '#94a3b8', marginTop: 10 }}>Tunggu sebentar ya.</p>
+          <button onClick={() => navigate('/hub', { state: { intent: 'manage' } })} style={{ marginTop: 24, padding: '10px 20px', background: 'rgba(255,255,255,0.1)', border: 'none', color: '#fff', borderRadius: 10, cursor: 'pointer' }}>
+            Kembali ke Hub
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (activeComm?.status === 'suspended') {
+    return (
+      <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0f172a', color: '#fff' }}>
+        <div style={{ textAlign: 'center', maxWidth: 400, padding: 20 }}>
+          <div style={{ fontSize: 60, marginBottom: 20 }}>⛔</div>
+          <h2 style={{ fontWeight: 800, color: '#fca5a5' }}>Komunitas Dibekukan</h2>
+          <p style={{ color: '#94a3b8', marginTop: 10, lineHeight: 1.5 }}>Akses ke komunitas {activeComm.nama} telah ditangguhkan oleh Admin Pusat. Silakan hubungi CS untuk info lebih lanjut.</p>
+          <div style={{ display: 'flex', gap: 12, justifyContent: 'center', marginTop: 24 }}>
+            <button onClick={() => navigate('/hub', { state: { intent: 'manage' } })} style={{ padding: '10px 20px', background: '#dc2626', border: 'none', color: '#fff', borderRadius: 10, cursor: 'pointer', fontWeight: 700 }}>
+              Ganti Komunitas
+            </button>
+            <button onClick={() => {
+              useAuthStore.getState().logout();
+              navigate('/login');
+            }} style={{ padding: '10px 20px', background: 'rgba(255,255,255,0.1)', border: 'none', color: '#fff', borderRadius: 10, cursor: 'pointer', fontWeight: 700 }}>
+              Keluar
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ display: 'flex', minHeight: '100vh', background: '#f4f7f8' }}>
+      {/* â”€â”€ Desktop Sidebar â”€â”€ */}
+      <aside id="sidebar" style={{ width: 260, minHeight: '100vh', background: '#ffffff', position: 'fixed', top: 0, left: 0, bottom: 0, flexDirection: 'column', zIndex: 20, paddingTop: 0, borderRight: '1px solid #f1f5f9' }}
+        className="hidden md:flex">
+        <div style={{ padding: '24px 20px', borderBottom: '1px solid #f1f5f9' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
+            <img src={LOGO_SRC} style={{ width: 44, height: 44, borderRadius: 10, objectFit: 'contain' }} alt="Logo" />
+            <div style={{ fontSize: 20, fontWeight: 900, color: '#1e1b4b', letterSpacing: '-0.5px' }}>DanaWarga</div>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: 13, fontWeight: 800, color: '#64748b', letterSpacing: '.5px' }}>{roleLabel}</div>
+              {roleBadges.length > 0 && (
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
+                  {roleBadges.map(badge => (
+                    <span key={badge.id} style={{ fontSize: 10, fontWeight: 900, color: '#1d4ed8', background: '#dbeafe', border: '1px solid #bfdbfe', borderRadius: 999, padding: '3px 8px', letterSpacing: '.3px' }}>
+                      {badge.label}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+            <button 
+              onClick={() => {
+                const userRole = roles?.[0] || user?.role || 'warga';
+                useAppStore.getState().updateCommunityRole(activeCommunityId, userRole);
+                navigate('/hub', { state: { intent: 'manage' } });
+              }} 
+              style={{ background: '#facc15', border: '1px solid #eab308', color: '#713f12', fontSize: 10, fontWeight: 900, cursor: 'pointer', padding: '5px 8px', borderRadius: 999, boxShadow: '0 8px 18px rgba(250,204,21,0.28)', flexShrink: 0 }}
+            >
+              KOMUNITASKU
+            </button>
+          </div>
+          {availableModes.length > 1 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
+              {availableModes.map(m => (
+                <button key={m.id} onClick={() => { setActiveMode(m.id); navigate('/home'); }}
+                  style={{ fontSize: 11, padding: '6px 12px', borderRadius: 100, border: 'none', cursor: 'pointer', fontWeight: 800, background: effectiveMode === m.id ? 'linear-gradient(135deg, #e11d48 0%, #be123c 100%)' : 'rgba(255,255,255,.1)', color: '#fff', transition: 'all 0.3s' }}>
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <div style={{ flex: 1, overflowY: 'auto', paddingTop: 12, paddingBottom: 16 }}>
+          {tabs.map(t => <SidebarTab key={t.id} tab={t} />)}
+        </div>
+        <div style={{ padding: 20, borderTop: '1px solid #f1f5f9' }}>
+          {isPushSupported() && pushStatus !== 'enabled' && pushStatus !== 'unsupported' && (
+            <button onClick={handleEnablePush} disabled={pushBusy || pushStatus === 'denied'} style={{ background: '#eff6ff', color: pushStatus === 'denied' ? '#94a3b8' : '#1d4ed8', padding: '11px 12px', borderRadius: 14, fontSize: 13, fontWeight: 800, border: '1px solid #bfdbfe', cursor: pushStatus === 'denied' ? 'not-allowed' : 'pointer', width: '100%', marginBottom: 10 }}>
+              {pushStatus === 'denied' ? 'Notifikasi diblokir' : pushBusy ? 'Mengaktifkan...' : pushStatus === 'needs_update' ? 'Perbarui Notifikasi' : 'Aktifkan Notifikasi'}
+            </button>
+          )}
+          <button onClick={handleLogout} style={{ background: '#f8fafc', color: '#ef4444', padding: '12px', borderRadius: 14, fontSize: 14, fontWeight: 700, border: '1px solid #fee2e2', cursor: 'pointer', width: '100%', transition: 'all 0.3s' }}>
+            Keluar
+          </button>
+        </div>
+      </aside>
+
+      {/* Mobile Header */}
+      <header className="md:hidden" style={{ background: 'linear-gradient(135deg, #e11d48 0%, #be123c 100%)', boxShadow: '0 4px 20px rgba(225,29,72,0.3)', color: '#fff', padding: '10px 16px 8px', position: 'fixed', top: 0, left: 0, right: 0, zIndex: 1000 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+            <img src={LOGO_SRC} style={{ height: 42, width: 'auto', objectFit: 'contain', filter: 'drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff)', flexShrink: 0 }} alt="Logo" />
+            <div onClick={() => { const userRole = roles?.[0] || user?.role || 'warga'; useAppStore.getState().updateCommunityRole(activeCommunityId, userRole); navigate('/hub', { state: { intent: 'manage' } }); }} style={{ cursor: 'pointer', minWidth: 0 }}>
+              <div style={{ fontWeight: 900, fontSize: 16, letterSpacing: '0.5px', lineHeight: 1 }}>{BRAND_NAME}</div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.85)', marginTop: 2, display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 }}>
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{namaKomunitas}</span>
+              </div>
+            </div>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4, flexShrink: 0 }}>
+            <div style={{ display: 'flex', gap: 6 }}>
+              {isPushSupported() && pushStatus !== 'enabled' && (
+                <button
+                  className={!['denied', 'unsupported'].includes(pushStatus) && !pushBusy ? 'mobile-bell-attention' : ''}
+                  onClick={handleEnablePush}
+                  disabled={pushBusy || pushStatus === 'denied' || pushStatus === 'unsupported'}
+                  aria-label={pushStatus === 'unsupported' ? 'Notifikasi tidak tersedia' : pushStatus === 'denied' ? 'Notifikasi diblokir' : pushStatus === 'needs_update' ? 'Perbarui notifikasi' : 'Nyalakan notifikasi'}
+                  title={pushStatus === 'unsupported' ? 'Notifikasi tidak tersedia' : pushStatus === 'denied' ? 'Notifikasi diblokir' : pushStatus === 'needs_update' ? 'Perbarui notifikasi' : 'Nyalakan notifikasi'}
+                  style={{ width: 38, height: 38, borderRadius: 999, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: ['denied', 'unsupported'].includes(pushStatus) ? 'rgba(255,255,255,0.16)' : '#facc15', color: ['denied', 'unsupported'].includes(pushStatus) ? 'rgba(255,255,255,0.72)' : '#713f12', border: '1px solid rgba(255,255,255,0.9)', boxShadow: ['denied', 'unsupported'].includes(pushStatus) ? 'none' : '0 6px 14px rgba(113,63,18,0.24)', cursor: ['denied', 'unsupported'].includes(pushStatus) ? 'not-allowed' : 'pointer', padding: 0 }}
+                >
+                  {pushBusy ? (
+                    <span style={{ fontSize: 12, fontWeight: 900, lineHeight: 1 }}>...</span>
+                  ) : (
+                    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+                      <path d="M10 21h4" />
+                      {['denied', 'unsupported'].includes(pushStatus) && <path d="M4 4l16 16" />}
+                    </svg>
+                  )}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+        {availableModes.length > 0 && (
+          <div style={{ marginTop: 8, display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2, scrollbarWidth: 'none' }}>
+            {availableModes.map(m => (
+              <button key={m.id} onClick={() => { setActiveMode(m.id); navigate('/home'); }} style={{ fontSize: 10, padding: '5px 10px', borderRadius: 100, border: 'none', cursor: 'pointer', fontWeight: 800, background: effectiveMode === m.id ? '#fff' : 'rgba(255,255,255,0.2)', color: effectiveMode === m.id ? '#e11d48' : '#fff', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                {m.label}
+              </button>
+            ))}
+            {roleBadges.map(badge => (
+              <span key={badge.id} style={{ fontSize: 10, padding: '5px 10px', borderRadius: 100, fontWeight: 800, background: 'rgba(255,255,255,0.2)', color: '#fff', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                {badge.label}
+              </span>
+            ))}
+            <button
+              onClick={() => {
+                const userRole = roles?.[0] || user?.role || 'warga';
+                useAppStore.getState().updateCommunityRole(activeCommunityId, userRole);
+                navigate('/hub', { state: { intent: 'manage' } });
+              }}
+              style={{ marginLeft: 'auto', background: '#facc15', color: '#713f12', padding: '5px 8px', borderRadius: 999, fontSize: 9, lineHeight: 1.15, fontWeight: 900, border: '1px solid rgba(255,255,255,0.9)', boxShadow: '0 4px 10px rgba(113,63,18,0.22)', cursor: 'pointer', flexShrink: 0, letterSpacing: 0.15 }}
+            >
+              KOMUNITASKU
+            </button>
+          </div>
+        )}
+      </header>
+
+      {/* â”€â”€ Main Content â”€â”€ */}
+      <main style={{ flex: 1, padding: '20px', paddingTop: availableModes.length > 0 ? 116 : 84, paddingBottom: 90, maxWidth: '100%' }}
+        className="md:ml-[260px] md:pt-8 md:pb-8 md:px-8">
+        <div style={{ maxWidth: 1200, margin: '0 auto' }}>
+          
+          {/* Broadcast Pop-up Banner */}
+          {activeBroadcast && (
+            <div style={{
+              background: activeBroadcast.tipe === 'warning' ? '#fef2f2' : activeBroadcast.tipe === 'success' ? '#f0fdf4' : '#eff6ff',
+              border: `1px solid ${activeBroadcast.tipe === 'warning' ? '#fecaca' : activeBroadcast.tipe === 'success' ? '#bbf7d0' : '#bfdbfe'}`,
+              borderRadius: 12, padding: '16px 20px', marginBottom: 20, position: 'relative',
+              boxShadow: '0 4px 20px rgba(0,0,0,0.05)', display: 'flex', gap: 16, alignItems: 'flex-start'
+            }}>
+              <div style={{ fontSize: 24, lineHeight: 1 }}>
+                {activeBroadcastIcon}
+              </div>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 14, fontWeight: 800, color: '#1e293b', marginBottom: 4 }}>{activeBroadcast.judul}</div>
+                <div style={{ fontSize: 13, color: '#475569', lineHeight: 1.5, wordBreak: 'break-word', overflowWrap: 'anywhere' }}>{activeBroadcast.pesan}</div>
+              </div>
+              <button onClick={() => dismissBroadcast(activeBroadcast.id)} style={{ background: 'transparent', border: 'none', fontSize: 20, color: '#94a3b8', cursor: 'pointer', padding: 0 }}>×</button>
+            </div>
+          )}
+
+          {isExternalInternalOnlyPath ? (
+            <ExternalInternalOnlyNotice activeLabel={activeTabObj?.label} />
+          ) : (
+            <Outlet context={{
+              effectiveMode,
+              isAdmin: effectiveMode === 'admin',
+              isKoordinator: effectiveMode === 'koordinator',
+              isBendahara: effectiveMode === 'bendahara',
+              isWarga: effectiveMode === 'warga',
+              isPenabung: effectiveMode === 'penabung',
+              isExternalPenabung,
+            }} />
+          )}
+        </div>
+      </main>
+
+      {/* â”€â”€ Mobile Bottom Nav â”€â”€ */}
+      <nav className="md:hidden flex" style={{ position: 'fixed', bottom: 0, left: 0, right: 0, background: 'rgba(255,255,255,0.9)', backdropFilter: 'blur(20px)', borderTop: '1px solid rgba(15,23,42,0.05)', zIndex: 1000 }}>
+        {(() => {
+          const MAX = 4;
+          const mainTabs = tabs.length > MAX ? tabs.slice(0, MAX) : tabs;
+          const rawMoreTabs = tabs.length > MAX ? tabs.slice(MAX) : [];
+          const moreTermsTab = rawMoreTabs.find(t => t.id === TERMS_TAB.id);
+          const otherMoreTabs = rawMoreTabs.filter(t => t.id !== TERMS_TAB.id);
+          const moreTabs = moreTermsTab
+            ? [...otherMoreTabs.slice(0, 3), moreTermsTab, ...otherMoreTabs.slice(3)]
+            : otherMoreTabs;
+          const inMore = moreTabs.some(t => currentPath === t.path);
+          return (
+            <>
+              {mainTabs.map(t => {
+                const badge = setBadge(t.id);
+                const isDisabled = isWargaLaporanDisabled(t);
+                const isActive = !isDisabled && currentPath === t.path;
+                return (
+                  <button
+                    key={t.id}
+                    className={`nav-tab${isActive ? ' active' : ''}`}
+                    onClick={() => handleNav(t)}
+                    title={isDisabled ? 'Sedang didesain ulang' : undefined}
+                    style={{
+                      opacity: isDisabled ? 0.48 : 1,
+                      filter: isDisabled ? 'grayscale(1)' : 'none',
+                      cursor: isDisabled ? 'not-allowed' : 'pointer',
+                    }}
+                  >
+                    <span style={{ fontSize: 17, position: 'relative' }}>
+                      {t.icon}
+                      {badge > 0 && <span style={{ position: 'absolute', top: -3, right: -6, background: '#dc2626', color: '#fff', fontSize: 9, borderRadius: 10, padding: '1px 4px', lineHeight: 1.2 }}>{badge}</span>}
+                    </span>
+                    {t.label}
+                  </button>
+                );
+              })}
+              {moreTabs.length > 0 && (
+                <div style={{ position: 'relative', flex: 1 }}>
+                  <button className={`nav-tab${inMore ? ' active' : ''}`} style={{ width: '100%' }} onClick={() => setShowMore(p => !p)}>
+                    <span style={{ fontSize: 17 }}>...</span>
+                    {inMore ? moreTabs.find(t => currentPath === t.path)?.label || 'Lainnya' : 'Lainnya'}
+                  </button>
+                  {showMore && (
+                    <div style={{ 
+                      position: 'fixed', 
+                      bottom: 70, // Above tab bar
+                      left: 0,
+                      right: 0,
+                      margin: '0 12px', // Give some space from screen edge
+                      background: '#fff', 
+                      border: '1px solid #e2e8f0', 
+                      borderRadius: 24, 
+                      boxShadow: '0 -10px 40px rgba(0,0,0,.2)', 
+                      zIndex: 3000,
+                      padding: '20px 10px',
+                      maxHeight: '80vh',
+                      overflowY: 'auto'
+                    }}>
+                      <div style={{ width: 40, height: 4, background: '#e2e8f0', borderRadius: 2, margin: '0 auto 16px auto' }} />
+                      <div style={{ fontSize: 11, fontWeight: 800, color: '#94a3b8', textAlign: 'center', marginBottom: 20, textTransform: 'uppercase', letterSpacing: '1.5px' }}>Navigasi Menu</div>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
+                        {moreTabs.map(t => {
+                          const isDisabled = isWargaLaporanDisabled(t);
+                          const isUnavailable = t.id === 'support' || isDisabled;
+                          const isActive = !isDisabled && currentPath === t.path;
+                          return (
+                          <button key={t.id} onClick={() => { if (t.id === 'support') return; setShowMore(false); handleNav(t); }}
+                            title={isDisabled ? 'Sedang didesain ulang' : undefined}
+                            style={{ 
+                              display: 'flex', 
+                              flexDirection: 'column',
+                              alignItems: 'center', 
+                              gap: 8, 
+                              width: '100%', 
+                              padding: '12px 4px', 
+                              background: isActive ? '#fef2f2' : 'transparent', 
+                              border: 'none', 
+                              borderRadius: 16,
+                              cursor: isUnavailable ? 'not-allowed' : 'pointer', 
+                              fontSize: 11, 
+                              fontWeight: 700,
+                              color: isUnavailable ? '#94a3b8' : (isActive ? '#dc2626' : '#475569'),
+                              opacity: isUnavailable ? 0.5 : 1,
+                              filter: isDisabled ? 'grayscale(1)' : 'none',
+                            }}>
+                            <div style={{ 
+                                fontSize: 24, 
+                                width: 48, 
+                                height: 48, 
+                                display: 'flex', 
+                                alignItems: 'center', 
+                                justifyContent: 'center', 
+                                background: isUnavailable ? '#f1f5f9' : (isActive ? '#fee2e2' : '#f1f5f9'),
+                                border: 'none',
+                                boxShadow: 'none',
+                                borderRadius: 16,
+                                marginBottom: 2
+                              }}>{t.icon}</div>
+                            <span style={{ textAlign: 'center', lineHeight: 1.2 }}>{t.label}</span>
+                            {isDisabled && <span style={{ fontSize: 8, fontWeight: 900, color: '#94a3b8', lineHeight: 1 }}>DESAIN</span>}
+                          </button>
+                        )})}
+                        {/* Tombol Keluar Khusus Mobile */}
+                        <button onClick={() => { setShowMore(false); handleLogout(); }}
+                          style={{ 
+                            display: 'flex', 
+                            flexDirection: 'column',
+                            alignItems: 'center', 
+                            gap: 8, 
+                            width: '100%', 
+                            padding: '12px 4px', 
+                            background: 'transparent', 
+                            border: 'none', 
+                            borderRadius: 16,
+                            cursor: 'pointer', 
+                            fontSize: 11, 
+                            fontWeight: 700,
+                            color: '#ef4444',
+                          }}>
+                          <div style={{ marginBottom: 2 }}>
+                            <AppIcon size={26}>
+                              <path d="M13 7h-2a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2" />
+                              <path d="M14 12h7" />
+                              <path d="M18 9l3 3-3 3" />
+                            </AppIcon>
+                          </div>
+                          <span style={{ textAlign: 'center', lineHeight: 1.2 }}>Keluar</span>
+                        </button>
+                      </div>
+                      <button 
+                        onClick={() => setShowMore(false)} 
+                        style={{ marginTop: 24, width: '100%', padding: '14px', background: '#f8fafc', border: 'none', borderRadius: 12, color: '#64748b', fontSize: 13, fontWeight: 800, cursor: 'pointer' }}
+                      >
+                        Tutup
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </>
+          );
+        })()}
+      </nav>
+
+      {/* â”€â”€ Global Modal â”€â”€ */}
+      {modal && (
+        <Suspense fallback={null}>
+          <Modal />
+        </Suspense>
+      )}
+
+      {/* â”€â”€ Global Toast â”€â”€ */}
+      {toast && (
+        <div style={{
+          position: 'fixed',
+          top: 24,
+          left: '50%',
+          transform: 'translateX(-50%)',
+          background: toast.type === 'error' ? '#ef4444' : (toast.type === 'info' ? '#3b82f6' : '#10b981'),
+          color: '#fff',
+          padding: '12px 24px',
+          borderRadius: 100,
+          boxShadow: '0 10px 40px rgba(0,0,0,0.2)',
+          zIndex: 10000,
+          fontWeight: 700,
+          fontSize: 14,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 10,
+          animation: 'toastIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)'
+        }}>
+          <span>{toast.type === 'error' ? '❌' : (toast.type === 'info' ? 'ℹ️' : '✅')}</span>
+          {toast.msg}
+        </div>
+      )}
+      <style>{`
+        @keyframes toastIn {
+          from { opacity: 0; transform: translate(-50%, -20px); }
+          to { opacity: 1; transform: translate(-50%, 0); }
+        }
+        @keyframes mobileBellShake {
+          0%, 72%, 100% { transform: rotate(0deg); }
+          76% { transform: rotate(12deg); }
+          80% { transform: rotate(-12deg); }
+          84% { transform: rotate(9deg); }
+          88% { transform: rotate(-8deg); }
+          92% { transform: rotate(4deg); }
+        }
+        .mobile-bell-attention {
+          animation: mobileBellShake 2.8s ease-in-out infinite;
+          transform-origin: 50% 12%;
+        }
+      `}</style>
+    </div>
+  );
+}
+
+
+

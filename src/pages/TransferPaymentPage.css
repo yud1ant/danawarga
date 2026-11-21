@@ -1,0 +1,46 @@
+.payment-savings-toggle {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 20px;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 12px;
+  border: 1px solid #a7f3d0;
+  border-left: 4px solid #10b981;
+  border-radius: 8px;
+  background: #ecfdf5;
+  color: #047857;
+  cursor: pointer;
+  list-style: none;
+  letter-spacing: 0;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+.payment-savings-toggle::-webkit-details-marker { display: none; }
+.payment-savings-toggle:hover { background: #d1fae5; border-color: #34d399; }
+.payment-savings-toggle:focus-visible { outline: 2px solid #059669; outline-offset: 3px; }
+.payment-savings-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: #059669;
+  color: #fff;
+}
+.payment-savings-heading { display: flex; flex-direction: column; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.payment-savings-title { font-size: 15px; font-weight: 900; }
+.payment-savings-total { font-size: 13px; font-weight: 800; }
+.payment-savings-chevron {
+  justify-self: center;
+  width: 9px;
+  height: 9px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 150ms ease;
+}
+.payment-savings-accordion[open] > summary .payment-savings-chevron { transform: rotate(225deg); }
+@media (prefers-reduced-motion: reduce) {
+  .payment-savings-toggle, .payment-savings-chevron { transition: none; }
+}

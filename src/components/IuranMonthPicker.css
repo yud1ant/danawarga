@@ -1,0 +1,36 @@
+.iuran-month-picker { min-width: 0; letter-spacing: 0; }
+.iuran-month-year { font-size: 13px; color: #64748b; margin: 18px 0 8px; }
+.iuran-period-year { margin: 0 0 10px; }
+.iuran-period-year label { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 12px; font-weight: 700; color: #64748b; }
+.iuran-period-year select { width: auto; min-height: 44px; padding: 8px 32px 8px 12px; border: 1px solid #e2e8f0; border-radius: 6px; background-color: #fff; color: #334155; font-size: 14px; }
+.iuran-period-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 6px; background: #f1f5f9; margin-bottom: 8px; }
+.iuran-period-tabs button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; min-height: 48px; padding: 6px 2px; border: none; border-radius: 4px; background: transparent; color: #64748b; font-size: 11px; font-weight: 800; letter-spacing: 0; cursor: pointer; }
+.iuran-period-tabs button small { font-size: 11px; font-weight: 600; }
+.iuran-period-tabs button[aria-pressed="true"] { background: #e11d48; color: #fff; }
+.iuran-period-tabs button:disabled { opacity: .45; cursor: default; }
+.iuran-period-tabs button:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+.iuran-month-section { border-bottom: 1px solid #e2e8f0; }
+.iuran-month-section > summary { cursor: pointer; padding: 15px 0; color: #475569; }
+.iuran-month-section > summary:focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; }
+.iuran-month-heading { display: inline-flex; width: calc(100% - 24px); flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; vertical-align: middle; }
+.iuran-month-name { font-size: 14px; font-weight: 800; color: #1e293b; }
+.iuran-month-summary { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: #64748b; }
+.iuran-month-summary strong { color: #be123c; }
+.iuran-month-pending { color: #92400e; }
+.iuran-month-settled > summary { background: #f0fdf4; }
+.iuran-month-status { font-size: 11px; font-weight: 700; }
+.iuran-month-status.paid { color: #15803d; }
+.iuran-month-status.pending { color: #92400e; }
+.iuran-month-body { padding: 0 0 12px; }
+.iuran-month-select-all { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 8px; font-size: 12px; font-weight: 700; color: #334155; cursor: pointer; }
+.iuran-month-picker input[type="checkbox"] { appearance: auto; -webkit-appearance: auto; display: inline-block; width: 18px; height: 18px; min-width: 18px; margin: 0; accent-color: #be123c; border: initial; border-radius: 3px; background: initial; box-shadow: none; transform: none; }
+.iuran-month-picker input[type="checkbox"]::after { content: none; }
+.iuran-month-picker input[type="checkbox"]:disabled { cursor: default; }
+.iuran-month-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) minmax(70px, 30%); gap: 10px; align-items: center; min-height: 52px; padding: 10px 8px; border-top: 1px solid #f1f5f9; cursor: pointer; }
+.iuran-month-row.selected { background: #fff1f2; }
+.iuran-month-row.unavailable { cursor: default; background: #f8fafc; }
+.iuran-month-item-name { min-width: 0; overflow-wrap: anywhere; }
+.iuran-month-item-name strong { display: block; font-size: 13px; color: #334155; }
+.iuran-month-item-name small { display: block; font-size: 11px; color: #64748b; margin-top: 3px; }
+.iuran-month-item-value { font-size: 12px; font-weight: 700; text-align: right; overflow-wrap: anywhere; color: #334155; }
+.iuran-month-subtotal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; padding: 12px 8px 0; font-size: 12px; color: #be123c; }

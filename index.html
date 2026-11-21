@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#dc2626" />
+    <meta name="description" content="Kelola iuran warga, kas RT/RW, simpan pinjam, tunggakan, laporan keuangan, dan data warga dalam satu aplikasi komunitas yang rapi dan transparan." />
+    <meta name="keywords" content="danawarga, aplikasi keuangan RT, aplikasi iuran warga, aplikasi kas RT, aplikasi simpan pinjam warga, aplikasi administrasi RT RW, keuangan komunitas" />
+    <meta name="robots" content="index, follow" />
+    <meta name="author" content="DANAWARGA" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="DANAWARGA" />
+    <link rel="canonical" href="https://danawarga.id/" />
+    <script>
+      (function () {
+        if (window.location.pathname === '/sinoman') {
+          window.history.replaceState(null, '', '/sinoman/' + window.location.search + window.location.hash);
+        }
+        var isSinoman = window.location.pathname === '/sinoman/' || window.location.pathname.indexOf('/sinoman/') === 0;
+        var manifestHref = isSinoman ? '/manifest-sinoman.json' : '/manifest.json';
+        var iconHref = isSinoman ? '/logo-sinoman-192.png' : '/logo-danawarga-192.png';
+        document.write('<link id="web-app-manifest" rel="manifest" href="' + manifestHref + '" />');
+        document.write('<link id="web-app-icon" rel="icon" type="image/png" href="' + iconHref + '" />');
+        window.__danawargaInitialApp = isSinoman ? 'sinoman' : 'danawarga';
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <script>
+      (function () {
+        if (window.__danawargaInitialApp !== 'sinoman') return;
+        var appleTitle = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+        if (appleTitle) appleTitle.setAttribute('content', 'SINOMAN');
+      })();
+    </script>
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="id_ID" />
+    <meta property="og:site_name" content="DANAWARGA" />
+    <meta property="og:title" content="DANAWARGA - Aplikasi Iuran Komunitas, Kas RT/RW & Simpan Pinjam Gratis" />
+    <meta property="og:description" content="Kelola iuran warga, kas RT/RW, simpan pinjam, tunggakan, laporan keuangan, dan data warga dalam satu aplikasi komunitas yang rapi dan transparan." />
+    <meta property="og:url" content="https://danawarga.id/" />
+    <meta property="og:image" content="https://danawarga.id/logo-danawarga-512.png" />
+    <meta property="og:image:width" content="512" />
+    <meta property="og:image:height" content="512" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="DANAWARGA - Aplikasi Iuran Komunitas, Kas RT/RW & Simpan Pinjam Gratis" />
+    <meta name="twitter:description" content="Kelola iuran warga, kas RT/RW, simpan pinjam, tunggakan, laporan keuangan, dan data warga dalam satu aplikasi komunitas yang rapi dan transparan." />
+    <meta name="twitter:image" content="https://danawarga.id/logo-danawarga-512.png" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "DANAWARGA",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "Web",
+        "url": "https://danawarga.id/",
+        "description": "Kelola iuran warga, kas RT/RW, simpan pinjam, tunggakan, laporan keuangan, dan data warga dalam satu aplikasi komunitas yang rapi dan transparan.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "IDR"
+        }
+      }
+    </script>
+    <title>DANAWARGA - Aplikasi Iuran Komunitas, Kas RT/RW & Simpan Pinjam Gratis</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>
+      <main>
+        <h1>DANAWARGA - Aplikasi Iuran, RT RW & Simpan Pinjam Warga</h1>
+        <p>
+          DANAWARGA membantu pengurus RT/RW, arisan, koperasi kecil, dan komunitas warga
+          mengelola iuran warga, kas RT, simpan pinjam, laporan keuangan, data warga,
+          pengumuman, dan administrasi komunitas secara digital, rapi, dan transparan.
+        </p>
+        <p>
+          Fitur utama DANAWARGA meliputi aplikasi iuran warga, aplikasi kas RT,
+          aplikasi simpan pinjam warga, laporan tunggakan, direktori warga,
+          broadcast informasi, polling, galeri kegiatan, kearsipan, dan profil komunitas.
+        </p>
+      </main>
+    </noscript>
+    <script type="module" src="/src/main.jsx?v=dev-cache-cleanup-20260510"></script>
+  </body>
+</html>
