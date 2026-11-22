@@ -118,5 +118,17 @@ eq((await rpc('dw_login', 'admin1', '123456')).alasan, 'default', 'anon login te
 await db.exec('RESET ROLE');
 
 eq(Number((await one('SELECT count(*) c FROM public.transaksi')).c), 1, 'transaksi tidak berubah');
+
+// ── Aturan password lemah di browser (daftar/gabung) sama dengan di server ──
+const { passwordWeakness } = await import('../src/lib/passwordAuth.js');
+const samples = [
+  ['123456', 'budi'], ['12345678', 'budi'], ['budi', 'budi'], ['BUDI', 'budi'], ['aaaaaa', 'x'], ['Qwerty', 'x'],
+  ['12345', 'x'], ['  abc  ', 'x'], ['Mawar Merah 21', 'budi'], ['081234567890', 'budi'], ['Bismillah', 'x'],
+  ['rahasia9', 'budi'], ['111111', 'x'], ['Admin123', 'x'], ['danawarga', 'x'], ['Danawarga2026', 'x'],
+];
+for (const [pw, user] of samples) {
+  const sql = (await one('SELECT danawarga_private.password_weakness($1, $2) AS w', [pw, user])).w;
+  eq(passwordWeakness(pw, user), sql, `browser = server untuk "${pw}"`);
+}
 console.log(`Tes SQL pengingat & pengumuman: ${passed} pemeriksaan lulus.`);
 await db.close();

@@ -102,6 +102,29 @@ export const superadminLogout = async () => {
   if (session?.token) await callRpc('dw_superadmin_logout', { p_token: session.token });
 };
 
+// ── Penilaian password baru (sama dengan danawarga_private.password_weakness di SQL 14) ──
+const COMMON_WEAK_PASSWORDS = new Set([
+  '1234567', '12345678', '123456789', '1234567890', '123123', '654321',
+  '111111', '000000', '121212', '112233', 'abcdef', 'abc123', 'qwerty',
+  'password', 'password1', 'admin123', 'admin', 'danawarga', 'bismillah', 'iloveyou',
+]);
+
+export const WEAK_PASSWORD_MESSAGE =
+  'Password terlalu mudah ditebak (misalnya 123456, angka berurutan, atau sama dengan username). Pilih password lain.';
+
+// null = cukup kuat; 'default' = 123456; 'lemah' = mudah ditebak.
+export const passwordWeakness = (password, username = '') => {
+  const value = String(password ?? '');
+  if (value === '123456') return 'default';
+  if (
+    value.trim().length < 6
+    || value.trim().toLowerCase() === String(username ?? '').trim().toLowerCase()
+    || /^(.)\1*$/s.test(value)
+    || COMMON_WEAK_PASSWORDS.has(value.toLowerCase())
+  ) return 'lemah';
+  return null;
+};
+
 // ── Membersihkan password dari data yang disimpan di HP ─────────
 const SECRET_FIELDS = ['password', 'pin'];
 

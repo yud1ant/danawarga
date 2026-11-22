@@ -7,6 +7,7 @@ import { LOGO_SRC } from '../constants';
 import CustomSelect from '../components/CustomSelect';
 import { accountCache, cacheAccount, cacheMemberships } from '../lib/accountMembership';
 import { accountsDb, membershipsDb, isSupabaseConfigured, supabase } from '../lib/supabase';
+import { passwordWeakness, WEAK_PASSWORD_MESSAGE } from '../lib/passwordAuth';
 
 export default function JoinPage() {
   const [searchParams] = useSearchParams();
@@ -166,6 +167,10 @@ export default function JoinPage() {
     }
     if (form.password !== form.konfirmasi) {
       setError('Konfirmasi password tidak cocok.');
+      return;
+    }
+    if (passwordWeakness(form.password, cleanFormUsername)) {
+      setError(WEAK_PASSWORD_MESSAGE);
       return;
     }
     if (targetWargaList.find(w => w.hp === cleanFormUsername)) {

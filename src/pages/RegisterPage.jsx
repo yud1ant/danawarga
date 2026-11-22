@@ -6,6 +6,7 @@ import { LOGO_SRC, BRAND_NAME, BRAND_TAGLINE, JENIS_KOMUNITAS_OPTS, SEBUTAN_ANGG
 import { uid } from '../utils';
 import CustomSelect from '../components/CustomSelect';
 import { COMMUNITY_REGISTRATION_ENABLED } from '../config/featureFlags';
+import { passwordWeakness, WEAK_PASSWORD_MESSAGE } from '../lib/passwordAuth';
 import { accountsDb, membershipsDb, supabase, isSupabaseConfigured } from '../lib/supabase';
 import { accountCache, cacheAccount, cacheMemberships, composeTenantSession, persistTenantSession } from '../lib/accountMembership';
 
@@ -54,6 +55,7 @@ export default function RegisterPage() {
     if (!reuseLoggedInAccount) {
       if (form.password.length < 6) { setError('Password minimal 6 karakter'); return; }
       if (form.password !== form.konfirmasi) { setError('Password tidak cocok'); return; }
+      if (passwordWeakness(form.password, form.hp)) { setError(WEAK_PASSWORD_MESSAGE); return; }
       if (wargaList.find(w => w.hp === form.hp)) { setError('Username sudah terdaftar'); return; }
       if (accountCache.findByUsername(form.hp)) { setError('Username sudah terdaftar'); return; }
     }
