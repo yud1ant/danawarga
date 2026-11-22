@@ -22,7 +22,8 @@
     "audit:financial-baseline": "node scripts/capture-financial-baseline.mjs",
     "audit:financial-snapshot": "node scripts/compare-financial-snapshot.mjs",
     "preview": "vite preview",
-    "test:password-security": "node scripts/test-password-security-sql.mjs && node scripts/test-password-scrub.mjs"
+    "test:password-security": "node scripts/test-password-security-sql.mjs && node scripts/test-password-scrub.mjs",
+    "test:superadmin-dashboard": "node scripts/test-superadmin-dashboard-sql.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.105.4",

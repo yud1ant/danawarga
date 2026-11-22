@@ -1,25 +1,17 @@
 import { useState } from 'react';
 import { Outlet, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { LOGO_SRC, BRAND_NAME } from '../../constants';
+import { readSuperadminSession, clearSuperadminSession, superadminLogout } from '../../lib/passwordAuth';
 
+// Cek di browser hanya untuk tampilan. Data tetap dilindungi server:
+// setiap permintaan data memakai token yang divalidasi dw_superadmin_overview.
 export function useSuperAdminAuth() {
-  try {
-    const raw = localStorage.getItem('sa_session');
-    if (!raw) return false;
-    const session = JSON.parse(raw);
-    if (!session?.loginAt) return false;
-    // Session expires after 24 hours
-    const loginTime = new Date(session.loginAt).getTime();
-    const now = Date.now();
-    if (now - loginTime > 24 * 60 * 60 * 1000) {
-      localStorage.removeItem('sa_session');
-      return false;
-    }
-    return true;
-  } catch {
-    localStorage.removeItem('sa_session');
+  const session = readSuperadminSession();
+  if (!session) {
+    clearSuperadminSession();
     return false;
   }
+  return true;
 }
 
 export default function SuperAdminLayout() {
@@ -56,7 +48,7 @@ export default function SuperAdminLayout() {
           ))}
         </nav>
         <div style={{ padding: 16, borderTop: '1px solid rgba(255,255,255,.1)' }}>
-          <button onClick={() => { localStorage.removeItem('sa_session'); navigate('/superadmin/login'); }}
+          <button onClick={async () => { await superadminLogout(); navigate('/superadmin/login'); }}
             style={{ background: 'rgba(255,255,255,.1)', color: '#94a3b8', padding: '8px', borderRadius: 6, fontSize: 12, border: 'none', cursor: 'pointer', width: '100%' }}>
             Keluar
           </button>
@@ -69,7 +61,7 @@ export default function SuperAdminLayout() {
           <img src={LOGO_SRC} style={{ height: 32, borderRadius: 6 }} alt="Logo" />
           <div style={{ fontSize: 12, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '.5px' }}>Super Admin</div>
         </div>
-        <button onClick={() => { localStorage.removeItem('sa_session'); navigate('/superadmin/login'); }} style={{ background: 'rgba(255,255,255,.1)', color: '#fff', padding: '4px 10px', borderRadius: 5, fontSize: 11, fontWeight: 600, border: 'none', cursor: 'pointer' }}>Keluar</button>
+        <button onClick={async () => { await superadminLogout(); navigate('/superadmin/login'); }} style={{ background: 'rgba(255,255,255,.1)', color: '#fff', padding: '4px 10px', borderRadius: 5, fontSize: 11, fontWeight: 600, border: 'none', cursor: 'pointer' }}>Keluar</button>
       </header>
 
       {/* ── Main Content ── */}

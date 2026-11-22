@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LOGO_SRC, BRAND_NAME } from '../../constants';
 import { isSupabaseConfigured } from '../../lib/supabase';
-import { superadminLogin } from '../../lib/passwordAuth';
+import { superadminLogin, SA_SESSION_KEY } from '../../lib/passwordAuth';
 
 export default function SuperAdminLogin() {
   const navigate = useNavigate();
@@ -34,15 +34,21 @@ export default function SuperAdminLogin() {
         setLoading(false);
         return;
       }
-      const data = { id: result.id, username: result.username };
+      if (!result.token) {
+        setError('Server belum mendukung sesi superadmin. Jalankan supabase-superadmin-dashboard-13-install.sql.');
+        setLoading(false);
+        return;
+      }
 
-      // Store session with a signed token (timestamp + id for basic verification)
+      // Token sesi dari server; dicek ulang oleh server di setiap permintaan data.
       const sessionPayload = {
-        id: data.id,
-        username: data.username,
+        id: result.id,
+        username: result.username,
+        token: result.token,
         loginAt: new Date().toISOString(),
+        expiresAt: result.expires_at,
       };
-      localStorage.setItem('sa_session', JSON.stringify(sessionPayload));
+      localStorage.setItem(SA_SESSION_KEY, JSON.stringify(sessionPayload));
       navigate('/superadmin');
     } catch (err) {
       console.error('[SuperAdmin] Login error:', err);

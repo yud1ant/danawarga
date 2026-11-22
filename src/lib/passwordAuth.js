@@ -16,7 +16,7 @@ const callRpc = async (fn, params) => {
   try {
     const { data, error } = await supabase.rpc(fn, params);
     if (error) {
-      if (isMissingFunction(error)) return { ok: false, missingRpc: true, error: 'Fitur keamanan password belum aktif di server.' };
+      if (isMissingFunction(error)) return { ok: false, missingRpc: true, error: 'Fungsi di server belum dipasang. Jalankan file SQL terbaru di Supabase.' };
       console.warn(`[PasswordAuth] ${fn} gagal:`, error.message);
       return { ok: false, error: NETWORK_ERROR };
     }
@@ -48,6 +48,33 @@ export const adminSetMemberPassword = ({ adminUsername, adminPassword, tenantId,
 
 export const superadminLogin = (username, password) =>
   callRpc('dw_superadmin_login', { p_username: username, p_password: password });
+
+// ── Sesi superadmin (token dicek di server, lihat supabase-superadmin-dashboard-13-install.sql) ──
+export const SA_SESSION_KEY = 'sa_session';
+
+export const readSuperadminSession = () => {
+  try {
+    const session = JSON.parse(localStorage.getItem(SA_SESSION_KEY) || 'null');
+    if (!session?.token) return null;
+    if (session.expiresAt && Date.parse(session.expiresAt) <= Date.now()) return null;
+    return session;
+  } catch {
+    return null;
+  }
+};
+
+export const clearSuperadminSession = () => {
+  try { localStorage.removeItem(SA_SESSION_KEY); } catch { /* best effort */ }
+};
+
+export const superadminOverview = (token) =>
+  callRpc('dw_superadmin_overview', { p_token: token });
+
+export const superadminLogout = async () => {
+  const session = readSuperadminSession();
+  clearSuperadminSession();
+  if (session?.token) await callRpc('dw_superadmin_logout', { p_token: session.token });
+};
 
 // ── Membersihkan password dari data yang disimpan di HP ─────────
 const SECRET_FIELDS = ['password', 'pin'];
