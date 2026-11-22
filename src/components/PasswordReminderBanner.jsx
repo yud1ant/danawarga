@@ -16,10 +16,10 @@ const writeValue = (key, value) => {
 };
 
 const MESSAGES = {
-  default: 'Password Anda masih 123456 (password bawaan). Siapa pun yang tahu username Anda bisa masuk ke akun Anda.',
-  lemah: 'Password Anda terlalu mudah ditebak. Ganti dengan password yang lebih kuat.',
-  belum_diganti: 'DANAWARGA baru saja meningkatkan keamanan akun. Silakan ganti password Anda dengan yang baru dan hanya Anda yang tahu.',
-  unknown: 'Jika password Anda masih 123456, atau sama dengan password WA, email, atau m-banking, segera ganti password Anda.',
+  default: 'Password Anda masih password bawaan dan sudah lama tidak diperbarui. Yuk, ganti dengan password baru supaya akun tetap aman.',
+  lemah: 'Password Anda sudah lama tidak diperbarui. Yuk, ganti dengan password baru yang mudah Anda ingat tapi sulit ditebak orang lain.',
+  belum_diganti: 'Password Anda sudah lama tidak diperbarui. Silakan ganti dengan password baru supaya akun tetap aman.',
+  unknown: 'Sudah lama tidak memperbarui password? Silakan ganti dengan password baru yang mudah Anda ingat tapi sulit ditebak orang lain.',
 };
 
 export default function PasswordReminderBanner({ enabled, security, userKey, isPengurus, isDemo, onChangePassword }) {
@@ -37,7 +37,6 @@ export default function PasswordReminderBanner({ enabled, security, userKey, isP
   if (readNumber(snoozeKey) > openedAt) return null;
 
   const reason = known ? (security.alasan || 'belum_diganti') : 'unknown';
-  const urgent = reason === 'default' || reason === 'lemah' || isPengurus;
 
   const snooze = () => {
     writeValue(snoozeKey, Date.now() + (isPengurus ? 1 : 3) * DAY_MS);
@@ -50,17 +49,17 @@ export default function PasswordReminderBanner({ enabled, security, userKey, isP
 
   return (
     <div role="alert" style={{
-      background: urgent ? '#fff7ed' : '#eff6ff',
-      border: `1px solid ${urgent ? '#fdba74' : '#bfdbfe'}`,
+      background: '#eff6ff',
+      border: '1px solid #bfdbfe',
       borderRadius: 12, padding: '16px 20px', marginBottom: 20,
       boxShadow: '0 4px 20px rgba(0,0,0,0.05)', display: 'flex', gap: 16, alignItems: 'flex-start',
     }}>
       <div style={{ fontSize: 24, lineHeight: 1 }}>🔐</div>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 14, fontWeight: 800, color: '#1e293b', marginBottom: 4 }}>Amankan akun Anda</div>
+        <div style={{ fontSize: 14, fontWeight: 800, color: '#1e293b', marginBottom: 4 }}>Saatnya perbarui password Anda</div>
         <div style={{ fontSize: 13, color: '#475569', lineHeight: 1.5 }}>
           {MESSAGES[reason]}
-          {isPengurus && ' Akun Anda mengelola keuangan komunitas, jadi password harus kuat.'}
+          {isPengurus && ' Sebagai pengurus, akun Anda ikut menjaga keuangan komunitas. Terima kasih 🙏'}
         </div>
         {!known && isPengurus && (
           <div style={{ fontSize: 12, color: '#64748b', marginTop: 6 }}>

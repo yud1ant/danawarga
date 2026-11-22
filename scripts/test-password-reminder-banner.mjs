@@ -31,7 +31,7 @@ try {
     enabled: true, security, userKey: 'acc1', isPengurus: false, isDemo: false, onChangePassword: () => {}, ...props,
   }));
   let passed = 0;
-  const shows = (html, msg) => { assert.ok(html.includes('Amankan akun Anda'), msg); passed++; };
+  const shows = (html, msg) => { assert.ok(html.includes('Saatnya perbarui password Anda'), msg); passed++; };
   const hidden = (html, msg) => { assert.equal(html, '', msg); passed++; };
 
   hidden(render({ enabled: false }, null), 'saklar mati → tidak tampil');
@@ -40,7 +40,7 @@ try {
 
   let html = render({}, { perlu_ganti_password: true, alasan: 'default' });
   shows(html, 'password 123456 → tampil');
-  assert.ok(html.includes('masih 123456')); passed++;
+  assert.ok(html.includes('password bawaan')); passed++;
   assert.ok(!html.includes('Sudah aman'), 'status pasti dari server → tanpa tombol Sudah aman'); passed++;
 
   hidden(render({}, { perlu_ganti_password: false, alasan: null }), 'sudah aman menurut server → tidak tampil');
@@ -52,7 +52,7 @@ try {
   html = render({ isPengurus: true }, null);
   assert.ok(!html.includes('Sudah aman'), 'pengurus: tanpa tombol Sudah aman'); passed++;
   assert.ok(html.includes('login lagi'), 'pengurus: petunjuk login ulang'); passed++;
-  assert.ok(html.includes('keuangan komunitas'), 'pengurus: kalimat lebih tegas'); passed++;
+  assert.ok(html.includes('keuangan komunitas'), 'pengurus: kalimat khusus pengurus'); passed++;
 
   store.set('dw_pw_reminder_ok_acc1', String(Date.now()));
   hidden(render({}, null), 'sudah pilih Sudah aman → tidak tampil (status belum diketahui)');
