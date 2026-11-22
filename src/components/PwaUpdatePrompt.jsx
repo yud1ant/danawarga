@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 
 const UPDATE_CHECK_INTERVAL_MS = 10 * 60 * 1000;
+// "Nanti" hanya menunda sementara. Dulu "Nanti" menyembunyikan notifikasi untuk versi itu
+// selama aplikasi belum ditutup penuh (di Android bisa berhari-hari).
+const DISMISS_SNOOZE_MS = 30 * 60 * 1000;
 
 function isLocalDevHost() {
   return ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname);
@@ -15,7 +18,7 @@ export default function PwaUpdatePrompt() {
   const [updateReady, setUpdateReady] = useState(false);
   const [waitingWorker, setWaitingWorker] = useState(null);
   const [updating, setUpdating] = useState(false);
-  const dismissedWorkerRef = useRef(null);
+  const dismissedUntilRef = useRef(0);
   const reloadOnControllerChangeRef = useRef(false);
   const reloadStartedRef = useRef(false);
   const reloadFallbackRef = useRef(null);
@@ -29,9 +32,15 @@ export default function PwaUpdatePrompt() {
     const hadControllerOnLoad = Boolean(navigator.serviceWorker.controller);
 
     const showUpdate = (worker = null) => {
-      if (!mounted || (worker && dismissedWorkerRef.current === worker)) return;
+      if (!mounted || Date.now() < dismissedUntilRef.current) return;
       setWaitingWorker(worker);
       setUpdateReady(true);
+    };
+
+    // Versi baru yang sudah terunduh dan menunggu (mis. terunduh saat aplikasi di background).
+    const offerWaitingWorker = () => {
+      const waiting = watchedRegistration?.waiting;
+      if (waiting && navigator.serviceWorker.controller) showUpdate(waiting);
     };
 
     const watchRegistration = (registration) => {
@@ -55,6 +64,7 @@ export default function PwaUpdatePrompt() {
 
       registration.update().catch(() => {});
       intervalId = window.setInterval(() => {
+        offerWaitingWorker();
         registration.update().catch(() => {});
       }, UPDATE_CHECK_INTERVAL_MS);
     };
@@ -74,6 +84,7 @@ export default function PwaUpdatePrompt() {
 
     const checkForUpdate = () => {
       if (document.visibilityState !== 'visible') return;
+      offerWaitingWorker();
       watchedRegistration?.update().catch(() => {});
     };
 
@@ -97,7 +108,7 @@ export default function PwaUpdatePrompt() {
   if (!updateReady) return null;
 
   const handleDismiss = () => {
-    dismissedWorkerRef.current = waitingWorker;
+    dismissedUntilRef.current = Date.now() + DISMISS_SNOOZE_MS;
     setUpdateReady(false);
   };
 

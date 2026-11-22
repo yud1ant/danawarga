@@ -241,8 +241,6 @@ export default function SettingsPage() {
     require_sinoman_member_no: settings?.sinoman_integration?.require_sinoman_member_no || false,
   });
 
-  const [adminPass, setAdminPass] = useState({ lama: '', baru: '', konfirmasi: '' });
-  const [passMsg, setPassMsg] = useState('');
 
   const [activeTab, setActiveTab] = useState('panduan');
   const [backingUp, setBackingUp] = useState(false);
@@ -307,18 +305,6 @@ export default function SettingsPage() {
   const addItem = (setter, emptyObj) => setter(p => [emptyObj, ...p]);
   const updateItem = (setter, i, field, val) => setter(p => { const n=[...p]; if(field) n[i][field]=val; else n[i]=val; return n; });
   const removeItem = (setter, i) => setter(p => p.filter((_, idx) => idx !== i));
-
-  const handleGantiPassword = () => {
-    const savedPass = localStorage.getItem('dw_admin_pass') || localStorage.getItem('krt4_admin_pass') || 'admin123';
-    if (adminPass.lama !== savedPass) return setPassMsg('error:Password lama salah');
-    if (!adminPass.baru.trim() || adminPass.baru.length < 4) return setPassMsg('error:Password baru minimal 4 karakter');
-    if (adminPass.baru !== adminPass.konfirmasi) return setPassMsg('error:Konfirmasi password tidak cocok');
-    
-    localStorage.setItem('dw_admin_pass', adminPass.baru);
-    setAdminPass({ lama: '', baru: '', konfirmasi: '' });
-    setToast('Password admin berhasil diubah!');
-    setPassMsg('ok:Password admin berhasil diubah!');
-  };
 
 
 
@@ -1233,25 +1219,11 @@ export default function SettingsPage() {
           )}
 
           <div className="card" style={{ padding: 24 }}>
-            <h3 className="sec-title" style={{ padding: 0, background: 'none', border: 'none', marginBottom: 16 }}>Ganti Password Admin</h3>
-            <div className="field">
-              <label className="lbl">Password Lama</label>
-              <input type="password" value={adminPass.lama} onChange={e => setAdminPass(p => ({...p, lama: e.target.value}))} placeholder="••••••" />
+            <h3 className="sec-title" style={{ padding: 0, background: 'none', border: 'none', marginBottom: 8 }}>Ganti Password Login</h3>
+            <div style={{ fontSize: 13, color: '#64748b', marginBottom: 16, lineHeight: 1.6 }}>
+              Ganti password yang Anda pakai untuk masuk ke DANAWARGA. Berlaku untuk semua komunitas yang Anda ikuti.
             </div>
-            <div className="field">
-              <label className="lbl">Password Baru</label>
-              <input type="password" value={adminPass.baru} onChange={e => setAdminPass(p => ({...p, baru: e.target.value}))} placeholder="Minimal 4 karakter" />
-            </div>
-            <div className="field">
-              <label className="lbl">Konfirmasi Password Baru</label>
-              <input type="password" value={adminPass.konfirmasi} onChange={e => setAdminPass(p => ({...p, konfirmasi: e.target.value}))} placeholder="Ulangi password baru" />
-            </div>
-            {passMsg && (
-              <div className={passMsg.startsWith('error:') ? 'alert-d' : 'alert-s'} style={{ marginBottom: 12, fontSize: 13 }}>
-                {passMsg.split(':')[1]}
-              </div>
-            )}
-            <button className="btn-primary" onClick={handleGantiPassword}>Simpan Password</button>
+            <button className="btn-primary" onClick={() => useAppStore.getState().setModal({ type: 'ganti_password' })}>🔐 Ganti Password</button>
           </div>
 
           <div className="card" style={{ padding: 24 }}>
