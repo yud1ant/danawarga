@@ -1651,6 +1651,7 @@ export default function Modal() {
               const { changeOwnPassword } = await import('../lib/passwordAuth');
               const result = await changeOwnPassword(loginUsername, oldPass, newPass);
               if (!result.ok) return { error: result.error || 'Password gagal diubah.' };
+              useAuthStore.getState().markPasswordChanged();
               alert('Password berhasil diubah!');
               closeModal();
               return null;

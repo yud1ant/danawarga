@@ -70,6 +70,32 @@ export const clearSuperadminSession = () => {
 export const superadminOverview = (token) =>
   callRpc('dw_superadmin_overview', { p_token: token });
 
+// ── Info platform (saklar pengingat + pengumuman global), lihat file SQL 14 ──
+export const platformInfo = () => callRpc('dw_platform_info', {});
+
+export const superadminAnnouncements = (token) =>
+  callRpc('dw_superadmin_announcements', { p_token: token });
+
+export const superadminSetPasswordReminder = (token, enabled) =>
+  callRpc('dw_superadmin_set_password_reminder', { p_token: token, p_enabled: !!enabled });
+
+export const superadminAnnounce = (token, { judul, pesan, tipe, target }) =>
+  callRpc('dw_superadmin_announce', { p_token: token, p_judul: judul, p_pesan: pesan, p_tipe: tipe, p_target: target });
+
+export const superadminWithdrawAnnouncement = (token, id) =>
+  callRpc('dw_superadmin_withdraw_announcement', { p_token: token, p_id: id });
+
+// Status keamanan dari dw_login (hanya true/false + alasan, tanpa password).
+export const securityFromLogin = (loginResult) => (
+  loginResult?.ok
+    ? {
+        perlu_ganti_password: !!loginResult.perlu_ganti_password,
+        alasan: loginResult.alasan || null,
+        dicek_pada: new Date().toISOString(),
+      }
+    : null
+);
+
 export const superadminLogout = async () => {
   const session = readSuperadminSession();
   clearSuperadminSession();

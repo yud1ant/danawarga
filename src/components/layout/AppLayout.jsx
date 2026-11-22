@@ -9,6 +9,8 @@ import { LOGO_SRC, BRAND_NAME } from '../../constants';
 const Modal = lazy(() => import('../Modal'));
 import { enablePushNotifications, getPushStatus, isPushSupported } from '../../lib/pushNotifications';
 import { fmtDateLong, getEffectiveDawis, isBirthdayToday, normalizeTxnMetadata, todayStr } from '../../utils';
+import { platformInfo } from '../../lib/passwordAuth';
+import PasswordReminderBanner from '../PasswordReminderBanner';
 
 const normalizeTransferStatus = (status = '') => String(status || '').trim().toUpperCase().replace(/\s+/g, '_');
 const isReportTxn = (txn, reportId) => (
@@ -265,7 +267,7 @@ const SUPER_ADMIN_HP = '08123456789';
 export default function AppLayout() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, roles, logout } = useAuthStore();
+  const { user, roles, logout, security } = useAuthStore();
   // Selector: layout hanya digambar ulang kalau salah satu nilai di bawah berubah
   // (dulu: setiap perubahan apa pun di store).
   const {
@@ -308,6 +310,16 @@ export default function AppLayout() {
   const [showMore, setShowMore] = useState(false);
   const [pushStatus, setPushStatus] = useState('checking');
   const [pushBusy, setPushBusy] = useState(false);
+  // Info platform dari server: saklar pengingat password + pengumuman global superadmin.
+  const [platform, setPlatform] = useState(null);
+  useEffect(() => {
+    let cancelled = false;
+    platformInfo().then(result => {
+      if (!cancelled && result?.ok) setPlatform(result);
+    });
+    return () => { cancelled = true; };
+  }, []);
+
   const [dismissedBcs, setDismissedBcs] = useState(() => {
     try {
       const saved = localStorage.getItem('dw_dismissed_broadcasts');
@@ -512,7 +524,9 @@ export default function AppLayout() {
     }
     return true;
   };
-  const visibleBroadcasts = (broadcasts || []).filter(bc => {
+  // Pengumuman global (dari superadmin) tampil dulu, lalu pengumuman komunitas.
+  const globalAnnouncements = Array.isArray(platform?.pengumuman) ? platform.pengumuman : [];
+  const visibleBroadcasts = [...globalAnnouncements, ...(broadcasts || [])].filter(bc => {
     const dismissedLocally = Array.isArray(dismissedBcs) && dismissedBcs.includes(bc?.id);
     const dismissedInCloud = (broadcastDismissals || []).some(item => (
       item?.tenant_id === activeCommunityId
@@ -550,7 +564,8 @@ export default function AppLayout() {
     const newD = [...dismissedBcs, id];
     setDismissedBcs(newD);
     localStorage.setItem('dw_dismissed_broadcasts', JSON.stringify(newD));
-    if (broadcastViewerKey) dismissBroadcastForUser({ broadcastId: id, userKey: broadcastViewerKey });
+    // Pengumuman global tidak ada di tabel broadcasts komunitas; cukup dicatat di HP.
+    if (broadcastViewerKey && !String(id).startsWith('global_')) dismissBroadcastForUser({ broadcastId: id, userKey: broadcastViewerKey });
     clearAppBadge();
   };
 
@@ -809,6 +824,16 @@ export default function AppLayout() {
         className="md:ml-[260px] md:pt-8 md:pb-8 md:px-8">
         <div style={{ maxWidth: 1200, margin: '0 auto' }}>
           
+          {/* Pengingat ganti password (saklar diatur superadmin) */}
+          <PasswordReminderBanner
+            enabled={platform?.pengingat_password === true}
+            security={security}
+            userKey={effectiveUser?.account_id || effectiveUser?.hp || ''}
+            isPengurus={isAdmin || isBendahara}
+            isDemo={String(effectiveUser?.hp || effectiveUser?.username || '').trim().toLowerCase() === 'demo'}
+            onChangePassword={() => useAppStore.getState().setModal({ type: 'ganti_password' })}
+          />
+
           {/* Broadcast Pop-up Banner */}
           {activeBroadcast && (
             <div style={{

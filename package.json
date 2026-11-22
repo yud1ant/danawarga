@@ -23,7 +23,8 @@
     "audit:financial-snapshot": "node scripts/compare-financial-snapshot.mjs",
     "preview": "vite preview",
     "test:password-security": "node scripts/test-password-security-sql.mjs && node scripts/test-password-scrub.mjs",
-    "test:superadmin-dashboard": "node scripts/test-superadmin-dashboard-sql.mjs"
+    "test:superadmin-dashboard": "node scripts/test-superadmin-dashboard-sql.mjs",
+    "test:popup-pengumuman": "node scripts/test-popup-pengumuman-sql.mjs && node scripts/test-password-reminder-banner.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.105.4",

@@ -209,6 +209,7 @@ export default function ProfilPage() {
                     setPasswordError(result.error || 'Password gagal diubah.');
                     return;
                   }
+                  useAuthStore.getState().markPasswordChanged();
                 }
 
                 const payload = { ...form, hp: w.hp || form.hp };

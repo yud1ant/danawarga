@@ -22,9 +22,11 @@ const useAuthStore = create((set, get) => ({
         // Password dicek di server (dw_login). Browser tidak membandingkan password lagi.
         // Hanya jika fungsi server belum dipasang (SQL install belum dijalankan),
         // pakai cara lama supaya login tidak putus.
-        const { verifyLogin, stripPasswordFields, stripSessionPasswords } = await import('../lib/passwordAuth');
+        const { verifyLogin, stripPasswordFields, stripSessionPasswords, securityFromLogin } = await import('../lib/passwordAuth');
         const serverCheck = await verifyLogin(hp, password);
         const serverVerified = serverCheck.ok === true;
+        // Untuk pop-up pengingat ganti password (true/false + alasan saja).
+        const security = securityFromLogin(serverCheck);
         if (!serverVerified && !serverCheck.missingRpc) {
           set({ isLoading: false });
           return { error: serverCheck.error || 'Username atau password salah.' };
@@ -209,7 +211,7 @@ const useAuthStore = create((set, get) => ({
                 return { error: 'Akun belum memiliki komunitas aktif.' };
               }
 
-              sessionData = stripSessionPasswords(sessionData);
+              sessionData = { ...stripSessionPasswords(sessionData), ...(security ? { security } : {}) };
               ls.s('session', sessionData);
               set({ ...sessionData, isLoading: false });
 
@@ -356,6 +358,7 @@ const useAuthStore = create((set, get) => ({
         tenant_id: foundTenantId || 'local',
         roles,
         isLoggedIn: true,
+        ...(security ? { security } : {}),
       };
 
       ls.s('session', sessionData);
@@ -417,7 +420,7 @@ const useAuthStore = create((set, get) => ({
   // ── Logout ────────────────────────────────────────────────────
   logout: () => {
     ls.r('session');
-    set({ user: null, tenant_id: null, roles: [], isLoggedIn: false });
+    set({ user: null, tenant_id: null, roles: [], isLoggedIn: false, security: null });
   },
 
   // ── Check session dari localStorage ──────────────────────────
@@ -447,15 +450,24 @@ const useAuthStore = create((set, get) => ({
     const updatedUser = { ...current.user, ...data };
     delete updatedUser.password;
     delete updatedUser.pin;
-    const sessionData = { 
-      user: updatedUser, 
-      tenant_id: current.tenant_id, 
-      roles: current.roles, 
-      isLoggedIn: true 
+    const sessionData = {
+      user: updatedUser,
+      tenant_id: current.tenant_id,
+      roles: current.roles,
+      isLoggedIn: true,
+      ...(current.security ? { security: current.security } : {}),
     };
-    
+
     ls.s('session', sessionData);
     set({ user: updatedUser });
+  },
+
+  // ── Setelah berhasil ganti password: matikan pengingat untuk sesi ini ──
+  markPasswordChanged: () => {
+    const security = { perlu_ganti_password: false, alasan: null, dicek_pada: new Date().toISOString() };
+    const session = ls.g('session', null);
+    if (session?.isLoggedIn) ls.s('session', { ...session, security });
+    set({ security });
   },
 }));
 
