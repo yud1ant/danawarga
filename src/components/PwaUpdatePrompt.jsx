@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 
 const UPDATE_CHECK_INTERVAL_MS = 10 * 60 * 1000;
-// "Nanti" hanya menunda sementara. Dulu "Nanti" menyembunyikan notifikasi untuk versi itu
-// selama aplikasi belum ditutup penuh (di Android bisa berhari-hari).
-const DISMISS_SNOOZE_MS = 30 * 60 * 1000;
+// Tidak ada tombol "Nanti": notifikasi tetap terlihat (di bawah, tidak menutupi form)
+// sampai pengguna menekan "Perbarui". Tidak memperbarui otomatis.
 
 function isLocalDevHost() {
   return ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname);
@@ -18,7 +17,6 @@ export default function PwaUpdatePrompt() {
   const [updateReady, setUpdateReady] = useState(false);
   const [waitingWorker, setWaitingWorker] = useState(null);
   const [updating, setUpdating] = useState(false);
-  const dismissedUntilRef = useRef(0);
   const reloadOnControllerChangeRef = useRef(false);
   const reloadStartedRef = useRef(false);
   const reloadFallbackRef = useRef(null);
@@ -32,7 +30,7 @@ export default function PwaUpdatePrompt() {
     const hadControllerOnLoad = Boolean(navigator.serviceWorker.controller);
 
     const showUpdate = (worker = null) => {
-      if (!mounted || Date.now() < dismissedUntilRef.current) return;
+      if (!mounted) return;
       setWaitingWorker(worker);
       setUpdateReady(true);
     };
@@ -107,11 +105,6 @@ export default function PwaUpdatePrompt() {
 
   if (!updateReady) return null;
 
-  const handleDismiss = () => {
-    dismissedUntilRef.current = Date.now() + DISMISS_SNOOZE_MS;
-    setUpdateReady(false);
-  };
-
   const handleUpdate = () => {
     setUpdating(true);
     reloadOnControllerChangeRef.current = true;
@@ -177,22 +170,6 @@ export default function PwaUpdatePrompt() {
         </div>
       </div>
 
-      <button
-        type="button"
-        onClick={handleDismiss}
-        disabled={updating}
-        style={{
-          border: 'none',
-          background: 'transparent',
-          color: '#94a3b8',
-          fontSize: 12,
-          fontWeight: 900,
-          padding: '9px 4px',
-          cursor: updating ? 'default' : 'pointer',
-        }}
-      >
-        Nanti
-      </button>
       <button
         type="button"
         onClick={handleUpdate}
