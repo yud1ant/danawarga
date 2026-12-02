@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { fmt } from '../utils';
 import CustomSelect from './CustomSelect';
-import { getSpWithdrawalLiquidity } from '../lib/withdrawalLiquidity';
+import { getWithdrawalCapacity } from '../lib/withdrawalLiquidity';
 
 export default function TarikSimpananForm({ user, fin, txns, withdrawals, familyGroups, wargaList, onSubmit, onClose }) {
   // Find family members
@@ -50,11 +50,13 @@ export default function TarikSimpananForm({ user, fin, txns, withdrawals, family
     );
   };
 
-  const spLiquidity = useMemo(
-    () => getSpWithdrawalLiquidity(fin, withdrawals),
+  // Kas SP + talangan yang masih mungkin dari dompet lain. Warga cukup melihat
+  // totalnya; rincian talangan hanya untuk pengurus.
+  const withdrawalCapacity = useMemo(
+    () => getWithdrawalCapacity(fin, withdrawals),
     [fin, withdrawals],
   );
-  const cashSpTersedia = spLiquidity.availableCash;
+  const cashSpTersedia = withdrawalCapacity.maxWithdrawal;
   const maxBisaTarik = Math.min(activeSaldo, cashSpTersedia);
   const isLimitedByCash = cashSpTersedia < activeSaldo;
 
@@ -189,7 +191,7 @@ export default function TarikSimpananForm({ user, fin, txns, withdrawals, family
           <span style={{ fontWeight: 800, color: '#0f172a' }}>{fmt(activeSaldo)}</span>
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#64748b' }}>
-          <span>Kas SP Tersedia:</span>
+          <span>Dana Siap Ditarik:</span>
           <span style={{ fontWeight: 700, color: cashSpTersedia < 100000 ? '#dc2626' : '#16a34a' }}>{fmt(cashSpTersedia)}</span>
         </div>
         

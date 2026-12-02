@@ -8,6 +8,8 @@ import { DEFAULT_JENIS_IURAN } from '../constants';
 import CustomSelect from '../components/CustomSelect';
 import { uploadArchiveFile } from '../lib/mediaUpload';
 import { isFundTransferTransaction } from '../lib/fundTransfer';
+import TalanganSpCard from '../components/TalanganSpCard';
+import { getSpWithdrawalLiquidity } from '../lib/withdrawalLiquidity';
 
 const MAX_ARCHIVE_FILE_SIZE = 5 * 1024 * 1024;
 
@@ -121,7 +123,7 @@ export default function LaporanPage() {
   const canSeeSP = isAdmin || isBendahara;           // Simpan Pinjam: hanya admin & bendahara
   const canSeeTunggakan = isAdmin || isBendahara || isKoordinator;  // Tunggakan: + koordinator
 
-  const { txns, payments, funds, loans, wargaList, familyGroups, settings, withdrawals, archives, addArchive, setToast, getFin } = useAppStore();
+  const { txns, payments, funds, loans, wargaList, familyGroups, settings, withdrawals, archives, addArchive, setToast, getFin, lunasiTalanganManual } = useAppStore();
   const { user } = useAuthStore();
   const fin = getFin();
   const financeFunds = fin.funds || funds;
@@ -791,6 +793,16 @@ export default function LaporanPage() {
               </div>
             );
           })()}
+
+          {/* Talangan antar dana (SQL 15): muncul hanya kalau pernah ada talangan */}
+          <TalanganSpCard
+            txns={txns}
+            funds={financeFunds}
+            withdrawals={withdrawals}
+            kasSp={getSpWithdrawalLiquidity(getFin(), withdrawals).availableCash}
+            isAdmin={isAdmin}
+            onLunasi={lunasiTalanganManual}
+          />
 
           <div className="card">
             <div className="sec-title">Rekap Simpanan per {settings?.sebutan_anggota || 'Warga'}</div>

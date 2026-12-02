@@ -3,6 +3,7 @@ import { useOutletContext, useNavigate } from 'react-router-dom';
 import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import { fmt, fmtNum } from '../utils';
+import { getTalanganOutstanding } from '../lib/withdrawalLiquidity';
 
 function DashIcon({ children, size = 17, bg = '#fff1f2', color = '#dc2626' }) {
   return (
@@ -72,6 +73,9 @@ export default function Dashboard() {
   const { funds, txns, wargaList = [], familyGroups = [], settings } = store;
   
   const fin = store.getFin();
+  // Talangan SP antar dompet (SQL 15). Hanya informasi; angka kas efektif tidak berubah.
+  const talangan = useMemo(() => getTalanganOutstanding(txns), [txns]);
+  const showTalangan = (isAdmin || isBendahara) && talangan.total > 0;
   const displayFunds = fin.funds || funds;
   const spAktif = settings?.sp_aktif !== false;
   const punyaPinjamanBerjalan = fin.totalPiutang > 0 || fin.activeLoans.length > 0;
@@ -284,7 +288,9 @@ export default function Dashboard() {
                 const fundCadangan = fin.cadanganByFund?.[f.id] || 0;
                 const fundCanLend = f.bisa_dipinjam !== false && !f.id.startsWith('FUND-');
                 const fundCapacity = fin.loanCapacityByFund?.[f.id] || 0;
-                const showFundDetail = fundPiutang > 0 || (fundCanLend && fundCadangan > 0);
+                const fundTalanganKeluar = showTalangan ? (talangan.byFund[f.id]?.sisa || 0) : 0;
+                const spUtangTalangan = showTalangan && f.id === 'SP' ? talangan.total : 0;
+                const showFundDetail = fundPiutang > 0 || (fundCanLend && fundCadangan > 0) || fundTalanganKeluar > 0 || spUtangTalangan > 0;
                 const displaySaldo = fundPiutang > 0 ? Math.max(0, (f.saldo || 0) - fundPiutang) : f.saldo;
 
                 return (
@@ -339,6 +345,26 @@ export default function Dashboard() {
                           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 900, color: '#059669' }}>
                             <span>Batas Pinjaman</span>
                             <span>{fmt(fundCapacity)}</span>
+                          </div>
+                        )}
+                        {fundTalanganKeluar > 0 && (
+                          <div style={{ marginTop: 6, paddingTop: 6, borderTop: '1px dashed rgba(2,132,199,0.3)', fontSize: 11, fontWeight: 700, color: '#0369a1' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                              <span>Ditalangkan ke SP</span>
+                              <span>{fmt(fundTalanganKeluar)}</span>
+                            </div>
+                            <div style={{ fontSize: 10, fontWeight: 600, color: '#64748b' }}>Kembali otomatis dari angsuran. Saldo milik dompet: {fmt((f.saldo || 0) + fundTalanganKeluar)}</div>
+                          </div>
+                        )}
+                        {spUtangTalangan > 0 && (
+                          <div style={{ marginTop: 6, paddingTop: 6, borderTop: '1px dashed rgba(2,132,199,0.3)', fontSize: 11, fontWeight: 700, color: '#0369a1' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                              <span>Utang talangan</span>
+                              <span>{fmt(spUtangTalangan)}</span>
+                            </div>
+                            <div style={{ fontSize: 10, fontWeight: 600, color: '#64748b' }}>
+                              {Object.values(talangan.byFund).map(item => `${(displayFunds.find(x => x.id === item.fund_id)?.nama) || item.fund_id} ${fmt(item.sisa)}`).join(' · ')}
+                            </div>
                           </div>
                         )}
                       </div>

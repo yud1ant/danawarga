@@ -8,6 +8,7 @@ import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { migrateToSupabase } from '../lib/supabaseInit';
 import { loadFromSupabase } from '../lib/supabaseSync';
 import AdminSettingsGuide from '../components/AdminSettingsGuide';
+import { getTalanganOutstanding } from '../lib/withdrawalLiquidity';
 
 const SHOW_HIDDEN_SETTINGS_SECTIONS = false;
 
@@ -171,7 +172,7 @@ function CloudSyncTab({ activeCommunityId }) {
 }
 
 export default function SettingsPage() {
-  const { settings, setSettings, activeCommunityId, funds, setFunds, setToast, setModal, closeModal, getFin } = useAppStore();
+  const { settings, setSettings, activeCommunityId, funds, setFunds, setToast, setModal, closeModal, getFin, txns } = useAppStore();
   
   const [f, setF] = useState({
     // ... (existing state)
@@ -259,6 +260,24 @@ export default function SettingsPage() {
       const cadanganBaru = Math.round((newPercent / 100) * saldo);
       return cadanganBaru > kasEfektif;
     });
+
+    // Talangan SP (SQL 15) yang belum kembali mengunci modul SP dan dompet penalangnya.
+    const talangan = getTalanganOutstanding(txns);
+    if (talangan.total > 0) {
+      if (settings?.sp_aktif === true && f.sp_aktif !== true) {
+        setToast(`Modul Simpan Pinjam belum bisa dimatikan. SP masih punya talangan ${fmt(talangan.total)} yang belum kembali ke dompet lain.`, 'error');
+        return;
+      }
+      const lockedFund = Object.keys(talangan.byFund).find(fundId => {
+        const next = (myFunds || []).find(item => item.id === fundId);
+        return !next || String(next.nama || '').trim().toLowerCase().startsWith('arsip -');
+      });
+      if (lockedFund) {
+        const name = (funds || []).find(item => item.id === lockedFund)?.nama || lockedFund;
+        setToast(`Dompet ${name} belum bisa dihapus atau diarsip. Masih ada talangan ${fmt(talangan.byFund[lockedFund].sisa)} yang belum kembali dari SP.`, 'error');
+        return;
+      }
+    }
 
     if (invalidReserve) {
       const saldo = Number(invalidReserve.saldo || 0);

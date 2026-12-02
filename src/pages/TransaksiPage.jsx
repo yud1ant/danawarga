@@ -19,6 +19,8 @@ import { finalizeDawisCollection } from '../lib/dawisCollectionRpc';
 import { isFundTransferTransaction } from '../lib/fundTransfer';
 import { supabase } from '../lib/supabase';
 import { transactionSearchParams } from '../lib/transactionSearch';
+import TalanganPlanPanel from '../components/TalanganPlanPanel';
+import { getWithdrawalShortfall, getWithdrawalTalanganPlan } from '../lib/withdrawalLiquidity';
 
 const PER_PAGE = 10;
 const isReportTxn = (txn, reportId) => (
@@ -415,7 +417,7 @@ function TransferDetailModal({ report, loans = [], onApprove, onReject, onClose 
 export default function TransaksiPage() {
   const { txns, funds, loans, wargaList, withdrawals, transferReports, dawisCollections, familyGroups,
     settings, setModal, activeCommunityId,
-    setTransferReports, approveWithdrawal, rejectWithdrawal, cairkanWithdrawal,
+    setTransferReports, approveWithdrawal, rejectWithdrawal, cairkanWithdrawal, getFin,
     setDawisCollections, submitDawisCollectionBatch, acceptDawisCollectionBatch, rejectDawisCollectionBatch, markDawisCollectionRead, deleteTxn } = useAppStore();
   const { user } = useAuthStore();
   const coordinatorDawis = getUserEffectiveDawis(user, wargaList, familyGroups, activeCommunityId);
@@ -627,6 +629,7 @@ export default function TransaksiPage() {
     ? (currentSearch?.data?.rows || []).map(item => ({ ...item, _type: 'txn', _date: item.tanggal }))
     : filtered.slice((safePage - 1) * PER_PAGE, safePage * PER_PAGE);
 
+  const [talanganWdId, setTalanganWdId] = useState(null);
   const pendingWd = (isAdmin || isBendahara)
     ? withdrawals.filter(w => w.status === 'PENDING' || w.status === 'DISETUJUI')
     : [];
@@ -1584,7 +1587,26 @@ export default function TransaksiPage() {
       )}
 
       {/* Pending Withdrawals */}
-      {pendingWd.length > 0 && (
+      {pendingWd.length > 0 && (() => {
+        const wdFin = getFin();
+        const fundName = (id) => (wdFin.funds || []).find(f => f.id === id)?.nama || id;
+        const renderPlanSummary = (w) => {
+          const plan = getWithdrawalTalanganPlan(w);
+          if (!plan.length) return null;
+          return (
+            <div style={{ background: '#f0f9ff', border: '1px solid #bae6fd', borderRadius: 12, padding: '10px 12px', marginBottom: 10 }}>
+              <div style={{ fontSize: 10, fontWeight: 800, color: '#0369a1', marginBottom: 6, textTransform: 'uppercase' }}>🤝 Ditalangi dari dompet lain:</div>
+              {plan.map(item => (
+                <div key={item.fund_id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 2 }}>
+                  <span style={{ color: '#475569' }}>• {fundName(item.fund_id)}</span>
+                  <span style={{ fontWeight: 700, color: '#0f172a' }}>{fmt(item.jumlah)}</span>
+                </div>
+              ))}
+              <div style={{ fontSize: 10, color: '#64748b', marginTop: 4 }}>Kembali otomatis dari angsuran pinjaman yang masuk ke SP.</div>
+            </div>
+          );
+        };
+        return (
         <div className="card">
           <div className="sec-title" style={{ background: '#fefce8', color: '#854d0e' }}>⏳ Pengajuan Penarikan ({pendingWd.length})</div>
           {pendingWd.map(w => (
@@ -1624,6 +1646,8 @@ export default function TransaksiPage() {
                 </div>
               )}
 
+              {renderPlanSummary(w)}
+
               {/* Keterangan */}
               {w.keterangan && (
                 <div style={{ marginBottom: 12 }}>
@@ -1632,12 +1656,31 @@ export default function TransaksiPage() {
                 </div>
               )}
 
+              {talanganWdId === w.id && isAdmin && ['PENDING', 'DISETUJUI'].includes(w.status) ? (
+                <TalanganPlanPanel
+                  withdrawal={w}
+                  fin={wdFin}
+                  withdrawals={withdrawals}
+                  submitLabel={w.status === 'PENDING' ? 'Setujui dengan Talangan' : 'Simpan Talangan'}
+                  onCancel={() => setTalanganWdId(null)}
+                  onSubmit={(plan) => requestTransactionConfirm(
+                    plan.length
+                      ? `Setujui penarikan ini dengan talangan ${plan.map(item => `${fundName(item.fund_id)} ${fmt(item.jumlah)}`).join(' + ')}? Uang baru dipindahkan saat bendahara mencairkan.`
+                      : 'Apakah Anda sudah yakin pengajuan penarikan ini benar dan siap disetujui?',
+                    () => { if (approveWithdrawal(w.id, plan)?.success) setTalanganWdId(null); },
+                  )}
+                />
+              ) : (
               <div style={{ display: 'flex', gap: 8 }}>
                 {w.status === 'PENDING' && isAdmin ? (
                   <>
                     <button className="btn-sm" style={{ flex: 1, background: '#fff1f2', color: '#be123c', border: '1px solid #fecdd3', borderRadius: 10, fontWeight: 700, padding: '10px' }} onClick={() => setTolakWdId(w.id)}>Tolak</button>
-                    <button className="btn-sm btn-success" style={{ flex: 1.5, borderRadius: 10, fontWeight: 700, padding: '10px' }} onClick={() => requestTransactionConfirm('Apakah Anda sudah yakin pengajuan penarikan ini benar dan siap disetujui?', () => approveWithdrawal(w.id))}>
-                      ✓ Setujui
+                    <button className="btn-sm btn-success" style={{ flex: 1.5, borderRadius: 10, fontWeight: 700, padding: '10px' }} onClick={() => (
+                      getWithdrawalShortfall(wdFin, withdrawals, w) > 0
+                        ? setTalanganWdId(w.id)
+                        : requestTransactionConfirm('Apakah Anda sudah yakin pengajuan penarikan ini benar dan siap disetujui?', () => approveWithdrawal(w.id))
+                    )}>
+                      {getWithdrawalShortfall(wdFin, withdrawals, w) > 0 ? '✓ Setujui + Talangan' : '✓ Setujui'}
                     </button>
                   </>
                 ) : w.status === 'PENDING' && isBendahara ? (
@@ -1653,6 +1696,16 @@ export default function TransaksiPage() {
                     <div style={{ fontSize: 12, color: '#475569', lineHeight: 1.5 }}>
                       Pengajuan sudah disetujui. Bendahara perlu upload bukti dan konfirmasi pencairan.
                     </div>
+                    {getWithdrawalShortfall(wdFin, withdrawals, w) > 0 && !getWithdrawalTalanganPlan(w).length && (
+                      <div style={{ fontSize: 12, color: '#b45309', marginTop: 6, lineHeight: 1.5 }}>
+                        Kas SP sekarang kurang {fmt(getWithdrawalShortfall(wdFin, withdrawals, w))}. Atur talangan supaya bisa dicairkan.
+                      </div>
+                    )}
+                    {(getWithdrawalShortfall(wdFin, withdrawals, w) > 0 || getWithdrawalTalanganPlan(w).length > 0) && (
+                      <button className="btn-sm" style={{ marginTop: 8, background: '#fff', border: '1px solid #93c5fd', color: '#1d4ed8', borderRadius: 8, fontWeight: 700, padding: '6px 10px' }} onClick={() => setTalanganWdId(w.id)}>
+                        {getWithdrawalTalanganPlan(w).length ? 'Ubah Talangan' : 'Atur Talangan'}
+                      </button>
+                    )}
                   </div>
                 ) : w.status === 'DISETUJUI' && isBendahara ? (
                   <div style={{ flex: 1 }}>
@@ -1683,8 +1736,9 @@ export default function TransaksiPage() {
                       style={{ width: '100%', borderRadius: 10, fontWeight: 800, padding: '12px', opacity: buktiWdUpload[w.id] ? 1 : 0.5 }} 
                       disabled={!buktiWdUpload[w.id]}
                       onClick={() => {
-                        requestTransactionConfirm('Apakah Anda sudah yakin pencairan penarikan ini benar dan siap disimpan?', () => {
-                          const result = cairkanWithdrawal(w.id, buktiWdUpload[w.id]);
+                        requestTransactionConfirm('Apakah Anda sudah yakin pencairan penarikan ini benar dan siap disimpan?', async () => {
+                          // Penarikan dengan talangan diproses di server (async).
+                          const result = await cairkanWithdrawal(w.id, buktiWdUpload[w.id]);
                           if (result?.success === false) return;
                           setBuktiWdUpload(p => { const n = { ...p }; delete n[w.id]; return n; });
                         });
@@ -1695,10 +1749,12 @@ export default function TransaksiPage() {
                   </div>
                 ) : null}
               </div>
+              )}
             </div>
           ))}
         </div>
-      )}
+        );
+      })()}
 
       {/* Tolak WD modal */}
       {tolakWdId && (

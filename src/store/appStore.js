@@ -18,7 +18,16 @@ import {
 import { INIT_SETTINGS, DEFAULT_JENIS_IURAN } from '../constants';
 import { scheduleFinancialSnapshotComparison } from '../lib/financialSnapshotMonitor';
 import { shouldDetectAutomaticTalangan } from '../lib/financialTransactions';
-import { getSpWithdrawalLiquidity } from '../lib/withdrawalLiquidity';
+import {
+  getSpWithdrawalLiquidity,
+  getTalanganCapacityByFund,
+  getTalanganOutstanding,
+  getWithdrawalCapacity,
+  getWithdrawalShortfall,
+  getWithdrawalTalanganPlan,
+  validateTalanganPlan,
+} from '../lib/withdrawalLiquidity';
+import { cairkanPenarikanTalangan, lunasiTalanganSp } from '../lib/talanganRpc';
 import { applyFinancialRealtimeEvent, mergeFinancialFundDefaults } from '../lib/financialRealtime';
 import { canApplyFinancialSnapshot, financialSyncToken, observeFinancialChange, subscribeFinancialWrites } from '../lib/financialSyncState';
 import { disburseLoan } from '../lib/loanDisbursementRpc';
@@ -1133,9 +1142,10 @@ const useAppStore = create((set, get) => ({
       alert(msg);
       return { success: false, msg };
     }
-    const spLiquidity = getSpWithdrawalLiquidity(get().getFin(), get().withdrawals);
-    if (amount > spLiquidity.availableCash) {
-      const msg = `Kas Simpan Pinjam saat ini belum mencukupi untuk penarikan tersebut. Silakan ajukan nominal maksimal ${fmt(spLiquidity.availableCash)}, atau hubungi Admin/Bendahara.`;
+    // Batas = kas SP + talangan yang masih mungkin dari dompet lain (SQL 15).
+    const withdrawalCapacity = getWithdrawalCapacity(get().getFin(), get().withdrawals);
+    if (amount > withdrawalCapacity.maxWithdrawal) {
+      const msg = `Kas Simpan Pinjam saat ini belum mencukupi untuk penarikan tersebut. Silakan ajukan nominal maksimal ${fmt(withdrawalCapacity.maxWithdrawal)}, atau hubungi Admin/Bendahara.`;
       alert(msg);
       return { success: false, msg };
     }
@@ -1148,17 +1158,102 @@ const useAppStore = create((set, get) => ({
     return { success: true, withdrawal: wd };
   },
 
-  approveWithdrawal: (wdId) => {
+  // Admin menyetujui penarikan. Kalau kas SP kurang, admin wajib memilih dompet
+  // penalang (talanganPlan) yang totalnya pas dengan kekurangan. Penarikan yang
+  // sudah DISETUJUI boleh diatur ulang talangannya sebelum dicairkan.
+  approveWithdrawal: (wdId, talanganPlan = []) => {
     if (!get().isSpEnabled()) {
       alert(get().getSpDisabledMessage());
-      return;
+      return { success: false, msg: get().getSpDisabledMessage() };
     }
     const { withdrawals } = get();
     const wd = withdrawals.find(w => w.id === wdId);
-    if (!wd || wd.status !== 'PENDING') return;
-    
-    // Status DISETUJUI berarti lampu hijau, tapi saldo belum terpotong di ledger
-    get().setWithdrawals(p => p.map(w => w.id === wdId ? { ...w, status: 'DISETUJUI', tanggal_approve: todayStr() } : w));
+    if (!wd || !['PENDING', 'DISETUJUI'].includes(wd.status)) {
+      return { success: false, msg: 'Pengajuan penarikan tidak ditemukan atau sudah diproses.' };
+    }
+
+    const fin = get().getFin();
+    const shortfall = getWithdrawalShortfall(fin, withdrawals, wd);
+    let plan = [];
+    if (shortfall > 0) {
+      const capacityByFund = getTalanganCapacityByFund(fin, withdrawals, wdId);
+      const check = validateTalanganPlan(talanganPlan, shortfall, capacityByFund, fin.funds);
+      if (!check.valid) {
+        const msg = check.errors[0];
+        alert(msg);
+        return { success: false, msg };
+      }
+      plan = check.items.map(item => ({ fund_id: item.fund_id, jumlah: Math.round(Number(item.jumlah)) }));
+    }
+
+    // Status DISETUJUI berarti lampu hijau, tapi saldo belum terpotong di ledger.
+    // Talangan baru dipindahkan saat bendahara mencairkan.
+    get().setWithdrawals(p => p.map(w => {
+      if (w.id !== wdId) return w;
+      const next = { ...w, status: 'DISETUJUI', tanggal_approve: w.tanggal_approve || todayStr() };
+      if (plan.length) next.talangan_plan = plan;
+      else if (w.talangan_plan) next.talangan_plan = null;
+      return next;
+    }));
+    return { success: true, talangan: plan };
+  },
+
+  withdrawalDisbursements: {},
+  cairkanWithdrawalTalangan: async (wdId, buktiAdmin) => {
+    const { activeCommunityId: tenantId } = get();
+    if (!isValidTenantId(tenantId)) return { success: false, msg: 'Komunitas belum terbaca. Muat ulang data.' };
+    if (get().withdrawalDisbursements[wdId]) return { success: false, msg: 'Pencairan sedang diproses.' };
+    set(state => ({ withdrawalDisbursements: { ...state.withdrawalDisbursements, [wdId]: true } }));
+    const proof = typeof buktiAdmin === 'string' ? buktiAdmin : JSON.stringify(buktiAdmin || '');
+    try {
+      const result = await cairkanPenarikanTalangan({
+        tenantId, withdrawalId: wdId, date: todayStr(), proof, actor: getCurrentInputActor() || {},
+      });
+      if (get().activeCommunityId !== tenantId) {
+        return { success: false, msg: 'Pencairan tersimpan, tetapi komunitas aktif berubah. Muat ulang komunitas asal.' };
+      }
+      // Server sudah menyimpan status penarikan; perbarui tampilan lokal tanpa kirim ulang.
+      const nextWithdrawals = get().withdrawals.map(w => w.id === wdId ? { ...w, ...result.withdrawal } : w);
+      ls.s('withdrawals', nextWithdrawals);
+      set({ withdrawals: nextWithdrawals });
+      get().applyCommittedFundTransfer(result);
+      await get().refreshFinancialFromCloud(tenantId);
+      return { success: true, duplicate: result.duplicate };
+    } catch (error) {
+      const msg = error?.message || 'Pencairan gagal. Muat ulang data dan periksa sebelum mencoba lagi.';
+      alert(msg);
+      return { success: false, msg };
+    } finally {
+      set(state => {
+        const next = { ...state.withdrawalDisbursements };
+        delete next[wdId];
+        return { withdrawalDisbursements: next };
+      });
+    }
+  },
+
+  // Pelunasan talangan manual oleh admin, dari kas SP yang ada.
+  lunasiTalanganManual: async (fundId, amount) => {
+    if (!get().isSpEnabled()) return { success: false, msg: get().getSpDisabledMessage() };
+    const { activeCommunityId: tenantId } = get();
+    if (!isValidTenantId(tenantId)) return { success: false, msg: 'Komunitas belum terbaca. Muat ulang data.' };
+    const nominal = Math.round(Number(amount) || 0);
+    if (nominal <= 0) return { success: false, msg: 'Nominal pelunasan harus lebih dari nol.' };
+    const sisa = getTalanganOutstanding(get().txns).byFund[fundId]?.sisa || 0;
+    if (nominal > sisa) return { success: false, msg: `Nominal melebihi sisa talangan (${fmt(sisa)}).` };
+    const kasSp = getSpWithdrawalLiquidity(get().getFin(), get().withdrawals).availableCash;
+    if (nominal > kasSp) return { success: false, msg: `Kas SP tersedia hanya ${fmt(kasSp)}.` };
+    try {
+      const result = await lunasiTalanganSp({
+        tenantId, requestId: uid(), fundId, amount: nominal, date: todayStr(), actor: getCurrentInputActor() || {},
+      });
+      if (get().activeCommunityId !== tenantId) return { success: false, msg: 'Komunitas aktif berubah. Muat ulang data.' };
+      get().applyCommittedFundTransfer(result);
+      await get().refreshFinancialFromCloud(tenantId);
+      return { success: true };
+    } catch (error) {
+      return { success: false, msg: error?.message || 'Pelunasan talangan gagal. Muat ulang data sebelum mencoba lagi.' };
+    }
   },
 
   cairkanWithdrawal: (wdId, buktiAdmin) => {
@@ -1176,9 +1271,12 @@ const useAppStore = create((set, get) => ({
     const wd = withdrawals.find(w => w.id === wdId);
     if (!wd || wd.status !== 'DISETUJUI') return { success: false, msg: 'Pengajuan penarikan tidak ditemukan atau belum disetujui.' };
 
+    // Penarikan dengan talangan dicairkan di server dalam satu transaksi (SQL 15).
+    if (getWithdrawalTalanganPlan(wd).length > 0) return get().cairkanWithdrawalTalangan(wdId, buktiAdmin);
+
     const spLiquidity = getSpWithdrawalLiquidity(get().getFin(), withdrawals, wdId);
     if (Number(wd.jumlah) > spLiquidity.availableCash) {
-      const msg = `Pencairan ditunda karena Kas SP tersedia hanya ${fmt(spLiquidity.availableCash)}. Hubungi Admin/Bendahara untuk menambah kas SP terlebih dahulu.`;
+      const msg = `Pencairan ditunda karena Kas SP tersedia hanya ${fmt(spLiquidity.availableCash)}. Minta admin mengatur talangan dari dompet lain terlebih dahulu.`;
       alert(msg);
       return { success: false, msg };
     }
