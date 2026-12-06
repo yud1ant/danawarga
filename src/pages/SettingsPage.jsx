@@ -9,6 +9,7 @@ import { migrateToSupabase } from '../lib/supabaseInit';
 import { loadFromSupabase } from '../lib/supabaseSync';
 import AdminSettingsGuide from '../components/AdminSettingsGuide';
 import { getTalanganOutstanding } from '../lib/withdrawalLiquidity';
+import { MASA_TENGGANG_HARI } from '../lib/tunggakanPinjaman';
 
 const SHOW_HIDDEN_SETTINGS_SECTIONS = false;
 
@@ -210,6 +211,8 @@ export default function SettingsPage() {
     pinjaman_min_saldo: settings?.pinjaman_min_saldo || 0,
     pinjaman_max_cicilan: settings?.pinjaman_max_cicilan || 12,
     pinjaman_boleh_aktif_ganda: settings?.pinjaman_boleh_aktif_ganda !== false,
+    kunci_pinjaman_telat: settings?.kunci_pinjaman_telat === true,
+    kunci_pinjaman_telat_batas: settings?.kunci_pinjaman_telat_batas || 2,
     iuran_mulai: settings?.iuran_mulai || new Date().toISOString().slice(0, 7),
   });
 
@@ -299,6 +302,8 @@ export default function SettingsPage() {
       admin_fee_minimal: Number(f.admin_fee_minimal),
       pinjaman_min_saldo: Number(f.pinjaman_min_saldo),
       pinjaman_max_cicilan: Math.max(1, Number(f.pinjaman_max_cicilan) || 12),
+      kunci_pinjaman_telat: f.kunci_pinjaman_telat === true,
+      kunci_pinjaman_telat_batas: Math.min(99, Math.max(1, Math.floor(Number(f.kunci_pinjaman_telat_batas)) || 2)),
       pinjaman_boleh_aktif_ganda: f.pinjaman_boleh_aktif_ganda !== false,
       pengumuman,
       slideshow_images: slides.map(normalizeSlide).filter(s => s.url),
@@ -955,6 +960,35 @@ export default function SettingsPage() {
                         <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>Jika dimatikan, warga harus menunggu pinjaman sebelumnya selesai atau ditolak sebelum mengajukan lagi.</div>
                       </div>
                     </label>
+
+                    <label style={{ display: 'flex', alignItems: 'flex-start', gap: 12, cursor: 'pointer', color: '#b91c1c' }}>
+                      <input type="checkbox" checked={f.kunci_pinjaman_telat} onChange={e => setF({...f, kunci_pinjaman_telat: e.target.checked})} style={{ marginTop: 2 }} />
+                      <div>
+                        <div style={{ fontWeight: 700, fontSize: 13 }}>Kunci Pengajuan bagi Warga yang Sering Telat Bayar</div>
+                        <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>
+                          Cicilan dihitung telat bila dibayar lebih dari {MASA_TENGGANG_HARI} hari setelah jatuh tempo. Warga yang telat sebanyak batas di bawah tidak bisa mengajukan pinjaman berikutnya sampai admin membuka kunci.
+                        </div>
+                      </div>
+                    </label>
+
+                    {f.kunci_pinjaman_telat && (
+                      <div style={{ marginLeft: 30 }}>
+                        <label className="lbl" style={{ fontSize: 11 }}>Dikunci bila telat (kali)</label>
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          min="1"
+                          max="99"
+                          value={f.kunci_pinjaman_telat_batas}
+                          onChange={e => setF({...f, kunci_pinjaman_telat_batas: e.target.value})}
+                          placeholder="2"
+                          style={{ padding: '8px 12px', fontSize: 13, maxWidth: 120 }}
+                        />
+                        <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>
+                          Dihitung dari semua pinjaman yang tercatat tanggal cairnya. Setelah admin membuka kunci, hitungan mulai dari nol.
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               </>

@@ -2,8 +2,9 @@ import { useMemo, useState } from 'react';
 import { useOutletContext, useNavigate } from 'react-router-dom';
 import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
-import { fmt, fmtNum } from '../utils';
+import { fmt, fmtNum, todayStr } from '../utils';
 import { getTalanganOutstanding } from '../lib/withdrawalLiquidity';
+import { getRingkasanTunggakan } from '../lib/tunggakanPinjaman';
 
 function DashIcon({ children, size = 17, bg = '#fff1f2', color = '#dc2626' }) {
   return (
@@ -65,6 +66,7 @@ export default function Dashboard() {
     familyGroups: s.familyGroups,
     settings: s.settings,
     loans: s.loans,
+    payments: s.payments,
     withdrawals: s.withdrawals,
     arisans: s.arisans,
     getFin: s.getFin,
@@ -76,6 +78,11 @@ export default function Dashboard() {
   // Talangan SP antar dompet (SQL 15). Hanya informasi; angka kas efektif tidak berubah.
   const talangan = useMemo(() => getTalanganOutstanding(txns), [txns]);
   const showTalangan = (isAdmin || isBendahara) && talangan.total > 0;
+  // Tunggakan cicilan (hanya admin & bendahara). Dihitung untuk tampilan; status pinjaman tidak diubah.
+  const tunggakan = useMemo(
+    () => getRingkasanTunggakan(store.loans || [], store.payments || [], todayStr()),
+    [store.loans, store.payments],
+  );
   const displayFunds = fin.funds || funds;
   const spAktif = settings?.sp_aktif !== false;
   const punyaPinjamanBerjalan = fin.totalPiutang > 0 || fin.activeLoans.length > 0;
@@ -439,6 +446,45 @@ export default function Dashboard() {
             </div>
           )}
         </div>
+
+        {/* Tunggakan Cicilan - KHUSUS ADMIN & BENDAHARA */}
+        {(isAdmin || isBendahara) && spAktif && (tunggakan.countPenunggak > 0 || fin.activeLoans.length > 0) && (
+          <div>
+            <h2 style={{ fontSize: 18, fontWeight: 900, color: '#0f172a', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 10, letterSpacing: '-0.5px' }}>
+              ⚠️ Tunggakan Cicilan
+            </h2>
+            <div className="card" style={{ padding: 8 }}>
+              {tunggakan.countPenunggak === 0 ? (
+                <div className="empty" style={{ padding: '24px 20px', color: '#15803d' }}>✓ Semua cicilan lancar</div>
+              ) : (
+                <>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8, padding: '12px 16px', background: '#fff7ed', borderRadius: 12 }}>
+                    <div>
+                      <div style={{ fontSize: 11, fontWeight: 800, color: '#c2410c', textTransform: 'uppercase' }}>Total Tunggakan</div>
+                      <div style={{ fontSize: 20, fontWeight: 900, color: '#c2410c' }}>{fmt(tunggakan.totalNominal)}</div>
+                    </div>
+                    <div style={{ textAlign: 'right', fontSize: 12, color: '#9a3412', fontWeight: 700, alignSelf: 'center' }}>
+                      {tunggakan.countPenunggak} penunggak · {tunggakan.countPinjaman} pinjaman
+                      {tunggakan.countLewatAkhir > 0 && <div style={{ fontSize: 11 }}>{tunggakan.countLewatAkhir} lewat jatuh tempo akhir</div>}
+                    </div>
+                  </div>
+                  {tunggakan.warga.slice(0, 5).map(row => (
+                    <div key={row.warga_id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '14px 16px', borderBottom: '1px solid rgba(15,23,42,0.04)' }}>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: 14, fontWeight: 800, color: '#0f172a', overflowWrap: 'anywhere' }}>{row.nama || '-'}</div>
+                        <div style={{ fontSize: 12, fontWeight: 600, color: '#b91c1c', marginTop: 2 }}>Nunggak {row.kali}× · {row.hariTerlambat} hari</div>
+                      </div>
+                      <span style={{ fontSize: 14, fontWeight: 900, color: '#b91c1c', flexShrink: 0 }}>{fmt(row.nominal)}</span>
+                    </div>
+                  ))}
+                  <div style={{ padding: '14px 16px', textAlign: 'center', fontSize: 13, fontWeight: 800, color: '#e11d48', cursor: 'pointer' }} onClick={() => navigate('/simpan-pinjam')}>
+                    {tunggakan.warga.length > 5 ? `Lihat Semua (${tunggakan.warga.length}) →` : 'Buka Simpan Pinjam →'}
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Active Loans Summary */}
         {canSeeFinancialSummary && tampilkanPinjamanAktif && (

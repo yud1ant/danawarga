@@ -231,6 +231,7 @@ const useAppStore = create((set, get) => ({
   adminNotifs: ls.g('adminNotifs', []),
   broadcasts: ls.g('broadcasts', []),
   broadcastDismissals: ls.g('broadcast_dismissals', []),
+  loanUnlocks: ls.g('loan_unlocks', []),
   pollingList: ls.g('pollingList', []),
   familyGroups: ls.g('familyGroups', []),
   inventaris: ls.g('inventaris', []),
@@ -2236,6 +2237,35 @@ const useAppStore = create((set, get) => ({
     set({ broadcastDismissals: next });
     if (isValidTenantId(tenantId)) sync.broadcastDismissal(item, tenantId);
   },
+  // Buka kunci pengajuan pinjaman (khusus admin). Catatan disimpan di server dulu;
+  // hitungan telat warga ini kembali nol mulai tanggal hari ini.
+  bukaKunciPinjaman: async (wargaId, alasan) => {
+    const actor = getCurrentInputActor() || {};
+    const roles = (actor.roles || []).map(role => String(role).toLowerCase());
+    if (!roles.includes('admin')) return { success: false, msg: 'Hanya admin yang bisa membuka kunci.' };
+    const teks = String(alasan || '').trim();
+    if (teks.length < 3) return { success: false, msg: 'Alasan wajib diisi (minimal 3 huruf).' };
+    if (!wargaId) return { success: false, msg: 'Warga tidak ditemukan.' };
+    const tenantId = getReliableTenantId(get().activeCommunityId);
+    if (!isValidTenantId(tenantId)) return { success: false, msg: 'Komunitas tidak valid.' };
+    const item = {
+      id: uid(),
+      tenant_id: tenantId,
+      warga_id: wargaId,
+      tanggal: todayStr(),
+      alasan: teks,
+      created_by: actor.id || null,
+      created_by_nama: actor.nama || null,
+      created_at: new Date().toISOString(),
+    };
+    const result = await sync.loanUnlock(item, tenantId);
+    if (!result?.success) return { success: false, msg: result?.msg || 'Gagal menyimpan.' };
+    if (getReliableTenantId(get().activeCommunityId) !== tenantId) return { success: true };
+    const next = [item, ...(get().loanUnlocks || [])];
+    ls.s('loan_unlocks', next);
+    set({ loanUnlocks: next });
+    return { success: true };
+  },
   addBroadcast: (judul, pesan, tipe, target) => {
     const item = { id: uid(), judul, pesan, tipe, target, created_at: new Date().toISOString() };
     get().setBroadcasts(p => [item, ...p]);
@@ -2460,6 +2490,7 @@ const useAppStore = create((set, get) => ({
       adminNotifs: ls.g('adminNotifs', []),
       broadcasts: ls.g('broadcasts', []),
       broadcastDismissals: ls.g('broadcast_dismissals', []),
+      loanUnlocks: ls.g('loan_unlocks', []),
       pollingList: ls.g('pollingList', []),
       familyGroups: ls.g('familyGroups', []),
       barangWarga: ls.g('barangWarga', []),
@@ -2509,6 +2540,7 @@ const useAppStore = create((set, get) => ({
       if (data.barangWarga?.length) updates.barangWarga = data.barangWarga;
       if (data.adminNotifs?.length) updates.adminNotifs = data.adminNotifs;
       if (data.broadcastDismissals?.length) updates.broadcastDismissals = data.broadcastDismissals;
+      if (data.loanUnlocks?.length) updates.loanUnlocks = data.loanUnlocks;
       if (data.transferReports?.length) updates.transferReports = data.transferReports;
 
       set(updates);
@@ -2520,6 +2552,7 @@ const useAppStore = create((set, get) => ({
         ls.s('funds', updates.funds);
       }
       if (updates.broadcastDismissals) ls.s('broadcast_dismissals', updates.broadcastDismissals);
+      if (updates.loanUnlocks) ls.s('loan_unlocks', updates.loanUnlocks);
       if (updates.transferReports) ls.s('transfer_reports', updates.transferReports);
       console.log('[Supabase] Data loaded for community:', id);
       // Audit pembanding saldo hanya bermakna kalau data keuangan cloud sudah terpasang.
@@ -2741,12 +2774,14 @@ const useAppStore = create((set, get) => ({
       payments: keepWhenCloudEmpty(data.payments, current.payments),
       withdrawals: keepWhenCloudEmpty(data.withdrawals, current.withdrawals),
       transferReports: keepWhenCloudEmpty(data.transferReports, current.transferReports),
+      loanUnlocks: keepWhenCloudEmpty(data.loanUnlocks, current.loanUnlocks),
     };
     set(updates);
     ls.s('loans', updates.loans);
     ls.s('payments', updates.payments);
     ls.s('withdrawals', updates.withdrawals);
     ls.s('transfer_reports', updates.transferReports);
+    ls.s('loan_unlocks', updates.loanUnlocks);
     return { success: financialResult?.success !== false, financial: financialResult };
   },
 
@@ -2798,6 +2833,7 @@ const useAppStore = create((set, get) => ({
       adminNotifs: keepWhenCloudEmpty(data.adminNotifs, current.adminNotifs),
       broadcasts: keepWhenCloudEmpty(data.broadcasts, current.broadcasts),
       broadcastDismissals: keepWhenCloudEmpty(data.broadcastDismissals, current.broadcastDismissals),
+      loanUnlocks: keepWhenCloudEmpty(data.loanUnlocks, current.loanUnlocks),
       pollingList: keepWhenCloudEmpty(data.pollingList, current.pollingList),
       familyGroups: keepWhenCloudEmpty(data.familyGroups, current.familyGroups),
       barangWarga: keepWhenCloudEmpty(data.barangWarga, current.barangWarga),
@@ -2823,6 +2859,7 @@ const useAppStore = create((set, get) => ({
     ls.s('adminNotifs', updates.adminNotifs);
     ls.s('broadcasts', updates.broadcasts);
     ls.s('broadcast_dismissals', updates.broadcastDismissals);
+    ls.s('loan_unlocks', updates.loanUnlocks);
     ls.s('pollingList', updates.pollingList);
     ls.s('familyGroups', updates.familyGroups);
     ls.s('barangWarga', updates.barangWarga);
@@ -2958,7 +2995,7 @@ const useAppStore = create((set, get) => ({
       activeCommunityId: 'default',
       settings: INIT_SETTINGS,
       funds: [], txns: [], loans: [], payments: [],
-      wargaList: [], withdrawals: [], transferReports: [], arisans: [], kataWarga: [], kataSaya: [], nomorPenting: [], adminNotifs: [], broadcasts: [], broadcastDismissals: [], pollingList: [], familyGroups: [], barangWarga: [], galleryAlbums: [], archives: [], modal: null,
+      wargaList: [], withdrawals: [], transferReports: [], arisans: [], kataWarga: [], kataSaya: [], nomorPenting: [], adminNotifs: [], broadcasts: [], broadcastDismissals: [], loanUnlocks: [], pollingList: [], familyGroups: [], barangWarga: [], galleryAlbums: [], archives: [], modal: null,
       _unsubscribeRealtime: null,
     });
   },
@@ -3437,7 +3474,7 @@ const useAppStore = create((set, get) => ({
 // ── Migration Check ─────────────────────────────────────────────
 // If no community-specific data exists but global data does, migrate it to 'default'
 const migrateToDefault = () => {
-const isolated = ['settings', 'funds', 'txns', 'loans', 'payments', 'warga', 'arisans', 'withdrawals', 'transfer_reports', 'dawis_collections', 'kataWarga', 'kataSaya', 'nomorPenting', 'adminNotifs', 'broadcasts', 'pollingList', 'familyGroups', 'inventaris', 'barangWarga', 'galleryAlbums', 'archives'];
+const isolated = ['settings', 'funds', 'txns', 'loans', 'payments', 'warga', 'arisans', 'withdrawals', 'transfer_reports', 'dawis_collections', 'kataWarga', 'kataSaya', 'nomorPenting', 'adminNotifs', 'broadcasts', 'pollingList', 'familyGroups', 'inventaris', 'barangWarga', 'galleryAlbums', 'archives', 'loan_unlocks'];
   isolated.forEach(k => {
     const globalKey = `dw_${k}`;
     const localKey = `dw_default_${k}`;

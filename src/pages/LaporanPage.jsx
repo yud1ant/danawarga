@@ -9,6 +9,8 @@ import CustomSelect from '../components/CustomSelect';
 import { uploadArchiveFile } from '../lib/mediaUpload';
 import { isFundTransferTransaction } from '../lib/fundTransfer';
 import TalanganSpCard from '../components/TalanganSpCard';
+import BukuTabunganModal from '../components/BukuTabungan';
+import { getBukuTabungan } from '../lib/bukuTabungan';
 import { getSpWithdrawalLiquidity } from '../lib/withdrawalLiquidity';
 
 const MAX_ARCHIVE_FILE_SIZE = 5 * 1024 * 1024;
@@ -145,6 +147,7 @@ export default function LaporanPage() {
   const [startMonth, setStartMonth] = useState(defaultMonth);
   const [endMonth, setEndMonth] = useState(defaultMonth);
   const [reportMode, setReportMode] = useState('detail');
+  const [bukuWarga, setBukuWarga] = useState(null);
 
   useEffect(() => {
     if (!reportMths.includes(startMonth)) setStartMonth(defaultMonth);
@@ -235,18 +238,11 @@ export default function LaporanPage() {
     });
   }, [financeFunds, settingsFundIds, txnsByFund]);
 
-  // Rekap simpanan (Sesuai Periode / Historis) - FIXED: ikut kurangi withdrawals
+  // Rekap simpanan sampai akhir periode. Rumusnya sama dengan rekap SIMPIN dan buku tabungan:
+  // hanya SIMPANAN MASUK dan PENARIKAN dana SP (angsuran dan pencairan pinjaman tidak ikut).
   const rekapSimpanan = (wargaList || []).map(w => {
-    // Ambil transaksi SP khusus warga ini sampai akhir periode (support tanggal & _date)
-    const wTxns = txns.filter(t => t.dana === 'SP' && t.warga_id === w.id && getTxnMonth(t) <= endMonth);
-    const totalMasuk = wTxns.filter(t => t.jenis === 'MASUK').reduce((s, t) => s + t.jumlah, 0);
-    const totalTarik = wTxns.filter(t => t.jenis === 'KELUAR').reduce((s, t) => s + t.jumlah, 0);
-    // PERBAIKAN: Tambah juga penarikan APPROVED yang mungkin belum jadi txns
-    const wdTarik = (withdrawals || []).filter(wd => wd.warga_id === w.id && wd.status === 'APPROVED' && (wd.tanggal || '').slice(0, 7) <= endMonth).reduce((s, wd) => s + wd.jumlah, 0);
-    // Hindari double-count: jika sudah ada txns PENARIKAN dari cairkan, wdTarik = 0 secara efektif
-    // Cek apakah withdrawal sudah punya txns tercatat:
-    const totalTarikFinal = Math.max(totalTarik, wdTarik);
-    return { ...w, totalMasuk, totalTarik: totalTarikFinal, saldo: totalMasuk - totalTarikFinal };
+    const buku = getBukuTabungan(txns, withdrawals, w.id, { sampaiBulan: endMonth });
+    return { ...w, totalMasuk: buku.totalSetor, totalTarik: buku.totalTarik, saldo: buku.saldo };
   }).filter(w => w.saldo !== 0 || w.totalMasuk > 0).sort((a, b) => b.saldo - a.saldo);
 
   // Filter Mutasi Kas berdasarkan periode - FIXED: pakai getTxnMonth
@@ -808,16 +804,37 @@ export default function LaporanPage() {
             <div className="sec-title">Rekap Simpanan per {settings?.sebutan_anggota || 'Warga'}</div>
             {rekapSimpanan.length === 0 ? <div className="empty">Tidak ada saldo simpanan</div> :
               rekapSimpanan.map(w => (
-                <div key={w.id} className="list-item" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div
+                  key={w.id}
+                  className="list-item"
+                  role="button"
+                  tabIndex={0}
+                  title="Lihat buku tabungan"
+                  onClick={() => setBukuWarga(w)}
+                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setBukuWarga(w); } }}
+                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer' }}
+                >
                   <div>
                     <div style={{ fontSize: 13, fontWeight: 600 }}>{w.nama}</div>
                     <div style={{ fontSize: 11, color: '#64748b' }}>Setor: {fmt(w.totalMasuk)} · Tarik: {fmt(w.totalTarik)}</div>
                   </div>
-                  <span style={{ fontSize: 13, fontWeight: 700, color: '#15803d' }}>{fmt(w.saldo)}</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: '#15803d' }}>{fmt(w.saldo)}</span>
+                    <span style={{ color: '#cbd5e1', fontSize: 14 }}>›</span>
+                  </div>
                 </div>
               ))
             }
           </div>
+          <BukuTabunganModal
+            warga={bukuWarga}
+            txns={txns}
+            withdrawals={withdrawals}
+            sampaiBulan={endMonth}
+            wName={id => (wargaList || []).find(x => x.id === id)?.nama || '-'}
+            fundNames={Object.fromEntries([...(funds || []).map(f => [f.id, f.nama]), ['SP', 'Simpan Pinjam']])}
+            onClose={() => setBukuWarga(null)}
+          />
         </>
       )}
 

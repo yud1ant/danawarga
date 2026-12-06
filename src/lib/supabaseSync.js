@@ -146,13 +146,14 @@ export async function loadLoanDataFromSupabase(tenant_id) {
     console.warn('[Supabase Sync] Loan data load failed:', error?.message || error);
     return null;
   });
-  const [loans, payments, withdrawals, transferReports] = await Promise.all([
+  const [loans, payments, withdrawals, transferReports, loanUnlocks] = await Promise.all([
     safe(db.select('loans', { tenant_id })),
     safe(db.select('payments', { tenant_id })),
     safe(db.select('withdrawals', { tenant_id })),
     safe(db.select('transfer_reports', { tenant_id })),
+    safe(db.select('loan_unlocks', { tenant_id })),
   ]);
-  return { loans, payments, withdrawals, transferReports };
+  return { loans, payments, withdrawals, transferReports, loanUnlocks };
 }
 
 export async function loadFromSupabase(tenant_id) {
@@ -181,6 +182,7 @@ export async function loadFromSupabase(tenant_id) {
       barangWarga,
       galleryAlbums,
       archives,
+      loanUnlocks,
     ] = await Promise.all([
       db.select('warga', { tenant_id }).catch(() => []),
       db.select('settings', { tenant_id }).then(d => d[0] || null).catch(() => null),
@@ -209,6 +211,8 @@ export async function loadFromSupabase(tenant_id) {
       db.select('barang_warga', { tenant_id }).catch(() => []),
       db.select('gallery_albums', { tenant_id }).catch(() => []),
       db.select('community_archives', { tenant_id }).catch(() => []),
+      // Catatan buka kunci pinjaman (SQL 16). Bila tabel belum ada, dianggap kosong.
+      db.select('loan_unlocks', { tenant_id }).catch(() => []),
     ]);
 
     return {
@@ -237,6 +241,7 @@ export async function loadFromSupabase(tenant_id) {
       barangWarga,
       galleryAlbums,
       archives,
+      loanUnlocks,
     };
   } catch (err) {
     console.error('[Supabase Sync] Load error:', err);
@@ -854,6 +859,35 @@ export const sync = {
       if (error) console.error('[Sync] BroadcastDismissal upsert error:', error.message, item);
     } catch (err) {
       console.error('[Sync] BroadcastDismissal error:', err);
+    }
+  },
+
+  // Catatan buka kunci pinjaman: hanya tambah (tidak ada ubah/hapus). Mengembalikan hasil
+  // supaya pemanggil tahu catatan benar-benar tersimpan di server.
+  async loanUnlock(item, tenant_id) {
+    if (!canSync()) return { success: false, msg: 'Tidak terhubung ke server.' };
+    try {
+      const targetTenantId = resolveTenantId(item?.tenant_id, tenant_id, 'LoanUnlock', item);
+      if (!targetTenantId || !item?.id || !item?.warga_id) return { success: false, msg: 'Data buka kunci tidak lengkap.' };
+      const row = {
+        id: item.id,
+        tenant_id: targetTenantId,
+        warga_id: item.warga_id,
+        tanggal: item.tanggal,
+        alasan: item.alasan,
+        created_by: item.created_by || null,
+        created_by_nama: item.created_by_nama || null,
+      };
+      const { error } = await supabase.from('loan_unlocks').insert(row);
+      if (error) {
+        console.error('[Sync] LoanUnlock insert error:', error.message, item);
+        const belumAda = /loan_unlocks/.test(error.message || '') && /(does not exist|schema cache|not find)/i.test(error.message || '');
+        return { success: false, msg: belumAda ? 'Tabel catatan buka kunci belum ada. Jalankan SQL 16 dulu.' : error.message };
+      }
+      return { success: true };
+    } catch (err) {
+      console.error('[Sync] LoanUnlock error:', err);
+      return { success: false, msg: err?.message || 'Gagal menyimpan.' };
     }
   },
 

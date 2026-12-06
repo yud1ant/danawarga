@@ -4,6 +4,8 @@ import useAppStore from '../store/appStore';
 import useAuthStore from '../store/authStore';
 import { fmt, fmtDate } from '../utils';
 import TxnDetailModal from '../components/TxnDetailModal';
+import BukuTabunganModal, { BukuTabunganList } from '../components/BukuTabungan';
+import { getBukuTabungan } from '../lib/bukuTabungan';
 
 const WDPILL = {
   PENDING: 'pill pill-yellow',
@@ -20,6 +22,7 @@ export default function SimpananPage() {
   const { user } = useAuthStore();
   const [selectedItem, setSelectedItem] = useState(null);
   const [rekapPage, setRekapPage] = useState(1);
+  const [bukuWarga, setBukuWarga] = useState(null);
   const { isAdmin, isBendahara } = useOutletContext() || {};
   const canManageSimpanan = isAdmin || isBendahara;
   const activeCommunity = (communities || []).find((community) => community.id === activeCommunityId);
@@ -230,58 +233,42 @@ export default function SimpananPage() {
           }
         </div>
 
-        {/* Mutasi Tabungan (Gabungan Masuk & Keluar) */}
+        {/* Mutasi Tabungan: buku tabungan dengan saldo berjalan (sama dengan yang dilihat admin) */}
         <div className="card">
           <div className="sec-title">Mutasi Tabungan</div>
-          {(() => {
-            // Gabungkan transaksi SIMPANAN (Masuk) dan PENARIKAN (Keluar) + Pengajuan Pending/Ditolak
-            const allMutasi = [
-              ...txns.filter(t => (t.jenis_txn === 'SIMPANAN' || t.jenis_txn === 'PENARIKAN') && t.warga_id === wargaId),
-              ...withdrawals.filter(w => w.warga_id === wargaId && w.status !== 'APPROVED')
-            ].sort((a, b) => {
-              const dateA = a.tanggal || a.created_at || '';
-              const dateB = b.tanggal || b.created_at || '';
-              const sortRes = dateB.localeCompare(dateA);
-              if (sortRes !== 0) return sortRes;
-              return (b.id || '').localeCompare(a.id || '');
-            });
+          <BukuTabunganList buku={getBukuTabungan(txns, withdrawals, wargaId)} onSelect={setSelectedItem} />
+        </div>
 
-            if (allMutasi.length === 0) return <div className="empty">Belum ada mutasi tabungan</div>;
-
-            return allMutasi.map(t => {
-              const isWdRequest = !!t.status; // Objek withdrawal punya field status
-              const isOut = t.jenis_txn === 'PENARIKAN' || t.jenis === 'KELUAR' || isWdRequest;
-              
-              return (
+        {/* Pengajuan penarikan yang belum cair atau ditolak */}
+        {(() => {
+          const pengajuan = withdrawals
+            .filter(w => w.warga_id === wargaId && w.status !== 'APPROVED')
+            .sort((a, b) => String(b.tanggal || b.created_at || '').localeCompare(String(a.tanggal || a.created_at || '')) || String(b.id || '').localeCompare(String(a.id || '')));
+          if (pengajuan.length === 0) return null;
+          return (
+            <div className="card">
+              <div className="sec-title">Pengajuan Penarikan</div>
+              {pengajuan.map(t => (
                 <div key={t.id} className="list-item" onClick={() => setSelectedItem(t)} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer' }}>
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: '#1e293b' }}>
-                      {t.keterangan || (isOut ? 'Penarikan Dana' : 'Setoran Simpanan')}
-                    </div>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: '#1e293b' }}>{t.keterangan || 'Penarikan Dana'}</div>
                     <div style={{ fontSize: 11, color: '#64748b', marginTop: 3, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
                       {fmtDate(t.tanggal)}
-                      {t.jenis_simpanan === 'keluarga' && (
-                        <span style={{ fontSize: 9, background: '#eff6ff', color: '#1d4ed8', padding: '2px 6px', borderRadius: 4, fontWeight: 800, border: '1px solid #dbeafe' }}>🏠 KELUARGA</span>
-                      )}
-                      {isWdRequest && (
-                        <span className={WDPILL[t.status] || 'pill pill-gray'} style={{ zoom: 0.8 }}>{t.status}</span>
-                      )}
+                      <span className={WDPILL[t.status] || 'pill pill-gray'} style={{ zoom: 0.8 }}>{t.status}</span>
                       {t.status === 'DITOLAK' && t.alasan_tolak && (
                         <span style={{ fontSize: 9, color: '#ef4444', fontStyle: 'italic' }}>({t.alasan_tolak})</span>
                       )}
                     </div>
                   </div>
                   <div style={{ textAlign: 'right', display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ fontSize: 13, fontWeight: 800, color: isOut ? '#dc2626' : '#16a34a' }}>
-                      {isOut ? '-' : '+'}{fmt(t.jumlah)}
-                    </span>
+                    <span style={{ fontSize: 13, fontWeight: 800, color: t.status === 'DITOLAK' ? '#94a3b8' : '#dc2626' }}>-{fmt(t.jumlah)}</span>
                     <span style={{ color: '#cbd5e1', fontSize: 14 }}>›</span>
                   </div>
                 </div>
-              );
-            });
-          })()}
-        </div>
+              ))}
+            </div>
+          );
+        })()}
 
         <TxnDetailModal 
           item={selectedItem} 
@@ -317,12 +304,24 @@ export default function SimpananPage() {
         {rekapSimpanan.length === 0 ? <div className="empty">Belum ada simpanan</div> : (
           <>
           {pagedRekapSimpanan.map(w => (
-            <div key={w.id} className="list-item" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div
+              key={w.id}
+              className="list-item"
+              role="button"
+              tabIndex={0}
+              title="Lihat buku tabungan"
+              onClick={() => setBukuWarga(w)}
+              onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setBukuWarga(w); } }}
+              style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer' }}
+            >
               <div>
                 <div style={{ fontSize: 13, fontWeight: 600 }}>{w.nama}</div>
                 <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>Setor: {fmt(w.totalMasuk)} · Tarik: {fmt(w.totalTarik)}</div>
               </div>
-              <div style={{ fontSize: 13, fontWeight: 700, color: '#15803d' }}>{fmt(w.saldo)}</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span style={{ fontSize: 13, fontWeight: 700, color: '#15803d' }}>{fmt(w.saldo)}</span>
+                <span style={{ color: '#cbd5e1', fontSize: 14 }}>›</span>
+              </div>
             </div>
           ))}
           {totalRekapPages > 1 && (
@@ -360,6 +359,15 @@ export default function SimpananPage() {
           <div className="alert-i" style={{ fontSize: 11, margin: '8px 14px' }}>Kelola penarikan dari halaman Transaksi.</div>
         </div>
       )}
+
+      <BukuTabunganModal
+        warga={bukuWarga}
+        txns={txns}
+        withdrawals={withdrawals}
+        wName={id => wargaList.find(w => w.id === id)?.nama || '-'}
+        fundNames={Object.fromEntries([...(funds || []).map(f => [f.id, f.nama]), ['SP', 'Simpan Pinjam']])}
+        onClose={() => setBukuWarga(null)}
+      />
     </div>
   );
 }

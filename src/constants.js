@@ -71,6 +71,8 @@ export const INIT_SETTINGS = {
   pinjaman_min_saldo: 0,
   pinjaman_max_cicilan: 12,
   pinjaman_boleh_aktif_ganda: true,
+  kunci_pinjaman_telat: false,
+  kunci_pinjaman_telat_batas: 2,
   sk_pinjaman: 'Saya menyetujui bahwa pinjaman ini akan dikembalikan sesuai komitmen yang telah disepakati dan tunduk pada aturan DANAWARGA.',
   sk_penabung: 'Program simpanan ini terbuka untuk seluruh warga. Dengan mendaftar sebagai penabung, Anda dapat menyimpan uang secara aman dan terkelola.',
   slideshow_images: [],

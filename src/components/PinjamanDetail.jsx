@@ -3,18 +3,14 @@ import { fmt, fmtDate, todayStr, isLoanAdminFeePaid } from '../utils';
 import useAppStore from '../store/appStore';
 import CustomSelect from './CustomSelect';
 import TransactionProofUpload from './TransactionProofUpload';
+import { getPaymentAmount } from '../lib/kartuPinjaman';
+import { getStatusKunci } from '../lib/kunciPinjaman';
+import { RincianTelat } from './KunciPinjaman';
 
 const PILL_CLS = {
   PENDING: 'pill pill-yellow', MENUNGGU_BENDAHARA: 'pill pill-blue',
   DISETUJUI: 'pill pill-blue', AKTIF: 'pill pill-green',
   TERLAMBAT: 'pill pill-red', LUNAS: 'pill pill-gray', DITOLAK: 'pill pill-gray',
-};
-
-const getPaymentAmount = (payment = {}) => {
-  const values = [payment.jumlah_bayar, payment.jumlah, payment.total_bayar, payment.pokok, payment.nominal]
-    .map(v => Number(v))
-    .filter(v => Number.isFinite(v) && v > 0);
-  return values[0] || 0;
 };
 
 const isTrueValue = (value) => value === true || value === 'true' || value === 1 || value === '1';
@@ -162,6 +158,17 @@ export default function PinjamanDetail({ loan, payments, fin, isAdmin, isBendaha
   const canApproveInitial = loan.status === 'PENDING' && (isAdmin || (!settings?.approval_2tahap && isBendahara));
   const canApproveSecond = settings?.approval_2tahap && loan.status === 'MENUNGGU_BENDAHARA' && isBendahara && onApproveBendahara;
   const canDisburse = loan.status === 'DISETUJUI' && (settings?.approval_2tahap ? isBendahara : (isAdmin || isBendahara));
+  // Pengajuan dari warga yang tercatat sering telat (mis. masuk sebelum aturan kunci dinyalakan).
+  const kunciPengaju = (isAdmin || isBendahara) && ['PENDING', 'MENUNGGU_BENDAHARA', 'DISETUJUI'].includes(loan.status)
+    ? getStatusKunci({
+      loans: useAppStore.getState().loans || [],
+      payments,
+      unlocks: useAppStore.getState().loanUnlocks || [],
+      settings,
+      wargaId: loan.warga_id,
+      today: todayStr(),
+    })
+    : null;
 
   return (
     <div>
@@ -171,12 +178,22 @@ export default function PinjamanDetail({ loan, payments, fin, isAdmin, isBendaha
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
         <div>
           <div style={{ fontSize: 16, fontWeight: 700 }}>{loan.nama_peminjam}</div>
-          <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>{fmtDate(loan.tanggal)}</div>
+          <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>
+            Diajukan {fmtDate(loan.tanggal)}
+            {loan.tanggal_dicairkan && <> · <b style={{ color: '#0f172a' }}>Cair {fmtDate(String(loan.tanggal_dicairkan).slice(0, 10))}</b></>}
+          </div>
         </div>
         <span className={PILL_CLS[loan.status] || 'pill pill-gray'}>{loan.status}</span>
       </div>
 
       {loan.alasan_tolak && <div className="alert-d" style={{ fontSize: 12, marginBottom: 12 }}><strong>Alasan penolakan: </strong>{loan.alasan_tolak}</div>}
+
+      {kunciPengaju?.terkunci && (
+        <div className="alert-w" style={{ fontSize: 12, marginBottom: 12 }}>
+          <strong>⚠️ Warga ini tercatat telat {kunciPengaju.kali} kali</strong> (batas kunci {kunciPengaju.batas} kali). Pengajuan tetap bisa diproses; keputusan di admin.
+          <RincianTelat rincian={kunciPengaju.rincian} color="#78350f" />
+        </div>
+      )}
 
       {loan.status === 'DISETUJUI' && (
         <div className="card" style={{ background: 'linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)', border: '1px solid #bcf0da', padding: '14px 16px', marginBottom: 12, display: 'flex', gap: 12, alignItems: 'center' }}>
