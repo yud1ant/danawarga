@@ -7,7 +7,7 @@ import KartuPinjamanModal, { KartuPinjamanContent, TunggakanBadge } from '../com
 import { getRingkasanTunggakan, getTanggalTampilPinjaman, getTunggakan } from '../lib/tunggakanPinjaman';
 import { getKartuPinjaman, getRekapPinjamanPerWarga } from '../lib/kartuPinjaman';
 import { getSaldoTabunganGabungan } from '../lib/bukuTabungan';
-import { KunciBadge, KunciPinjamanNotice } from '../components/KunciPinjaman';
+import { KunciBadge, KunciPinjamanPopup } from '../components/KunciPinjaman';
 import { getStatusKunci, getWargaTerkunci } from '../lib/kunciPinjaman';
 
 const PILL_CLS = {
@@ -29,6 +29,7 @@ export default function PinjamanPage() {
   const [loanPage, setLoanPage] = useState(1);
   const [viewMode, setViewMode] = useState('pinjaman');
   const [kartuWarga, setKartuWarga] = useState(null);
+  const [kunciPopup, setKunciPopup] = useState(false);
   const [cariWarga, setCariWarga] = useState('');
   const [wargaPage, setWargaPage] = useState(1);
   const activeCommunity = (communities || []).find((community) => community.id === activeCommunityId);
@@ -214,8 +215,6 @@ export default function PinjamanPage() {
               💰 Ke Menu Simpanan
             </button>
           </div>
-        ) : kunciSaya?.terkunci ? (
-          <KunciPinjamanNotice status={kunciSaya} />
         ) : blockingLoan ? (
           <div className="card" style={{ background: '#fff7ed', border: '1px solid #fed7aa', padding: '16px 20px', textAlign: 'center' }}>
             <div style={{ fontSize: 32, marginBottom: 12 }}>...</div>
@@ -225,7 +224,7 @@ export default function PinjamanPage() {
             </div>
           </div>
         ) : (
-          <button className="btn-primary btn-block" onClick={() => setModal({ type: 'pinjaman_baru' })}>+ Ajukan Pinjaman</button>
+          <button className="btn-primary btn-block" onClick={() => (kunciSaya?.terkunci ? setKunciPopup(true) : setModal({ type: 'pinjaman_baru' }))}>+ Ajukan Pinjaman</button>
         )
       )}
 
@@ -530,6 +529,7 @@ export default function PinjamanPage() {
         onOpenLoan={id => setModal({ type: 'pinjaman_detail', id })}
         onClose={() => setKartuWarga(null)}
       />
+      <KunciPinjamanPopup status={kunciSaya} open={kunciPopup} onClose={() => setKunciPopup(false)} />
     </div>
   );
 }

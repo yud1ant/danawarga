@@ -1,10 +1,12 @@
 // Kunci pengajuan pinjaman bagi warga yang sering telat bayar cicilan.
 // Hanya menghitung; tidak mengubah data. Aturan (ANALISIS-KUNCI-PINJAMAN-TELAT-2026-12-06.md):
-// - dihitung dari semua pinjaman warga yang sudah cair DAN tercatat tanggal cairnya;
-// - satu cicilan telat bila dibayar lewat masa tenggang, atau belum dibayar padahal tenggang sudah lewat;
+// - dihitung dari semua pinjaman warga yang sudah cair. Pinjaman yang dicairkan manual (tanpa tanggal cair)
+//   memakai tanggal pinjaman sebagai tanggal cair; kecuali data migrasi lama tanpa tanggal cair (diabaikan);
+// - satu cicilan telat bila bulan itu lewat tenggang tanpa pembayaran apa pun, atau
+//   (cicilan terakhir) sisa pinjaman belum lunas saat tenggangnya lewat;
 // - hanya cicilan yang jatuh tempo SETELAH tanggal buka kunci terakhir yang dihitung;
 // - terkunci bila pengaturan aktif dan jumlah telat >= batas.
-import { daysBetween, getJadwalCicilan } from './tunggakanPinjaman.js';
+import { daysBetween, getJadwalCicilan, getTanggalMulaiCicilan } from './tunggakanPinjaman.js';
 
 export const BATAS_TELAT_BAWAAN = 2;
 const STATUS_DIHITUNG = ['AKTIF', 'TERLAMBAT', 'LUNAS'];
@@ -27,27 +29,32 @@ export const getRiwayatBukaKunci = (unlocks = [], wargaId) => (unlocks || [])
   .sort((a, b) => dateOnly(b.tanggal).localeCompare(dateOnly(a.tanggal))
     || String(b.created_at || '').localeCompare(String(a.created_at || '')));
 
+// Data migrasi lama tanpa tanggal cair: tanggalnya tanggal input, bukan tanggal pinjam sebenarnya.
+const isMigrasiLama = (loan) => !dateOnly(loan?.tanggal_dicairkan)
+  && /^migrasi/i.test(String(loan?.keterangan || '').trim());
+const isPinjamanDihitung = (loan) => Boolean(getTanggalMulaiCicilan(loan)) && !isMigrasiLama(loan);
+
 // Daftar cicilan telat seorang warga sejak tanggal `sejak` (eksklusif).
 export const getCicilanTelat = (loans = [], payments = [], wargaId, { sejak = '', today = '' } = {}) => {
   const hariIni = dateOnly(today);
   if (!wargaId || !hariIni) return [];
   const rincian = [];
   (loans || [])
-    .filter(loan => loan?.warga_id === wargaId && STATUS_DIHITUNG.includes(loan.status) && dateOnly(loan.tanggal_dicairkan))
-    .sort((a, b) => dateOnly(a.tanggal_dicairkan).localeCompare(dateOnly(b.tanggal_dicairkan)))
+    .filter(loan => loan?.warga_id === wargaId && STATUS_DIHITUNG.includes(loan.status) && isPinjamanDihitung(loan))
+    .sort((a, b) => getTanggalMulaiCicilan(a).localeCompare(getTanggalMulaiCicilan(b)))
     .forEach(loan => {
       getJadwalCicilan(loan, payments, hariIni).forEach(item => {
         if (sejak && item.jatuhTempo <= sejak) return;
-        if (item.status === 'lunas_telat') {
+        if (item.status === 'lunas_telat' || item.status === 'telat_dibayar') {
           rincian.push({
-            loan, ke: item.ke, jatuhTempo: item.jatuhTempo, nominal: item.nominal,
+            loan, ke: item.ke, akhir: item.akhir, jatuhTempo: item.jatuhTempo, nominal: item.nominal,
             tanggalLunas: item.tanggalLunas, belum: false,
             hariTerlambat: daysBetween(item.jatuhTempo, item.tanggalLunas),
           });
-        } else if (item.status === 'belum' || item.status === 'sebagian') {
+        } else if (item.status === 'belum') {
           rincian.push({
-            loan, ke: item.ke, jatuhTempo: item.jatuhTempo, nominal: item.nominal,
-            tanggalLunas: '', belum: true, kurang: item.nominal - item.dibayar,
+            loan, ke: item.ke, akhir: item.akhir, jatuhTempo: item.jatuhTempo, nominal: item.nominal,
+            tanggalLunas: '', belum: true, kurang: item.kurang,
             hariTerlambat: daysBetween(item.jatuhTempo, hariIni),
           });
         }

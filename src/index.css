@@ -417,6 +417,19 @@
     }
   }
 
+  /* Buku Tabungan & Kartu Pinjaman: tombol × selalu terlihat (di HP muat di antara header dan menu bawah). */
+  .kartu-sheet-bg {
+    align-items: center;
+    padding: 16px;
+  }
+
+  @media (max-width: 767px) {
+    .kartu-sheet-bg {
+      align-items: flex-start;
+      padding: 112px 10px 84px;
+    }
+  }
+
   .modal-handle {
     width: 48px;
     height: 5px;

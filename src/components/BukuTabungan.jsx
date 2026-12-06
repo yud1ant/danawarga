@@ -92,13 +92,14 @@ export default function BukuTabunganModal({ warga, txns, withdrawals, wName, fun
       <div
         role="dialog"
         aria-label={`Buku tabungan ${warga.nama || ''}`}
-        style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(6px)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
+        className="kartu-sheet-bg"
+        style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(6px)', zIndex: 1000, display: 'flex', justifyContent: 'center' }}
       >
         <div
           className="card"
-          style={{ width: '100%', maxWidth: 520, padding: 0, overflow: 'hidden', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)', animation: 'slideUp 0.3s ease-out' }}
+          style={{ width: '100%', maxWidth: 520, maxHeight: '100%', display: 'flex', flexDirection: 'column', padding: 0, overflow: 'hidden', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)', animation: 'slideUp 0.3s ease-out' }}
         >
-          <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, background: '#fff' }}>
+          <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, background: '#fff', flexShrink: 0 }}>
             <div style={{ minWidth: 0 }}>
               <div style={{ fontSize: 11, fontWeight: 800, color: '#15803d', textTransform: 'uppercase' }}>📒 Buku Tabungan</div>
               <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, overflowWrap: 'anywhere' }}>{warga.nama || '-'}</h3>
@@ -106,7 +107,7 @@ export default function BukuTabunganModal({ warga, txns, withdrawals, wName, fun
             </div>
             <button type="button" aria-label="Tutup" onClick={onClose} style={{ background: '#f1f5f9', border: 'none', borderRadius: '50%', width: 32, height: 32, cursor: 'pointer', fontSize: 18, color: '#64748b', flexShrink: 0 }}>×</button>
           </div>
-          <div style={{ padding: 16, maxHeight: '75vh', overflowY: 'auto', background: '#fff', display: 'grid', gap: 12 }}>
+          <div style={{ padding: 16, flex: 1, minHeight: 0, overflowY: 'auto', background: '#fff', display: 'grid', gap: 12 }}>
             <BukuTabunganSummary buku={buku} />
             <BukuTabunganList buku={buku} onSelect={setSelected} />
           </div>

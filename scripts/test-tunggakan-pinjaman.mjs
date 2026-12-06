@@ -19,31 +19,53 @@ const rydo = { id: 'R', warga_id: 'W1', nama_peminjam: 'Warga Satu', status: 'AK
 const payR = [{ id: 'p1', loan_id: 'R', tanggal: '2026-10-06', jumlah: 750000 }];
 const jadwal = getJadwalCicilan(rydo, payR, '2026-12-06');
 eq(jadwal.map(i => [i.jatuhTempo, i.status, i.nominal]), [
-  ['2026-10-03', 'lunas', 750000],
+  ['2026-10-03', 'dibayar', 750000],
   ['2026-11-03', 'belum', 750000],
   ['2026-12-03', 'tenggang', 750000],
   ['2027-01-03', 'mendatang', 750000],
 ], 'Jadwal Rydo per 6 Des (mulai dari tanggal cair)');
-eq(jadwal[0].tanggalLunas, '2026-10-06', 'Tanggal pelunasan cicilan 1');
+eq([jadwal[0].tanggalBayar, jadwal[0].jumlahBayar], ['2026-10-06', 750000], 'Tanggal & jumlah bayar cicilan 1');
+eq(jadwal.map(i => i.akhir), [false, false, false, true], 'Cicilan terakhir = pelunasan');
 eq(getTunggakan(rydo, payR, '2026-12-03').kali, 1, '3 Des: cicilan Des masih hari jatuh tempo');
 eq(getJadwalCicilan(rydo, payR, '2026-12-06')[2].status, 'tenggang', '6 Des: hari terakhir tenggang 3 hari');
 eq(getTunggakan(rydo, payR, '2026-12-06'), { nunggak: true, kali: 1, nominal: 750000, hariTerlambat: 33, jatuhTempoTertua: '2026-11-03', lewatAkhir: false }, '6 Des: nunggak 1×');
 eq(getTunggakan(rydo, payR, '2026-12-07'), { nunggak: true, kali: 2, nominal: 1.5 * JT, hariTerlambat: 34, jatuhTempoTertua: '2026-11-03', lewatAkhir: false }, '7 Des: nunggak 2×');
 
 // Bayar di hari terakhir tenggang = tepat waktu; sehari sesudahnya = terlambat.
-eq(getJadwalCicilan(rydo, [{ loan_id: 'R', tanggal: '2026-10-06', jumlah: 750000 }], '2026-10-20')[0].status, 'lunas', 'Bayar di hari ke-3 tenggang = lunas tepat waktu');
-eq(getJadwalCicilan(rydo, [{ loan_id: 'R', tanggal: '2026-10-07', jumlah: 750000 }], '2026-10-20')[0].status, 'lunas_telat', 'Bayar hari ke-4 = lunas terlambat');
-// Bayar sebagian.
-const sebagian = getJadwalCicilan({ ...rydo, sisa: 2.5 * JT }, [{ loan_id: 'R', tanggal: '2026-10-01', jumlah: 500000 }], '2026-10-10');
-eq([sebagian[0].status, sebagian[0].dibayar], ['sebagian', 500000], 'Cicilan kurang bayar');
-eq(getTunggakan({ ...rydo, sisa: 2.5 * JT }, [{ loan_id: 'R', tanggal: '2026-10-01', jumlah: 500000 }], '2026-10-10').nominal, 250000, 'Tunggakan = kekurangan saja');
-// Bayar di muka: tidak nunggak.
+eq(getJadwalCicilan(rydo, [{ loan_id: 'R', tanggal: '2026-10-06', jumlah: 750000 }], '2026-10-20')[0].status, 'dibayar', 'Bayar di hari ke-3 tenggang = tepat waktu');
+const telat = getJadwalCicilan(rydo, [{ loan_id: 'R', tanggal: '2026-10-07', jumlah: 750000 }], '2026-10-20')[0];
+eq([telat.status, telat.tanggalLunas], ['telat_dibayar', '2026-10-07'], 'Bayar hari ke-4 = telat');
+
+// Cicilan boleh kurang (contoh kasus §10): 2 jt 4×, bayar 400 rb, 400 rb, 450 rb tiap bulan.
+const kurang = { id: 'K', warga_id: 'W4', status: 'AKTIF', jumlah: 2 * JT, sisa: 750000, tanggal: '2026-09-03', tanggal_dicairkan: null, jenis_pelunasan: 'angsur', jumlah_cicilan: 4 };
+const payK = [
+  { id: 'k1', loan_id: 'K', tanggal: '2026-10-02', jumlah: 400000 },
+  { id: 'k2', loan_id: 'K', tanggal: '2026-11-01', jumlah: 400000 },
+  { id: 'k3', loan_id: 'K', tanggal: '2026-12-02', jumlah: 450000 },
+];
+eq(getJadwalCicilan(kurang, payK, '2026-12-06').map(i => [i.status, i.tanggalBayar, i.jumlahBayar]), [
+  ['dibayar', '2026-10-02', 400000], ['dibayar', '2026-11-01', 400000], ['dibayar', '2026-12-02', 450000], ['mendatang', '', 1250000],
+], 'Bayar kurang tapi tiap bulan = tepat waktu');
+eq(getTunggakan(kurang, payK, '2026-12-06').nunggak, false, 'Bayar kurang tiap bulan tidak nunggak');
+const akhirBelum = getJadwalCicilan(kurang, payK, '2027-01-07')[3];
+eq([akhirBelum.status, akhirBelum.kurang], ['belum', 750000], 'Pelunasan lewat batas: sisa belum lunas');
+eq(getTunggakan(kurang, payK, '2027-01-07'), { nunggak: true, kali: 1, nominal: 750000, hariTerlambat: 4, jatuhTempoTertua: '2027-01-03', lewatAkhir: true }, 'Nunggak = sisa pelunasan');
+const lunasK = getJadwalCicilan({ ...kurang, sisa: 0, status: 'LUNAS' }, [...payK, { loan_id: 'K', tanggal: '2027-01-05', jumlah: 750000 }], '2027-02-01')[3];
+eq([lunasK.status, lunasK.tanggalLunas], ['lunas', '2027-01-05'], 'Pelunasan dalam tenggang = lunas');
+const lunasTelat = getJadwalCicilan({ ...kurang, sisa: 0, status: 'LUNAS' }, [...payK, { loan_id: 'K', tanggal: '2027-01-10', jumlah: 750000 }], '2027-02-01')[3];
+eq(lunasTelat.status, 'lunas_telat', 'Pelunasan lewat tenggang = lunas terlambat');
+// Bolong satu bulan lalu bayar bulan berikutnya: bulan bolong telat, bulan berikut tepat waktu.
+const bolong = getJadwalCicilan({ ...kurang, sisa: 1150000 }, [payK[0], payK[2]], '2026-12-20');
+eq(bolong.slice(0, 3).map(i => [i.status, i.tanggalLunas || i.tanggalBayar]), [['dibayar', '2026-10-02'], ['telat_dibayar', '2026-12-02'], ['dibayar', '2026-12-02']], 'Bolong satu bulan');
+// Bayar di muka: bulan berikutnya tertutup, tidak nunggak.
+const muka = getJadwalCicilan({ ...rydo, sisa: 0.75 * JT }, [{ loan_id: 'R', tanggal: '2026-09-10', jumlah: 2.25 * JT }], '2026-12-20');
+eq(muka.map(i => [i.status, i.tertutup]), [['dibayar', false], ['dibayar', true], ['dibayar', true], ['mendatang', false]], 'Bayar di muka menutup bulan berikutnya');
 eq(getTunggakan({ ...rydo, sisa: 0.75 * JT }, [{ loan_id: 'R', tanggal: '2026-09-10', jumlah: 2.25 * JT }], '2026-12-20').nunggak, false, 'Bayar di muka tidak nunggak');
 
 // Tanpa tanggal cair: pakai tanggal pinjaman. Dibayar sebelum aplikasi dianggap tepat waktu.
 const lama = { id: 'L', warga_id: 'W2', nama_peminjam: 'Warga Dua', status: 'AKTIF', jumlah: 1.2 * JT, sisa: 0.8 * JT, tanggal: '2026-06-10', tanggal_dicairkan: null, jenis_pelunasan: 'angsur', jumlah_cicilan: 3 };
 eq(getJadwalCicilan(lama, [], '2026-07-20').map(i => [i.jatuhTempo, i.status]), [
-  ['2026-07-10', 'lunas'], ['2026-08-10', 'mendatang'], ['2026-09-10', 'mendatang'],
+  ['2026-07-10', 'dibayar'], ['2026-08-10', 'mendatang'], ['2026-09-10', 'mendatang'],
 ], 'Data lama: tanggal pinjaman + bayar sebelum aplikasi');
 eq(getTunggakan(lama, [], '2026-12-06'), { nunggak: true, kali: 2, nominal: 0.8 * JT, hariTerlambat: 118, jatuhTempoTertua: '2026-08-10', lewatAkhir: true }, 'Lewat jatuh tempo akhir');
 
@@ -88,7 +110,12 @@ try {
   assert.ok(!html.includes(fmtDate('2026-09-01')), 'tanggal pengajuan tidak dipakai di kartu'); passed++;
   const { getTanggalTampilPinjaman } = await import('../src/lib/tunggakanPinjaman.js');
   eq([getTanggalTampilPinjaman(rydo), getTanggalTampilPinjaman(lama), getTanggalTampilPinjaman({ ...rydo, status: 'PENDING' })],
-    [{ label: 'Cair', tanggal: '2026-09-03' }, { label: 'Pinjam', tanggal: '2026-06-10' }, { label: 'Diajukan', tanggal: '2026-09-01' }], 'Label tanggal pinjaman');
+    [{ label: 'Cair', tanggal: '2026-09-03' }, { label: 'Cair', tanggal: '2026-06-10' }, { label: 'Diajukan', tanggal: '2026-09-01' }], 'Label tanggal pinjaman');
+  const kartuKurang = renderToStaticMarkup(createElement(Modal, {
+    warga: { warga_id: 'W4', nama: 'Warga Empat' }, loans: [kurang], payments: payK, txns: [], today: '2026-12-06', onClose: () => {},
+  }));
+  has(kartuKurang, `Cair ${fmtDate('2026-09-03')}`, 'tanpa tanggal cair: tanggal pinjaman = tanggal cair');
+  assert.ok(!kartuKurang.includes('Nunggak'), 'bayar kurang tiap bulan tidak nunggak di kartu'); passed++;
   const lancar = renderToStaticMarkup(createElement(Modal, {
     warga: { warga_id: 'W1', nama: 'Warga Satu' }, loans: [rydo], payments: payR, txns: [], today: '2026-10-20', onClose: () => {},
   }));

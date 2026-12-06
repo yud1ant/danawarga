@@ -5,10 +5,15 @@ const dateOf = (value) => (value ? fmtDate(String(value).slice(0, 10)) : '-');
 
 // Satu baris rincian cicilan telat.
 const teksRincian = (item) => {
-  const awal = `Pinjaman cair ${dateOf(item.loan?.tanggal_dicairkan)}, cicilan ke-${item.ke}: jatuh tempo ${dateOf(item.jatuhTempo)}`;
+  const awal = `Pinjaman cair ${dateOf(item.loan?.tanggal_dicairkan || item.loan?.tanggal)}, ${item.akhir ? 'pelunasan' : `cicilan ke-${item.ke}`}: jatuh tempo ${dateOf(item.jatuhTempo)}`;
+  if (item.akhir) {
+    return item.belum
+      ? `${awal}, sisa ${fmt(item.kurang ?? item.nominal)} belum lunas (lewat ${item.hariTerlambat} hari)`
+      : `${awal}, lunas ${dateOf(item.tanggalLunas)} (terlambat ${item.hariTerlambat} hari)`;
+  }
   return item.belum
-    ? `${awal}, belum dibayar ${fmt(item.kurang ?? item.nominal)} (lewat ${item.hariTerlambat} hari)`
-    : `${awal}, dibayar ${dateOf(item.tanggalLunas)} (terlambat ${item.hariTerlambat} hari)`;
+    ? `${awal}, belum ada pembayaran (lewat ${item.hariTerlambat} hari)`
+    : `${awal}, baru dibayar ${dateOf(item.tanggalLunas)} (terlambat ${item.hariTerlambat} hari)`;
 };
 
 export function RincianTelat({ rincian = [], color = '#7f1d1d' }) {
@@ -29,11 +34,19 @@ export function KunciBadge({ status, style }) {
   );
 }
 
-// Kotak untuk warga yang terkunci, menggantikan tombol "Ajukan Pinjaman".
+// Isi peringatan kunci untuk warga (dipakai di pop-up).
 export function KunciPinjamanNotice({ status }) {
   if (!status?.terkunci) return null;
   return (
-    <div className="card" style={{ background: 'linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%)', border: '1px solid #fca5a5', padding: '16px 20px' }}>
+    <div className="card" style={{ background: 'linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%)', border: '1px solid #fca5a5', padding: 0 }}>
+      <KunciPinjamanIsi status={status} />
+    </div>
+  );
+}
+
+function KunciPinjamanIsi({ status }) {
+  return (
+    <div style={{ padding: '16px 20px' }}>
       <div style={{ textAlign: 'center', fontSize: 32, marginBottom: 8 }}>🔒</div>
       <div style={{ textAlign: 'center', fontSize: 14, fontWeight: 800, color: '#7f1d1d', marginBottom: 8 }}>Pengajuan Pinjaman Dikunci Sementara</div>
       <div style={{ fontSize: 12, color: '#7f1d1d', lineHeight: 1.6 }}>
@@ -45,6 +58,31 @@ export function KunciPinjamanNotice({ status }) {
       </div>
       <div style={{ fontSize: 12, color: '#7f1d1d', lineHeight: 1.6, marginTop: 10, fontWeight: 700 }}>
         Untuk sementara pengajuan pinjaman belum dapat dilakukan. Silakan hubungi admin.
+      </div>
+    </div>
+  );
+}
+
+// Pop-up saat warga terkunci menekan "Ajukan Pinjaman". Tutup hanya lewat tombol.
+export function KunciPinjamanPopup({ status, open, onClose }) {
+  if (!open || !status?.terkunci) return null;
+  return (
+    <div
+      role="dialog"
+      aria-label="Pengajuan pinjaman dikunci"
+      className="kartu-sheet-bg"
+      style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(6px)', zIndex: 90, display: 'flex', justifyContent: 'center' }}
+    >
+      <div className="card" style={{ width: '100%', maxWidth: 460, maxHeight: '100%', display: 'flex', flexDirection: 'column', padding: 0, overflow: 'hidden', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}>
+        <div style={{ padding: '10px 12px 0', display: 'flex', justifyContent: 'flex-end', background: '#fef2f2', flexShrink: 0 }}>
+          <button type="button" aria-label="Tutup" onClick={onClose} style={{ background: '#fff', border: 'none', borderRadius: '50%', width: 32, height: 32, cursor: 'pointer', fontSize: 18, color: '#64748b' }}>×</button>
+        </div>
+        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', background: '#fef2f2' }}>
+          <KunciPinjamanIsi status={status} />
+          <div style={{ padding: '0 20px 16px' }}>
+            <button type="button" className="btn-primary btn-block" onClick={onClose} style={{ background: '#b91c1c', borderColor: '#b91c1c' }}>Mengerti</button>
+          </div>
+        </div>
       </div>
     </div>
   );

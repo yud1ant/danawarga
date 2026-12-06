@@ -119,3 +119,54 @@ Angkanya cukup besar. Sebaiknya bos memeriksa beberapa nama di tampilan sebelum 
 | Tanggal tampil | Koreksi dari bos: tanggal yang ditampilkan di kartu, daftar pinjaman, dan detail sebelumnya `tanggal` (pengajuan). Sekarang pinjaman yang sudah cair menampilkan **"Cair <tanggal cair>"**; detail menampilkan "Diajukan … · Cair …"; jadwal menulis "Dihitung dari tanggal cair …". Hitungan jatuh tempo sejak awal sudah memakai tanggal cair. Data live: 12 dari 18 pinjaman aktif punya tanggal cair (2 di antaranya berbeda dari tanggal pengajuan), cocok dengan tanggal transaksi pencairannya. |
 
 Tidak ada SQL, tidak ada tulis ke database, saldo dan status pinjaman tidak berubah.
+
+## 10. Revisi aturan: cicilan boleh tidak penuh (6 Des 2026)
+
+**Keputusan bos:** cicilan boleh dibayar kurang dari nominal jadwal. Yang penting setiap bulan **ada pembayaran, berapa pun**. Kekurangannya boleh ditutup saat pelunasan.
+
+**Contoh kasus:** pinjaman Rp 2 jt, 4×, dibayar Rp 400 rb (2 Okt), Rp 400 rb (1 Nov), Rp 450 rb (2 Des). Aturan lama (penuh, isi cicilan tertua dulu) mencatat telat 2×. Aturan baru: telat 0×.
+
+**Aturan baru** (batas = jatuh tempo + 3 hari tenggang):
+1. **Cicilan ke-k selain yang terakhir** dianggap tepat waktu bila:
+   - ada pembayaran berapa pun dengan tanggal setelah batas cicilan sebelumnya dan paling lambat batas cicilan ini (untuk ke-1: sejak cair); atau
+   - total yang sudah dibayar sampai batas ini sudah ≥ k × nominal (sudah bayar di muka, atau pinjaman sudah lunas).
+2. Jika lewat batas tanpa itu:
+   - **telat, sudah dibayar** bila setelahnya ada pembayaran;
+   - **belum** bila sejak batas sebelumnya belum ada pembayaran sama sekali (= nunggak).
+3. **Cicilan terakhir (pelunasan)**: sisa pinjaman harus lunas paling lambat batasnya.
+   - lunas tepat waktu;
+   - lunas terlambat;
+   - **belum** (= nunggak sebesar sisa).
+4. **Kunci pinjaman** menghitung: telat-sudah-dibayar, belum, dan pelunasan yang terlambat atau belum lunas.
+5. **Nunggak (Dashboard/kartu)**:
+   - cicilan berstatus *belum*;
+   - nominal = nominal jadwal tiap cicilan *belum* (untuk cicilan terakhir: sisa pinjaman), paling besar sebesar sisa pinjaman.
+
+**Dampak:**
+- Hanya cara menghitung dan tampilan; data dan saldo tidak berubah.
+- Warga yang rutin bayar walau kurang tidak lagi dianggap telat atau nunggak, kecuali di pelunasan.
+- Angka live dihitung ulang setelah kode selesai (§11).
+
+## 11. Status revisi §10 (6 Des 2026)
+
+**Kode yang diubah:**
+- `getJadwalCicilan` memakai aturan §10. Status baru: `dibayar` (bisa `tertutup` oleh bayar di muka), `telat_dibayar`, `belum`; cicilan terakhir: `lunas`, `lunas_telat`, `belum`.
+- Tunggakan hanya menghitung status `belum`.
+- Kunci pinjaman menghitung `telat_dibayar`, `lunas_telat`, dan `belum`.
+- Tampilan jadwal per bulan: "✓ Dibayar 2 Okt · Rp 400.000", "⚠️ Belum ada pembayaran", "⚠️ Sisa Rp … belum lunas". Cicilan terakhir diberi tanda "(pelunasan)".
+- Tanggal tampil pinjaman yang sudah cair tanpa tanggal cair = tanggal pinjaman (label "Cair").
+
+**Tes:**
+- `test:tunggakan-pinjaman`: 41 cek, termasuk contoh kasus 400/400/450 rb.
+- `test:kunci-pinjaman`: 12 + 40 cek.
+- Semua 19 kelompok tes lulus. Belum di-build atau di-commit (permintaan bos).
+
+**Simulasi live** (MCP, hitungan saja, per 6 Des 2026, aturan baru dalam SQL):
+
+| | Aturan lama | Aturan baru |
+|---|---|---|
+| Pinjaman nunggak | 11 · Rp 9.803.200 | **8 · Rp 7.753.200** (5 komunitas) |
+| Terkunci, hanya pinjaman bertanggal cair | 1 warga (7 telat 1×) | **1 warga** (5 telat 1×) |
+| Terkunci, bila pinjaman non-migrasi tanpa tanggal cair ikut | – | **2 warga** (7 telat 1×) |
+
+**Keputusan bos:** pinjaman non-migrasi tanpa tanggal cair ikut dihitung (tanggal pinjaman = tanggal cair) → 2 warga terkunci.

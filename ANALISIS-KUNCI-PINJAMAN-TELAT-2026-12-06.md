@@ -146,3 +146,17 @@ Sebelum SQL dijalankan, aplikasi tetap aman: sinkron pengaturan sudah melewati k
 1. Bos menjalankan `supabase-kunci-pinjaman-16-install.sql` di SQL Editor.
 2. Commit, push, deploy.
 3. Bos menyalakan "Kunci Pengajuan…" di Pengaturan komunitas (bawaan mati). Per 6 Des, 1 warga langsung terkunci.
+
+
+### Revisi 6 Des 2026 — peringatan jadi pop-up
+
+Atas permintaan bos: tombol **+ Ajukan Pinjaman** tetap tampil bagi warga yang terkunci. Peringatan kunci baru muncul sebagai **pop-up** saat tombol itu ditekan. Pop-up ditutup lewat tombol × atau **Mengerti**, tidak lewat klik di luar. Form pengajuan tidak terbuka. Isi teks peringatan tidak berubah. Komponen: `KunciPinjamanPopup` di `src/components/KunciPinjaman.jsx`.
+
+### Revisi 6 Des 2026 — aturan telat & pinjaman cair manual
+
+- **Telat** mengikuti aturan baru tunggakan (ANALISIS-TUNGGAKAN-CICILAN §10). Cicilan boleh kurang asal tiap bulan ada pembayaran. Yang dihitung telat:
+  - bulan yang lewat tenggang tanpa pembayaran;
+  - pelunasan (cicilan terakhir) yang terlambat atau belum lunas.
+- **Pinjaman cair manual:** keputusan bos, "tanggal pinjaman = tanggal cair". Pinjaman yang sudah cair tanpa `tanggal_dicairkan` kini **ikut dihitung**, memakai tanggal pinjaman.
+- **Pengecualian:** data migrasi lama tanpa tanggal cair (keterangan diawali "Migrasi", 14 pinjaman) tetap diabaikan, karena tanggalnya tanggal input.
+- **Simulasi live** (6 Des 2026): **2 warga** langsung terkunci saat pengaturan dinyalakan; 7 warga telat 1×.

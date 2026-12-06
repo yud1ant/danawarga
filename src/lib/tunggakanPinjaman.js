@@ -4,7 +4,7 @@
 // - angsur: sebanyak jumlah_cicilan; sekaligus: satu kali;
 // - nominal per cicilan = jumlah / n, sisa pembulatan masuk cicilan terakhir;
 // - dianggap lewat bila hari ini lebih dari MASA_TENGGANG_HARI setelah jatuh tempo;
-// - pembayaran diisikan ke cicilan tertua dulu.
+// - cicilan boleh tidak penuh: tiap bulan cukup ada pembayaran berapa pun; sisa harus lunas di cicilan terakhir.
 import { getPaymentAmount } from './kartuPinjaman.js';
 
 export const MASA_TENGGANG_HARI = 3;
@@ -44,19 +44,20 @@ export const daysBetween = (from, to) => {
 export const getTanggalMulaiCicilan = (loan = {}) => dateOnly(loan.tanggal_dicairkan) || dateOnly(loan.tanggal);
 
 // Tanggal yang ditampilkan untuk pinjaman: tanggal cair bila sudah cair, selain itu tanggal pengajuan.
+// Pinjaman yang dicairkan manual (di luar tombol Cairkan) tidak punya tanggal cair: tanggal pinjaman = tanggal cair.
 const STATUS_SUDAH_CAIR = ['AKTIF', 'TERLAMBAT', 'LUNAS'];
 export const getTanggalTampilPinjaman = (loan = {}) => {
-  const cair = dateOnly(loan.tanggal_dicairkan);
-  if (STATUS_SUDAH_CAIR.includes(loan.status) && cair) return { label: 'Cair', tanggal: cair };
-  return { label: STATUS_SUDAH_CAIR.includes(loan.status) ? 'Pinjam' : 'Diajukan', tanggal: dateOnly(loan.tanggal) };
+  if (STATUS_SUDAH_CAIR.includes(loan.status)) return { label: 'Cair', tanggal: getTanggalMulaiCicilan(loan) };
+  return { label: 'Diajukan', tanggal: dateOnly(loan.tanggal) };
 };
 
 export const getJumlahJatuhTempo = (loan = {}) => (
   loan.jenis_pelunasan === 'angsur' ? Math.max(1, Math.floor(toAmount(loan.jumlah_cicilan)) || 1) : 1
 );
 
-// Status tiap cicilan:
-// lunas | lunas_telat | sebagian | belum | tenggang | mendatang
+// Status tiap cicilan (§10 analisa: cicilan boleh tidak penuh, yang penting tiap bulan ada pembayaran):
+// - selain cicilan terakhir: dibayar | telat_dibayar | belum | tenggang | mendatang
+// - cicilan terakhir (pelunasan, sisa harus lunas): lunas | lunas_telat | belum | tenggang | mendatang
 export const getJadwalCicilan = (loan = {}, payments = [], today = '') => {
   const mulai = getTanggalMulaiCicilan(loan);
   const hariIni = dateOnly(today);
@@ -65,19 +66,6 @@ export const getJadwalCicilan = (loan = {}, payments = [], today = '') => {
 
   const n = getJumlahJatuhTempo(loan);
   const dasar = Math.floor(jumlah / n);
-  const items = Array.from({ length: n }, (_, index) => {
-    const ke = index + 1;
-    const jatuhTempo = addMonths(mulai, ke);
-    return {
-      ke,
-      jatuhTempo,
-      batas: addDays(jatuhTempo, MASA_TENGGANG_HARI),
-      nominal: ke === n ? jumlah - dasar * (n - 1) : dasar,
-      dibayar: 0,
-      tanggalLunas: '',
-      status: 'mendatang',
-    };
-  });
 
   // Total yang sudah dibayar = jumlah - sisa. Bagian yang tidak tercatat di payments
   // (dibayar sebelum aplikasi) dianggap dibayar pada tanggal mulai.
@@ -85,42 +73,76 @@ export const getJadwalCicilan = (loan = {}, payments = [], today = '') => {
   const loanPayments = (payments || [])
     .filter(p => p?.loan_id === loan.id)
     .map(p => ({ tanggal: dateOnly(p.tanggal) || mulai, jumlah: getPaymentAmount(p), created_at: String(p.created_at || '') }))
+    .filter(p => p.jumlah > 0)
     .sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.created_at.localeCompare(b.created_at));
   const tercatat = loanPayments.reduce((sum, p) => sum + p.jumlah, 0);
   const aliran = [];
   if (totalDibayar > tercatat) aliran.push({ tanggal: mulai, jumlah: totalDibayar - tercatat });
-  aliran.push(...loanPayments);
-
-  let sisaAlokasi = totalDibayar;
-  let index = 0;
-  aliran.forEach(pay => {
-    let uang = Math.min(pay.jumlah, sisaAlokasi);
-    sisaAlokasi -= uang;
-    while (uang > 0 && index < items.length) {
-      const item = items[index];
-      const masuk = Math.min(uang, item.nominal - item.dibayar);
-      item.dibayar += masuk;
-      uang -= masuk;
-      if (item.dibayar >= item.nominal) {
-        item.tanggalLunas = pay.tanggal;
-        index += 1;
-      }
-    }
+  // Pembayaran tercatat yang melebihi total dibayar (data tidak konsisten) dipotong dari belakang.
+  let sisaAlokasi = totalDibayar - aliran.reduce((sum, p) => sum + p.jumlah, 0);
+  loanPayments.forEach(p => {
+    const masuk = Math.min(p.jumlah, sisaAlokasi);
+    sisaAlokasi -= masuk;
+    if (masuk > 0) aliran.push({ tanggal: p.tanggal, jumlah: masuk });
   });
 
-  items.forEach(item => {
+  const dibayarSampai = (tanggal) => aliran.reduce((sum, p) => sum + (p.tanggal <= tanggal ? p.jumlah : 0), 0);
+  // Tanggal total pembayaran mencapai `target` ('' bila belum).
+  const tanggalMencapai = (target) => {
+    let total = 0;
+    for (const p of aliran) {
+      total += p.jumlah;
+      if (total >= target) return p.tanggal;
+    }
+    return '';
+  };
+
+  let batasSebelumnya = '';
+  return Array.from({ length: n }, (_, index) => {
+    const ke = index + 1;
+    const akhir = ke === n;
+    const jatuhTempo = addMonths(mulai, ke);
+    const batas = addDays(jatuhTempo, MASA_TENGGANG_HARI);
+    const sejak = batasSebelumnya;
+    batasSebelumnya = batas;
+    const item = {
+      ke, akhir, jatuhTempo, batas,
+      nominal: akhir ? jumlah - dasar * (n - 1) : dasar,
+      tanggalBayar: '', jumlahBayar: 0, tertutup: false, tanggalLunas: '', kurang: 0,
+      status: 'mendatang',
+    };
     const lewat = hariIni > item.batas;
-    if (item.dibayar >= item.nominal) {
-      item.status = item.tanggalLunas > item.batas ? 'lunas_telat' : 'lunas';
-    } else if (lewat) {
-      item.status = item.dibayar > 0 ? 'sebagian' : 'belum';
-    } else if (hariIni > item.jatuhTempo || hariIni === item.jatuhTempo) {
-      item.status = 'tenggang';
-    } else {
-      item.status = 'mendatang';
+    const sudahJatuhTempo = hariIni >= jatuhTempo;
+
+    if (akhir) {
+      const tanggalLunas = tanggalMencapai(jumlah);
+      item.tanggalLunas = tanggalLunas;
+      item.jumlahBayar = dibayarSampai(hariIni);
+      if (tanggalLunas) item.status = tanggalLunas > batas ? 'lunas_telat' : 'lunas';
+      else if (lewat) item.status = 'belum';
+      else item.status = sudahJatuhTempo ? 'tenggang' : 'mendatang';
+      if (item.status === 'belum') item.kurang = Math.max(0, jumlah - totalDibayar);
+      return item;
     }
+
+    const diJendela = aliran.filter(p => (!sejak || p.tanggal > sejak) && p.tanggal <= batas && p.tanggal <= hariIni);
+    item.jumlahBayar = diJendela.reduce((sum, p) => sum + p.jumlah, 0);
+    item.tanggalBayar = diJendela[0]?.tanggal || '';
+    if (diJendela.length > 0) {
+      item.status = 'dibayar';
+    } else if (dibayarSampai(lewat ? batas : hariIni) >= dasar * ke) {
+      item.status = 'dibayar';
+      item.tertutup = true;
+    } else if (!lewat) {
+      item.status = sudahJatuhTempo ? 'tenggang' : 'mendatang';
+    } else {
+      const berikut = aliran.find(p => p.tanggal > batas && p.tanggal <= hariIni);
+      item.tanggalLunas = berikut?.tanggal || '';
+      item.status = berikut ? 'telat_dibayar' : 'belum';
+      if (!berikut) item.kurang = item.nominal;
+    }
+    return item;
   });
-  return items;
 };
 
 const KOSONG = { nunggak: false, kali: 0, nominal: 0, hariTerlambat: 0, jatuhTempoTertua: '', lewatAkhir: false };
@@ -128,14 +150,14 @@ const KOSONG = { nunggak: false, kali: 0, nominal: 0, hariTerlambat: 0, jatuhTem
 export const getTunggakan = (loan = {}, payments = [], today = '') => {
   if (!STATUS_PINJAMAN_BERJALAN.includes(loan?.status) || toAmount(loan?.sisa) <= 0) return { ...KOSONG };
   const jadwal = getJadwalCicilan(loan, payments, today);
-  const lewat = jadwal.filter(item => item.status === 'belum' || item.status === 'sebagian');
+  const lewat = jadwal.filter(item => item.status === 'belum');
   if (lewat.length === 0) return { ...KOSONG };
   const tertua = lewat[0];
   const terakhir = jadwal[jadwal.length - 1];
   return {
     nunggak: true,
     kali: lewat.length,
-    nominal: lewat.reduce((sum, item) => sum + (item.nominal - item.dibayar), 0),
+    nominal: Math.min(Math.max(0, toAmount(loan.sisa)), lewat.reduce((sum, item) => sum + item.kurang, 0)),
     hariTerlambat: Math.max(0, daysBetween(tertua.jatuhTempo, dateOnly(today))),
     jatuhTempoTertua: tertua.jatuhTempo,
     lewatAkhir: Boolean(terakhir) && dateOnly(today) > terakhir.batas,

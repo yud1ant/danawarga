@@ -4,13 +4,20 @@ import { getKartuPinjaman } from '../lib/kartuPinjaman';
 import { KunciPinjamanAdmin } from './KunciPinjaman';
 import { MASA_TENGGANG_HARI, getJadwalCicilan, getTanggalMulaiCicilan, getTanggalTampilPinjaman, getTunggakan } from '../lib/tunggakanPinjaman';
 
-const JADWAL_LABEL = {
-  lunas: ['✓ Lunas', '#15803d'],
-  lunas_telat: ['✓ Lunas terlambat', '#b45309'],
-  sebagian: ['⚠️ Kurang', '#dc2626'],
-  belum: ['⚠️ Belum dibayar', '#dc2626'],
-  tenggang: ['⏳ Masa tenggang', '#b45309'],
-  mendatang: ['Belum jatuh tempo', '#94a3b8'],
+// Keterangan status satu cicilan di jadwal: [teks, warna].
+const labelJadwal = (item) => {
+  switch (item.status) {
+    case 'dibayar':
+      return item.tertutup
+        ? ['✓ Tertutup pembayaran sebelumnya', '#15803d']
+        : [`✓ Dibayar ${dateOf(item.tanggalBayar)} · ${fmt(item.jumlahBayar)}`, '#15803d'];
+    case 'telat_dibayar': return [`⚠️ Telat, baru dibayar ${dateOf(item.tanggalLunas)}`, '#b45309'];
+    case 'lunas': return [`✓ Lunas ${dateOf(item.tanggalLunas)}`, '#15803d'];
+    case 'lunas_telat': return [`⚠️ Lunas terlambat ${dateOf(item.tanggalLunas)}`, '#b45309'];
+    case 'belum': return item.akhir ? [`⚠️ Sisa ${fmt(item.kurang)} belum lunas`, '#dc2626'] : ['⚠️ Belum ada pembayaran', '#dc2626'];
+    case 'tenggang': return ['⏳ Masa tenggang', '#b45309'];
+    default: return ['Belum jatuh tempo', '#94a3b8'];
+  }
 };
 
 export function TunggakanBadge({ tunggakan, style }) {
@@ -28,24 +35,23 @@ function JadwalCicilan({ loan, jadwal }) {
   return (
     <div style={{ marginTop: 8, padding: '8px 10px', background: '#f8fafc', borderRadius: 8, display: 'grid', gap: 6 }}>
       <div style={{ fontSize: 10, color: '#64748b' }}>
-        Dihitung dari {loan?.tanggal_dicairkan ? 'tanggal cair' : 'tanggal pinjaman (tanggal cair tidak tercatat)'} {dateOf(mulai)}.
+        Dihitung dari tanggal cair {dateOf(mulai)}.
       </div>
       {jadwal.map(item => {
-        const [label, color] = JADWAL_LABEL[item.status] || ['', '#64748b'];
+        const [label, color] = labelJadwal(item);
         return (
           <div key={item.ke} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 11 }}>
             <span style={{ color: '#475569' }}>
-              <b>Ke-{item.ke}</b> · {dateOf(item.jatuhTempo)} · {fmt(item.nominal)}
+              <b>Ke-{item.ke}</b>{item.akhir && jadwal.length > 1 ? ' (pelunasan)' : ''} · {dateOf(item.jatuhTempo)} · {fmt(item.nominal)}
             </span>
-            <span style={{ color, fontWeight: 700, textAlign: 'right' }}>
-              {label}
-              {(item.status === 'lunas' || item.status === 'lunas_telat') && item.tanggalLunas ? ` ${dateOf(item.tanggalLunas)}` : ''}
-              {item.status === 'sebagian' ? ` ${fmt(item.nominal - item.dibayar)}` : ''}
-            </span>
+            <span style={{ color, fontWeight: 700, textAlign: 'right' }}>{label}</span>
           </div>
         );
       })}
-      <div style={{ fontSize: 10, color: '#94a3b8' }}>Masa tenggang {MASA_TENGGANG_HARI} hari setelah jatuh tempo.</div>
+      <div style={{ fontSize: 10, color: '#94a3b8', lineHeight: 1.5 }}>
+        Tiap bulan cukup ada pembayaran (boleh kurang dari nominal), paling lambat {MASA_TENGGANG_HARI} hari setelah jatuh tempo.
+        Sisa pinjaman harus lunas di cicilan terakhir.
+      </div>
     </div>
   );
 }
@@ -210,20 +216,21 @@ export default function KartuPinjamanModal({ warga, loans, payments, txns, today
     <div
       role="dialog"
       aria-label={`Kartu pinjaman ${warga.nama || ''}`}
-      style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(6px)', zIndex: 90, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
+      className="kartu-sheet-bg"
+        style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(6px)', zIndex: 90, display: 'flex', justifyContent: 'center' }}
     >
       <div
         className="card"
-        style={{ width: '100%', maxWidth: 520, padding: 0, overflow: 'hidden', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}
+        style={{ width: '100%', maxWidth: 520, maxHeight: '100%', display: 'flex', flexDirection: 'column', padding: 0, overflow: 'hidden', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}
       >
-        <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, background: '#fff' }}>
+        <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, background: '#fff', flexShrink: 0 }}>
           <div style={{ minWidth: 0 }}>
             <div style={{ fontSize: 11, fontWeight: 800, color: '#dc2626', textTransform: 'uppercase' }}>🤝 Kartu Pinjaman</div>
             <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, overflowWrap: 'anywhere' }}>{warga.nama || '-'}</h3>
           </div>
           <button type="button" aria-label="Tutup" onClick={onClose} style={{ background: '#f1f5f9', border: 'none', borderRadius: '50%', width: 32, height: 32, cursor: 'pointer', fontSize: 18, color: '#64748b', flexShrink: 0 }}>×</button>
         </div>
-        <div style={{ padding: 16, maxHeight: '75vh', overflowY: 'auto', background: '#fff', display: 'grid', gap: 12 }}>
+        <div style={{ padding: 16, flex: 1, minHeight: 0, overflowY: 'auto', background: '#fff', display: 'grid', gap: 12 }}>
           <KunciPinjamanAdmin status={kunci} canBukaKunci={canBukaKunci} onBukaKunci={onBukaKunci} />
           <KartuPinjamanContent kartu={kartu} payments={payments} today={today || todayStr()} onOpenLoan={onOpenLoan} />
         </div>
