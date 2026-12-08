@@ -1623,13 +1623,41 @@ const useAppStore = create((set, get) => ({
       return { arisans: p.arisans };
     }
 
-    const normalized = (next || [])
-      .filter(a => !isValidTenantId(a?.tenant_id) || a.tenant_id === tenantId)
-      .map(a => normalizeArisanData(a, tenantId));
+    const sameTenant = (next || []).filter(a => !isValidTenantId(a?.tenant_id) || a.tenant_id === tenantId);
+    // Hanya grup yang berubah yang dikirim ke server (lihat ANALISIS-ARISAN-TERTIMPA-2026-12-08.md).
+    const prevById = new Map((p.arisans || []).map(a => [a.id, a]));
+    const changed = sameTenant.filter(a => prevById.get(a.id) !== a);
+    const normalized = sameTenant.map(a => normalizeArisanData(a, tenantId));
 
     ls.s('arisans', normalized);
-    sync.arisans(normalized, tenantId);
+    if (changed.length > 0) {
+      const changedIds = new Set(changed.map(a => a.id));
+      const baseUpdatedAt = Object.fromEntries(changed
+        .filter(a => prevById.has(a.id) && prevById.get(a.id)?.updated_at)
+        .map(a => [a.id, prevById.get(a.id).updated_at]));
+      sync.arisans(normalized.filter(a => changedIds.has(a.id)), tenantId, {
+        baseUpdatedAt,
+        onSaved: (id, updatedAt) => get().patchArisanFromServer(id, { updated_at: updatedAt }),
+        onStale: (serverRow, id) => {
+          if (serverRow) get().patchArisanFromServer(id, serverRow, true);
+          alert('Data arisan ini baru saja diubah dari perangkat lain, jadi perubahan terakhir belum tersimpan. Data terbaru sudah dimuat, silakan ulangi langkah terakhir.');
+        },
+      });
+    }
     return { arisans: normalized };
+  }),
+
+  // Menerapkan data arisan dari server ke state lokal tanpa mengirim balik ke server.
+  patchArisanFromServer: (id, data, replace = false) => set(p => {
+    let found = false;
+    const next = (p.arisans || []).map(a => {
+      if (a.id !== id) return a;
+      found = true;
+      return replace ? normalizeArisanData(data, a.tenant_id) : { ...a, ...data };
+    });
+    if (!found) return {};
+    ls.s('arisans', next);
+    return { arisans: next };
   }),
   
   createArisan: (data) => {
@@ -1938,6 +1966,11 @@ const useAppStore = create((set, get) => ({
 
   checkArisanExpiries: () => {
     const now = new Date();
+    // Hanya simpan bila ada undangan yang benar-benar kedaluwarsa.
+    const adaKedaluwarsa = (get().arisans || []).some(a => a.status === 'RECRUITING'
+      && (a.participants || []).some(pt => pt.status === 'INVITED'
+        && (now - new Date(pt.invited_at)) / (1000 * 60 * 60 * 24) >= 3));
+    if (!adaKedaluwarsa) return;
     get().setArisans(p => p.map(a => {
       if (a.status !== 'RECRUITING') return a;
       let changed = false;

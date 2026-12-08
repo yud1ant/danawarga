@@ -519,7 +519,9 @@ export default function ArisanPage() {
     const accepted = (arisan.participants || []).filter(p => p.status === 'ACCEPTED');
     return accepted.map(p => {
       const requiredAmount = Number(arisan.nominal || 0) * getArisanParticipantSlots(p);
+      // Hanya setoran (IURAN); pencairan ke pemenang di dompet yang sama bukan setoran.
       const paidTxns = (txns || []).filter(t =>
+        t.jenis_txn === 'IURAN' &&
         t.dana === fundId &&
         t.warga_id === p.warga_id &&
         txnMonth(t) === paymentMonth &&

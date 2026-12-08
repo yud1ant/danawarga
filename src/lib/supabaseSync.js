@@ -768,14 +768,37 @@ export const sync = {
     }
   },
 
-  async arisans(arisans, tenant_id) {
+  // baseUpdatedAt[id] = updated_at versi server yang menjadi dasar perubahan lokal.
+  // Bila ada, update hanya ditulis kalau server masih di versi itu; kalau server sudah
+  // diubah perangkat lain, perubahan tidak ditulis dan onStale(barisServer) dipanggil.
+  async arisans(arisans, tenant_id, { baseUpdatedAt = {}, onSaved, onStale } = {}) {
     if (!canSync()) return;
     try {
       for (const a of (arisans || [])) {
         const targetTenantId = resolveTenantId(a?.tenant_id, tenant_id, 'Arisans', a);
         if (!targetTenantId) continue;
-        const { error } = await supabase.from('arisan').upsert({ ...a, tenant_id: targetTenantId }, { onConflict: 'id' });
+        const row = { ...a, tenant_id: targetTenantId };
+        const base = baseUpdatedAt[a.id];
+        if (base) {
+          const { updated_at: _localStamp, ...changes } = row;
+          const { data, error } = await supabase.from('arisan').update(changes)
+            .eq('id', a.id).eq('tenant_id', targetTenantId).eq('updated_at', base)
+            .select('updated_at');
+          if (error) {
+            console.error('[Sync] Arisans update error:', error.message, a);
+          } else if (data?.length) {
+            onSaved?.(a.id, data[0].updated_at);
+          } else {
+            const { data: serverRow } = await supabase.from('arisan').select('*')
+              .eq('id', a.id).eq('tenant_id', targetTenantId).maybeSingle();
+            console.warn('[Sync] Arisan berubah di perangkat lain; perubahan lokal tidak ditulis.', a.id);
+            onStale?.(serverRow || null, a.id);
+          }
+          continue;
+        }
+        const { data, error } = await supabase.from('arisan').upsert(row, { onConflict: 'id' }).select('updated_at');
         if (error) console.error('[Sync] Arisans upsert error:', error.message, a);
+        else if (data?.[0]?.updated_at) onSaved?.(a.id, data[0].updated_at);
       }
     } catch (err) {
       console.error('[Sync] Arisans error:', err);
