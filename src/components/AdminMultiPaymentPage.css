@@ -23,6 +23,7 @@
 .amp-tag { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
 .amp-tag.late { background: #fef2f2; color: #b91c1c; }
 .amp-tag.ok { background: #f0fdf4; color: #15803d; }
+.amp-tag.info { background: #eff6ff; color: #1d4ed8; }
 .amp-empty { padding: 20px 8px; text-align: center; font-size: 13px; color: #64748b; }
 .amp-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
 .amp-meta .amp-chips { flex-wrap: nowrap; }
@@ -64,7 +65,20 @@
 .amp-summary-row > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .amp-summary-row strong { white-space: nowrap; }
 .amp-summary-total { display: flex; justify-content: space-between; padding: 14px 0; font-size: 16px; font-weight: 900; }
-.amp-done { text-align: center; padding-top: 48px; }
-.amp-done-total { font-size: 30px; font-weight: 900; color: #15803d; }
-.amp-done p { font-size: 14px; color: #475569; }
+.amp-done { text-align: center; padding-top: 28px; }
+.amp-done-check { width: 64px; height: 64px; margin: 0 auto 10px; border-radius: 50%; background: #dcfce7; color: #15803d; font-size: 34px; font-weight: 900; line-height: 64px; }
+.amp-done-label { font-size: 13px; font-weight: 800; color: #15803d; text-transform: uppercase; letter-spacing: .4px; }
+.amp-done-total { font-size: 30px; font-weight: 900; color: #15803d; margin-top: 2px; }
+.amp-done > p { font-size: 14px; color: #475569; margin: 4px 0 18px; }
+.amp-receipt { text-align: left; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 4px 14px 0; }
+.amp-receipt-head { font-size: 12px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: .4px; padding: 10px 0 8px; border-bottom: 1px dashed #cbd5e1; }
+.amp-receipt-meta { margin: 0; padding: 6px 0; border-bottom: 1px dashed #cbd5e1; }
+.amp-receipt-meta div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; font-size: 13px; }
+.amp-receipt-meta dt { color: #64748b; }
+.amp-receipt-meta dd { margin: 0; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+.amp-receipt-code { font-family: ui-monospace, monospace; font-size: 12px; }
+.amp-receipt .amp-summary-row:last-of-type { border-bottom: none; }
+.amp-receipt .amp-summary-total { border-top: 1px dashed #cbd5e1; }
+.amp-copy { width: 100%; margin-top: 12px; }
+.amp-done .amp-note { text-align: center; }
 @media (min-width: 561px) { .amp-page { top: 16px; bottom: 16px; border-radius: 18px; overflow: hidden; } }

@@ -155,12 +155,50 @@ Tidak ada perubahan pada data lama, saldo lama, maupun RPC/approval yang sudah b
 ## 6c. Status implementasi (8 Des, belum commit/build)
 - SQL: `supabase-admin-multi-payment-17-install.sql` — fungsi `post_admin_multi_payment`. Jenis `donasi`
   (dompet DONASI) tidak dipakai; donasi admin = `lain_lain` ke LL bertanda kontribusi DONASI, sama
-  dengan form Lain-Lain lama. Iuran arisan ditolak server.
+  dengan form Lain-Lain lama.
+- Arisan (ditambah 8 Des): setoran arisan ikut di pemilih bulan untuk peserta ACCEPTED, nominal =
+  nominal x slot, mulai bulan `round_started_at`. Server mengecek ulang ke tabel `arisan`: arisan ada &
+  belum CLOSED, dompet cocok, warga peserta aktif, nominal per bulan tepat, bulan tidak sebelum putaran,
+  dan satu bulan tidak boleh dobel. Dompet arisan tanpa `arisan_id` ditolak. Transaksi diberi
+  `arisan_id`, `round_no` (dari server) dan `metadata.arisan`.
+- Seksi Tabungan default tertutup.
 - Kode: `src/lib/adminMultiPayment.js`, `src/lib/adminMultiPaymentRpc.js`,
   `src/components/AdminMultiPaymentPage.jsx` + `.css`, tombol di `MasukPilihForm` (Modal.jsx),
   flag `VITE_ADMIN_MULTI_PAYMENT_ENABLED` (di `.env.local` = false).
-- Tes: `npm run test:admin-multi-payment` (31 cek lib + 80 cek SQL di PGlite, komunitas ber-guard & biasa).
+- Tes: `npm run test:admin-multi-payment` (34 cek lib + 102 cek SQL di PGlite, komunitas ber-guard & biasa).
 - Urutan nyala: jalankan SQL 17 → build → deploy → ubah flag jadi true → build/deploy lagi.
+
+## 6d. Input iuran koordinator pakai tampilan yang sama (8 Des)
+
+Permintaan bos: form "Input Iuran" koordinator (pilih Koordinator → filter → dropdown warga → centang) disamakan dengan halaman Multi Payment admin.
+
+Kondisi sekarang: koordinator **tidak** menulis ke saldo. Iuran yang dia catat masuk ke **Kas Dawis** (`store.addDawisCollectionItems`, status draft), lalu disetor ke bendahara dan baru jadi transaksi lewat RPC 06 (`finalize_dawis_collection`). Pengecekan dobel (bulan sudah lunas / sudah ada di Kas Dawis) ada di store.
+
+Rancangan:
+- Halaman Multi Payment dipakai ulang dengan mode `dawis`: daftar warga hanya warga dawis koordinator itu (pilihan Dawis disembunyikan), form hanya bagian **Iuran & arisan** (pemilih bulan per triwulan yang sama), metode Tunai/Transfer, bukti.
+- Tombol simpan **tidak** memanggil SQL 17. Item iuran dipecah per bulan jadi baris yang bentuknya sama dengan form lama, lalu dikirim ke `addDawisCollectionItems` yang sudah ada. Iuran anggota keluarga dicatat atas nama anggotanya (`target_warga_id`), sama seperti SQL 17 dan laporan transfer.
+- Halaman selesai: "Masuk Kas Dawis", dengan keterangan saldo kas baru berubah setelah disetor ke bendahara.
+- Menu koordinator: tombol "Catat Iuran Warga" diganti kartu besar seperti admin.
+
+Dampak saldo: **tidak ada**. Jalur simpan Kas Dawis, RPC 06, dan penguncian bulan tidak berubah. Form lama tetap ada di kode (dipakai bila flag Multi Payment mati).
+
+## 6e. Satu pintu: sembunyikan "Input Simpanan Warga" dan form angsuran di detail pinjaman (8 Des, analisa)
+
+Permintaan bos: admin/bendahara cukup lewat Multi Payment. Tombol "+ Input Simpanan Warga" (halaman Simpanan) dan "Input Pembayaran Angsuran" (detail pinjaman) disembunyikan.
+
+Hasil cek (kode + hitungan data live, tanpa data pribadi):
+- Pinjaman aktif/telat: 17, semua peminjamnya warga aktif dengan peran warga, jadi **semua bisa dibayar lewat Multi Payment**.
+- **Celah:** daftar warga Multi Payment hanya memuat orang berperan `warga`. Ada 4 orang berperan **penabung saja** (penabung dari luar, belum punya transaksi) dan 51 akun **admin saja** (2 di antaranya punya transaksi simpanan). Kalau tombol lama disembunyikan sekarang, tabungan mereka tidak bisa diinput lagi.
+- Iuran tidak membedakan peran, jadi kalau penabung dimasukkan apa adanya, iuran akan ikut muncul untuk mereka. Itu salah.
+- Form angsuran lama menyimpan dari HP (`store.addPayment`). Multi Payment menyimpan di server dalam satu transaksi (SQL 17), jadi lebih aman untuk saldo. Biaya admin pelunasan sudah ikut otomatis.
+
+Rancangan:
+1. Daftar Multi Payment memuat juga penabung-saja dan akun admin-saja (di filter "Semua warga"). Untuk mereka **tidak ada bagian iuran**, hanya Tabungan/Angsuran.
+2. Halaman Simpanan: tombol diganti "Setoran lewat Multi Payment" yang membuka halaman Multi Payment.
+3. Detail pinjaman: form angsuran diganti tombol "Bayar angsuran (Multi Payment)" yang langsung membuka form warga peminjam itu. "Ubah Skema Pembayaran" tetap ada.
+4. Hanya berlaku bila flag Multi Payment nyala. Kalau flag mati, form lama kembali. Kode form lama tidak dihapus.
+
+Dampak saldo: tidak ada perubahan rumus. Hanya jalur input yang dipindah ke RPC yang sudah teruji.
 
 ## 7. Urutan kerja kalau disetujui
 1. Tulis SQL 17 install + verify → bos jalankan di Supabase.

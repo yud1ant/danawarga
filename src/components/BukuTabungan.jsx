@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { fmt, fmtDate, fmtMonth } from '../utils';
+import { fmt, fmtDate, fmtMonth, stripBatchMarker } from '../utils';
 import { getBukuTabungan } from '../lib/bukuTabungan';
 import TxnDetailModal from './TxnDetailModal';
 
@@ -47,7 +47,7 @@ export function BukuTabunganList({ buku, onSelect }) {
                 {keluarga && <KeluargaBadge />}
               </div>
               <div style={{ fontSize: 13, fontWeight: 700, color: '#1e293b', marginTop: 2, overflowWrap: 'anywhere' }}>
-                {txn.keterangan || (isOut ? 'Penarikan simpanan' : 'Setoran simpanan')}
+                {stripBatchMarker(txn.keterangan) || (isOut ? 'Penarikan simpanan' : 'Setoran simpanan')}
               </div>
             </div>
             <div style={{ textAlign: 'right', flexShrink: 0 }}>

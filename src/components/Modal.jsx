@@ -500,34 +500,99 @@ function ArisanParticipantModal({ arisan, wargaList, addParticipant, setArisans,
   );
 }
 
+// Kartu besar menu Dana Masuk (Multi Payment admin / Iuran Warga koordinator).
+function MultiPaymentCard({ title, subtitle, points = [], note = '', onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      style={{ background: '#fff', color: '#0f172a', padding: 0, display: 'block', width: '100%', borderRadius: 16, border: '2px solid #e11d48', cursor: 'pointer', textAlign: 'left', overflow: 'hidden' }}
+    >
+      <span style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px 14px', background: '#e11d48', color: '#fff' }}>
+        <span style={{ fontSize: 26, lineHeight: 1 }}>🧾</span>
+        <span style={{ flex: 1 }}>
+          <span style={{ display: 'block', fontSize: 18, fontWeight: 900 }}>{title}</span>
+          <span style={{ display: 'block', fontSize: 12, fontWeight: 600, opacity: 0.9, marginTop: 2 }}>{subtitle}</span>
+        </span>
+        <span style={{ fontSize: 22, fontWeight: 900 }}>›</span>
+      </span>
+      <span style={{ display: 'block', padding: '6px 16px 12px' }}>
+        {points.map(([icon, pointTitle, info]) => (
+          <span key={pointTitle} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '8px 0', borderBottom: '1px solid #f1f5f9' }}>
+            <span style={{ fontSize: 16, width: 22, textAlign: 'center' }}>{icon}</span>
+            <span>
+              <span style={{ display: 'block', fontSize: 13, fontWeight: 800, color: '#1e293b' }}>{pointTitle}</span>
+              <span style={{ display: 'block', fontSize: 11, color: '#64748b', marginTop: 1 }}>{info}</span>
+            </span>
+          </span>
+        ))}
+        {note && <span style={{ display: 'block', fontSize: 11, color: '#be123c', fontWeight: 700, marginTop: 10 }}>{note}</span>}
+      </span>
+    </button>
+  );
+}
+
 // MasukPilihForm — pilih jenis transaksi masuk
 function MasukPilihForm({ setModal, closeModal, isKolektor, isAdmin, isBendahara, settings }) {
   const canManageBalances = isAdmin || isBendahara;
+  // Admin/Bendahara memakai Multi Payment untuk semua setoran warga; form lama tetap untuk koordinator.
+  const useMultiPayment = ADMIN_MULTI_PAYMENT_ENABLED && canManageBalances;
+  // Koordinator: tampilan sama, tapi hanya iuran dan masuk Kas Dawis.
+  const useDawisPage = ADMIN_MULTI_PAYMENT_ENABLED && isKolektor && !canManageBalances;
+  const spOn = settings?.sp_aktif !== false;
+  // Daftar isi kartu mengikuti fitur komunitas, sama persis dengan bagian yang muncul di halaman Multi Payment.
+  const mpSpOn = settings?.sp_aktif === true;
+  const llOn = settings?.ll_aktif !== false;
+  const multiPoints = [
+    ['🏘', 'Iuran & arisan', 'Pilih bulan per triwulan, bulan lunas terkunci'],
+    ...(mpSpOn ? [['💰', 'Tabungan', 'Pribadi, kas keluarga, kantong impian'], ['💳', 'Angsuran', 'Muncul bila warga punya pinjaman aktif']] : []),
+    ...(llOn ? [['📋', 'Lain-lain / donasi warga', 'Sumbangan dari warga yang dipilih']] : []),
+  ];
 
   return (
     <div>
       <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 6 }}>Pilih Jenis Transaksi Masuk</h2>
       <p style={{ fontSize: 12, color: '#64748b', marginBottom: 16 }}>Pilih jenis dana yang akan dicatat</p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {ADMIN_MULTI_PAYMENT_ENABLED && canManageBalances && (
-          <button
-            type="button"
+        {useMultiPayment && (
+          <MultiPaymentCard
+            title="Multi Payment"
+            subtitle="Catat semua setoran satu warga sekaligus"
+            points={multiPoints}
+            note="Tersimpan sekaligus: kalau satu item gagal, tidak ada yang tercatat."
             onClick={() => setModal({ type: 'multi_admin' })}
-            style={{ background: '#0f172a', color: '#fff', padding: '12px 16px', display: 'block', width: '100%', borderRadius: 8, fontWeight: 800, border: 'none', cursor: 'pointer', textAlign: 'left' }}
-          >
-            🧾 Setoran Gabungan Warga
-            <span style={{ display: 'block', fontSize: 11, fontWeight: 500, opacity: 0.8, marginTop: 2 }}>Iuran, tabungan, angsuran, lain-lain sekaligus</span>
-          </button>
+          />
         )}
-        <button className="btn-primary btn-block" onClick={() => setModal({ type: 'iuran' })}>🏘 Catat Iuran Warga</button>
-        {settings?.sp_aktif !== false && !isKolektor && (
+        {useDawisPage && (
+          <MultiPaymentCard
+            title="Iuran Warga"
+            subtitle="Catat iuran warga dawis Anda sekaligus"
+            points={[
+              ['🏘', 'Iuran & arisan', 'Pilih bulan per triwulan, bulan lunas terkunci'],
+              ['👨‍👩‍👧', 'Satu keluarga sekaligus', 'Iuran anggota keluarga ikut muncul'],
+              ['🧺', 'Masuk Kas Dawis', 'Setorkan ke bendahara supaya masuk saldo kas'],
+            ]}
+            onClick={() => setModal({ type: 'multi_dawis' })}
+          />
+        )}
+        {!useMultiPayment && !useDawisPage && (
+          <button className="btn-primary btn-block" onClick={() => setModal({ type: 'iuran' })}>🏘 Catat Iuran Warga</button>
+        )}
+        {!useMultiPayment && spOn && !isKolektor && (
           <button className="btn-success btn-block" onClick={() => setModal({ type: 'simpanan' })}>💰 Simpanan Warga (Dana SP)</button>
         )}
-        {settings?.sp_aktif !== false && !isKolektor && (
+        {!useMultiPayment && spOn && !isKolektor && (
           <button style={{ background: '#2563eb', color: '#fff', padding: '10px 16px', display: 'block', width: '100%', borderRadius: 8, fontWeight: 700, border: 'none', cursor: 'pointer' }} onClick={() => setModal({ type: 'angsuran_pilih' })}>💳 Pembayaran Angsuran</button>
         )}
-        {settings?.ll_aktif !== false && (
-          <button style={{ background: '#7c3aed', color: '#fff', padding: '10px 16px', display: 'block', width: '100%', borderRadius: 8, fontWeight: 500, border: 'none', cursor: 'pointer' }} onClick={() => setModal({ type: 'lainlain' })}>📋 Lain-Lain (Sumbangan, Hibah, dll)</button>
+        {useMultiPayment && settings?.ll_aktif !== false && (
+          <div style={{ fontSize: 11, fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: 0.4, marginTop: 6 }}>Penerimaan lain</div>
+        )}
+        {/* Sumbangan/hibah hanya dicatat admin/bendahara; koordinator cukup iuran. */}
+        {settings?.ll_aktif !== false && !(isKolektor && !canManageBalances) && (
+          <button style={{ background: '#7c3aed', color: '#fff', padding: '10px 16px', display: 'block', width: '100%', borderRadius: 8, fontWeight: 500, border: 'none', cursor: 'pointer', textAlign: useMultiPayment ? 'left' : 'center' }} onClick={() => setModal({ type: 'lainlain' })}>
+            📋 {useMultiPayment ? 'Lain-Lain (Non Warga)' : 'Lain-Lain (Sumbangan, Hibah, dll)'}
+            {useMultiPayment && <span style={{ display: 'block', fontSize: 11, opacity: 0.85, marginTop: 2 }}>Sumbangan, hibah, atau penerimaan dari luar warga</span>}
+          </button>
         )}
         {canManageBalances && (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, paddingTop: 4, borderTop: '1px solid #e2e8f0' }}>
@@ -997,6 +1062,25 @@ export default function Modal() {
       : wargaList.filter(w => w.id === (user?.id || user?.warga_id));
 
   if (!modal) return null;
+  if (modal.type === 'multi_dawis') {
+    if (!ADMIN_MULTI_PAYMENT_ENABLED || !isKolektor || isAdmin || isBendahara) return null;
+    return (
+      <AdminMultiPaymentPage
+        mode="dawis"
+        tenantId={activeCommunityId}
+        user={user}
+        settings={settings}
+        wargaList={allowedWargaList}
+        familyGroups={familyGroups}
+        txns={txns}
+        transferReports={store.transferReports}
+        dawisCollections={store.dawisCollections}
+        arisans={arisans}
+        onSaveDawis={rows => store.addDawisCollectionItems(rows.map(row => ({ ...row, dawis: coordinatorDawis })), coordinatorUser)}
+        onClose={closeModal}
+      />
+    );
+  }
   if (modal.type === 'multi_admin') {
     if (!ADMIN_MULTI_PAYMENT_ENABLED || !(isAdmin || isBendahara)) return null;
     return (
@@ -1012,6 +1096,7 @@ export default function Modal() {
         transferReports={store.transferReports}
         dawisCollections={store.dawisCollections}
         arisans={arisans}
+        initialWargaId={modal.wargaId || ''}
         onRefresh={() => store.refreshCommunityFromCloud(activeCommunityId)}
         onClose={closeModal}
       />
@@ -1333,6 +1418,9 @@ export default function Modal() {
             onApproveBendahara={() => { store.approveLoan(modal.id, true); closeModal(); }}
             onReject={(alasan) => { store.rejectLoan(modal.id, alasan); closeModal(); }}
             onPayment={(d) => requestTransactionConfirm('Apakah Anda sudah yakin data pembayaran angsuran ini benar dan siap disimpan?', () => { store.addPayment(modal.id, d.jumlah, d.admin || 0, d.tgl, d.metode, d.bukti || '', { entry_source: 'ADMIN_MANUAL' }); closeModal(); })}
+            onOpenMultiPayment={ADMIN_MULTI_PAYMENT_ENABLED && (isAdmin || isBendahara)
+              ? () => setModal({ type: 'multi_admin', wargaId: loans.find(l => l.id === modal.id)?.warga_id || '' })
+              : undefined}
             onCairkan={() => requestTransactionConfirm('Apakah Anda sudah yakin pencairan pinjaman ini benar dan siap diproses?', () => saveLoanDisbursement(modal.id))}
             onRestructure={(d) => requestTransactionConfirm('Apakah Anda sudah yakin ingin mengubah skema pembayaran pinjaman ini?', () => {
               const res = store.restructureLoan(modal.id, d);

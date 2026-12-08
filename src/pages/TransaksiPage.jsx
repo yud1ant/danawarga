@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { useOutletContext, useLocation } from 'react-router-dom';
 import useAppStore from '../store/appStore';
 import useAuthStore from '../store/authStore';
-import { fmt, fmtDate, fmtMonth, genMonths, resolveImageUrl, getEffectiveDawis, getUserEffectiveDawis, normalizeTxnMetadata, todayStr } from '../utils';
+import { fmt, fmtDate, fmtMonth, genMonths, resolveImageUrl, getEffectiveDawis, getUserEffectiveDawis, normalizeTxnMetadata, stripBatchMarker, todayStr } from '../utils';
 import { uploadImage } from '../lib/mediaUpload';
 import { DEFAULT_JENIS_IURAN } from '../constants';
 import TransferPaymentPage from './TransferPaymentPage';
@@ -34,7 +34,7 @@ const isValidTenantId = (tenantId = '') => {
   const clean = String(tenantId || '').trim();
   return !!clean && clean !== 'default' && clean !== 'local';
 };
-const cleanPaymentLabel = (label = '') => String(label || '')
+const cleanPaymentLabel = (label = '') => stripBatchMarker(label)
   .replace(/\s*\[TR:[^\]]+\]/gi, '')
   .replace(/\s*\[Transfer\]/gi, '')
   .replace(/\s*\(\d+\s*bln\)/gi, '')

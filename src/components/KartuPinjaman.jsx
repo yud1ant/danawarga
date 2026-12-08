@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { fmt, fmtDate, resolveImageUrl, todayStr } from '../utils';
+import { fmt, fmtDate, resolveImageUrl, stripBatchMarker, todayStr } from '../utils';
 import { getKartuPinjaman } from '../lib/kartuPinjaman';
 import { KunciPinjamanAdmin } from './KunciPinjaman';
 import { MASA_TENGGANG_HARI, getJadwalCicilan, getTanggalMulaiCicilan, getTanggalTampilPinjaman, getTunggakan } from '../lib/tunggakanPinjaman';
@@ -184,7 +184,7 @@ export function KartuPinjamanContent({ kartu, payments = [], today = todayStr(),
                   {isOpen && p && (
                     <div style={{ marginTop: 8, padding: 10, background: '#f8fafc', borderRadius: 8, fontSize: 12, color: '#475569', display: 'grid', gap: 4 }}>
                       <div>Metode: <b>{p.metode || '-'}</b></div>
-                      {p.keterangan && <div style={{ overflowWrap: 'anywhere' }}>Keterangan: {p.keterangan}</div>}
+                      {stripBatchMarker(p.keterangan) && <div style={{ overflowWrap: 'anywhere' }}>Keterangan: {stripBatchMarker(p.keterangan)}</div>}
                       {(p.bukti || p.bukti_url) && (
                         <img src={resolveImageUrl(p.bukti || p.bukti_url)} alt="Bukti cicilan" style={{ width: '100%', borderRadius: 8, marginTop: 4 }} />
                       )}

@@ -1,4 +1,4 @@
-import { fmt, fmtDate, normalizeTxnMetadata, resolveImageUrl } from '../utils';
+import { fmt, fmtDate, normalizeTxnMetadata, resolveImageUrl, stripBatchMarker } from '../utils';
 
 const getTransferReportId = (item = {}) => {
   if (item.source_report_id) return item.source_report_id;
@@ -109,7 +109,7 @@ export default function TxnDetailModal({ item, wName, onClose }) {
             <div>
               <div style={{ fontSize: 12, color: '#64748b', marginBottom: 4 }}>Keterangan</div>
               <div style={{ fontSize: 13, fontWeight: 600, color: '#1e293b', background: '#f8fafc', padding: '12px', borderRadius: 10, border: '1px solid #f1f5f9' }}>
-                {item.keterangan || item.catatan_admin || '-'}
+                {stripBatchMarker(item.keterangan || item.catatan_admin) || '-'}
               </div>
             </div>
 

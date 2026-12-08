@@ -46,6 +46,12 @@ export function defaultIuranPeriod(periods, currentMonth) {
     || periods.find(period => period.groups.length))?.key || '';
 }
 
+// Saat ganti tahun: tahun berjalan -> triwulan bulan ini; tahun lain -> triwulan pertama yang ada bulannya.
+export function iuranPeriodForYear(periods, year, currentMonth) {
+  if (year === currentMonth.slice(0, 4)) return defaultIuranPeriod(periods, currentMonth);
+  return periods.find(period => period.year === year && period.groups.length)?.key || '';
+}
+
 export function setIuranMonthChecked(selection, month, rows, checked) {
   const next = { ...selection };
   rows.filter(row => row.available).forEach(row => {

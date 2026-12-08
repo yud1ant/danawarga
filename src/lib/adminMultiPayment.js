@@ -4,6 +4,8 @@
 import {
   genMonths,
   genMonthsForYear,
+  getArisanParticipantDue,
+  getArisanParticipantSlots,
   getEffectiveDawis,
   isIuranActiveForWarga,
   isLoanAdminFeePaid,
@@ -27,6 +29,13 @@ export const createAdminBatchId = () => {
 export const findWargaFamily = (warga, familyGroups = []) => (familyGroups || []).find(f =>
   (f.anggota || []).some(a => a.id === warga?.id && a.status !== 'inactive')
 ) || null;
+
+// Peran warga (default bila roles kosong). Penabung-saja / akun admin-saja tidak punya iuran.
+export const isWargaRole = warga => (warga?.roles || ['warga']).includes('warga');
+export const getNonWargaLabel = warga => {
+  if (isWargaRole(warga)) return '';
+  return (warga?.roles || []).includes('penabung') ? 'Penabung' : 'Pengurus';
+};
 
 export const isKepalaOrStandalone = (warga, familyGroups = []) => {
   const family = (familyGroups || []).find(f => (f.anggota || []).some(a => a.id === warga?.id && a.status === 'active'));
@@ -93,12 +102,13 @@ export const buildIuranPaidIndex = (txns = []) => {
 };
 
 // Item untuk IuranMonthPicker (bentuk sama dengan halaman pembayaran warga).
-// Iuran arisan dan iuran Sinoman per anggota sengaja tidak ikut (tetap lewat form lama).
+// Arisan ikut bila warga peserta aktif (nominal x slot, mulai bulan putaran berjalan).
+// Iuran Sinoman per anggota sengaja tidak ikut (tetap lewat form lama).
 export const buildAdminIuranItems = ({
   warga, settings, wargaList = [], familyGroups = [], txns = [], transferReports = [],
   dawisCollections = [], arisans = [], months = [], paidIndex = null, pendingIndex = null,
 }) => {
-  if (!warga) return [];
+  if (!warga || !isWargaRole(warga)) return [];
   const paidMap = paidIndex || buildIuranPaidIndex(txns);
   const jenisIuran = settings?.jenis_iuran || [];
   const members = getPayableFamilyMembers(warga, familyGroups, wargaList);
@@ -110,10 +120,17 @@ export const buildAdminIuranItems = ({
   const pending = pendingIndex || pendingIuranMonths({ transferReports, dawisCollections });
 
   return targets.flatMap(({ warga: target, scope }) => jenisIuran.map(jenis => {
-    if (!jenis?.fund_id || linkedArisanFor(jenis, arisans) || isSinomanPerMember(jenis, settings)) return null;
-    if (!isIuranActiveForWarga(target, jenis, familyGroups)) return null;
-    const nom = Number(resolveIuranNominal(target, jenis)) || 0;
+    if (!jenis?.fund_id || isSinomanPerMember(jenis, settings)) return null;
+    const linkedArisan = linkedArisanFor(jenis, arisans);
+    if (linkedArisan && String(linkedArisan.status || '').toUpperCase() === 'CLOSED') return null;
+    if (!linkedArisan && !isIuranActiveForWarga(target, jenis, familyGroups)) return null;
+    const nom = Number(linkedArisan ? getArisanParticipantDue(linkedArisan, target.id) : resolveIuranNominal(target, jenis)) || 0;
     if (nom <= 0) return null;
+    const participant = linkedArisan
+      ? (linkedArisan.participants || []).find(p => p.warga_id === target.id && p.status === 'ACCEPTED')
+      : null;
+    const billingStart = linkedArisan?.round_started_at ? String(linkedArisan.round_started_at).slice(0, 7) : '';
+    const billingMonths = billingStart ? months.filter(m => m >= billingStart) : months;
     const paid = paidMap.get(`${target.id}__${jenis.fund_id}`) || new Set();
     const waiting = new Set([...(pending.get(`${target.id}__${jenis.fund_id}`) || [])].filter(m => !paid.has(m)));
     return {
@@ -122,11 +139,19 @@ export const buildAdminIuranItems = ({
       target_warga_id: target.id,
       target_nama: target.nama,
       scope,
-      allMonths: months,
+      allMonths: billingMonths,
       paid,
       pending: waiting,
-      unpaid: months.filter(m => !paid.has(m) && !waiting.has(m)),
+      unpaid: billingMonths.filter(m => !paid.has(m) && !waiting.has(m)),
       nom,
+      arisan: linkedArisan ? {
+        arisan_id: linkedArisan.id,
+        arisan_nama: linkedArisan.nama,
+        round_no: Number(linkedArisan.current_round || 1),
+        fund_id: linkedArisan.fund_id || `FUND-${linkedArisan.id}`,
+        slots: getArisanParticipantSlots(participant),
+        nominal_per_slot: Number(linkedArisan.nominal || 0),
+      } : null,
     };
   }).filter(Boolean));
 };
@@ -172,7 +197,8 @@ export const countUnpaidIuranMonths = (args, currentMonth) => {
 export const filterWargaOptions = ({ wargaList = [], familyGroups = [], query = '', scope = 'kepala', dawis = '' }) => {
   const q = String(query || '').trim().toLowerCase();
   return (wargaList || [])
-    .filter(w => w && w.aktif !== false && (w.roles || ['warga']).includes('warga'))
+    // "Semua warga" juga memuat penabung-saja & akun admin-saja (untuk tabungan/angsuran).
+    .filter(w => w && w.aktif !== false && (isWargaRole(w) || scope !== 'kepala'))
     .filter(w => scope !== 'kepala' || isKepalaOrStandalone(w, familyGroups))
     .filter(w => {
       if (!dawis) return true;
@@ -192,11 +218,21 @@ export const buildAdminMultiItems = ({
   iuranItems.forEach(item => {
     const months = [...new Set(selection[item.selectionKey] || [])].filter(m => item.unpaid.includes(m)).sort();
     if (!months.length) return;
+    const slotSuffix = item.arisan?.slots > 1 ? ` - ${item.arisan.slots} slot` : '';
     items.push({
       jenis: 'iuran',
-      label: item.scope === 'anggota' ? `${item.nama} - ${item.target_nama}` : item.nama,
+      label: (item.scope === 'anggota' ? `${item.nama} - ${item.target_nama}` : item.nama) + slotSuffix,
       nominal: item.nom * months.length,
-      meta: { dana: item.fund_id, bulan: months, jenis_id: item.id, target_warga_id: item.target_warga_id },
+      meta: {
+        dana: item.fund_id, bulan: months, jenis_id: item.id, target_warga_id: item.target_warga_id,
+        ...(item.arisan ? {
+          arisan_id: item.arisan.arisan_id,
+          arisan_nama: item.arisan.arisan_nama,
+          round_no: item.arisan.round_no,
+          slots: item.arisan.slots,
+          nominal_per_slot: item.arisan.nominal_per_slot,
+        } : {}),
+      },
     });
   });
   savingTargets.forEach(target => {
@@ -249,3 +285,37 @@ export const validateAdminMultiItems = (items = [], { wargaId, date, method } = 
 };
 
 export const sumItems = (items = []) => items.reduce((sum, item) => sum + (Number(item?.nominal) || 0), 0);
+
+// Mode koordinator: iuran tidak lewat SQL 17, tapi masuk Kas Dawis (store.addDawisCollectionItems).
+// Satu item iuran dipecah per bulan, bentuknya sama dengan baris form Input Iuran lama.
+export const buildDawisIuranRows = (items = [], { wargaId = '', date = '', method = 'cash', proof = '', monthLabel = m => m } = {}) => {
+  const rows = [];
+  items.filter(item => item?.jenis === 'iuran').forEach(item => {
+    const months = item.meta?.bulan || [];
+    if (!months.length) return;
+    const perMonth = Math.round((Number(item.nominal) || 0) / months.length);
+    const meta = item.meta || {};
+    months.forEach(bulan => rows.push({
+      itemType: 'iuran',
+      dana: meta.dana,
+      jenis_iuran_id: meta.jenis_id || meta.dana,
+      jumlah: perMonth,
+      ket: `Iuran ${item.label} ${monthLabel(bulan)}`,
+      tgl: date,
+      warga_id: meta.target_warga_id || wargaId,
+      bulan,
+      bukti: proof || '',
+      metode: method,
+      arisan_id: meta.arisan_id || null,
+      arisan_nama: meta.arisan_nama || '',
+      round_no: meta.round_no || null,
+      metadata: meta.arisan_id ? {
+        arisan: {
+          arisan_id: meta.arisan_id, arisan_nama: meta.arisan_nama || '', round_no: meta.round_no || null,
+          fund_id: meta.dana, slots: meta.slots || 1, nominal_per_slot: meta.nominal_per_slot || perMonth,
+        },
+      } : null,
+    }));
+  });
+  return rows;
+};

@@ -10,14 +10,15 @@
 -- Saldo dompet tetap dihitung trigger buku besar (SQL 10) dari baris transaksi.
 --
 -- Jenis item yang didukung:
---   iuran              -> transaksi IURAN per bulan (tolak bulan yang sudah tercatat)
+--   iuran              -> transaksi IURAN per bulan (tolak bulan yang sudah tercatat).
+--                         Termasuk setoran arisan (meta.arisan_id): peserta, nominal x slot,
+--                         dompet, dan bulan mulai putaran dicek ke tabel arisan.
 --   simpanan           -> SIMPANAN ke SP (jenis_simpanan reguler)
 --   tabungan_keluarga  -> SIMPANAN ke SP (jenis_simpanan keluarga)
 --   simpanan_goal      -> SIMPANAN ke SP (jenis_simpanan = goal_id)
 --   angsuran           -> ANGSURAN per proporsi dana pinjaman + payments + update loans
 --   biaya_admin        -> LAIN_LAIN ke JASA_ADMIN (wajib berpasangan dengan angsuran)
 --   lain_lain          -> LAIN_LAIN ke LL (opsional ditandai donasi)
--- Setoran arisan sengaja BELUM didukung (tetap lewat form arisan).
 
 begin;
 
@@ -61,6 +62,11 @@ declare
   v_inserted_count integer := 0;
   v_existing integer := 0;
   v_loan public.loans%rowtype;
+  v_arisan public.arisan%rowtype;
+  v_arisan_id text;
+  v_arisan_slots integer;
+  v_arisan_start text;
+  v_arisan_meta jsonb;
   v_admin_fee numeric;
   v_payment_id text;
   v_payment_ids jsonb := '[]'::jsonb;
@@ -128,12 +134,6 @@ begin
         then (item->>'nominal')::numeric <= 0 else true end
   ) then
     raise exception 'Ada jenis atau nominal item yang tidak valid';
-  end if;
-  if exists (
-    select 1 from jsonb_array_elements(p_items) item
-    where item->>'jenis' = 'iuran' and nullif(item->'meta'->>'arisan_id', '') is not null
-  ) then
-    raise exception 'Setoran arisan belum didukung di form gabungan';
   end if;
   if exists (
     select 1 from jsonb_array_elements(p_items) item
@@ -222,6 +222,50 @@ begin
       end if;
       v_month_amount := v_amount / v_month_count;
 
+      -- Arisan: semua aturan diambil dari data arisan di server, bukan dari HP.
+      v_arisan_id := nullif(trim(coalesce(v_item->'meta'->>'arisan_id', '')), '');
+      v_arisan_meta := '{}'::jsonb;
+      if v_arisan_id is not null then
+        select * into v_arisan from public.arisan
+        where tenant_id = p_tenant_id and id = v_arisan_id;
+        if not found then raise exception 'Arisan tidak ditemukan'; end if;
+        if upper(coalesce(v_arisan.status, '')) = 'CLOSED' then
+          raise exception 'Arisan % sudah ditutup', v_arisan.nama;
+        end if;
+        if v_fund_id <> coalesce(nullif(v_arisan.fund_id, ''), concat('FUND-', v_arisan.id)) then
+          raise exception 'Dompet arisan tidak cocok';
+        end if;
+        select greatest(1, case when (p->>'slots') ~ '^\d+(\.\d+)?$' then floor((p->>'slots')::numeric)::integer else 1 end)
+        into v_arisan_slots
+        from jsonb_array_elements(case when jsonb_typeof(v_arisan.participants) = 'array' then v_arisan.participants else '[]'::jsonb end) p
+        where p->>'warga_id' = v_warga_id and p->>'status' = 'ACCEPTED'
+        limit 1;
+        if v_arisan_slots is null then
+          raise exception 'Warga bukan peserta aktif arisan %', v_arisan.nama;
+        end if;
+        if v_month_amount <> coalesce(v_arisan.nominal, 0) * v_arisan_slots then
+          raise exception 'Nominal arisan % harus % per bulan', v_arisan.nama, coalesce(v_arisan.nominal, 0) * v_arisan_slots;
+        end if;
+        v_arisan_start := case when v_arisan.round_started_at is not null
+          then to_char(v_arisan.round_started_at at time zone 'UTC', 'YYYY-MM') end;
+        if v_arisan_start is not null and exists (
+          select 1 from jsonb_array_elements(v_months) m where (m #>> '{}') < v_arisan_start
+        ) then
+          raise exception 'Bulan sebelum putaran arisan berjalan tidak bisa dibayar';
+        end if;
+        v_arisan_meta := jsonb_build_object('arisan', jsonb_build_object(
+          'arisan_id', v_arisan.id, 'arisan_nama', v_arisan.nama,
+          'round_no', coalesce(v_arisan.current_round, 1), 'fund_id', v_fund_id,
+          'jenis_iuran_id', coalesce(v_arisan.jenis_iuran_id, v_item->'meta'->>'jenis_id'),
+          'slots', v_arisan_slots, 'nominal_per_slot', v_arisan.nominal
+        ));
+      elsif exists (
+        select 1 from public.arisan a
+        where a.tenant_id = p_tenant_id and coalesce(nullif(a.fund_id, ''), concat('FUND-', a.id)) = v_fund_id
+      ) then
+        raise exception 'Dompet % milik arisan; kirim sebagai setoran arisan', v_fund_id;
+      end if;
+
       for v_month_value, v_month_index in
         select value, ordinality from jsonb_array_elements(v_months) with ordinality
       loop
@@ -243,13 +287,14 @@ begin
         v_transaction_id := 'TX-' || replace(gen_random_uuid()::text, '-', '');
         insert into public.transaksi (
           id, tenant_id, tanggal, jenis_txn, jenis, dana, jumlah, keterangan,
-          warga_id, metode, jenis_simpanan, bulan, bukti, bukti_url, metadata,
+          warga_id, metode, jenis_simpanan, bulan, bukti, bukti_url, arisan_id, round_no, metadata,
           idempotency_key, created_by, created_at
         ) values (
           v_transaction_id, p_tenant_id, p_transaction_date, 'IURAN', 'MASUK',
           v_fund_id, v_month_amount, v_description, v_warga_id, v_method, 'reguler', v_month,
           coalesce(p_proof, ''), coalesce(p_proof, ''),
-          v_base_meta || jsonb_build_object('jenis_iuran_id', v_item->'meta'->>'jenis_id'),
+          v_arisan_id, case when v_arisan_id is not null then coalesce(v_arisan.current_round, 1) end,
+          v_base_meta || jsonb_build_object('jenis_iuran_id', v_item->'meta'->>'jenis_id') || v_arisan_meta,
           concat('AMP:', p_batch_id, ':', v_item_index, ':', v_month_index),
           nullif(trim(coalesce(p_actor->>'id', '')), ''), now()
         );

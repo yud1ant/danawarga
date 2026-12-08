@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAppStore from '../store/appStore';
 import useAuthStore from '../store/authStore';
-import { fmt, fmtDate, fmtMonth, genMonths, resolveIuranNominal } from '../utils';
+import { fmt, fmtDate, fmtMonth, genMonths, resolveIuranNominal, stripBatchMarker } from '../utils';
 import { DEFAULT_JENIS_IURAN } from '../constants';
 import CustomSelect from '../components/CustomSelect';
 
@@ -177,7 +177,7 @@ export default function IuranWargaPage() {
             {myDonations.map(txn => (
               <div key={txn.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, padding: '8px 10px', borderRadius: 9, background: 'rgba(255,255,255,0.7)' }}>
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: 11, color: '#1e3a8a', fontWeight: 700, overflowWrap: 'anywhere' }}>{fmtDate(txn.tanggal)} · {txn.keterangan || 'Donasi'}</div>
+                  <div style={{ fontSize: 11, color: '#1e3a8a', fontWeight: 700, overflowWrap: 'anywhere' }}>{fmtDate(txn.tanggal)} · {stripBatchMarker(txn.keterangan) || 'Donasi'}</div>
                 </div>
                 <span style={{ flexShrink: 0, fontSize: 11, fontWeight: 800, color: '#1d4ed8' }}>{fmt(txn.jumlah)}</span>
               </div>

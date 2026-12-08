@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { fmt, fmtDate, todayStr, isLoanAdminFeePaid } from '../utils';
+import { fmt, fmtDate, todayStr, isLoanAdminFeePaid, stripBatchMarker } from '../utils';
 import useAppStore from '../store/appStore';
 import CustomSelect from './CustomSelect';
 import TransactionProofUpload from './TransactionProofUpload';
@@ -138,7 +138,7 @@ function RestructureModal({ loan, settings, onConfirm, onClose }) {
   );
 }
 
-export default function PinjamanDetail({ loan, payments, fin, isAdmin, isBendahara, settings, onApprove, onApproveBendahara, onReject, onPayment, onCairkan, onRestructure, onClose }) {
+export default function PinjamanDetail({ loan, payments, isAdmin, isBendahara, settings, onApprove, onApproveBendahara, onReject, onPayment, onOpenMultiPayment, onRestructure, onClose }) {
   const [showTolak, setShowTolak] = useState(false);
   const [showRestructure, setShowRestructure] = useState(false);
   const [payForm, setPayForm] = useState({ jumlah: '', tgl: todayStr(), metode: 'cash', bukti: '' });
@@ -354,7 +354,16 @@ export default function PinjamanDetail({ loan, payments, fin, isAdmin, isBendaha
         </div>
       )}
 
-      {['AKTIF', 'TERLAMBAT'].includes(loan.status) && (isAdmin || isBendahara) && (
+      {/* Satu pintu: bila Multi Payment aktif, angsuran dicatat di sana (form lama tetap untuk flag mati). */}
+      {['AKTIF', 'TERLAMBAT'].includes(loan.status) && (isAdmin || isBendahara) && onOpenMultiPayment && (
+        <div style={{ marginBottom: 10 }}>
+          <button type="button" className="btn-primary btn-block" style={{ background: '#e11d48' }} onClick={onOpenMultiPayment}>
+            🧾 Bayar Angsuran lewat Multi Payment
+            <span style={{ display: 'block', fontSize: 11, fontWeight: 600, opacity: 0.9, marginTop: 2 }}>Cicilan atau lunasi, biaya admin pelunasan ikut otomatis</span>
+          </button>
+        </div>
+      )}
+      {['AKTIF', 'TERLAMBAT'].includes(loan.status) && (isAdmin || isBendahara) && !onOpenMultiPayment && (
         <div style={{ marginBottom: 10 }}>
           <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 8 }}>Input Pembayaran Angsuran</div>
           <div className="g2">
@@ -410,7 +419,7 @@ export default function PinjamanDetail({ loan, payments, fin, isAdmin, isBendaha
             <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #f1f5f9', fontSize: 12 }}>
               <span>
                 {fmtDate(p.tanggal)}
-                {p.keterangan && <span style={{ color: '#94a3b8' }}> - {p.keterangan}</span>}
+                {stripBatchMarker(p.keterangan) && <span style={{ color: '#94a3b8' }}> - {stripBatchMarker(p.keterangan)}</span>}
               </span>
               <span style={{ fontWeight: 700, color: '#16a34a' }}>{fmt(getPaymentAmount(p))}</span>
             </div>

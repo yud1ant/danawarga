@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { useOutletContext, useNavigate } from 'react-router-dom';
 import useAppStore from '../store/appStore';
 import useAuthStore from '../store/authStore';
-import { fmt, fmtDate } from '../utils';
+import { fmt, fmtDate, stripBatchMarker } from '../utils';
 import TxnDetailModal from '../components/TxnDetailModal';
 import BukuTabunganModal, { BukuTabunganList } from '../components/BukuTabungan';
 import { getBukuTabungan } from '../lib/bukuTabungan';
+import { ADMIN_MULTI_PAYMENT_ENABLED } from '../config/featureFlags';
 
 const WDPILL = {
   PENDING: 'pill pill-yellow',
@@ -251,7 +252,7 @@ export default function SimpananPage() {
               {pengajuan.map(t => (
                 <div key={t.id} className="list-item" onClick={() => setSelectedItem(t)} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer' }}>
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: '#1e293b' }}>{t.keterangan || 'Penarikan Dana'}</div>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: '#1e293b' }}>{stripBatchMarker(t.keterangan) || 'Penarikan Dana'}</div>
                     <div style={{ fontSize: 11, color: '#64748b', marginTop: 3, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
                       {fmtDate(t.tanggal)}
                       <span className={WDPILL[t.status] || 'pill pill-gray'} style={{ zoom: 0.8 }}>{t.status}</span>
@@ -293,7 +294,15 @@ export default function SimpananPage() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <button className="btn-success btn-block" onClick={() => setModal({ type: 'simpanan' })}>+ Input Simpanan Warga</button>
+      {/* Satu pintu: setoran tabungan admin/bendahara lewat Multi Payment (form lama bila flag mati). */}
+      {ADMIN_MULTI_PAYMENT_ENABLED && canManageSimpanan ? (
+        <button className="btn-success btn-block" onClick={() => setModal({ type: 'multi_admin' })}>
+          🧾 Setoran Tabungan lewat Multi Payment
+          <span style={{ display: 'block', fontSize: 11, fontWeight: 600, opacity: 0.85, marginTop: 2 }}>Pilih warga, isi Tabungan, bisa sekalian iuran & angsuran</span>
+        </button>
+      ) : (
+        <button className="btn-success btn-block" onClick={() => setModal({ type: 'simpanan' })}>+ Input Simpanan Warga</button>
+      )}
 
       <div className="card">
         <div className="sec-title">Rekap Simpanan per Warga</div>

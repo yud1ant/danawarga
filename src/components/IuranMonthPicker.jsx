@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { fmt, fmtMonth } from '../utils';
-import { defaultIuranPeriod, groupIuranMonths, groupIuranPeriods, setIuranMonthChecked } from '../lib/iuranMonthSelection';
+import { defaultIuranPeriod, groupIuranMonths, groupIuranPeriods, iuranPeriodForYear, setIuranMonthChecked } from '../lib/iuranMonthSelection';
 import './IuranMonthPicker.css';
 
 function SelectMonthCheckbox({ checked, mixed, onChange }) {
@@ -34,10 +34,8 @@ export default function IuranMonthPicker({ items, months, selection, onChange })
               <label>
                 Tahun
                 <select value={activePeriod.year} onChange={event => {
-                  const year = event.target.value;
-                  const next = periods.find(period => period.year === year && period.quarter === activePeriod.quarter && period.groups.length)
-                    || periods.find(period => period.year === year && period.groups.length);
-                  if (next) setPeriodKey(next.key);
+                  const next = iuranPeriodForYear(periods, event.target.value, currentMonth);
+                  if (next) setPeriodKey(next);
                 }}>
                   {years.map(year => <option key={year} value={year}>{year}</option>)}
                 </select>
