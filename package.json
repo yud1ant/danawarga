@@ -13,6 +13,7 @@
     "test:fund-transfer": "node scripts/test-fund-transfer.mjs",
     "test:iuran-transfer": "node scripts/test-iuran-transfer.mjs",
     "test:multi-payment": "node scripts/test-multi-payment.mjs && node scripts/test-multi-payment-sql.mjs",
+    "test:admin-multi-payment": "node scripts/test-admin-multi-payment.mjs && node scripts/test-admin-multi-payment-sql.mjs",
     "test:iuran-periods": "node scripts/test-iuran-periods.mjs",
     "test:dawis-collection": "node scripts/test-dawis-collection.mjs",
     "test:local-date": "node scripts/test-local-date.mjs",

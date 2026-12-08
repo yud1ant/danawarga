@@ -20,6 +20,11 @@ export const MULTI_PAYMENT_RPC_ENABLED = isEnabled(
   import.meta.env.VITE_MULTI_PAYMENT_RPC_ENABLED,
 );
 
+// Setoran gabungan Admin/Bendahara. Nyalakan SETELAH SQL 17 dijalankan.
+export const ADMIN_MULTI_PAYMENT_ENABLED = isEnabled(
+  import.meta.env.VITE_ADMIN_MULTI_PAYMENT_ENABLED,
+);
+
 export const DAWIS_COLLECTION_RPC_ENABLED = isEnabled(
   import.meta.env.VITE_DAWIS_COLLECTION_RPC_ENABLED,
 );

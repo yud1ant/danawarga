@@ -31,7 +31,8 @@ import ConfirmActionModal from './ConfirmActionModal';
 import BalanceTransactionForm from './BalanceTransactionForm';
 import FundTransferForm from './FundTransferForm';
 import { notifyApprovers } from '../lib/pushNotifications';
-import { FINANCIAL_BALANCE_ADMIN_ENABLED, FINANCIAL_TRANSACTION_RPC_ENABLED, FUND_TRANSFER_ENABLED } from '../config/featureFlags';
+import { ADMIN_MULTI_PAYMENT_ENABLED, FINANCIAL_BALANCE_ADMIN_ENABLED, FINANCIAL_TRANSACTION_RPC_ENABLED, FUND_TRANSFER_ENABLED } from '../config/featureFlags';
+import AdminMultiPaymentPage from './AdminMultiPaymentPage';
 import {
   BALANCE_DIRECTIONS,
   BALANCE_TRANSACTION_TYPES,
@@ -508,6 +509,16 @@ function MasukPilihForm({ setModal, closeModal, isKolektor, isAdmin, isBendahara
       <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 6 }}>Pilih Jenis Transaksi Masuk</h2>
       <p style={{ fontSize: 12, color: '#64748b', marginBottom: 16 }}>Pilih jenis dana yang akan dicatat</p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {ADMIN_MULTI_PAYMENT_ENABLED && canManageBalances && (
+          <button
+            type="button"
+            onClick={() => setModal({ type: 'multi_admin' })}
+            style={{ background: '#0f172a', color: '#fff', padding: '12px 16px', display: 'block', width: '100%', borderRadius: 8, fontWeight: 800, border: 'none', cursor: 'pointer', textAlign: 'left' }}
+          >
+            🧾 Setoran Gabungan Warga
+            <span style={{ display: 'block', fontSize: 11, fontWeight: 500, opacity: 0.8, marginTop: 2 }}>Iuran, tabungan, angsuran, lain-lain sekaligus</span>
+          </button>
+        )}
         <button className="btn-primary btn-block" onClick={() => setModal({ type: 'iuran' })}>🏘 Catat Iuran Warga</button>
         {settings?.sp_aktif !== false && !isKolektor && (
           <button className="btn-success btn-block" onClick={() => setModal({ type: 'simpanan' })}>💰 Simpanan Warga (Dana SP)</button>
@@ -986,6 +997,26 @@ export default function Modal() {
       : wargaList.filter(w => w.id === (user?.id || user?.warga_id));
 
   if (!modal) return null;
+  if (modal.type === 'multi_admin') {
+    if (!ADMIN_MULTI_PAYMENT_ENABLED || !(isAdmin || isBendahara)) return null;
+    return (
+      <AdminMultiPaymentPage
+        tenantId={activeCommunityId}
+        user={user}
+        settings={settings}
+        wargaList={wargaList}
+        familyGroups={familyGroups}
+        txns={txns}
+        loans={loans}
+        payments={payments}
+        transferReports={store.transferReports}
+        dawisCollections={store.dawisCollections}
+        arisans={arisans}
+        onRefresh={() => store.refreshCommunityFromCloud(activeCommunityId)}
+        onClose={closeModal}
+      />
+    );
+  }
   const explicitCloseTypes = new Set([
     'iuran',
     'simpanan',
