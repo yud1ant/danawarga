@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { fmt, fmtDate, todayStr } from '../utils';
 import CustomSelect from './CustomSelect';
+import { getBatasCashPinjaman } from '../lib/batasCashPinjaman';
 
 const TUJUAN = ['Kebutuhan rumah tangga', 'Pendidikan', 'Kesehatan', 'Usaha', 'Lainnya'];
 
@@ -12,7 +13,8 @@ export default function PinjamanForm({ onSubmit, onClose, user, settings, fin, d
     siklus_angsuran: data.siklus_angsuran || 'bulanan',
     tanggal: data.tanggal || todayStr(), tgl_lunas: data.tgl_lunas || '',
     penjamin_nama: data.penjamin_nama || '', penjamin_hp: data.penjamin_hp || '',
-    metode: data.metode || 'cash', setuju: true,
+    metode: (data.metode || 'cash') === 'cash' && (+data.jumlah || 0) > getBatasCashPinjaman(settings) ? 'transfer' : (data.metode || 'cash'),
+    setuju: true,
     rek_bank: data.rek_bank || '', rek_nomor: data.rek_nomor || '', rek_nama: data.rek_nama || '',
     keterangan: data.keterangan || '',
   } : {
@@ -48,10 +50,20 @@ export default function PinjamanForm({ onSubmit, onClose, user, settings, fin, d
   const maxCicilan = Math.max(1, Number(settings?.pinjaman_max_cicilan) || 12);
   const jumlahCicilan = Math.max(1, Number(f.jumlah_cicilan) || 0);
   const cicilanOptions = Array.from({ length: maxCicilan }, (_, i) => i + 1);
+  const batasCash = getBatasCashPinjaman(settings);
+  const wajibTransfer = (+f.jumlah || 0) > batasCash;
+  const [autoTransferInfo, setAutoTransferInfo] = useState(false);
+
+  const changeJumlah = (value) => {
+    const pindahKeTransfer = f.metode === 'cash' && (+value || 0) > batasCash;
+    setF(p => ({ ...p, jumlah: value, ...(pindahKeTransfer ? { metode: 'transfer' } : {}) }));
+    if (pindahKeTransfer) setAutoTransferInfo(true);
+  };
 
   const submit = () => {
     if (!f.jumlah || +f.jumlah <= 0) return alert('Masukkan jumlah pinjaman');
     if (+f.jumlah > danaArsedia) return alert(`Jumlah pinjaman (${fmt(+f.jumlah)}) melebihi dana yang tersedia (${fmt(danaArsedia)}).`);
+    if (f.metode === 'cash' && wajibTransfer) return alert(`Pinjaman di atas ${fmt(batasCash)} wajib dicairkan lewat Transfer. Pilih Transfer dan isi data rekening.`);
     if (!f.tujuan) return alert('Pilih tujuan pinjaman');
     if (f.jenis_pelunasan === 'angsur' && jumlahCicilan > maxCicilan) return alert(`Jumlah cicilan maksimal ${maxCicilan} kali.`);
     if (!f.tgl_lunas) return alert('Masukkan target pelunasan');
@@ -73,7 +85,7 @@ export default function PinjamanForm({ onSubmit, onClose, user, settings, fin, d
 
       <div className="field">
         <label className="lbl">Jumlah Pinjaman (Rp)</label>
-        <input type="number" inputMode="numeric" value={f.jumlah} onChange={e => setF(p => ({ ...p, jumlah: e.target.value }))} placeholder="0" />
+        <input type="number" inputMode="numeric" value={f.jumlah} onChange={e => changeJumlah(e.target.value)} placeholder="0" />
         {fin && <div style={{ fontSize: 11, color: +f.jumlah > danaArsedia ? '#dc2626' : '#64748b', marginTop: 4 }}>
           Dana tersedia: {fmt(danaArsedia)}{+f.jumlah > danaArsedia ? ' ⚠ Melebihi batas' : ''}
         </div>}
@@ -177,13 +189,29 @@ export default function PinjamanForm({ onSubmit, onClose, user, settings, fin, d
       <div className="field">
         <label className="lbl">Metode Pencairan Dana</label>
         <div style={{ display: 'flex', gap: 8 }}>
-          {['cash', 'transfer'].map(m => (
-            <button key={m} type="button" onClick={() => setF(p => ({ ...p, metode: m }))}
-              style={{ flex: 1, padding: '8px', borderRadius: 8, border: '2px solid', cursor: 'pointer', fontWeight: 600, fontSize: 13, borderColor: f.metode === m ? '#dc2626' : '#e2e8f0', background: f.metode === m ? '#fef2f2' : '#fff', color: f.metode === m ? '#dc2626' : '#64748b' }}>
-              {m === 'cash' ? '💵 Cash' : '🏦 Transfer'}
-            </button>
-          ))}
+          {['cash', 'transfer'].map(m => {
+            const terkunci = m === 'cash' && wajibTransfer;
+            const aktif = f.metode === m;
+            return (
+              <button key={m} type="button" disabled={terkunci}
+                aria-disabled={terkunci}
+                onClick={() => { setF(p => ({ ...p, metode: m })); setAutoTransferInfo(false); }}
+                style={{ flex: 1, padding: '8px', borderRadius: 8, border: '2px solid', cursor: terkunci ? 'not-allowed' : 'pointer', fontWeight: 600, fontSize: 13, borderColor: aktif ? '#dc2626' : '#e2e8f0', background: terkunci ? '#f1f5f9' : aktif ? '#fef2f2' : '#fff', color: terkunci ? '#94a3b8' : aktif ? '#dc2626' : '#64748b', opacity: terkunci ? 0.7 : 1 }}>
+                {m === 'cash' ? (terkunci ? '🔒 Cash' : '💵 Cash') : '🏦 Transfer'}
+              </button>
+            );
+          })}
         </div>
+        {wajibTransfer ? (
+          <div style={{ fontSize: 11, color: '#b45309', marginTop: 6, lineHeight: 1.5 }}>
+            {autoTransferInfo ? 'Metode otomatis dipindah ke Transfer. ' : ''}
+            Pinjaman di atas {fmt(batasCash)} wajib dicairkan lewat Transfer.
+          </div>
+        ) : (
+          <div style={{ fontSize: 11, color: '#64748b', marginTop: 6 }}>
+            Cash hanya untuk pinjaman sampai {fmt(batasCash)}.
+          </div>
+        )}
       </div>
 
       {f.metode === 'transfer' && (
@@ -250,7 +278,7 @@ export default function PinjamanForm({ onSubmit, onClose, user, settings, fin, d
           const hasCicilan = f.jenis_pelunasan !== 'angsur' || (jumlahCicilan >= 1 && jumlahCicilan <= maxCicilan);
           const hasTglLunas = f.tgl_lunas && f.tgl_lunas >= f.tanggal;
           const hasPenjamin = f.penjamin_nama.trim() && f.penjamin_hp.trim();
-          const hasBank = f.metode === 'cash' || (f.rek_bank.trim() && f.rek_nomor.trim() && f.rek_nama.trim());
+          const hasBank = (f.metode === 'cash' && !wajibTransfer) || (f.rek_bank.trim() && f.rek_nomor.trim() && f.rek_nama.trim());
           const hasSetuju = f.setuju_teks === 'SAYA SETUJU';
           
           const canSubmit = hasJumlah && hasTujuan && hasCicilan && hasTglLunas && hasPenjamin && hasBank && hasSetuju;

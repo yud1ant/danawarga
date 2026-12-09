@@ -70,6 +70,7 @@ export const INIT_SETTINGS = {
   syarat_pinjaman_menabung: false,
   pinjaman_min_saldo: 0,
   pinjaman_max_cicilan: 12,
+  pinjaman_batas_cash: 500000,
   pinjaman_boleh_aktif_ganda: true,
   kunci_pinjaman_telat: false,
   kunci_pinjaman_telat_batas: 2,

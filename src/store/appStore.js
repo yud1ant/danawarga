@@ -31,6 +31,7 @@ import { cairkanPenarikanTalangan, lunasiTalanganSp } from '../lib/talanganRpc';
 import { applyFinancialRealtimeEvent, mergeFinancialFundDefaults } from '../lib/financialRealtime';
 import { canApplyFinancialSnapshot, financialSyncToken, observeFinancialChange, subscribeFinancialWrites } from '../lib/financialSyncState';
 import { disburseLoan } from '../lib/loanDisbursementRpc';
+import { getBatasCashPinjaman, wajibTransferPinjaman } from '../lib/batasCashPinjaman';
 
 const fundsFromFinancialSnapshot = (funds, settings, arisans = []) => mergeFinancialFundDefaults(funds, [
   ...buildFundsFromSettings(settings),
@@ -724,6 +725,11 @@ const useAppStore = create((set, get) => ({
       alert(msg);
       return { success: false, msg };
     }
+    if ((data.metode || 'cash') === 'cash' && wajibTransferPinjaman(data.jumlah, settings)) {
+      const msg = `Pinjaman di atas ${fmt(getBatasCashPinjaman(settings))} wajib dicairkan lewat Transfer.`;
+      alert(msg);
+      return { success: false, msg };
+    }
     const wargaId = user.id || user.warga_id;
     const blockingStatuses = ['PENDING', 'MENUNGGU_BENDAHARA', 'DISETUJUI', 'AKTIF', 'TERLAMBAT'];
     const hasBlockingLoan = settings.pinjaman_boleh_aktif_ganda === false
@@ -845,6 +851,10 @@ const useAppStore = create((set, get) => ({
     const jumlahCicilan = data.jenis_pelunasan === 'angsur' ? Math.max(1, Number(data.jumlah_cicilan) || 1) : 1;
     if (data.jenis_pelunasan === 'angsur' && jumlahCicilan > maxCicilan) {
       alert(`Jumlah cicilan maksimal ${maxCicilan} kali.`);
+      return;
+    }
+    if ((data.metode || 'cash') === 'cash' && wajibTransferPinjaman(data.jumlah, settings)) {
+      alert(`Pinjaman di atas ${fmt(getBatasCashPinjaman(settings))} wajib dicairkan lewat Transfer.`);
       return;
     }
     get().setLoans(p => p.map(l => l.id === loanId ? {

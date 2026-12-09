@@ -10,6 +10,7 @@ import { loadFromSupabase } from '../lib/supabaseSync';
 import AdminSettingsGuide from '../components/AdminSettingsGuide';
 import { getTalanganOutstanding } from '../lib/withdrawalLiquidity';
 import { MASA_TENGGANG_HARI } from '../lib/tunggakanPinjaman';
+import { DEFAULT_BATAS_CASH_PINJAMAN, getBatasCashPinjaman } from '../lib/batasCashPinjaman';
 
 const SHOW_HIDDEN_SETTINGS_SECTIONS = false;
 
@@ -210,6 +211,7 @@ export default function SettingsPage() {
     syarat_pinjaman_menabung: settings?.syarat_pinjaman_menabung || false,
     pinjaman_min_saldo: settings?.pinjaman_min_saldo || 0,
     pinjaman_max_cicilan: settings?.pinjaman_max_cicilan || 12,
+    pinjaman_batas_cash: getBatasCashPinjaman(settings),
     pinjaman_boleh_aktif_ganda: settings?.pinjaman_boleh_aktif_ganda !== false,
     kunci_pinjaman_telat: settings?.kunci_pinjaman_telat === true,
     kunci_pinjaman_telat_batas: settings?.kunci_pinjaman_telat_batas || 2,
@@ -302,6 +304,7 @@ export default function SettingsPage() {
       admin_fee_minimal: Number(f.admin_fee_minimal),
       pinjaman_min_saldo: Number(f.pinjaman_min_saldo),
       pinjaman_max_cicilan: Math.max(1, Number(f.pinjaman_max_cicilan) || 12),
+      pinjaman_batas_cash: getBatasCashPinjaman({ pinjaman_batas_cash: Math.floor(Number(f.pinjaman_batas_cash)) }),
       kunci_pinjaman_telat: f.kunci_pinjaman_telat === true,
       kunci_pinjaman_telat_batas: Math.min(99, Math.max(1, Math.floor(Number(f.kunci_pinjaman_telat_batas)) || 2)),
       pinjaman_boleh_aktif_ganda: f.pinjaman_boleh_aktif_ganda !== false,
@@ -950,6 +953,22 @@ export default function SettingsPage() {
                       />
                       <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>
                         Berlaku untuk pengajuan dan perubahan skema pinjaman ke depan.
+                      </div>
+                    </div>
+
+                    <div style={{ marginLeft: 30 }}>
+                      <label className="lbl" style={{ fontSize: 11 }}>Batas Pencairan Cash (Rp)</label>
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min="1"
+                        value={f.pinjaman_batas_cash}
+                        onChange={e => setF({...f, pinjaman_batas_cash: e.target.value})}
+                        placeholder={String(DEFAULT_BATAS_CASH_PINJAMAN)}
+                        style={{ padding: '8px 12px', fontSize: 13, maxWidth: 200 }}
+                      />
+                      <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>
+                        Pinjaman di atas {fmt(getBatasCashPinjaman({ pinjaman_batas_cash: Number(f.pinjaman_batas_cash) }))} wajib dicairkan lewat Transfer. Kosongkan untuk kembali ke {fmt(DEFAULT_BATAS_CASH_PINJAMAN)}.
                       </div>
                     </div>
 
