@@ -314,7 +314,7 @@ export const genMonthsForYear = (start, year) => {
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 // Tanda batch setoran gabungan admin ([AMP:...]) hanya untuk database (cegah dobel), tidak perlu tampil.
-export const stripBatchMarker = (text = '') => String(text || '').replace(/\s*\[AMP:[^\]]*\]/gi, '').replace(/\s+/g, ' ').trim();
+export const stripBatchMarker = (text = '') => String(text || '').replace(/\s*\[(?:AMP|TR):[^\]]*\]/gi, '').replace(/\s+/g, ' ').trim();
 
 export const normalizeTxnMetadata = (metadata) => {
   if (Array.isArray(metadata)) {

@@ -2,7 +2,7 @@
 .iuran-month-year { font-size: 13px; color: #64748b; margin: 18px 0 8px; }
 .iuran-period-year { margin: 0 0 10px; }
 .iuran-period-year label { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 12px; font-weight: 700; color: #64748b; }
-.iuran-period-year select { width: auto; min-height: 44px; padding: 8px 32px 8px 12px; border: 1px solid #e2e8f0; border-radius: 6px; background-color: #fff; color: #334155; font-size: 14px; }
+.iuran-period-year select { width: auto; min-height: 44px; padding: 8px 32px 8px 12px; border: 1px solid #e2e8f0; border-radius: 6px; background-color: #fff; color: #334155; font-size: 16px; } /* 16px: cegah zoom otomatis iPhone */
 .iuran-period-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 6px; background: #f1f5f9; margin-bottom: 8px; }
 .iuran-period-tabs button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; min-height: 48px; padding: 6px 2px; border: none; border-radius: 4px; background: transparent; color: #64748b; font-size: 11px; font-weight: 800; letter-spacing: 0; cursor: pointer; }
 .iuran-period-tabs button small { font-size: 11px; font-weight: 600; }

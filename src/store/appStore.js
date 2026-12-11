@@ -32,6 +32,11 @@ import { applyFinancialRealtimeEvent, mergeFinancialFundDefaults } from '../lib/
 import { canApplyFinancialSnapshot, financialSyncToken, observeFinancialChange, subscribeFinancialWrites } from '../lib/financialSyncState';
 import { disburseLoan } from '../lib/loanDisbursementRpc';
 import { getBatasCashPinjaman, wajibTransferPinjaman } from '../lib/batasCashPinjaman';
+import { diffLoans, diffWithdrawals, loanAfterPayment } from '../lib/loanSyncDiff';
+import { isSupabaseConfigured } from '../lib/supabase';
+
+// Data pinjaman/penarikan dianggap basi setelah 15 menit tanpa dimuat ulang dari server.
+const LOAN_DATA_MAX_AGE_MS = 15 * 60 * 1000;
 
 const fundsFromFinancialSnapshot = (funds, settings, arisans = []) => mergeFinancialFundDefaults(funds, [
   ...buildFundsFromSettings(settings),
@@ -218,6 +223,8 @@ const useAppStore = create((set, get) => ({
   })(),
   txns: ls.g('txns', []),
   loans: ls.g('loans', []),
+  // Kapan data pinjaman/penarikan terakhir dimuat dari server (0 = belum/basi).
+  loanDataFreshAt: 0,
   payments: ls.g('payments', []),
   wargaList: ls.g('warga', []),
   withdrawals: ls.g('withdrawals', []),
@@ -705,11 +712,42 @@ const useAppStore = create((set, get) => ({
   },
 
   // ── Loans ─────────────────────────────────────────────────────
+  // Aksi pinjaman/penarikan hanya boleh jalan kalau data di HP baru dimuat dari server.
+  // Kalau belum, data dimuat ulang dan pengguna diminta mencoba lagi sebentar lagi.
+  ensureFreshLoanData: () => {
+    const id = get().activeCommunityId;
+    if (!isSupabaseConfigured() || !isValidTenantId(id)) return true; // mode lokal
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      alert('Tidak ada koneksi internet. Transaksi pinjaman dan penarikan butuh koneksi supaya data tidak bentrok.');
+      return false;
+    }
+    const freshAt = get().loanDataFreshAt || 0;
+    if (freshAt && Date.now() - freshAt < LOAN_DATA_MAX_AGE_MS) return true;
+    get().refreshLoanDataFromCloud?.(id);
+    alert('Sedang memuat data terbaru dari server. Tunggu beberapa detik, lalu coba lagi.');
+    return false;
+  },
+
   setLoans: (l) => {
-    const newL = typeof l === 'function' ? l(get().loans) : l;
+    const prevL = get().loans;
+    const newL = typeof l === 'function' ? l(prevL) : l;
     ls.s('loans', newL);
     set({ loans: newL });
-    sync.loans(newL, get().activeCommunityId);
+    // Kirim HANYA pinjaman yang berubah (bukan semua pinjaman di HP ini), supaya
+    // salinan lama tidak menimpa sisa/status yang sudah diubah server.
+    const tenantId = get().activeCommunityId;
+    const { inserts, patches } = diffLoans(prevL, newL);
+    if (inserts.length) sync.loans(inserts, tenantId);
+    if (patches.length) {
+      Promise.all(patches.map(p => sync.loanPatch(p.id, p.patch, p.tenant_id || tenantId, { expectStatus: p.expectStatus })))
+        .then(results => {
+          if ((results || []).some(r => r?.stale) && get().activeCommunityId === tenantId) {
+            alert('Data pinjaman sudah diubah di HP lain. Data dimuat ulang, periksa lagi sebelum melanjutkan.');
+            get().refreshLoanDataFromCloud?.(tenantId);
+          }
+        })
+        .catch(err => console.error('[Sync] Loan patch batch error:', err));
+    }
   },
 
   submitLoan: (data, user) => {
@@ -717,6 +755,7 @@ const useAppStore = create((set, get) => ({
       alert(get().getSpDisabledMessage());
       return { success: false, msg: get().getSpDisabledMessage() };
     }
+    if (!get().ensureFreshLoanData()) return { success: false, msg: 'Data terbaru sedang dimuat.' };
     const settings = get().settings || {};
     const maxCicilan = Math.max(1, Number(settings.pinjaman_max_cicilan) || 12);
     const jumlahCicilan = data.jenis_pelunasan === 'angsur' ? Math.max(1, Number(data.jumlah_cicilan) || 1) : 1;
@@ -846,6 +885,7 @@ const useAppStore = create((set, get) => ({
       alert(get().getSpDisabledMessage());
       return;
     }
+    if (!get().ensureFreshLoanData()) return { success: false, msg: 'Data terbaru sedang dimuat.' };
     const settings = get().settings || {};
     const maxCicilan = Math.max(1, Number(settings.pinjaman_max_cicilan) || 12);
     const jumlahCicilan = data.jenis_pelunasan === 'angsur' ? Math.max(1, Number(data.jumlah_cicilan) || 1) : 1;
@@ -875,6 +915,7 @@ const useAppStore = create((set, get) => ({
       alert(get().getSpDisabledMessage());
       return { success: false, msg: get().getSpDisabledMessage() };
     }
+    if (!get().ensureFreshLoanData()) return { success: false, msg: 'Data terbaru sedang dimuat.' };
     const now = new Date().toISOString();
     const jenisPelunasan = data.jenis_pelunasan === 'angsur' ? 'angsur' : 'sekaligus';
     const jumlahCicilan = jenisPelunasan === 'angsur' ? Math.max(1, Number(data.jumlah_cicilan) || 1) : 1;
@@ -913,6 +954,7 @@ const useAppStore = create((set, get) => ({
       alert(get().getSpDisabledMessage());
       return;
     }
+    if (!get().ensureFreshLoanData()) return { success: false, msg: 'Data terbaru sedang dimuat.' };
     const { loans, settings, funds, setTransferReports } = get();
     const loan = loans.find(l => l.id === loanId);
     if (!loan) return;
@@ -958,6 +1000,7 @@ const useAppStore = create((set, get) => ({
     if (!get().isSpEnabled()) {
       return { success: false, msg: get().getSpDisabledMessage() };
     }
+    if (!get().ensureFreshLoanData()) return { success: false, msg: 'Data terbaru sedang dimuat.' };
     const { loans, activeCommunityId: tenantId } = get();
     const loan = loans.find(l => l.id === loanId);
     if (!loan || !isValidTenantId(tenantId) || (loan.tenant_id && loan.tenant_id !== tenantId)) {
@@ -997,6 +1040,7 @@ const useAppStore = create((set, get) => ({
       alert(get().getSpDisabledMessage());
       return;
     }
+    if (!get().ensureFreshLoanData()) return { success: false, msg: 'Data terbaru sedang dimuat.' };
     const { loans, setTransferReports } = get();
     const loan = loans.find(l => l.id === loanId);
     get().setLoans(p => p.map(l => l.id === loanId ? { ...l, status: 'DITOLAK', alasan_tolak: alasan, tanggal_ditolak: todayStr() } : l));
@@ -1104,9 +1148,7 @@ const useAppStore = create((set, get) => ({
       payments: [pay, ...state.payments],
       loans: state.loans.map(l => l.id === loanId ? { 
         ...l, 
-        sisa: l.sisa - pokokBayar, 
-        status: (l.sisa - pokokBayar) <= 0 ? 'LUNAS' : l.status, 
-        admin_fee_lunas: adminBayar > 0 ? true : l.admin_fee_lunas 
+        ...loanAfterPayment(l, pokokBayar, adminBayar),
       } : l)
     }));
 
@@ -1116,16 +1158,37 @@ const useAppStore = create((set, get) => ({
     
     // Sync to Supabase
     sync.payments([pay], tenantId);
-    const updatedLoan = get().loans.find(l => l.id === loanId);
-    if (updatedLoan) sync.loan(updatedLoan, tenantId);
+    // Sisa dihitung ulang dari data server terbaru, bukan dari salinan pinjaman di HP.
+    Promise.resolve(sync.loanPayment(loanId, tenantId, pokokBayar, adminBayar)).then(result => {
+      if (result?.success && result.loan && get().activeCommunityId === tenantId) {
+        const nextLoans = get().loans.map(l => l.id === loanId ? { ...l, ...result.loan } : l);
+        ls.s('loans', nextLoans);
+        set({ loans: nextLoans });
+      }
+    }).catch(err => console.error('[Sync] Loan payment error:', err));
   },
 
   // ── Withdrawals ───────────────────────────────────────────────
   setWithdrawals: (w) => {
-    const newW = typeof w === 'function' ? w(get().withdrawals) : w;
+    const prevW = get().withdrawals;
+    const newW = typeof w === 'function' ? w(prevW) : w;
     ls.s('withdrawals', newW);
     set({ withdrawals: newW });
-    sync.withdrawals(newW, get().activeCommunityId);
+    // Kirim HANYA penarikan yang berubah; perubahan status berlaku kalau status di
+    // server masih sama. Salinan lama di HP tidak bisa menimpa penarikan lain.
+    const tenantId = get().activeCommunityId;
+    const { inserts, patches } = diffWithdrawals(prevW, newW);
+    if (inserts.length) sync.withdrawals(inserts, tenantId);
+    if (patches.length) {
+      Promise.all(patches.map(p => sync.withdrawalPatch(p.id, p.patch, p.tenant_id || tenantId, { expectStatus: p.expectStatus })))
+        .then(results => {
+          if ((results || []).some(r => r?.stale) && get().activeCommunityId === tenantId) {
+            alert('Data penarikan sudah diubah di HP lain. Data dimuat ulang, periksa lagi sebelum melanjutkan.');
+            get().refreshLoanDataFromCloud?.(tenantId);
+          }
+        })
+        .catch(err => console.error('[Sync] Withdrawal patch batch error:', err));
+    }
   },
 
   submitWithdrawal: (warga_id, nama_penarik, jumlah, ket, metode = 'cash', nama_rek = '', no_rek = '', bank = '', allocation = [], jenis_simpanan = 'reguler') => {
@@ -1133,6 +1196,7 @@ const useAppStore = create((set, get) => ({
       alert(get().getSpDisabledMessage());
       return { success: false, msg: get().getSpDisabledMessage() };
     }
+    if (!get().ensureFreshLoanData()) return { success: false, msg: 'Data terbaru sedang dimuat.' };
     const targets = (allocation && allocation.length > 0)
       ? allocation
       : [{ warga_id, nama: nama_penarik, jumlah }];
@@ -1177,6 +1241,7 @@ const useAppStore = create((set, get) => ({
       alert(get().getSpDisabledMessage());
       return { success: false, msg: get().getSpDisabledMessage() };
     }
+    if (!get().ensureFreshLoanData()) return { success: false, msg: 'Data terbaru sedang dimuat.' };
     const { withdrawals } = get();
     const wd = withdrawals.find(w => w.id === wdId);
     if (!wd || !['PENDING', 'DISETUJUI'].includes(wd.status)) {
@@ -1267,11 +1332,12 @@ const useAppStore = create((set, get) => ({
     }
   },
 
-  cairkanWithdrawal: (wdId, buktiAdmin) => {
+  cairkanWithdrawal: async (wdId, buktiAdmin) => {
     if (!get().isSpEnabled()) {
       alert(get().getSpDisabledMessage());
       return { success: false, msg: get().getSpDisabledMessage() };
     }
+    if (!get().ensureFreshLoanData()) return { success: false, msg: 'Data terbaru sedang dimuat.' };
     if (!buktiAdmin) {
       const msg = 'Wajib upload bukti pencairan (foto/screenshot)!';
       alert(msg);
@@ -1308,8 +1374,26 @@ const useAppStore = create((set, get) => ({
       }
     }
 
-    // 2. Update Status Penarikan jadi APPROVED (Selesai)
-    get().setWithdrawals(p => p.map(w => w.id === wdId ? { ...w, status: 'APPROVED', tanggal_dicairkan: todayStr(), bukti_admin: buktiAdmin } : w));
+    // 2. Kunci status di server dulu (hanya dari DISETUJUI). Kalau di HP lain penarikan
+    //    ini sudah dicairkan/diubah, berhenti di sini: uang tidak dicatat keluar dua kali.
+    const tenantId = get().activeCommunityId;
+    const cairPatch = { status: 'APPROVED', tanggal_dicairkan: todayStr(), bukti_admin: buktiAdmin };
+    const lock = await sync.withdrawalPatch(wdId, cairPatch, wd.tenant_id || tenantId, { expectStatus: 'DISETUJUI' });
+    if (lock && !lock.success) {
+      const msg = lock.stale
+        ? 'Penarikan ini sudah diproses di HP lain. Data dimuat ulang; periksa lagi sebelum mencairkan.'
+        : 'Pencairan belum tersimpan ke server. Periksa koneksi lalu coba lagi.';
+      if (lock.stale) get().refreshLoanDataFromCloud?.(tenantId);
+      alert(msg);
+      return { success: false, msg };
+    }
+    if (get().activeCommunityId !== tenantId) {
+      return { success: false, msg: 'Komunitas aktif berubah. Muat ulang data sebelum melanjutkan.' };
+    }
+    // Server sudah terkunci; perbarui HP tanpa mengirim ulang.
+    const nextWithdrawals = get().withdrawals.map(w => w.id === wdId ? { ...w, ...cairPatch } : w);
+    ls.s('withdrawals', nextWithdrawals);
+    set({ withdrawals: nextWithdrawals });
     
     // 3. Catat Transaksi Pengeluaran Uang di Buku Besar
     targets.forEach(t => {
@@ -1323,6 +1407,7 @@ const useAppStore = create((set, get) => ({
       alert(get().getSpDisabledMessage());
       return;
     }
+    if (!get().ensureFreshLoanData()) return { success: false, msg: 'Data terbaru sedang dimuat.' };
     get().setWithdrawals(p => p.map(w => w.id === wdId ? { ...w, status: 'DITOLAK', alasan_tolak: alasan, tanggal_ditolak: todayStr() } : w));
   },
 
@@ -2521,6 +2606,7 @@ const useAppStore = create((set, get) => ({
       funds: currentFunds,
       txns: currentTxns,
       loans: ls.g('loans', []),
+      loanDataFreshAt: 0,
       payments: ls.g('payments', []),
       wargaList: ls.g('warga', []),
       withdrawals: ls.g('withdrawals', []),
@@ -2568,6 +2654,7 @@ const useAppStore = create((set, get) => ({
         initialFinancialApplied = true;
       }
       if (data.loans?.length) updates.loans = data.loans;
+      if (Array.isArray(data.loans) && Array.isArray(data.withdrawals)) updates.loanDataFreshAt = Date.now();
       if (data.payments?.length) updates.payments = data.payments;
       if (data.withdrawals?.length) updates.withdrawals = data.withdrawals;
       if (data.dawisCollections?.length) updates.dawisCollections = data.dawisCollections;
@@ -2671,13 +2758,26 @@ const useAppStore = create((set, get) => ({
       if (isPageHidden()) { hiddenSince = Date.now(); return; }
       const hiddenLong = hiddenSince > 0 && Date.now() - hiddenSince > RESUME_RESYNC_AFTER_MS;
       hiddenSince = 0;
-      if (deferredWhileHidden || hiddenLong) {
+      if (hiddenLong) {
+        // Lama di background: sambungan realtime mungkin sudah putus, jadi data
+        // pinjaman/penarikan ikut dimuat ulang (dulu hanya saldo & transaksi).
+        deferredWhileHidden = false;
+        set({ loanDataFreshAt: 0 });
+        get().refreshLoanDataFromCloud(id).then(result => {
+          if (!result?.success && get().activeCommunityId === id) scheduleRefresh();
+        }).catch(() => scheduleRefresh());
+      } else if (deferredWhileHidden) {
         deferredWhileHidden = false;
         scheduleRefresh();
       }
     };
     const handleOnline = () => {
-      if (get().activeCommunityId === id) scheduleRefresh();
+      if (get().activeCommunityId !== id) return;
+      // Sinyal kembali: perubahan selama terputus belum diterima.
+      set({ loanDataFreshAt: 0 });
+      get().refreshLoanDataFromCloud(id).then(result => {
+        if (!result?.success && get().activeCommunityId === id) scheduleRefresh();
+      }).catch(() => scheduleRefresh());
     };
     if (typeof document !== 'undefined') document.addEventListener('visibilitychange', handleVisibilityChange);
     if (typeof window !== 'undefined') window.addEventListener('online', handleOnline);
@@ -2819,6 +2919,7 @@ const useAppStore = create((set, get) => ({
       transferReports: keepWhenCloudEmpty(data.transferReports, current.transferReports),
       loanUnlocks: keepWhenCloudEmpty(data.loanUnlocks, current.loanUnlocks),
     };
+    if (Array.isArray(data.loans) && Array.isArray(data.withdrawals)) updates.loanDataFreshAt = Date.now();
     set(updates);
     ls.s('loans', updates.loans);
     ls.s('payments', updates.payments);
@@ -2884,6 +2985,7 @@ const useAppStore = create((set, get) => ({
       archives: keepWhenCloudEmpty(data.archives, current.archives),
       inventaris: keepWhenCloudEmpty(data.inventaris, current.inventaris),
     };
+    if (Array.isArray(data.loans) && Array.isArray(data.withdrawals)) updates.loanDataFreshAt = Date.now();
 
     set(updates);
     ls.s('settings', updates.settings);

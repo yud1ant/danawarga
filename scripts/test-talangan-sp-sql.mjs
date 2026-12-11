@@ -88,6 +88,8 @@ const fundsBefore = (await db.query('SELECT tenant_id,id,saldo FROM funds ORDER 
 const txnsBefore = (await db.query('SELECT * FROM transaksi ORDER BY id')).rows;
 await db.exec(source('supabase-talangan-sp-15-install.sql'));
 await db.exec(source('supabase-talangan-sp-15-install.sql'));
+// SQL 19 (pengaman data lama) ikut terpasang: RPC harus tetap jalan normal.
+await db.exec(source('supabase-pengaman-status-19-install.sql'));
 eq((await db.query('SELECT tenant_id,id,saldo FROM funds ORDER BY tenant_id,id')).rows, fundsBefore, 'Pasang (dua kali) tidak mengubah saldo');
 eq((await db.query('SELECT * FROM transaksi ORDER BY id')).rows, txnsBefore, 'Pasang tidak mengubah transaksi');
 

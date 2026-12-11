@@ -30,7 +30,8 @@
     "test:buku-tabungan": "node scripts/test-buku-tabungan.mjs",
     "test:kartu-pinjaman": "node scripts/test-kartu-pinjaman.mjs",
     "test:tunggakan-pinjaman": "node scripts/test-tunggakan-pinjaman.mjs",
-    "test:kunci-pinjaman": "node scripts/test-kunci-pinjaman-sql.mjs && node scripts/test-kunci-pinjaman.mjs"
+    "test:kunci-pinjaman": "node scripts/test-kunci-pinjaman-sql.mjs && node scripts/test-kunci-pinjaman.mjs",
+    "test:loan-sync": "node scripts/test-loan-sync-diff.mjs && node scripts/test-pengaman-status-sql.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.105.4",

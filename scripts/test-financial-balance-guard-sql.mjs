@@ -1,7 +1,7 @@
 // In-memory PostgreSQL only. Never connects to Supabase or loads environment secrets.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { PGlite } from '../scratch/balance-guard-test/node_modules/@electric-sql/pglite/dist/index.js';
+import { PGlite } from '@electric-sql/pglite';
 
 const db = new PGlite();
 const tenant = 'mp5qe6rt1c1k';

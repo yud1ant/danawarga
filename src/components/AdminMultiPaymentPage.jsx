@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { fmt, fmtDate, fmtMonth, getEffectiveDawis, todayStr } from '../utils';
 import IuranMonthPicker from './IuranMonthPicker';
 import TransactionProofUpload from './TransactionProofUpload';
@@ -95,6 +95,19 @@ export default function AdminMultiPaymentPage({
   const [error, setError] = useState('');
   const [batch, setBatch] = useState({ sig: '', id: '' });
   const [result, setResult] = useState(null);
+
+  // Selama halaman ini terbuka, halaman aplikasi di belakang tidak ikut ter-scroll.
+  useEffect(() => {
+    const html = document.documentElement;
+    const body = document.body;
+    const previous = [html.style.overflow, body.style.overflow, body.style.overscrollBehavior];
+    html.style.overflow = 'hidden';
+    body.style.overflow = 'hidden';
+    body.style.overscrollBehavior = 'none';
+    return () => {
+      [html.style.overflow, body.style.overflow, body.style.overscrollBehavior] = previous;
+    };
+  }, []);
   const [copied, setCopied] = useState(false);
 
   const copyReceipt = async () => {

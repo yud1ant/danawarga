@@ -1,7 +1,7 @@
 // Isolated PostgreSQL tests; never contacts Supabase or reads credentials.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { PGlite } from '../scratch/balance-guard-test/node_modules/@electric-sql/pglite/dist/index.js';
+import { PGlite } from '@electric-sql/pglite';
 import { createServer } from 'vite';
 import react from '@vitejs/plugin-react';
 
@@ -49,6 +49,8 @@ try {
   await db.exec(source('supabase-loan-disbursement-11-install.sql'));
   assert.deepEqual((await db.query('SELECT * FROM funds ORDER BY tenant_id,id')).rows, fundsBefore);
   assert.deepEqual((await db.query('SELECT * FROM loans ORDER BY id')).rows, loansBefore);
+  // SQL 19 (pengaman data lama) ikut terpasang: RPC harus tetap jalan normal.
+  await db.exec(source('supabase-pengaman-status-19-install.sql'));
   const rpc = async id => (await db.query("SELECT disburse_loan($1,$2,'2026-10-09','proof.jpg','{\"id\":\"admin\"}') AS result", [tenant,id])).rows[0].result;
   assert.equal((await rpc(loanId)).duplicate, true, 'Existing historical payout returns existing transaction');
   await assert.rejects(db.query(`INSERT INTO transaksi(id,tenant_id,loan_id,dana,jenis_txn,jenis,jumlah,keterangan)
@@ -120,6 +122,7 @@ try {
   let fail = false;
   const storage = new Map();
   state.isSpEnabled = () => true;
+  state.ensureFreshLoanData = () => true;
   state.applyCommittedFundTransfer = result => { state.txns = result.transactions; };
   state.refreshFinancialFromCloud = async () => ({ success: true });
   state.setTransferReports = fn => { state.reports = fn(state.reports || []); };

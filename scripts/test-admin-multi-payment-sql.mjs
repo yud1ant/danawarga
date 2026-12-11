@@ -82,6 +82,8 @@ const fundsBefore = (await db.query('SELECT tenant_id,id,saldo FROM funds ORDER 
 const txnsBefore = (await db.query('SELECT * FROM transaksi ORDER BY id')).rows;
 await db.exec(source('supabase-admin-multi-payment-17-install.sql'));
 await db.exec(source('supabase-admin-multi-payment-17-install.sql'));
+// SQL 19 (pengaman data lama) ikut terpasang: RPC harus tetap jalan normal.
+await db.exec(source('supabase-pengaman-status-19-install.sql'));
 eq((await db.query('SELECT tenant_id,id,saldo FROM funds ORDER BY tenant_id,id')).rows, fundsBefore, 'Pasang (dua kali) tidak mengubah saldo');
 eq((await db.query('SELECT * FROM transaksi ORDER BY id')).rows, txnsBefore, 'Pasang tidak mengubah transaksi');
 eq((await one(`SELECT has_function_privilege('anon', 'public.post_admin_multi_payment(text,text,text,date,text,jsonb,text,jsonb)', 'EXECUTE') AS v`)).v, true, 'anon boleh memanggil RPC');

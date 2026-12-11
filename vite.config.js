@@ -5,9 +5,12 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'path'
 
 const SERVICE_WORKER_BUILD_TOKEN = '__DANAWARGA_BUILD_ID__'
+// Satu nomor build untuk service worker, kode aplikasi (__APP_BUILD_ID__), dan
+// dist/version.json (dipakai bos untuk mengisi versi minimal / update wajib).
+const BUILD_ID = new Date().toISOString().replace(/\D/g, '')
 
 function injectServiceWorkerBuildId() {
-  const buildId = new Date().toISOString().replace(/\D/g, '')
+  const buildId = BUILD_ID
   let rootDir = '.'
   let outDir = 'dist'
 
@@ -31,11 +34,21 @@ function injectServiceWorkerBuildId() {
         serviceWorker.replaceAll(SERVICE_WORKER_BUILD_TOKEN, buildId),
         'utf8',
       )
+      writeFileSync(
+        path.resolve(rootDir, outDir, 'version.json'),
+        JSON.stringify({ build: buildId }) + '\n',
+        'utf8',
+      )
+      console.log(`[DanaWarga] Build ID: ${buildId}`)
     },
   }
 }
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  // Nomor build hanya saat build; di dev tetap 'dev' supaya cache dependensi Vite stabil.
+  define: {
+    __APP_BUILD_ID__: JSON.stringify(command === 'build' ? BUILD_ID : 'dev'),
+  },
   plugins: [
     react(),
     tailwindcss(),
@@ -49,4 +62,4 @@ export default defineConfig({
     },
   },
   cacheDir: './node_modules/.vite',
-})
+}))

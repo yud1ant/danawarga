@@ -4,6 +4,7 @@ import useAuthStore from './store/authStore';
 import useAppStore from './store/appStore';
 import { initSupabase } from './lib/supabaseInit';
 import PwaUpdatePrompt from './components/PwaUpdatePrompt';
+import ForceUpdateGate from './components/ForceUpdateGate';
 
 // Layouts
 const AppLayout = lazy(() => import('./components/layout/AppLayout'));
@@ -218,6 +219,7 @@ export default function App() {
       <BrowserRouter>
         <ScrollToTop />
         <PwaUpdatePrompt />
+        <ForceUpdateGate />
         <Suspense fallback={<PageLoading />}>
           <Routes>
         {/* Public */}

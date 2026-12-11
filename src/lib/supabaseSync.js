@@ -1,6 +1,7 @@
 import { supabase, db, isSupabaseConfigured } from './supabase';
 import { createOrderedWriter } from './orderedWrites';
 import { financialSyncToken, canApplyFinancialSnapshot, trackFinancialWrite } from './financialSyncState';
+import { LOAN_COLS, cleanLoanRow, loanAfterPayment } from './loanSyncDiff';
 
 const enqueueFundWrite = createOrderedWriter();
 const enqueueTransactionWrite = createOrderedWriter();
@@ -49,6 +50,33 @@ const isValidTenantId = (tenantId = '') => {
   const clean = String(tenantId || '').trim();
   return !!clean && clean !== 'default' && clean !== 'local';
 };
+
+// Update sebagian kolom satu baris. expectStatus: update hanya berlaku kalau status di
+// server masih sama (null = status kosong). Hasil { stale: true } berarti data di server
+// sudah berubah dan HP perlu memuat ulang.
+async function patchRow(table, id, row, tenant_id, { expectStatus } = {}) {
+  if (!canSync()) return;
+  try {
+    const targetTenantId = resolveTenantId(tenant_id, tenant_id, `Patch ${table}`, { id });
+    if (!targetTenantId || !id) return { success: false };
+    if (!Object.keys(row || {}).length) return { success: true, count: 0 };
+    let query = supabase.from(table).update(row).eq('id', id).eq('tenant_id', targetTenantId);
+    if (expectStatus !== undefined) query = expectStatus === null ? query.is('status', null) : query.eq('status', expectStatus);
+    const { data, error } = await query.select('id');
+    if (error) {
+      console.error(`[Sync] Patch ${table} error:`, error.message, id, row);
+      return { success: false, error };
+    }
+    if (!data?.length) {
+      console.warn(`[Sync] Patch ${table} dilewati: data di server sudah berubah.`, id, row);
+      return { success: false, stale: true };
+    }
+    return { success: true, count: data.length };
+  } catch (err) {
+    console.error(`[Sync] Patch ${table} error:`, err);
+    return { success: false, error: err };
+  }
+}
 
 const resolveTenantId = (recordTenantId, fallbackTenantId, context, payload) => {
   const targetTenantId = isValidTenantId(recordTenantId) ? recordTenantId : fallbackTenantId;
@@ -193,9 +221,10 @@ export async function loadFromSupabase(tenant_id) {
         console.warn('[Supabase Sync] Financial snapshot failed:', error?.code || '', error?.message || error);
         return { funds: null, txns: null, token: null, failed: true };
       }),
-      db.select('loans', { tenant_id }).catch(() => []),
+      // null (bukan []) kalau gagal: HP tahu data pinjaman/penarikan belum segar.
+      db.select('loans', { tenant_id }).catch(() => null),
       db.select('payments', { tenant_id }).catch(() => []),
-      db.select('withdrawals', { tenant_id }).catch(() => []),
+      db.select('withdrawals', { tenant_id }).catch(() => null),
       db.select('arisan', { tenant_id }).catch(() => []),
       db.select('kata_warga', { tenant_id }).catch(() => []),
       db.select('kata_saya', { tenant_id }).catch(() => []),
@@ -428,15 +457,50 @@ export const sync = {
     }
   },
 
+  // Hanya menambah pinjaman yang belum ada; pinjaman yang sudah ada di server tidak ditimpa.
   async loan(loan, tenant_id) {
+    return sync.loans([loan], tenant_id, { insertOnly: true });
+  },
+
+  // Ubah sebagian kolom satu pinjaman. Bila expectStatus diisi, update hanya berlaku
+  // kalau status di server masih sama (mencegah salinan lama menimpa pinjaman).
+  async loanPatch(loanId, patch, tenant_id, { expectStatus } = {}) {
+    const row = cleanLoanRow(patch, LOAN_COLS.filter(k => !['id', 'tenant_id', 'created_at'].includes(k)));
+    return patchRow('loans', loanId, row, tenant_id, { expectStatus });
+  },
+
+  // Ubah sebagian kolom satu penarikan, dengan syarat status di server masih sama.
+  async withdrawalPatch(withdrawalId, patch, tenant_id, { expectStatus } = {}) {
+    const row = { ...patch };
+    ['id', 'tenant_id', 'created_at'].forEach(k => { delete row[k]; });
+    return patchRow('withdrawals', withdrawalId, row, tenant_id, { expectStatus });
+  },
+
+  // Kurangi sisa pinjaman setelah angsuran, dihitung dari data TERBARU di server.
+  // Update bersyarat (sisa & status belum berubah); dicoba ulang bila bentrok.
+  async loanPayment(loanId, tenant_id, pokok = 0, adminPaid = 0) {
     if (!canSync()) return;
     try {
-      const targetTenantId = resolveTenantId(loan?.tenant_id, tenant_id, 'Loan', loan);
-      if (!targetTenantId) return;
-      const { error } = await supabase.from('loans').upsert({ ...loan, tenant_id: targetTenantId }, { onConflict: 'id' });
-      if (error) console.error('[Sync] Loan upsert error:', error.message, loan);
+      const targetTenantId = resolveTenantId(tenant_id, tenant_id, 'LoanPayment', { id: loanId });
+      if (!targetTenantId || !loanId) return { success: false };
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const { data: current, error: readError } = await supabase.from('loans')
+          .select('id, sisa, status, admin_fee_lunas').eq('id', loanId).eq('tenant_id', targetTenantId).maybeSingle();
+        if (readError) throw readError;
+        if (!current) return { success: false, missing: true };
+        const next = loanAfterPayment(current, pokok, adminPaid);
+        let query = supabase.from('loans').update(next).eq('id', loanId).eq('tenant_id', targetTenantId);
+        query = current.sisa === null ? query.is('sisa', null) : query.eq('sisa', current.sisa);
+        query = current.status === null ? query.is('status', null) : query.eq('status', current.status);
+        const { data, error } = await query.select('id, sisa, status, admin_fee_lunas');
+        if (error) throw error;
+        if (data?.length) return { success: true, loan: data[0] };
+      }
+      console.warn('[Sync] Loan payment: sisa pinjaman terus berubah, tidak diperbarui.', loanId);
+      return { success: false, stale: true };
     } catch (err) {
-      console.error('[Sync] Loan error:', err);
+      console.error('[Sync] Loan payment error:', err);
+      return { success: false, error: err };
     }
   },
 
@@ -445,7 +509,8 @@ export const sync = {
     try {
       const targetTenantId = resolveTenantId(withdrawal?.tenant_id, tenant_id, 'Withdrawal', withdrawal);
       if (!targetTenantId) return;
-      const { error } = await supabase.from('withdrawals').upsert({ ...withdrawal, tenant_id: targetTenantId }, { onConflict: 'id' });
+      // Hanya menambah; penarikan yang sudah ada di server tidak ditimpa.
+      const { error } = await supabase.from('withdrawals').upsert({ ...withdrawal, tenant_id: targetTenantId }, { onConflict: 'id', ignoreDuplicates: true });
       if (error) console.error('[Sync] Withdrawal upsert error:', error.message, withdrawal);
     } catch (err) {
       console.error('[Sync] Withdrawal error:', err);
@@ -671,32 +736,18 @@ export const sync = {
     await deleteFromSupabase('barang_warga', id);
   },
 
-  async loans(loans, tenant_id) {
+  // Kirim pinjaman BARU. Default insertOnly: baris yang sudah ada di server tidak pernah
+  // ditimpa (perubahan pinjaman lama lewat loanPatch/loanPayment).
+  async loans(loans, tenant_id, { insertOnly = true } = {}) {
     if (!canSync()) return;
     const errors = [];
     try {
-      const LOAN_COLS = [
-        'id', 'tenant_id', 'warga_id', 'nama_peminjam', 'jumlah', 'sisa', 'status',
-        'tanggal', 'tgl_lunas', 'tujuan', 'jenis_pelunasan', 'jumlah_cicilan',
-        'penjamin_nama', 'penjamin_hp', 'metode', 'admin_fee', 'admin_fee_lunas',
-        'proporsi', 'keterangan', 'rek_bank', 'rek_nomor', 'rek_nama',
-        'tanggal_disetujui', 'tanggal_disetujui_admin', 'tanggal_dicairkan',
-        'bukti_pencairan', 'bukti_cair_url',
-        'created_at', 'updated_at'
-      ];
-      const DATE_COLS = ['tanggal', 'tgl_lunas', 'tanggal_disetujui', 'tanggal_disetujui_admin', 'tanggal_dicairkan'];
       for (const l of (loans || [])) {
         const targetTenantId = resolveTenantId(l?.tenant_id, tenant_id, 'Loans', l);
         if (!targetTenantId) continue;
-        const filtered = {};
-        for (const k of LOAN_COLS) {
-          if (l[k] !== undefined) filtered[k] = l[k];
-        }
-        DATE_COLS.forEach(k => {
-          if (filtered[k] === '') filtered[k] = null;
-        });
+        const filtered = cleanLoanRow(l);
         filtered.tenant_id = targetTenantId;
-        const { error } = await supabase.from('loans').upsert(filtered, { onConflict: 'id' });
+        const { error } = await supabase.from('loans').upsert(filtered, { onConflict: 'id', ignoreDuplicates: insertOnly });
         if (error) {
           errors.push({ id: l.id, nama: l.nama_peminjam, error: error.message });
           console.error('[Sync] Loans upsert error:', error.message, l);
@@ -740,13 +791,15 @@ export const sync = {
     }
   },
 
-  async withdrawals(withdrawals, tenant_id) {
+  // Kirim penarikan BARU. Default insertOnly: baris yang sudah ada tidak pernah ditimpa
+  // (perubahan penarikan lama lewat withdrawalPatch).
+  async withdrawals(withdrawals, tenant_id, { insertOnly = true } = {}) {
     if (!canSync()) return;
     try {
       for (const w of (withdrawals || [])) {
         const targetTenantId = resolveTenantId(w?.tenant_id, tenant_id, 'Withdrawals', w);
         if (!targetTenantId) continue;
-        const { error } = await supabase.from('withdrawals').upsert({ ...w, tenant_id: targetTenantId }, { onConflict: 'id' });
+        const { error } = await supabase.from('withdrawals').upsert({ ...w, tenant_id: targetTenantId }, { onConflict: 'id', ignoreDuplicates: insertOnly });
         if (error) console.error('[Sync] Withdrawals upsert error:', error.message, w);
       }
     } catch (err) {
