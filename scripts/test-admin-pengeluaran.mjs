@@ -75,8 +75,9 @@ try {
   const has = (text, msg) => { assert.ok(html.includes(text), `${msg}: "${text}" tidak ada`); passed++; };
   has('Dana Keluar', 'judul');
   has('Hari ini,', 'tanggal sebagai teks');
-  has('Kas RT', 'kartu dompet');
-  has('Rp 1.000.000', 'saldo dompet tampil');
+  has('<select id="apg-dana"', 'sumber dana berupa dropdown');
+  has('Kas RT · Rp 1.000.000', 'pilihan dompet beserta saldo');
+  assert.ok(!html.includes('Dana Lain-Lain'), 'Dompet bersaldo nol tidak tampil'); passed++;
   assert.ok(!html.includes('Simpan Pinjam') && !html.includes('>Arisan<'), 'SP & arisan tidak tampil'); passed++;
   has('inputMode="numeric"', 'jumlah pakai keyboard angka');
   has('Konsumsi', 'chip jenis');

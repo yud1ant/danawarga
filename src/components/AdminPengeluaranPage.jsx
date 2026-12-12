@@ -92,7 +92,8 @@ export default function AdminPengeluaranPage({
     return () => { [html.style.overflow, body.style.overflow, body.style.overscrollBehavior] = previous; };
   }, []);
 
-  const fundList = useMemo(() => getExpenseFunds(funds, fin), [funds, fin]);
+  // Dompet bersaldo nol tidak ditampilkan (keputusan bos 12 Des).
+  const fundList = useMemo(() => getExpenseFunds(funds, fin).filter(f => f.efektif > 0), [funds, fin]);
   const types = useMemo(() => getExpenseTypes(expenseTypes, txns), [expenseTypes, txns]);
   const jumlah = parseNominal(form.jumlah);
   const fund = fundList.find(f => f.id === form.dana);
@@ -154,17 +155,19 @@ export default function AdminPengeluaranPage({
           </header>
           <div className="amp-scroll">
             <section className="amp-section apg-block">
-              <div className="apg-head">Sumber dana</div>
-              {fundList.length === 0 && <div className="amp-empty">Belum ada dompet untuk pengeluaran.</div>}
-              <div className="apg-funds" role="radiogroup" aria-label="Sumber dana">
-                {fundList.map(f => (
-                  <button type="button" role="radio" aria-checked={form.dana === f.id} key={f.id}
-                    className={`apg-fund${form.dana === f.id ? ' on' : ''}`} onClick={() => setField('dana', f.id)}>
-                    <span>{f.nama}</span>
-                    <strong className={f.efektif > 0 ? '' : 'zero'}>{fmt(f.efektif)}</strong>
-                  </button>
-                ))}
-              </div>
+              <label className="apg-head" htmlFor="apg-dana">Sumber dana</label>
+              {fundList.length === 0 ? <div className="amp-empty">Tidak ada dompet yang bersaldo.</div> : (
+                <select id="apg-dana" className={`apg-select${form.dana ? '' : ' empty'}`} value={form.dana} onChange={e => setField('dana', e.target.value)}>
+                  <option value="" disabled>Pilih sumber dana</option>
+                  {fundList.map(f => <option key={f.id} value={f.id}>{f.nama} · {fmt(f.efektif)}</option>)}
+                </select>
+              )}
+              {fund && (
+                <div className="apg-saldo">
+                  <span>Saldo tersedia</span>
+                  <strong className={fund.efektif > 0 ? '' : 'zero'}>{fmt(fund.efektif)}</strong>
+                </div>
+              )}
             </section>
 
             <section className="amp-section apg-block">

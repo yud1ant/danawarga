@@ -8,12 +8,13 @@
 .apg-label { display: block; margin: 12px 0 6px; font-size: 13px; font-weight: 700; color: #334155; }
 .apg-out { color: #be123c !important; }
 
-.apg-funds { display: grid; gap: 8px; }
-.apg-fund { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 10px 14px; border: 1.5px solid #e2e8f0; border-radius: 12px; background: #fff; text-align: left; cursor: pointer; }
-.apg-fund span { min-width: 0; font-size: 14px; font-weight: 700; color: #1e293b; overflow-wrap: anywhere; }
-.apg-fund strong { flex-shrink: 0; font-size: 14px; font-weight: 800; color: #15803d; }
-.apg-fund strong.zero { color: #94a3b8; }
-.apg-fund.on { border-color: #e11d48; background: #fff1f2; box-shadow: 0 0 0 3px rgba(225, 29, 72, .08); }
+.apg-select { width: 100%; min-height: 52px; padding: 10px 40px 10px 14px; border: 1.5px solid #e2e8f0; border-radius: 12px; background-color: #fff; background-position: right 14px center; font-size: 16px; font-weight: 700; color: #1e293b; box-sizing: border-box; }
+.apg-select.empty { color: #94a3b8; }
+.apg-select:focus { outline: none; border-color: #e11d48; box-shadow: none; }
+.apg-saldo { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; padding: 10px 12px; border-radius: 10px; background: #f0fdf4; }
+.apg-saldo span { font-size: 12px; font-weight: 700; color: #15803d; }
+.apg-saldo strong { font-size: 15px; font-weight: 900; color: #15803d; }
+.apg-saldo strong.zero { color: #94a3b8; }
 
 .apg-amount { display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 0 14px; border: 1.5px solid #e2e8f0; border-radius: 12px; background: #fff; }
 .apg-amount:focus-within { border-color: #e11d48; }
