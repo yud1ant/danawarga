@@ -98,6 +98,7 @@ export const getJadwalCicilan = (loan = {}, payments = [], today = '') => {
   };
 
   let batasSebelumnya = '';
+  let antrian = 0; // indeks setoran berikutnya yang belum dipakai menutup cicilan
   return Array.from({ length: n }, (_, index) => {
     const ke = index + 1;
     const akhir = ke === n;
@@ -125,21 +126,49 @@ export const getJadwalCicilan = (loan = {}, payments = [], today = '') => {
       return item;
     }
 
-    const diJendela = aliran.filter(p => (!sejak || p.tanggal > sejak) && p.tanggal <= batas && p.tanggal <= hariIni);
-    item.jumlahBayar = diJendela.reduce((sum, p) => sum + p.jumlah, 0);
-    item.tanggalBayar = diJendela[0]?.tanggal || '';
-    if (diJendela.length > 0) {
+    // Setoran dipakai berurutan: tiap setoran menutup satu bulan, bulan bolong tertua dulu
+    // (keputusan 12 Des, ANALISIS-CICILAN-BOLONG-2026-12-12.md). Setoran sebelum jendela bulan ini
+    // yang belum terpakai (dua setoran di satu bulan) hanya berguna lewat total kumulatif.
+    while (antrian < aliran.length && sejak && aliran[antrian].tanggal <= sejak) antrian++;
+    const berikut = antrian < aliran.length && aliran[antrian].tanggal <= hariIni ? aliran[antrian] : null;
+    const pakai = () => {
+      // Setoran di jendela yang sama ikut dijumlah (bayar dua kali di satu bulan).
+      const akhirJendela = berikut.tanggal <= batas ? batas : berikut.tanggal;
+      let total = 0;
+      while (antrian < aliran.length && aliran[antrian].tanggal <= akhirJendela && aliran[antrian].tanggal <= hariIni) {
+        total += aliran[antrian].jumlah;
+        antrian++;
+      }
+      return total;
+    };
+
+    if (dibayarSampai(lewat ? batas : hariIni) >= dasar * ke) {
+      // Total sudah cukup sebelum batas (termasuk bayar di muka).
+      if (berikut && berikut.tanggal <= batas) {
+        item.tanggalBayar = berikut.tanggal;
+        item.jumlahBayar = pakai();
+      } else {
+        item.tertutup = true;
+      }
       item.status = 'dibayar';
-    } else if (dibayarSampai(lewat ? batas : hariIni) >= dasar * ke) {
+    } else if (berikut && berikut.tanggal <= batas) {
+      item.tanggalBayar = berikut.tanggal;
+      item.jumlahBayar = pakai();
       item.status = 'dibayar';
-      item.tertutup = true;
     } else if (!lewat) {
       item.status = sudahJatuhTempo ? 'tenggang' : 'mendatang';
+    } else if (dibayarSampai(hariIni) >= dasar * ke) {
+      // Setoran telat yang jumlahnya cukup menutup lebih dari satu bulan.
+      item.status = 'telat_dibayar';
+      item.tanggalLunas = tanggalMencapai(dasar * ke);
+      item.jumlahBayar = berikut ? pakai() : 0;
+    } else if (berikut) {
+      item.status = 'telat_dibayar';
+      item.tanggalLunas = berikut.tanggal;
+      item.jumlahBayar = pakai();
     } else {
-      const berikut = aliran.find(p => p.tanggal > batas && p.tanggal <= hariIni);
-      item.tanggalLunas = berikut?.tanggal || '';
-      item.status = berikut ? 'telat_dibayar' : 'belum';
-      if (!berikut) item.kurang = item.nominal;
+      item.status = 'belum';
+      item.kurang = item.nominal;
     }
     return item;
   });

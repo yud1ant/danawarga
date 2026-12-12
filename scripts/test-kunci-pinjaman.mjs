@@ -12,11 +12,13 @@ const JT = 1000000;
 const ON = { kunci_pinjaman_telat: true, kunci_pinjaman_telat_batas: 2 };
 
 // Pinjaman A: 3 jt, 4×, cair 11 Ags. Cicilan 1 dibayar di hari terakhir tenggang (14 Sep),
-// cicilan 2 dibayar 20 Okt (jatuh tempo 11 Okt → telat 9 hari).
-const A = { id: 'A', warga_id: 'W1', status: 'AKTIF', jumlah: 3 * JT, sisa: 1.5 * JT, tanggal: '2026-08-10', tanggal_dicairkan: '2026-08-11', jenis_pelunasan: 'angsur', jumlah_cicilan: 4 };
+// cicilan 2 dibayar 20 Okt (jatuh tempo 11 Okt → telat 9 hari), cicilan 3 disetor 12 Nov (dalam tenggang).
+// Aturan 12 Des: setoran 20 Okt menutup cicilan 2 yang bolong, jadi cicilan 3 butuh setoran sendiri.
+const A = { id: 'A', warga_id: 'W1', status: 'AKTIF', jumlah: 3 * JT, sisa: 1.4 * JT, tanggal: '2026-08-10', tanggal_dicairkan: '2026-08-11', jenis_pelunasan: 'angsur', jumlah_cicilan: 4 };
 const payA = [
   { id: 'a1', loan_id: 'A', tanggal: '2026-09-14', jumlah: 750000 },
   { id: 'a2', loan_id: 'A', tanggal: '2026-10-20', jumlah: 750000 },
+  { id: 'a3', loan_id: 'A', tanggal: '2026-11-12', jumlah: 100000 },
 ];
 const base = { loans: [A], payments: payA, unlocks: [], settings: ON, wargaId: 'W1' };
 
@@ -26,11 +28,12 @@ eq([getBatasTelat({}), getBatasTelat({ kunci_pinjaman_telat_batas: 0 }), getBata
 const s1 = getStatusKunci({ ...base, today: '2026-11-10' });
 eq([s1.kali, s1.terkunci], [1, false], 'Telat 1 kali: tidak terkunci');
 eq(s1.rincian.map(r => [r.ke, r.jatuhTempo, r.tanggalLunas, r.hariTerlambat, r.belum]), [[2, '2026-10-11', '2026-10-20', 9, false]], 'Rincian telat lunas');
-eq(getStatusKunci({ ...base, today: '2026-11-15' }).kali, 1, 'Bayar 20 Okt menghitung cicilan 3 tepat waktu');
+eq(getStatusKunci({ ...base, today: '2026-11-15' }).kali, 1, 'Setor 12 Nov: cicilan 3 tepat waktu');
+eq(getStatusKunci({ ...base, payments: payA.slice(0, 2), loans: [{ ...A, sisa: 1.5 * JT }], today: '2026-11-15' }).rincian.map(r => [r.ke, r.belum]), [[2, false], [3, true]], 'Tanpa setoran 12 Nov: setoran 20 Okt hanya menutup cicilan 2, cicilan 3 belum');
 eq(getStatusKunci({ ...base, today: '2026-12-14' }).terkunci, false, 'Hari ke-3 tenggang pelunasan: belum dihitung telat');
 const s2 = getStatusKunci({ ...base, today: '2026-12-15' });
 eq([s2.kali, s2.terkunci], [2, true], 'Pelunasan belum lunas lewat tenggang: telat 2 → terkunci');
-eq([s2.rincian[1].akhir, s2.rincian[1].belum, s2.rincian[1].hariTerlambat, s2.rincian[1].kurang], [true, true, 4, 1.5 * JT], 'Rincian pelunasan belum lunas');
+eq([s2.rincian[1].akhir, s2.rincian[1].belum, s2.rincian[1].hariTerlambat, s2.rincian[1].kurang], [true, true, 4, 1.4 * JT], 'Rincian pelunasan belum lunas');
 
 eq(getStatusKunci({ ...base, settings: {}, today: '2026-12-15' }).terkunci, false, 'Pengaturan mati: tidak terkunci');
 eq(getStatusKunci({ ...base, settings: {}, today: '2026-12-15' }).kali, 2, 'Pengaturan mati tetap menghitung');
@@ -94,7 +97,7 @@ try {
   has('terlambat 2 kali', notice, 'jumlah telat');
   has(`cicilan ke-2: jatuh tempo ${fmtDate('2026-10-11')}, baru dibayar ${fmtDate('2026-10-20')} (terlambat 9 hari)`, notice, 'rincian bayar telat');
   has('pelunasan', notice, 'rincian pelunasan');
-  has('sisa Rp 1.500.000 belum lunas (lewat 4 hari)', notice, 'rincian sisa belum lunas');
+  has('sisa Rp 1.400.000 belum lunas (lewat 4 hari)', notice, 'rincian sisa belum lunas');
   has('uang bersama warga', notice, 'pesan amanah');
   has('Silakan hubungi admin', notice, 'arahan hubungi admin');
   eq(html(KunciPinjamanNotice, { status: s1 }), '', 'Tidak terkunci: tidak ada kotak');

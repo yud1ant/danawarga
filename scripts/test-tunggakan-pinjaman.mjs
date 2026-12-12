@@ -54,9 +54,29 @@ const lunasK = getJadwalCicilan({ ...kurang, sisa: 0, status: 'LUNAS' }, [...pay
 eq([lunasK.status, lunasK.tanggalLunas], ['lunas', '2027-01-05'], 'Pelunasan dalam tenggang = lunas');
 const lunasTelat = getJadwalCicilan({ ...kurang, sisa: 0, status: 'LUNAS' }, [...payK, { loan_id: 'K', tanggal: '2027-01-10', jumlah: 750000 }], '2027-02-01')[3];
 eq(lunasTelat.status, 'lunas_telat', 'Pelunasan lewat tenggang = lunas terlambat');
-// Bolong satu bulan lalu bayar bulan berikutnya: bulan bolong telat, bulan berikut tepat waktu.
+// Bolong satu bulan lalu bayar bulan berikutnya (aturan 12 Des): setoran menutup bulan bolong tertua,
+// bulan berikutnya belum ada pembayaran.
 const bolong = getJadwalCicilan({ ...kurang, sisa: 1150000 }, [payK[0], payK[2]], '2026-12-20');
-eq(bolong.slice(0, 3).map(i => [i.status, i.tanggalLunas || i.tanggalBayar]), [['dibayar', '2026-10-02'], ['telat_dibayar', '2026-12-02'], ['dibayar', '2026-12-02']], 'Bolong satu bulan');
+eq(bolong.slice(0, 3).map(i => [i.status, i.tanggalLunas || i.tanggalBayar]), [['dibayar', '2026-10-02'], ['telat_dibayar', '2026-12-02'], ['belum', '']], 'Bolong satu bulan: satu setoran hanya menutup satu bulan');
+eq(getTunggakan({ ...kurang, sisa: 1150000 }, [payK[0], payK[2]], '2026-12-20').kali, 1, 'Bolong satu bulan: nunggak 1x');
+// Kasus Rydo 12 Des: bolong Nov & Des, lalu sekali setor 475 rb -> hanya Ke-2 yang tertutup.
+const payR2 = [...payR, { id: 'p2', loan_id: 'R', tanggal: '2026-12-12', jumlah: 475000 }];
+const rydo2 = { ...rydo, sisa: 1775000 };
+eq(getJadwalCicilan(rydo2, payR2, '2026-12-12').map(i => [i.status, i.tanggalLunas || i.tanggalBayar, i.jumlahBayar]), [
+  ['dibayar', '2026-10-06', 750000], ['telat_dibayar', '2026-12-12', 475000], ['belum', '', 0], ['mendatang', '', 1225000],
+], 'Rydo: satu setoran telat menutup bulan bolong tertua saja');
+eq(getTunggakan(rydo2, payR2, '2026-12-12'), { nunggak: true, kali: 1, nominal: 750000, hariTerlambat: 9, jatuhTempoTertua: '2026-12-03', lewatAkhir: false }, 'Rydo: nunggak 1x (cicilan Des)');
+// Setoran telat yang cukup untuk dua bulan menutup keduanya.
+const payR3 = [...payR, { id: 'p3', loan_id: 'R', tanggal: '2026-12-12', jumlah: 1500000 }];
+eq(getJadwalCicilan({ ...rydo, sisa: 750000 }, payR3, '2026-12-12').slice(0, 3).map(i => [i.status, i.tanggalLunas]), [
+  ['dibayar', ''], ['telat_dibayar', '2026-12-12'], ['telat_dibayar', '2026-12-12'],
+], 'Setoran telat 1,5 jt menutup dua bulan bolong');
+eq(getTunggakan({ ...rydo, sisa: 750000 }, payR3, '2026-12-12').nunggak, false, 'Setoran cukup: tidak nunggak');
+// Bolong Nov, setor 10 Nov (jendela Des) -> menutup Nov; Des tetap butuh setoran sendiri.
+const payR4 = [...payR, { id: 'p4', loan_id: 'R', tanggal: '2026-11-10', jumlah: 750000 }];
+eq(getJadwalCicilan({ ...rydo, sisa: 1.5 * JT }, payR4, '2026-12-10').slice(1, 3).map(i => [i.status, i.tanggalLunas || i.tanggalBayar]), [
+  ['telat_dibayar', '2026-11-10'], ['belum', ''],
+], 'Setoran di jendela bulan berikut dipakai untuk bulan bolong dulu');
 // Bayar di muka: bulan berikutnya tertutup, tidak nunggak.
 const muka = getJadwalCicilan({ ...rydo, sisa: 0.75 * JT }, [{ loan_id: 'R', tanggal: '2026-09-10', jumlah: 2.25 * JT }], '2026-12-20');
 eq(muka.map(i => [i.status, i.tertutup]), [['dibayar', false], ['dibayar', true], ['dibayar', true], ['mendatang', false]], 'Bayar di muka menutup bulan berikutnya');

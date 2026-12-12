@@ -11,7 +11,7 @@ const labelJadwal = (item) => {
       return item.tertutup
         ? ['✓ Tertutup pembayaran sebelumnya', '#15803d']
         : [`✓ Dibayar ${dateOf(item.tanggalBayar)} · ${fmt(item.jumlahBayar)}`, '#15803d'];
-    case 'telat_dibayar': return [`⚠️ Telat, baru dibayar ${dateOf(item.tanggalLunas)}`, '#b45309'];
+    case 'telat_dibayar': return [`⚠️ Telat, baru dibayar ${dateOf(item.tanggalLunas)}${item.jumlahBayar > 0 ? ` · ${fmt(item.jumlahBayar)}` : ''}`, '#b45309'];
     case 'lunas': return [`✓ Lunas ${dateOf(item.tanggalLunas)}`, '#15803d'];
     case 'lunas_telat': return [`⚠️ Lunas terlambat ${dateOf(item.tanggalLunas)}`, '#b45309'];
     case 'belum': return item.akhir ? [`⚠️ Sisa ${fmt(item.kurang)} belum lunas`, '#dc2626'] : ['⚠️ Belum ada pembayaran', '#dc2626'];
