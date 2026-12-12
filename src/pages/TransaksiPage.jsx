@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { useOutletContext, useLocation } from 'react-router-dom';
 import useAppStore from '../store/appStore';
 import useAuthStore from '../store/authStore';
-import { fmt, fmtDate, fmtMonth, genMonths, resolveImageUrl, getEffectiveDawis, getUserEffectiveDawis, normalizeTxnMetadata, stripBatchMarker, todayStr } from '../utils';
+import { fmt, fmtDate, fmtMonth, fmtTxnWhen, genMonths, resolveImageUrl, getEffectiveDawis, getUserEffectiveDawis, normalizeTxnMetadata, stripBatchMarker, todayStr } from '../utils';
 import { uploadImage } from '../lib/mediaUpload';
 import { DEFAULT_JENIS_IURAN } from '../constants';
 import TransferPaymentPage from './TransferPaymentPage';
@@ -192,6 +192,7 @@ function TxnDetailModal({ item, wName, fundNames, onClose, isAdmin }) {
   const bendaharaRoles = Array.isArray(dawisAudit?.acceptedByRoles) && dawisAudit.acceptedByRoles.length
     ? dawisAudit.acceptedByRoles.join(', ')
     : inputByRoles;
+  const when = fmtTxnWhen(item.tanggal || item._date, item.created_at);
   const transferReportId = getTransferReportId(item);
   const fundTransfer = txnMetadata.fund_transfer || null;
   
@@ -215,8 +216,14 @@ function TxnDetailModal({ item, wName, fundNames, onClose, isAdmin }) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f8fafc', paddingBottom: 8 }}>
               <span style={{ fontSize: 12, color: '#64748b' }}>Tanggal</span>
-              <span style={{ fontSize: 13, fontWeight: 700 }}>{fmtDate(item.tanggal || item._date)}</span>
+              <span style={{ fontSize: 13, fontWeight: 700 }}>{when.main}</span>
             </div>
+            {when.recorded && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f8fafc', paddingBottom: 8, gap: 12 }}>
+                <span style={{ fontSize: 12, color: '#64748b' }}>Dicatat</span>
+                <span style={{ fontSize: 13, fontWeight: 700, textAlign: 'right' }}>{when.recorded}</span>
+              </div>
+            )}
             {item.warga_id && (
               <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f8fafc', paddingBottom: 8 }}>
                 <span style={{ fontSize: 12, color: '#64748b' }}>Pihak Terkait</span>

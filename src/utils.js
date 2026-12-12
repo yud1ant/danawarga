@@ -236,6 +236,29 @@ export const fmtDate = (d) => {
   return parseInt(day) + ' ' + mn[parseInt(m) - 1] + ' ' + y;
 };
 
+// Waktu WIB dari timestamp (created_at). Hasil: { date: 'YYYY-MM-DD', time: '14.32' } atau null.
+export const toWibParts = (iso) => {
+  if (!iso) return null;
+  const t = new Date(iso);
+  if (Number.isNaN(t.getTime())) return null;
+  const w = new Date(t.getTime() + 7 * 60 * 60 * 1000); // WIB = UTC+7, tanpa DST
+  const pad = (n) => String(n).padStart(2, '0');
+  return {
+    date: `${w.getUTCFullYear()}-${pad(w.getUTCMonth() + 1)}-${pad(w.getUTCDate())}`,
+    time: `${pad(w.getUTCHours())}.${pad(w.getUTCMinutes())}`,
+  };
+};
+
+// Baris tanggal + jam untuk rincian transaksi. `recorded` hanya diisi bila hari dicatat
+// berbeda dengan tanggal transaksi (input mundur / data lama).
+export const fmtTxnWhen = (tanggal, createdAt) => {
+  const wib = toWibParts(createdAt);
+  const day = String(tanggal || '').slice(0, 10);
+  if (!wib) return { main: fmtDate(day), recorded: '' };
+  if (!day || day === wib.date) return { main: `${fmtDate(wib.date)}, ${wib.time} WIB`, recorded: '' };
+  return { main: fmtDate(day), recorded: `${fmtDate(wib.date)}, ${wib.time} WIB` };
+};
+
 export const fmtDateLong = (d) => {
   if (!d) return '-';
   const [y, m, day] = d.split('-');

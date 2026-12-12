@@ -1,4 +1,4 @@
-import { fmt, fmtDate, normalizeTxnMetadata, resolveImageUrl, stripBatchMarker } from '../utils';
+import { fmt, fmtTxnWhen, normalizeTxnMetadata, resolveImageUrl, stripBatchMarker } from '../utils';
 
 const getTransferReportId = (item = {}) => {
   if (item.source_report_id) return item.source_report_id;
@@ -27,6 +27,7 @@ export default function TxnDetailModal({ item, wName, onClose }) {
   const bendaharaRoles = Array.isArray(dawisAudit?.acceptedByRoles) && dawisAudit.acceptedByRoles.length
     ? dawisAudit.acceptedByRoles.join(', ')
     : inputByRoles;
+  const when = fmtTxnWhen(item.tanggal || item._date, item.created_at);
   const transferReportId = getTransferReportId(item);
   
   return (
@@ -53,8 +54,14 @@ export default function TxnDetailModal({ item, wName, onClose }) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f8fafc', paddingBottom: 8 }}>
               <span style={{ fontSize: 12, color: '#64748b' }}>Tanggal</span>
-              <span style={{ fontSize: 13, fontWeight: 700 }}>{fmtDate(item.tanggal || item._date)}</span>
+              <span style={{ fontSize: 13, fontWeight: 700 }}>{when.main}</span>
             </div>
+            {when.recorded && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f8fafc', paddingBottom: 8, gap: 12 }}>
+                <span style={{ fontSize: 12, color: '#64748b' }}>Dicatat</span>
+                <span style={{ fontSize: 13, fontWeight: 700, textAlign: 'right' }}>{when.recorded}</span>
+              </div>
+            )}
 
             <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f8fafc', paddingBottom: 8, gap: 12 }}>
               <span style={{ fontSize: 12, color: '#64748b' }}>Diinput oleh</span>
