@@ -8,6 +8,7 @@ import {
   isTalanganSourceFund,
   validateTalanganPlan,
 } from '../lib/withdrawalLiquidity';
+import RupiahInput from './RupiahInput';
 
 const toInput = (value) => (value ? String(Math.round(Number(value) || 0)) : '');
 
@@ -81,8 +82,7 @@ export default function TalanganPlanPanel({ withdrawal, fin, withdrawals, submit
                   Saldo {fmt(fund.saldo || 0)}{parts.map(([label, value]) => ` · ${label} ${fmt(value)}`).join('')}
                 </span>
               </span>
-              <input
-                type="number"
+              <RupiahInput
                 inputMode="numeric"
                 min="0"
                 max={tersedia}

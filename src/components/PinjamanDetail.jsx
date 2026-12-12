@@ -6,6 +6,7 @@ import TransactionProofUpload from './TransactionProofUpload';
 import { getPaymentAmount } from '../lib/kartuPinjaman';
 import { getStatusKunci } from '../lib/kunciPinjaman';
 import { RincianTelat } from './KunciPinjaman';
+import RupiahInput from './RupiahInput';
 
 const PILL_CLS = {
   PENDING: 'pill pill-yellow', MENUNGGU_BENDAHARA: 'pill pill-blue',
@@ -367,7 +368,7 @@ export default function PinjamanDetail({ loan, payments, isAdmin, isBendahara, s
         <div style={{ marginBottom: 10 }}>
           <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 8 }}>Input Pembayaran Angsuran</div>
           <div className="g2">
-            <input type="number" inputMode="numeric" value={payForm.jumlah} onChange={e => setPayForm(p => ({ ...p, jumlah: e.target.value }))} placeholder="Nominal pokok..." />
+            <RupiahInput inputMode="numeric" value={payForm.jumlah} onChange={e => setPayForm(p => ({ ...p, jumlah: e.target.value }))} placeholder="Nominal pokok..." />
             <input 
               type="date" 
               value={payForm.tgl} 

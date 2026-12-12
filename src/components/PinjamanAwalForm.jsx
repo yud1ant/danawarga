@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { fmt, todayStr } from '../utils';
 import CustomSelect from './CustomSelect';
+import RupiahInput from './RupiahInput';
 
 export default function PinjamanAwalForm({ wargaList = [], onSubmit, onClose }) {
   const [f, setF] = useState({
@@ -54,12 +55,12 @@ export default function PinjamanAwalForm({ wargaList = [], onSubmit, onClose }) 
 
       <div className="field">
         <label className="lbl">Jumlah Pinjaman Awal</label>
-        <input type="number" inputMode="numeric" value={f.jumlah} onChange={e => setF(p => ({ ...p, jumlah: e.target.value }))} placeholder="0" />
+        <RupiahInput inputMode="numeric" value={f.jumlah} onChange={e => setF(p => ({ ...p, jumlah: e.target.value }))} placeholder="0" />
       </div>
 
       <div className="field">
         <label className="lbl">Total Angsuran Sebelum Sistem</label>
-        <input type="number" inputMode="numeric" value={f.sudah_bayar} onChange={e => setF(p => ({ ...p, sudah_bayar: e.target.value }))} placeholder="0" />
+        <RupiahInput inputMode="numeric" value={f.sudah_bayar} onChange={e => setF(p => ({ ...p, sudah_bayar: e.target.value }))} placeholder="0" />
       </div>
 
       {sudahBayar > 0 && (

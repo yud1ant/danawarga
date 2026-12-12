@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useMemo } from 'react';
 import { fmt, fmtMonth, genMonthsForYear, todayStr, resolveIuranNominal, isIuranActiveForWarga, getEffectiveDawis, getArisanParticipantDue, getArisanParticipantSlots, getSinomanFamilyAllocations } from '../utils';
 import CustomSelect from './CustomSelect';
 import TransactionProofUpload from './TransactionProofUpload';
+import RupiahInput from './RupiahInput';
 
 export default function IuranForm({ onSubmit, onSubmitMany, onClose, settings, wargaList, txns, transferReports = [], familyGroups = [], dawisCollections = [], arisans = [], requestConfirmSave }) {
   const now = new Date();
@@ -397,7 +398,7 @@ export default function IuranForm({ onSubmit, onSubmitMany, onClose, settings, w
                         ) : (
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                             <span style={{ fontSize: 11, color: '#64748b' }}>Nominal/bulan:</span>
-                            <input type="number" inputMode="numeric" value={ck.nominal || it.nominal}
+                            <RupiahInput inputMode="numeric" value={ck.nominal || it.nominal}
                               onChange={e => setCheckedIuran(p => ({ ...p, [it.id]: { ...ck, nominal: +e.target.value } }))}
                               style={{ width: 100, padding: '3px 8px', fontSize: 12, border: '1px solid #e2e8f0', borderRadius: 6 }} />
                           </div>

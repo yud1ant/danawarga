@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { fmt, fmtDate } from '../utils';
 import { getTalanganAgeDays, getTalanganHistory, getTalanganOutstanding } from '../lib/withdrawalLiquidity';
+import RupiahInput from './RupiahInput';
 
 const OLD_AFTER_DAYS = 90;
 
@@ -74,7 +75,7 @@ export default function TalanganSpCard({ txns, funds, withdrawals, kasSp, isAdmi
               {isAdmin && lunasiFund === row.fund_id && (
                 <div style={{ marginTop: 8, display: 'grid', gap: 6 }}>
                   <div style={{ fontSize: 11, color: '#64748b' }}>Diambil dari kas SP (tersedia {fmt(kasSp)}), termasuk setoran tabungan.</div>
-                  <input type="number" inputMode="numeric" min="0" value={nominal} onChange={e => setNominal(e.target.value)} style={{ padding: 8, fontSize: 13, textAlign: 'right' }} />
+                  <RupiahInput inputMode="numeric" min="0" value={nominal} onChange={e => setNominal(e.target.value)} style={{ padding: 8, fontSize: 13, textAlign: 'right' }} />
                   <div style={{ display: 'flex', gap: 6 }}>
                     <button type="button" className="btn-sm" style={{ flex: 1, background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, fontWeight: 700, padding: 8 }} onClick={() => setLunasiFund(null)} disabled={busy}>Batal</button>
                     <button type="button" className="btn-sm btn-success" style={{ flex: 1.5, borderRadius: 8, fontWeight: 700, padding: 8 }} onClick={submit} disabled={busy || !(Number(nominal) > 0)}>

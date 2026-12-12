@@ -1,0 +1,43 @@
+/* Dana Keluar: tambahan di atas AdminMultiPaymentPage.css. Semua isian >= 16px (cegah zoom iPhone). */
+.apg-block { padding: 12px 14px; }
+.apg-head { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 800; color: #334155; }
+.apg-head-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.apg-gap { margin-top: 10px; }
+.apg-link { border: none; background: none; padding: 6px 0; color: #2563eb; font-size: 13px; font-weight: 700; cursor: pointer; }
+.apg-full { width: 100%; box-sizing: border-box; }
+.apg-label { display: block; margin: 12px 0 6px; font-size: 13px; font-weight: 700; color: #334155; }
+.apg-out { color: #be123c !important; }
+
+.apg-funds { display: grid; gap: 8px; }
+.apg-fund { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 10px 14px; border: 1.5px solid #e2e8f0; border-radius: 12px; background: #fff; text-align: left; cursor: pointer; }
+.apg-fund span { min-width: 0; font-size: 14px; font-weight: 700; color: #1e293b; overflow-wrap: anywhere; }
+.apg-fund strong { flex-shrink: 0; font-size: 14px; font-weight: 800; color: #15803d; }
+.apg-fund strong.zero { color: #94a3b8; }
+.apg-fund.on { border-color: #e11d48; background: #fff1f2; box-shadow: 0 0 0 3px rgba(225, 29, 72, .08); }
+
+.apg-amount { display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 0 14px; border: 1.5px solid #e2e8f0; border-radius: 12px; background: #fff; }
+.apg-amount:focus-within { border-color: #e11d48; }
+.apg-amount span { font-size: 18px; font-weight: 800; color: #94a3b8; }
+.apg-amount input { flex: 1; min-width: 0; border: none; background: transparent; padding: 10px 0; font-size: 26px; font-weight: 900; color: #1e293b; box-shadow: none; border-radius: 0; }
+.apg-amount input:focus { outline: none; box-shadow: none; background: transparent; }
+
+.apg-segment { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; border-radius: 12px; background: #f1f5f9; }
+.apg-segment button { min-height: 44px; border: none; border-radius: 9px; background: transparent; font-size: 14px; font-weight: 800; color: #64748b; cursor: pointer; }
+.apg-segment button.on { background: #fff; color: #be123c; box-shadow: 0 1px 3px rgba(15, 23, 42, .12); }
+
+.apg-proof-img { display: block; width: 100%; max-height: 180px; object-fit: contain; border-radius: 10px; background: #f8fafc; margin-bottom: 8px; }
+.apg-proof-actions { display: flex; align-items: center; gap: 12px; }
+.apg-upload { flex: 1; display: block; padding: 12px; border: 2px dashed #e2e8f0; border-radius: 10px; text-align: center; font-size: 13px; font-weight: 700; color: #64748b; cursor: pointer; }
+.apg-upload.busy { cursor: wait; }
+.apg-upload input { display: none; }
+
+.apg-sheet-bg { position: fixed; inset: 0; z-index: 10; display: flex; align-items: flex-end; justify-content: center; background: rgba(15, 23, 42, .5); }
+.apg-sheet { width: 100%; max-width: 560px; max-height: 85dvh; overflow-y: auto; overscroll-behavior: contain; background: #fff; border-radius: 18px 18px 0 0; padding: 18px 16px; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+.apg-sheet h3 { margin: 0; font-size: 16px; font-weight: 900; color: #0f172a; }
+.apg-sheet-actions { margin-top: 14px; }
+.apg-type-list { margin-top: 12px; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; }
+.apg-type-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 4px; padding: 6px 10px; border-top: 1px solid #e2e8f0; }
+.apg-type-row:first-child { border-top: none; }
+.apg-type-row span { font-size: 13px; font-weight: 700; color: #334155; overflow-wrap: anywhere; }
+.apg-type-row button { min-height: 36px; padding: 6px 8px; border: none; background: none; font-size: 12px; font-weight: 800; color: #2563eb; cursor: pointer; }
+.apg-type-row button.danger { color: #e11d48; }

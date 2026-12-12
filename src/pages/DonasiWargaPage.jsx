@@ -3,6 +3,7 @@ import useAppStore from '../store/appStore';
 import useAuthStore from '../store/authStore';
 import { fmt, uid, resolveImageUrl } from '../utils';
 import { uploadImage } from '../lib/mediaUpload';
+import RupiahInput from '../components/RupiahInput';
 
 export default function DonasiWargaPage() {
   const { settings, transferReports, setTransferReports } = useAppStore();
@@ -151,8 +152,7 @@ export default function DonasiWargaPage() {
                 </div>
                 <div style={{ position: 'relative' }}>
                   <span style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', fontWeight: 800, color: '#92400e', fontSize: 13 }}>Rp</span>
-                  <input
-                    type="number"
+                  <RupiahInput
                     inputMode="numeric"
                     value={nominal}
                     onChange={e => setNominal(e.target.value)}

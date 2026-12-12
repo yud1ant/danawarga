@@ -7,6 +7,7 @@ import {
   isOpeningBalanceSubmissionBlocked,
   validateBalanceTransaction,
 } from '../lib/financialBalanceTransactions';
+import RupiahInput from './RupiahInput';
 
 const newSubmissionId = () => (
   globalThis.crypto?.randomUUID?.()
@@ -161,8 +162,7 @@ export default function BalanceTransactionForm({
 
         <div className="field" style={{ margin: 0 }}>
           <label className="lbl">Nominal (Rp)</label>
-          <input
-            type="number"
+          <RupiahInput
             inputMode="numeric"
             min="1"
             value={form.amount}

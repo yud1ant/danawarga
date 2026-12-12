@@ -19,6 +19,7 @@ import {
   getArisanDrawTickets,
 } from '../utils';
 import ArisanBottle from '../components/ArisanBottle';
+import RupiahInput from '../components/RupiahInput';
 
 const currentMonth = () => new Date().toISOString().slice(0, 7);
 const pickRandomItem = (items = []) => {
@@ -114,8 +115,7 @@ const CreateModal = ({ newGroup, setNewGroup, handleCreateSubmit, setShowCreateM
 
       <div className="field">
         <label className="lbl">Nominal per Bulan (Rp)</label>
-        <input 
-          type="number"
+        <RupiahInput 
           inputMode="numeric"
           className="in"
           placeholder="Contoh: 50000"
@@ -286,8 +286,7 @@ const PayoutModal = ({ arisan, fund, wargaList, txns = [], onSubmit, onClose }) 
 
         <div className="field">
           <label className="lbl">Nominal Pencairan</label>
-          <input
-            type="number"
+          <RupiahInput
             inputMode="numeric"
             min="1"
             max={maxAllowed}

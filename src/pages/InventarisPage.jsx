@@ -3,6 +3,7 @@ import useAppStore from '../store/appStore';
 import useAuthStore from '../store/authStore';
 import { todayStr, resolveImageUrl } from '../utils';
 import { uploadImage } from '../lib/mediaUpload';
+import RupiahInput from '../components/RupiahInput';
 
 const KONDISI_OPTS = ['Bagus', 'Perlu Perbaikan', 'Rusak', 'Hilang'];
 const KATEGORI_OPTS = ['Umum', 'Elektronik', 'Perabot', 'Kebersihan', 'Keamanan', 'Olahraga', 'Dapur', 'Lainnya'];
@@ -195,7 +196,7 @@ function InventarisForm({ data, wargaList, onSubmit, onClose }) {
 
       <div>
         <FieldLabel>Estimasi Nilai (Rp) - Opsional</FieldLabel>
-        <input type="number" inputMode="numeric" min="0" value={f.harga_perolehan} onChange={e => setField('harga_perolehan', e.target.value)} placeholder="0" style={inputStyle} />
+        <RupiahInput inputMode="numeric" min="0" value={f.harga_perolehan} onChange={e => setField('harga_perolehan', e.target.value)} placeholder="0" style={inputStyle} />
       </div>
 
       <PhotoInput value={f.foto} onChange={value => setField('foto', value)} folder="danawarga/inventaris" />

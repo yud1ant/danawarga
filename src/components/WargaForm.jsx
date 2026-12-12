@@ -3,6 +3,7 @@ import { DEFAULT_JENIS_IURAN } from '../constants';
 import CustomSelect from './CustomSelect';
 import { fmt, getBirthdayValue, resolveImageUrl, resolveIuranNominal, getEffectiveDawis } from '../utils';
 import { uploadImage } from '../lib/mediaUpload';
+import RupiahInput from './RupiahInput';
 
 export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin = false, editScope = 'community', familyGroups = [], wargaList = [] }) {
   const ji = settings?.jenis_iuran || DEFAULT_JENIS_IURAN;
@@ -325,8 +326,7 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
                   </label>
                   {f.iuran[j.id]?.aktif !== false && (
                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 3 }}>
-                      <input
-                        type="number"
+                      <RupiahInput
                         inputMode="numeric"
                         value={f.iuran[j.id]?.nominal || ''}
                         onChange={e => setF(p => ({ ...p, iuran: { ...p.iuran, [j.id]: { ...p.iuran[j.id], nominal: e.target.value ? +e.target.value : '' } } }))}
@@ -352,7 +352,7 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
           <div className="field"><label className="lbl">Username</label><input type="text" value={f.hp} onChange={e => setF(p => ({ ...p, hp: e.target.value }))} placeholder="Username" /></div>
           <div className="field"><label className="lbl">Alamat</label><input type="text" value={f.alamat} onChange={e => setF(p => ({ ...p, alamat: e.target.value }))} placeholder="Alamat..." /></div>
           <div className="field"><label className="lbl">Tujuan Menabung</label><input type="text" value={f.nama_tabungan} onChange={e => setF(p => ({ ...p, nama_tabungan: e.target.value }))} placeholder="Beli motor, liburan..." /></div>
-          <div className="field"><label className="lbl">Target Nominal (opsional)</label><input type="number" inputMode="numeric" value={f.target_nominal} onChange={e => setF(p => ({ ...p, target_nominal: e.target.value }))} placeholder="0" /></div>
+          <div className="field"><label className="lbl">Target Nominal (opsional)</label><RupiahInput inputMode="numeric" value={f.target_nominal} onChange={e => setF(p => ({ ...p, target_nominal: e.target.value }))} placeholder="0" /></div>
         </>
       )}
 

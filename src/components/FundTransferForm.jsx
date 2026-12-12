@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import CustomSelect from './CustomSelect';
 import { fmt, todayStr } from '../utils';
 import { validateFundTransfer } from '../lib/fundTransfer';
+import RupiahInput from './RupiahInput';
 
 const newSubmissionId = () => (
   globalThis.crypto?.randomUUID?.()
@@ -113,8 +114,7 @@ export default function FundTransferForm({
 
         <div className="field" style={{ margin: 0 }}>
           <label className="lbl">Nominal (Rp)</label>
-          <input
-            type="number"
+          <RupiahInput
             inputMode="numeric"
             min="1"
             max={sourceEffectiveCash}

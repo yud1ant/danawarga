@@ -1,0 +1,296 @@
+import { useEffect, useMemo, useState } from 'react';
+import { fmt, fmtDate, resolveImageUrl, todayStr } from '../utils';
+import { uploadImage } from '../lib/mediaUpload';
+import { parseNominal } from '../lib/adminMultiPayment';
+import {
+  OTHER_EXPENSE_TYPE,
+  buildPengeluaranPayload,
+  getExpenseFunds,
+  getExpenseTypes,
+  getTalanganInfo,
+  normalizeExpenseTypeId,
+  validatePengeluaran,
+} from '../lib/adminPengeluaran';
+import './AdminMultiPaymentPage.css';
+import './AdminPengeluaranPage.css';
+
+// Dana Keluar halaman penuh, gaya sama dengan Multi Payment (Dana Masuk).
+// Penyimpanan tetap lewat onSave → store.addTxn('PENGELUARAN', …) seperti form lama.
+const fmtInput = value => {
+  const n = parseNominal(value);
+  return n ? n.toLocaleString('id-ID') : '';
+};
+const METODE = [{ id: 'cash', nama: 'Cash' }, { id: 'transfer', nama: 'Transfer' }];
+
+function KelolaJenis({ types, onAdd, onUpdate, onDelete, onClose }) {
+  const [name, setName] = useState('');
+  const [editingId, setEditingId] = useState('');
+  const save = () => {
+    const nama = name.trim();
+    const id = normalizeExpenseTypeId(nama);
+    if (!nama || !id) return alert('Masukkan nama jenis pengeluaran yang valid');
+    if (id === 'LAINNYA' || types.some(t => t.id === id && t.id !== editingId)) return alert('Jenis pengeluaran tersebut sudah ada.');
+    if (editingId) onUpdate?.({ id: editingId, nama, aktif: true });
+    else onAdd?.({ id, nama, aktif: true });
+    setEditingId('');
+    setName('');
+  };
+  return (
+    <div className="apg-sheet-bg" onClick={onClose}>
+      <div className="apg-sheet" role="dialog" aria-modal="true" aria-labelledby="apg-kelola-title" onClick={e => e.stopPropagation()}>
+        <h3 id="apg-kelola-title">Kelola jenis pengeluaran</h3>
+        <p className="amp-note">Daftar ini tersedia untuk pengeluaran berikutnya.</p>
+        {types.length > 0 && (
+          <div className="apg-type-list">
+            {types.map(t => (
+              <div className="apg-type-row" key={t.id}>
+                <span>{t.nama}</span>
+                <button type="button" onClick={() => { setEditingId(t.id); setName(t.nama); }}>Edit</button>
+                <button type="button" className="danger" onClick={() => {
+                  if (!window.confirm(`Hapus jenis pengeluaran "${t.nama}" dari daftar pilihan?`)) return;
+                  onDelete?.(t);
+                  if (editingId === t.id) { setEditingId(''); setName(''); }
+                }}>Hapus</button>
+              </div>
+            ))}
+          </div>
+        )}
+        <label className="apg-label" htmlFor="apg-type-name">{editingId ? 'Ubah nama jenis' : 'Nama jenis baru'}</label>
+        <input id="apg-type-name" className="amp-text apg-full" type="text" value={name} placeholder="Contoh: Konsumsi rapat"
+          onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') save(); }} />
+        <div className="amp-footer-row apg-sheet-actions">
+          <button type="button" className="amp-secondary" onClick={() => (editingId ? (setEditingId(''), setName('')) : onClose())}>{editingId ? 'Batal edit' : 'Tutup'}</button>
+          <button type="button" className="amp-primary" disabled={!name.trim()} onClick={save}>{editingId ? 'Simpan perubahan' : 'Tambah jenis'}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function AdminPengeluaranPage({
+  funds = [], fin = {}, txns = [], expenseTypes = [], user,
+  onAddExpenseType, onUpdateExpenseType, onDeleteExpenseType, onSave, onClose,
+}) {
+  const today = todayStr();
+  const emptyForm = () => ({ dana: '', jumlah: '', jenis: '', metode: 'cash', ket: '', bukti: '' });
+  const [form, setForm] = useState(emptyForm);
+  const [step, setStep] = useState('form');
+  const [error, setError] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [kelola, setKelola] = useState(false);
+  const [result, setResult] = useState(null);
+
+  // Halaman aplikasi di belakang tidak ikut ter-scroll (sama dengan Multi Payment).
+  useEffect(() => {
+    const html = document.documentElement;
+    const body = document.body;
+    const previous = [html.style.overflow, body.style.overflow, body.style.overscrollBehavior];
+    html.style.overflow = 'hidden';
+    body.style.overflow = 'hidden';
+    body.style.overscrollBehavior = 'none';
+    return () => { [html.style.overflow, body.style.overflow, body.style.overscrollBehavior] = previous; };
+  }, []);
+
+  const fundList = useMemo(() => getExpenseFunds(funds, fin), [funds, fin]);
+  const types = useMemo(() => getExpenseTypes(expenseTypes, txns), [expenseTypes, txns]);
+  const jumlah = parseNominal(form.jumlah);
+  const fund = fundList.find(f => f.id === form.dana);
+  const jenisNama = form.jenis === OTHER_EXPENSE_TYPE ? 'Lainnya' : (types.find(t => t.id === form.jenis)?.nama || '');
+  const talangan = getTalanganInfo({ funds, fin, dana: form.dana, jumlah });
+  const payload = buildPengeluaranPayload({ dana: form.dana, jumlah, jenis: form.jenis, jenisNama, ket: form.ket, tgl: today, bukti: form.bukti, metode: form.metode });
+
+  const setField = (key, value) => { setError(''); setForm(prev => ({ ...prev, [key]: value })); };
+
+  const uploadProof = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const media = await uploadImage(file, { folder: 'danawarga/pengeluaran', maxW: 1000, maxH: 1000 });
+      setField('bukti', media);
+    } catch {
+      alert('Gagal mengupload bukti');
+    } finally {
+      setUploading(false);
+      event.target.value = '';
+    }
+  };
+
+  const goReview = () => {
+    const message = validatePengeluaran({ dana: form.dana, jumlah, jenis: form.jenis, ket: form.ket, uploading });
+    if (message) return setError(message);
+    setError('');
+    setStep('review');
+  };
+
+  const save = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      const saved = await onSave?.(payload);
+      if (!saved) {
+        setError('Pengeluaran gagal disimpan. Tidak ada yang tersimpan.');
+        setStep('form');
+        return;
+      }
+      setResult({ ...payload, fundName: fund?.nama || payload.dana, talangan, actorName: user?.nama || user?.name || '' });
+      setStep('done');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const metodeLabel = m => (m === 'transfer' ? 'Transfer' : 'Cash');
+
+  return (
+    <div className="amp-page" role="dialog" aria-modal="true" aria-label="Dana keluar">
+      {step === 'form' && (
+        <>
+          <header className="amp-bar">
+            <button type="button" className="amp-icon" onClick={onClose} aria-label="Tutup">←</button>
+            <div className="amp-title"><strong>Dana Keluar</strong><small>Hari ini, {fmtDate(today)}</small></div>
+          </header>
+          <div className="amp-scroll">
+            <section className="amp-section apg-block">
+              <div className="apg-head">Sumber dana</div>
+              {fundList.length === 0 && <div className="amp-empty">Belum ada dompet untuk pengeluaran.</div>}
+              <div className="apg-funds" role="radiogroup" aria-label="Sumber dana">
+                {fundList.map(f => (
+                  <button type="button" role="radio" aria-checked={form.dana === f.id} key={f.id}
+                    className={`apg-fund${form.dana === f.id ? ' on' : ''}`} onClick={() => setField('dana', f.id)}>
+                    <span>{f.nama}</span>
+                    <strong className={f.efektif > 0 ? '' : 'zero'}>{fmt(f.efektif)}</strong>
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            <section className="amp-section apg-block">
+              <label className="apg-head" htmlFor="apg-jumlah">Jumlah</label>
+              <div className="apg-amount">
+                <span>Rp</span>
+                <input id="apg-jumlah" type="text" inputMode="numeric" placeholder="0" value={fmtInput(form.jumlah)}
+                  onChange={e => setField('jumlah', String(parseNominal(e.target.value) || ''))} />
+              </div>
+              {talangan && <div className="amp-warn apg-gap">⚠️ {talangan}</div>}
+            </section>
+
+            <section className="amp-section apg-block">
+              <div className="apg-head apg-head-row">
+                <span>Jenis pengeluaran</span>
+                <button type="button" className="apg-link" onClick={() => setKelola(true)}>Kelola jenis</button>
+              </div>
+              <div className="amp-chips">
+                {[...types, { id: OTHER_EXPENSE_TYPE, nama: 'Lainnya' }].map(t => (
+                  <button type="button" key={t.id} className={`amp-chip${form.jenis === t.id ? ' on' : ''}`} onClick={() => setField('jenis', t.id)}>{t.nama}</button>
+                ))}
+              </div>
+            </section>
+
+            <section className="amp-section apg-block">
+              <div className="apg-head">Metode</div>
+              <div className="apg-segment" role="radiogroup" aria-label="Metode">
+                {METODE.map(m => (
+                  <button type="button" role="radio" aria-checked={form.metode === m.id} key={m.id}
+                    className={form.metode === m.id ? 'on' : ''} onClick={() => setField('metode', m.id)}>{m.nama}</button>
+                ))}
+              </div>
+            </section>
+
+            <section className="amp-section apg-block">
+              <label className="apg-head" htmlFor="apg-ket">Keterangan {form.jenis === OTHER_EXPENSE_TYPE ? '(wajib)' : '(opsional)'}</label>
+              <input id="apg-ket" className="amp-text apg-full" type="text" value={form.ket} maxLength={200}
+                placeholder={form.jenis === OTHER_EXPENSE_TYPE ? 'Jelaskan tujuan pengeluaran' : 'Tambahkan rincian bila perlu'}
+                onChange={e => setField('ket', e.target.value)} />
+              <div className="apg-head apg-gap">Foto nota / bukti (opsional)</div>
+              {form.bukti && <img className="apg-proof-img" src={resolveImageUrl(form.bukti, 'thumb')} alt="Bukti pengeluaran" />}
+              <div className="apg-proof-actions">
+                <label className={`apg-upload${uploading ? ' busy' : ''}`}>
+                  {uploading ? 'Mengupload foto…' : form.bukti ? '🔄 Ganti foto' : '📷 Upload foto nota'}
+                  <input type="file" accept="image/*" disabled={uploading} onChange={uploadProof} />
+                </label>
+                {form.bukti && !uploading && <button type="button" className="apg-link" onClick={() => setField('bukti', '')}>Hapus foto</button>}
+              </div>
+            </section>
+          </div>
+          <footer className="amp-footer">
+            {error && <div className="amp-error">{error}</div>}
+            <div className="amp-footer-row">
+              <div className="amp-total"><small>Total keluar</small><strong className="apg-out">{fmt(jumlah)}</strong></div>
+              <button type="button" className="amp-primary" onClick={goReview}>Periksa &amp; simpan</button>
+            </div>
+          </footer>
+        </>
+      )}
+
+      {step === 'review' && (
+        <>
+          <header className="amp-bar">
+            <button type="button" className="amp-icon" onClick={() => setStep('form')} aria-label="Kembali ke form" disabled={busy}>←</button>
+            <div className="amp-title"><strong>Periksa pengeluaran</strong><small>{fmtDate(today)}</small></div>
+          </header>
+          <div className="amp-scroll">
+            <div className="amp-receipt">
+              <dl className="amp-receipt-meta">
+                <div><dt>Sumber dana</dt><dd>{fund?.nama || form.dana}</dd></div>
+                <div><dt>Jenis</dt><dd>{jenisNama}</dd></div>
+                <div><dt>Metode</dt><dd>{metodeLabel(form.metode)}{form.bukti ? ' · ada bukti' : ''}</dd></div>
+                <div><dt>Keterangan</dt><dd>{payload.ket || '-'}</dd></div>
+                <div><dt>Tanggal</dt><dd>{fmtDate(today)}</dd></div>
+              </dl>
+              <div className="amp-summary-total"><span>Total keluar</span><strong className="apg-out">{fmt(jumlah)}</strong></div>
+            </div>
+            {talangan && <div className="amp-warn apg-gap">⚠️ {talangan}</div>}
+            {form.bukti && <img className="apg-proof-img apg-gap" src={resolveImageUrl(form.bukti, 'thumb')} alt="Bukti pengeluaran" />}
+          </div>
+          <footer className="amp-footer">
+            {error && <div className="amp-error">{error}</div>}
+            <div className="amp-footer-row">
+              <button type="button" className="amp-secondary" onClick={() => setStep('form')} disabled={busy}>Ubah</button>
+              <button type="button" className="amp-primary" onClick={save} disabled={busy}>{busy ? 'Menyimpan…' : `Simpan ${fmt(jumlah)}`}</button>
+            </div>
+          </footer>
+        </>
+      )}
+
+      {step === 'done' && result && (
+        <>
+          <header className="amp-bar"><div className="amp-title"><strong>Pengeluaran tersimpan</strong><small>{result.fundName}</small></div></header>
+          <div className="amp-scroll amp-done">
+            <div className="amp-done-check" aria-hidden="true">✓</div>
+            <div className="amp-done-label">Pengeluaran berhasil dicatat</div>
+            <div className="amp-done-total apg-out">−{fmt(result.jumlah)}</div>
+            <p>Dari {result.fundName}, {metodeLabel(result.metode).toLowerCase()}, tanggal {fmtDate(result.tgl)}.</p>
+            <div className="amp-receipt">
+              <dl className="amp-receipt-meta">
+                <div><dt>Jenis</dt><dd>{result.expense_category.name}</dd></div>
+                <div><dt>Keterangan</dt><dd>{result.ket || '-'}</dd></div>
+                {result.actorName && <div><dt>Dicatat oleh</dt><dd>{result.actorName}</dd></div>}
+              </dl>
+            </div>
+            {result.talangan && <p className="amp-note">{result.talangan}</p>}
+            <p className="amp-note">Saldo kas dan laporan sudah ikut diperbarui.</p>
+          </div>
+          <footer className="amp-footer">
+            <div className="amp-footer-row">
+              <button type="button" className="amp-secondary" onClick={onClose}>Selesai</button>
+              <button type="button" className="amp-primary" onClick={() => { setForm(emptyForm()); setResult(null); setStep('form'); }}>Catat lagi</button>
+            </div>
+          </footer>
+        </>
+      )}
+
+      {kelola && (
+        <KelolaJenis
+          types={types}
+          onAdd={category => { onAddExpenseType?.(category); setField('jenis', category.id); }}
+          onUpdate={onUpdateExpenseType}
+          onDelete={category => { onDeleteExpenseType?.(category); if (form.jenis === category.id) setField('jenis', ''); }}
+          onClose={() => setKelola(false)}
+        />
+      )}
+    </div>
+  );
+}

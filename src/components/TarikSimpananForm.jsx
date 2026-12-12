@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { fmt } from '../utils';
 import CustomSelect from './CustomSelect';
 import { getWithdrawalCapacity } from '../lib/withdrawalLiquidity';
+import RupiahInput from './RupiahInput';
 
 export default function TarikSimpananForm({ user, fin, txns, withdrawals, familyGroups, wargaList, onSubmit, onClose }) {
   // Find family members
@@ -205,8 +206,7 @@ export default function TarikSimpananForm({ user, fin, txns, withdrawals, family
       <div className="field">
         <label className="lbl">Jumlah Penarikan (Rp)</label>
         <div style={{ position: 'relative' }}>
-          <input 
-            type="number" 
+          <RupiahInput 
             inputMode="numeric"
             value={f.jumlah} 
             onChange={e => setF(p => ({ ...p, jumlah: e.target.value }))} 

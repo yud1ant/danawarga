@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import useAppStore from '../store/appStore';
 import useAuthStore from '../store/authStore';
 import { fmt, resolveImageUrl } from '../utils';
+import RupiahInput from '../components/RupiahInput';
 
 export default function FamilyPage() {
   const { user } = useAuthStore();
@@ -335,7 +336,7 @@ export default function FamilyPage() {
               </div>
               <div className="form-group" style={{ marginBottom: 16 }}>
                 <label>Target Nominal (Rp)</label>
-                <input type="number" inputMode="numeric" className="input" value={depNominal} onChange={e => setDepNominal(e.target.value)} placeholder="Contoh: 5000000" />
+                <RupiahInput inputMode="numeric" className="input" value={depNominal} onChange={e => setDepNominal(e.target.value)} placeholder="Contoh: 5000000" />
               </div>
 
               <div style={{ display: 'flex', gap: 10 }}>

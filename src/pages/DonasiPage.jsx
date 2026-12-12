@@ -3,6 +3,7 @@ import useAppStore from '../store/appStore';
 import useAuthStore from '../store/authStore';
 import { fmt, compressImage, resolveImageUrl } from '../utils';
 import { uploadImage } from '../lib/mediaUpload';
+import RupiahInput from '../components/RupiahInput';
 
 export default function SupportPage() {
   const { superSettings, addPlatformDonation } = useAppStore();
@@ -52,7 +53,7 @@ export default function SupportPage() {
               ))}
             </div>
             <div style={{ marginTop: 12 }}>
-              <input type="number" inputMode="numeric" value={nominal} onChange={e => setNominal(e.target.value)} placeholder="Nominal lainnya..." style={{ width: '100%', padding: '12px 16px', fontSize: 15, fontWeight: 700, borderRadius: 12, border: '2px solid #e2e8f0', boxSizing: 'border-box' }} />
+              <RupiahInput inputMode="numeric" value={nominal} onChange={e => setNominal(e.target.value)} placeholder="Nominal lainnya..." style={{ width: '100%', padding: '12px 16px', fontSize: 15, fontWeight: 700, borderRadius: 12, border: '2px solid #e2e8f0', boxSizing: 'border-box' }} />
             </div>
           </div>
 

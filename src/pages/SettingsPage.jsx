@@ -11,6 +11,7 @@ import AdminSettingsGuide from '../components/AdminSettingsGuide';
 import { getTalanganOutstanding } from '../lib/withdrawalLiquidity';
 import { MASA_TENGGANG_HARI } from '../lib/tunggakanPinjaman';
 import { DEFAULT_BATAS_CASH_PINJAMAN, getBatasCashPinjaman } from '../lib/batasCashPinjaman';
+import RupiahInput from '../components/RupiahInput';
 
 const SHOW_HIDDEN_SETTINGS_SECTIONS = false;
 
@@ -701,8 +702,7 @@ export default function SettingsPage() {
                   <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 12, borderTop: '1px solid #e2e8f0', paddingTop: 16 }}>
                     <div className="field" style={{ flex: 1.2, marginBottom: 0 }}>
                       <label className="lbl">Nominal Default / Bulan</label>
-                      <input
-                        type="number"
+                      <RupiahInput
                         inputMode="numeric"
                         value={j.nominal_default || ''}
                         onChange={e => updateItem(setJenisIuran, i, 'nominal_default', Math.max(0, Number(e.target.value) || 0))}
@@ -906,7 +906,7 @@ export default function SettingsPage() {
                      </div>
                      <div style={{ position: 'relative', flex: 2, minWidth: '120px' }}>
                        <span style={{ position: 'absolute', left: 10, top: 14, fontSize: 13, color: '#64748b', fontWeight: 800 }}>Min Rp</span>
-                       <input type="number" inputMode="numeric" value={f.admin_fee_minimal} onChange={e => setF({...f, admin_fee_minimal: e.target.value})} disabled={!f.admin_fee_aktif} style={{ width: '100%', height: 48, paddingLeft: 60 }} placeholder="10000" />
+                       <RupiahInput inputMode="numeric" value={f.admin_fee_minimal} onChange={e => setF({...f, admin_fee_minimal: e.target.value})} disabled={!f.admin_fee_aktif} style={{ width: '100%', height: 48, paddingLeft: 60 }} placeholder="10000" />
                      </div>
                   </div>
                   <div style={{ fontSize: 11, color: '#64748b', marginTop: 8 }}>
@@ -936,7 +936,7 @@ export default function SettingsPage() {
                     {f.syarat_pinjaman_menabung && (
                       <div style={{ marginLeft: 30 }}>
                         <label className="lbl" style={{ fontSize: 11 }}>Minimal Saldo Tabungan (Rp)</label>
-                        <input type="number" inputMode="numeric" value={f.pinjaman_min_saldo} onChange={e => setF({...f, pinjaman_min_saldo: e.target.value})} placeholder="0" style={{ padding: '8px 12px', fontSize: 13, maxWidth: 200 }} />
+                        <RupiahInput inputMode="numeric" value={f.pinjaman_min_saldo} onChange={e => setF({...f, pinjaman_min_saldo: e.target.value})} placeholder="0" style={{ padding: '8px 12px', fontSize: 13, maxWidth: 200 }} />
                       </div>
                     )}
 
@@ -958,8 +958,7 @@ export default function SettingsPage() {
 
                     <div style={{ marginLeft: 30 }}>
                       <label className="lbl" style={{ fontSize: 11 }}>Batas Pencairan Cash (Rp)</label>
-                      <input
-                        type="number"
+                      <RupiahInput
                         inputMode="numeric"
                         min="1"
                         value={f.pinjaman_batas_cash}

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { fmt, todayStr, resolveImageUrl } from '../utils';
 import { uploadImage } from '../lib/mediaUpload';
 import CustomSelect from './CustomSelect';
+import RupiahInput from './RupiahInput';
 
 const OTHER_EXPENSE_TYPE = '__LAINNYA__';
 const ADD_EXPENSE_TYPE = '__TAMBAH__';
@@ -220,7 +221,7 @@ export default function PengeluaranForm({
       </div>
       <div className="field">
         <label className="lbl">Jumlah (Rp)</label>
-        <input type="number" inputMode="numeric" value={f.jumlah} onChange={e => setF(p => ({ ...p, jumlah: e.target.value }))} placeholder="0" />
+        <RupiahInput inputMode="numeric" value={f.jumlah} onChange={e => setF(p => ({ ...p, jumlah: e.target.value }))} placeholder="0" />
       </div>
 
       <CustomSelect

@@ -33,6 +33,7 @@ import FundTransferForm from './FundTransferForm';
 import { notifyApprovers } from '../lib/pushNotifications';
 import { ADMIN_MULTI_PAYMENT_ENABLED, FINANCIAL_BALANCE_ADMIN_ENABLED, FINANCIAL_TRANSACTION_RPC_ENABLED, FUND_TRANSFER_ENABLED } from '../config/featureFlags';
 import AdminMultiPaymentPage from './AdminMultiPaymentPage';
+import AdminPengeluaranPage from './AdminPengeluaranPage';
 import {
   BALANCE_DIRECTIONS,
   BALANCE_TRANSACTION_TYPES,
@@ -42,6 +43,7 @@ import { postBalanceTransaction } from '../lib/financialLedgerRpc';
 import { postFinancialTransaction } from '../lib/financialTransactionRpc';
 import { getFundEffectiveCash } from '../lib/fundTransfer';
 import { postFundTransfer } from '../lib/fundTransferRpc';
+import RupiahInput from './RupiahInput';
 
 // IuranWargaModal — admin view iuran satu warga
 function IuranWargaModal({ warga, txns, settings, onClose }) {
@@ -335,8 +337,7 @@ function FamilyIuranManagerModal({ kepala, settings, wargaList, familyGroups, se
                       </div>
 
                       {cfg.aktif && (
-                        <input
-                          type="number"
+                        <RupiahInput
                           inputMode="numeric"
                           value={cfg.nominal || ''}
                           onChange={e => setNominal(w.id, j.id, e.target.value)}
@@ -705,7 +706,7 @@ function LainLainForm({ wargaList, onSubmit, onClose }) {
         />
       </div>
       <div className="field"><label className="lbl">Atau ketik nama pemberi</label><input type="text" value={f.nama_pemberi} onChange={e => setF(p => ({ ...p, nama_pemberi: e.target.value, warga_id: '' }))} placeholder="Nama pemberi / donatur..." /></div>
-      <div className="field"><label className="lbl">Jumlah (Rp)</label><input type="number" inputMode="numeric" value={f.jumlah} onChange={e => setF(p => ({ ...p, jumlah: e.target.value }))} placeholder="0" /></div>
+      <div className="field"><label className="lbl">Jumlah (Rp)</label><RupiahInput inputMode="numeric" value={f.jumlah} onChange={e => setF(p => ({ ...p, jumlah: e.target.value }))} placeholder="0" /></div>
       <div className="field">
         <label className="lbl">Tanggal</label>
         <input 
@@ -1077,6 +1078,35 @@ export default function Modal() {
         dawisCollections={store.dawisCollections}
         arisans={arisans}
         onSaveDawis={rows => store.addDawisCollectionItems(rows.map(row => ({ ...row, dawis: coordinatorDawis })), coordinatorUser)}
+        onClose={closeModal}
+      />
+    );
+  }
+  if (modal.type === 'pengeluaran' && ADMIN_MULTI_PAYMENT_ENABLED && (isAdmin || isBendahara)) {
+    // Dana Keluar halaman penuh (ANALISIS-UIUX-DANA-KELUAR-2026-12-12.md). Penyimpanan sama dengan form lama.
+    const saveExpenseTypes = (update) => store.setSettings(previous => ({
+      ...previous,
+      jenis_pengeluaran: update(previous?.jenis_pengeluaran || []),
+    }));
+    return (
+      <AdminPengeluaranPage
+        funds={store.funds}
+        fin={store.getFin()}
+        txns={txns}
+        expenseTypes={settings?.jenis_pengeluaran || []}
+        user={user}
+        onAddExpenseType={category => saveExpenseTypes(list => [...list.filter(item => item?.id !== category.id), category])}
+        onUpdateExpenseType={category => saveExpenseTypes(list => [...list.filter(item => item?.id !== category.id), category])}
+        onDeleteExpenseType={category => saveExpenseTypes(list => [...list.filter(item => item?.id !== category.id), { ...category, aktif: false }])}
+        onSave={d => store.addTxn('PENGELUARAN', d.dana, d.jumlah, d.ket, d.tgl, null, 'reguler', null, d.bukti, {
+          metode: d.metode,
+          metadata: { expense_category: d.expense_category },
+          input_by: {
+            id: user?.warga_id || user?.id || user?.account_id || user?.hp || '',
+            nama: user?.nama || user?.name || user?.username || (isAdmin ? 'Administrator' : 'Bendahara'),
+            roles: user?.roles || [],
+          },
+        })}
         onClose={closeModal}
       />
     );

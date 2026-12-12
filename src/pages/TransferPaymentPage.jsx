@@ -10,6 +10,7 @@ import CustomSelect from '../components/CustomSelect';
 import IuranMonthPicker from '../components/IuranMonthPicker';
 import { payableIuranSelection } from '../lib/iuranMonthSelection';
 import './TransferPaymentPage.css';
+import RupiahInput from '../components/RupiahInput';
 
 const PaymentIcon = ({ type }) => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}>
@@ -815,8 +816,7 @@ export default function TransferPaymentPage() {
                               <>
                                 <div style={{ position: 'relative' }}>
                                   <span style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', fontWeight: 900, color: '#f59e0b', fontSize: 12 }}>Rp</span>
-                                  <input
-                                    type="number"
+                                  <RupiahInput
                                     inputMode="numeric"
                                     className="input"
                                     value={value}
@@ -876,8 +876,7 @@ export default function TransferPaymentPage() {
                             </div>
                             <div style={{ position: 'relative' }}>
                               <span style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', fontWeight: 800, color: '#2563eb', fontSize: 12 }}>Rp</span>
-                              <input
-                                type="number"
+                              <RupiahInput
                                 inputMode="numeric"
                                 className="input"
                                 value={memberSavings.keluarga || ''}
@@ -898,8 +897,7 @@ export default function TransferPaymentPage() {
                               </div>
                               <div style={{ position: 'relative' }}>
                                 <span style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', fontWeight: 800, color: '#7c3aed', fontSize: 12 }}>Rp</span>
-                                <input
-                                  type="number"
+                                <RupiahInput
                                   inputMode="numeric"
                                   className="input"
                                   value={memberSavings[g.id] || ''}
@@ -925,8 +923,7 @@ export default function TransferPaymentPage() {
                             </div>
                             <div style={{ position: 'relative' }}>
                               <span style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', fontWeight: 800, color: '#10b981', fontSize: 12 }}>Rp</span>
-                              <input
-                                type="number"
+                              <RupiahInput
                                 inputMode="numeric"
                                 className="input"
                                 value={memberSavings[m.id] || ''}
@@ -944,8 +941,7 @@ export default function TransferPaymentPage() {
                           <label style={{ fontSize: 11, fontWeight: 800, color: '#059669', textTransform: 'uppercase', marginBottom: 8, display: 'block' }}>P Tabungan Pribadi</label>
                           <div style={{ position: 'relative' }}>
                             <span style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', fontWeight: 800, color: '#10b981', fontSize: 12 }}>Rp</span>
-                            <input
-                              type="number"
+                            <RupiahInput
                               inputMode="numeric"
                               className="input"
                               value={memberSavings[realWargaId] || ''}
@@ -971,9 +967,8 @@ export default function TransferPaymentPage() {
                     </label>
                     <div style={{ position: 'relative' }}>
                       <span style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', fontWeight: 900, color: '#e11d48', fontSize: 12 }}>Rp</span>
-                      <input
+                      <RupiahInput
                         id="multi-payment-donation"
-                        type="number"
                         inputMode="numeric"
                         className="input"
                         value={donationAmount}
