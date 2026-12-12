@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAppStore from '../store/appStore';
 import useAuthStore from '../store/authStore';
-import { fmt, fmtDate, fmtMonth, genMonths, resolveIuranNominal, stripBatchMarker } from '../utils';
+import { fmt, fmtDate, fmtMonth, genMonths, getIuranStartMonth, resolveIuranNominal, stripBatchMarker } from '../utils';
 import { DEFAULT_JENIS_IURAN } from '../constants';
 import CustomSelect from '../components/CustomSelect';
 
@@ -63,7 +63,9 @@ export default function IuranWargaPage() {
         const myTxns = txns.filter(t => t.jenis_txn === 'IURAN' && t.dana === j.fund_id && t.warga_id === warga.id);
         const myTxnsYear = myTxns.filter(t => t.bulan?.startsWith(String(tahun)));
         const paid = new Set(myTxns.map(t => t.bulan).filter(Boolean));
-        const belum = aktif ? monthsInYear.filter(m => !paid.has(m)).length : 0;
+        // Bulan sebelum warga mulai ditagih tidak dihitung belum bayar.
+        const mulai = getIuranStartMonth(warga, settings);
+        const belum = aktif ? monthsInYear.filter(m => m >= mulai && !paid.has(m)).length : 0;
 
         return {
           ...j,
@@ -76,12 +78,13 @@ export default function IuranWargaPage() {
           myTxns,
           myTxnsYear,
           paid,
+          mulai,
           totalBayar: myTxnsYear.reduce((s, t) => s + t.jumlah, 0),
           belum
         };
       }).filter(Boolean);
     });
-  }, [ji, wargaData, txns, wargaId, tahun, monthsInYear, myFamily, isKepalaKeluarga, familyMembers]);
+  }, [ji, wargaData, txns, wargaId, tahun, monthsInYear, myFamily, isKepalaKeluarga, familyMembers, settings]);
 
   const aktifStats = iuranStats.filter(s => s.aktif && s.nominal > 0);
   const visibleStats = iuranStats.filter(s => (
@@ -284,10 +287,10 @@ export default function IuranWargaPage() {
           ) : (
             monthsInYear.map(m => {
               const applicableStats = iuranStats.filter(s => (
-                (s.aktif && s.nominal > 0) || s.paid.has(m)
+                (s.aktif && s.nominal > 0 && m >= s.mulai) || s.paid.has(m)
               ));
               const paidStats = applicableStats.filter(s => s.paid.has(m));
-              const unpaidStats = aktifStats.filter(s => !s.paid.has(m));
+              const unpaidStats = aktifStats.filter(s => m >= s.mulai && !s.paid.has(m));
               const hasApplicableStats = applicableStats.length > 0;
               const isComplete = hasApplicableStats && unpaidStats.length === 0;
               const isExpanded = !!expandedMonths[m];

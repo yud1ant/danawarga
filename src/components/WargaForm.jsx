@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { DEFAULT_JENIS_IURAN } from '../constants';
 import CustomSelect from './CustomSelect';
-import { fmt, getBirthdayValue, resolveImageUrl, resolveIuranNominal, getEffectiveDawis } from '../utils';
+import { IURAN_MULAI_KEY, fmt, fmtMonth, getBirthdayValue, getWargaIuranMulai, resolveImageUrl, resolveIuranNominal, getEffectiveDawis } from '../utils';
 import { uploadImage } from '../lib/mediaUpload';
 import RupiahInput from './RupiahInput';
 
@@ -32,6 +32,10 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
       nominal: data?.iuran?.[j.id]?.nominal || '',
     };
   });
+
+  // Bulan mulai ditagih iuran (kosong = ikut bulan mulai komunitas). Selalu dipertahankan saat simpan.
+  const [iuranMulai, setIuranMulai] = useState(getWargaIuranMulai(data || {}));
+  const komunitasMulai = settings?.iuran_mulai || '';
 
   const [f, setF] = useState({
     nama: data?.nama || '', alamat: data?.alamat || '', hp: data?.hp || '', hp2: data?.hp2 || '',
@@ -101,7 +105,11 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
     if (!isPenabung && canManageCommunityFields && !f.hp2.trim()) return alert('Masukkan No HP');
     onSubmit({
       ...f,
-      iuran: f.iuran,
+      iuran: (() => {
+        const next = { ...f.iuran };
+        if (iuranMulai && (!komunitasMulai || iuranMulai > komunitasMulai)) next[IURAN_MULAI_KEY] = iuranMulai;
+        return next;
+      })(),
       target_nominal: f.target_nominal ? +f.target_nominal : 0,
       custom_values: f.custom_values,
     });
@@ -318,6 +326,17 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
           {canManageCommunityFields && (f.roles || ['warga']).includes('warga') && (
             <div className="field">
               <label className="lbl">Pengaturan Iuran</label>
+              <div style={{ padding: '8px 0 12px', borderBottom: '1px solid #f1f5f9' }}>
+                <label htmlFor="warga-iuran-mulai" style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 6 }}>Mulai ditagih iuran</label>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                  <input id="warga-iuran-mulai" type="month" value={iuranMulai} min={komunitasMulai || undefined}
+                    onChange={e => setIuranMulai(e.target.value)} style={{ flex: 1 }} />
+                  {iuranMulai && <button type="button" className="btn-ghost" style={{ padding: '10px 12px', fontSize: 12 }} onClick={() => setIuranMulai('')}>Kosongkan</button>}
+                </div>
+                <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>
+                  Untuk warga baru. Bulan sebelumnya tidak dihitung tunggakan.{komunitasMulai ? ` Kosong = ikut mulai komunitas (${fmtMonth(komunitasMulai)}).` : ''}
+                </div>
+              </div>
               {ji.map(j => (
                 <div key={j.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderBottom: '1px solid #f1f5f9' }}>
                   <label style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, cursor: 'pointer', fontSize: 13, fontWeight: 600 }}>

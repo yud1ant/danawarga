@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import useAppStore from '../store/appStore';
 import useAuthStore from '../store/authStore';
-import { fmt, fmtDate, fmtMonth, genMonths, resolveImageUrl, getBirthdayValue, resolveIuranNominal, getEffectiveDawis, getUserEffectiveDawis, getArisanParticipantSlots, getArisanWinCount, todayStr } from '../utils';
+import { fmt, fmtDate, fmtMonth, genMonths, getIuranStartMonth, resolveImageUrl, getBirthdayValue, resolveIuranNominal, getEffectiveDawis, getUserEffectiveDawis, getArisanParticipantSlots, getArisanWinCount, todayStr } from '../utils';
 import { uploadImage } from '../lib/mediaUpload';
 import {
   cacheAccount,
@@ -54,7 +54,8 @@ function IuranWargaModal({ warga, txns, settings, onClose }) {
     const aktif = warga.iuran?.[j.id]?.aktif !== false;
     const myT = myIuran.filter(t => t.dana === j.fund_id);
     const paid = new Set(myT.map(t => t.bulan).filter(Boolean));
-    const belum = aktif ? months.filter(m => !paid.has(m)).length : 0;
+    const mulai = getIuranStartMonth(warga, settings);
+    const belum = aktif ? months.filter(m => m >= mulai && !paid.has(m)).length : 0;
     return { ...j, aktif, myT, paid, belum, total: myT.reduce((s, t) => s + t.jumlah, 0) };
   }).filter(s => s.aktif);
 

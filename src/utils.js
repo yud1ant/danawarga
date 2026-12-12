@@ -159,6 +159,27 @@ export const isIuranActiveForWarga = (warga = {}, jenisIuran = {}, familyGroups 
   return warga?.iuran?.[jenisIuran.id]?.aktif !== false;
 };
 
+// ── Bulan mulai ditagih iuran per warga (ANALISIS-MULAI-IURAN-PER-WARGA-2026-12-12.md) ──
+// Disimpan di warga.iuran._mulai ('YYYY-MM'); kosong = ikut bulan mulai komunitas.
+export const IURAN_MULAI_KEY = '_mulai';
+const isMonthStr = (value) => /^\d{4}-(0[1-9]|1[0-2])$/.test(String(value || ''));
+
+export const getWargaIuranMulai = (warga = {}) => {
+  const value = warga?.iuran?.[IURAN_MULAI_KEY];
+  return isMonthStr(value) ? value : '';
+};
+
+// Bulan pertama warga ditagih: yang lebih akhir antara mulai komunitas dan mulai warga.
+export const getIuranStartMonth = (warga = {}, settings = {}) => {
+  const komunitas = isMonthStr(settings?.iuran_mulai) ? settings.iuran_mulai : '2025-01';
+  const wargaMulai = getWargaIuranMulai(warga);
+  return wargaMulai && wargaMulai > komunitas ? wargaMulai : komunitas;
+};
+
+export const isIuranMonthBilled = (warga = {}, settings = {}, month = '') => (
+  !month || String(month) >= getIuranStartMonth(warga, settings)
+);
+
 // ── SINOMAN integration ──
 export const findSinomanCustomField = (settings = {}) => {
   const fields = settings?.custom_fields || [];

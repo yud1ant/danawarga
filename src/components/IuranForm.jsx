@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
-import { fmt, fmtMonth, genMonthsForYear, todayStr, resolveIuranNominal, isIuranActiveForWarga, getEffectiveDawis, getArisanParticipantDue, getArisanParticipantSlots, getSinomanFamilyAllocations } from '../utils';
+import { fmt, fmtMonth, genMonthsForYear, todayStr, resolveIuranNominal, isIuranActiveForWarga, getIuranStartMonth, getEffectiveDawis, getArisanParticipantDue, getArisanParticipantSlots, getSinomanFamilyAllocations } from '../utils';
 import CustomSelect from './CustomSelect';
 import TransactionProofUpload from './TransactionProofUpload';
 import RupiahInput from './RupiahInput';
@@ -161,11 +161,12 @@ export default function IuranForm({ onSubmit, onSubmitMany, onClose, settings, w
     if (!selectedWarga) return [];
     return activeIuranTypes.map(it => {
       const paid = paidMonthsByFund.get(it.id) || new Set();
-      const startMonth = it.arisan?.billing_start_month || '';
+      // Arisan mengikuti putaran; iuran biasa mulai dari bulan mulai warga.
+      const startMonth = it.arisan?.billing_start_month || getIuranStartMonth(selectedWarga, settings);
       const unpaidMonths = selectedMonths.filter(m => !paid.has(m) && (!startMonth || m >= startMonth));
       return { ...it, paid, unpaidMonths };
     }).filter(it => it.unpaidMonths.length > 0);
-  }, [selectedWarga, activeIuranTypes, paidMonthsByFund, selectedMonths]);
+  }, [selectedWarga, activeIuranTypes, paidMonthsByFund, selectedMonths, settings]);
 
   useEffect(() => {
     if (f.warga_id !== prevWargaRef.current) {

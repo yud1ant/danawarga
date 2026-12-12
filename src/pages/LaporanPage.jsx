@@ -3,7 +3,7 @@ import { useOutletContext } from 'react-router-dom';
 import QRCodeLib from 'qrcode';
 import useAppStore from '../store/appStore';
 import useAuthStore from '../store/authStore';
-import { fmt, fmtDate, fmtMonth, genMonths, resolveIuranNominal, isIuranActiveForWarga, getEffectiveDawis } from '../utils';
+import { fmt, fmtDate, fmtMonth, genMonths, getIuranStartMonth, resolveIuranNominal, isIuranActiveForWarga, getEffectiveDawis } from '../utils';
 import { DEFAULT_JENIS_IURAN } from '../constants';
 import CustomSelect from '../components/CustomSelect';
 import { uploadArchiveFile } from '../lib/mediaUpload';
@@ -354,7 +354,8 @@ export default function LaporanPage() {
         const aktif = isIuranActiveForWarga(w, j, familyGroups);
         if (!aktif) return { ...j, tg: [] };
         const paid = new Set(txns.filter(t => t.jenis_txn === 'IURAN' && t.dana === j.fund_id && t.warga_id === w.id && t.bulan).map(t => t.bulan));
-        return { ...j, tg: reportMonths.filter(m => !paid.has(m)) };
+        const mulai = getIuranStartMonth(w, settings);
+        return { ...j, tg: reportMonths.filter(m => m >= mulai && !paid.has(m)) };
       });
       const total = tgPerJenis.reduce((s, j) => s + (j.tg.length * resolveIuranNominal(w, j)), 0);
       return { ...w, tgPerJenis, total };

@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { useOutletContext, useLocation } from 'react-router-dom';
 import useAppStore from '../store/appStore';
 import useAuthStore from '../store/authStore';
-import { fmt, fmtDate, genMonths, genMonthsForYear, uid, compressImage, resolveImageUrl, resolveIuranNominal, getArisanParticipantDue, getArisanParticipantSlots, isLoanAdminFeePaid } from '../utils';
+import { fmt, fmtDate, genMonths, genMonthsForYear, getIuranStartMonth, uid, compressImage, resolveImageUrl, resolveIuranNominal, getArisanParticipantDue, getArisanParticipantSlots, isLoanAdminFeePaid } from '../utils';
 import { uploadImage } from '../lib/mediaUpload';
 import { DEFAULT_JENIS_IURAN } from '../constants';
 import { notifyApprovers } from '../lib/pushNotifications';
@@ -337,7 +337,9 @@ export default function TransferPaymentPage() {
       const pending = pendingIuranMonths.get(`${warga.id}__${j.fund_id}`) || new Set();
       const unavailable = new Set([...paid, ...pending]);
       const arisanBillingStart = linkedArisan?.round_started_at ? String(linkedArisan.round_started_at).slice(0, 7) : '';
-      const billingMonths = arisanBillingStart ? months.filter(m => m >= arisanBillingStart) : months;
+      // Iuran biasa mulai dari bulan mulai warga; arisan mengikuti putaran.
+      const wargaStart = linkedArisan ? '' : getIuranStartMonth(warga, settings);
+      const billingMonths = months.filter(m => (!arisanBillingStart || m >= arisanBillingStart) && (!wargaStart || m >= wargaStart || paid.has(m)));
       const unpaid = billingMonths.filter(m => !unavailable.has(m));
       return {
         ...j,

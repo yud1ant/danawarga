@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import useAppStore from '../store/appStore';
 import useAuthStore from '../store/authStore';
-import { fmt, fmtMonth, genMonths, resolveIuranNominal, isIuranActiveForWarga, getEffectiveDawis, getUserEffectiveDawis } from '../utils';
+import { fmt, fmtMonth, genMonths, getIuranStartMonth, getWargaIuranMulai, IURAN_MULAI_KEY, resolveIuranNominal, isIuranActiveForWarga, getEffectiveDawis, getUserEffectiveDawis } from '../utils';
 import { DEFAULT_JENIS_IURAN } from '../constants';
 import { sendPushBroadcast } from '../lib/pushNotifications';
 
@@ -52,11 +52,12 @@ function ReminderConfirmModal({ count, message, onMessageChange, onClose, onConf
 }
 
 export default function TunggakanPage() {
-  const { txns, settings, wargaList, familyGroups, arisans, activeCommunityId, setToast } = useAppStore();
+  const { txns, settings, wargaList, familyGroups, arisans, activeCommunityId, setToast, setWargaListLocal } = useAppStore();
   const { user } = useAuthStore();
   const { effectiveMode, isAdmin, isBendahara, isKoordinator } = useOutletContext() || {};
   const [sending, setSending] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [savingMulai, setSavingMulai] = useState('');
   const [reminderMessage, setReminderMessage] = useState('Masih terdapat kewajiban iuran yang belum tercatat. Silakan lihat daftar iuran untuk detailnya.');
 
   const months = genMonths(settings?.iuran_mulai || '2025-01');
@@ -76,6 +77,31 @@ export default function TunggakanPage() {
     ? 'Semua Wilayah'
     : ((settings?.koordinator_list || []).find(k => k.id === coordinatorDawis)?.nama || ('Koordinator ' + (coordinatorDawis || '-')));
 
+  const komunitasMulai = settings?.iuran_mulai || '2025-01';
+  const iuranFundIds = new Set(ji
+    .filter(j => !(arisanById.get(j.arisan_id) || arisanByFund.get(j.fund_id)))
+    .map(j => j.fund_id));
+
+  // Simpan bulan mulai ditagih warga (hanya data iuran warga, tidak menyentuh transaksi/saldo).
+  async function setMulaiIuran(w, month) {
+    const source = wargaList.find(x => x.id === w.id);
+    if (!source || savingMulai) return;
+    setSavingMulai(w.id);
+    try {
+      const updated = { ...source, iuran: { ...(source.iuran || {}), [IURAN_MULAI_KEY]: month } };
+      delete updated.password;
+      delete updated.pin;
+      setWargaListLocal(p => p.map(x => x.id === w.id ? updated : x));
+      const { sync } = await import('../lib/supabaseSync');
+      await sync.warga([updated], activeCommunityId);
+      setToast(`${w.nama} mulai ditagih sejak ${fmtMonth(month)}`, 'success');
+    } catch (err) {
+      setToast(err?.message || 'Gagal menyimpan bulan mulai', 'error');
+    } finally {
+      setSavingMulai('');
+    }
+  }
+
   const rekap = scopedWarga
     .map(w => {
       const tPerJenis = ji.map(j => {
@@ -93,13 +119,21 @@ export default function TunggakanPage() {
         );
 
         const nom = resolveIuranNominal(w, j);
-        const billingMonths = arisanBillingStart ? pastMonths.filter(m => m >= arisanBillingStart) : pastMonths;
+        // Arisan mengikuti putaran; iuran biasa mulai dari bulan mulai warga.
+        const startMonth = arisanBillingStart || getIuranStartMonth(w, settings);
+        const billingMonths = pastMonths.filter(m => m >= startMonth);
         const tunggakan = billingMonths.filter(m => !paid.has(m));
         return { ...j, tunggakan, total: tunggakan.length * nom };
       });
 
       const total = tPerJenis.reduce((sum, jenis) => sum + jenis.total, 0);
-      return { ...w, tPerJenis, total };
+      // Usulan bulan mulai: bayar iuran pertama warga lebih lambat dari mulai komunitas.
+      const bayarPertama = txns
+        .filter(t => t.jenis_txn === 'IURAN' && t.warga_id === w.id && t.bulan && iuranFundIds.has(t.dana))
+        .reduce((min, t) => (!min || t.bulan < min ? t.bulan : min), '');
+      const usulanMulai = (isAdmin || isBendahara) && !getWargaIuranMulai(w) && bayarPertama && bayarPertama > komunitasMulai
+        ? bayarPertama : '';
+      return { ...w, tPerJenis, total, usulanMulai };
     })
     .filter(w => w.total > 0)
     .sort((a, b) => b.total - a.total);
@@ -209,6 +243,22 @@ export default function TunggakanPage() {
                   ))}
                 </div>
               ))}
+              {w.usulanMulai && (
+                <div style={{ marginTop: 8, padding: '8px 10px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                  <span style={{ fontSize: 11, color: '#475569', lineHeight: 1.4 }}>
+                    Bayar pertama {fmtMonth(w.usulanMulai)}. Warga baru?
+                  </span>
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    disabled={savingMulai === w.id}
+                    onClick={() => setMulaiIuran(w, w.usulanMulai)}
+                    style={{ fontSize: 11, padding: '6px 10px', whiteSpace: 'nowrap' }}
+                  >
+                    {savingMulai === w.id ? 'Menyimpan...' : `Mulai ditagih ${fmtMonth(w.usulanMulai)}`}
+                  </button>
+                </div>
+              )}
             </div>
           ))}
         </div>

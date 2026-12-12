@@ -5,7 +5,7 @@ import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { BRAND_NAME, DEFAULT_JENIS_IURAN } from '../constants';
-import { findUserWarga, fmt, fmtMonth, getArisanHistoryMonth, resolveImageUrl, resolveIuranNominal } from '../utils';
+import { findUserWarga, fmt, fmtMonth, getArisanHistoryMonth, getIuranStartMonth, resolveImageUrl, resolveIuranNominal } from '../utils';
 
 function HomeIcon({ children, size = 18, bg = '#eef2ff', color = '#4f46e5' }) {
   return (
@@ -290,6 +290,7 @@ export default function HomePage() {
         if (scope === 'self' && myFamily && !isKepalaKeluarga) return null;
         if (warga?.iuran?.[j.id]?.aktif === false) return null;
         if (resolveIuranNominal(warga, j) <= 0) return null;
+        if (currentMonth < getIuranStartMonth(warga, settings)) return null;
         return { ...j, target_warga_id: warga.id };
       }).filter(Boolean)
     ));
