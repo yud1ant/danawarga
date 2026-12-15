@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 
-const source = file => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+const source = file => readFileSync(new URL(file.endsWith('.sql') ? `../supabase/sql/${file}` : `../${file}`, import.meta.url), 'utf8');
 const db = new PGlite();
 let passed = 0;
 const eq = (a, b, msg) => { assert.deepEqual(a, b, msg); passed++; };

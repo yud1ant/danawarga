@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 
-const source = file => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+const source = file => readFileSync(new URL(file.endsWith('.sql') ? `../supabase/sql/${file}` : `../${file}`, import.meta.url), 'utf8');
 const db = new PGlite({ extensions: { pgcrypto } });
 const one = async (sql, params = []) => (await db.query(sql, params)).rows[0];
 const rpc = async (fn, ...args) => (await one(`SELECT public.${fn}(${args.map((_, i) => `$${i + 1}`).join(',')}) AS r`, args)).r;

@@ -20,14 +20,14 @@ DECLARE v_loan jsonb; v_funds jsonb; v_deleted integer;
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM public.loans WHERE tenant_id = 'mp5qe6rt1c1k'
-      AND id = 'mv0gv5oqnv4g' AND nama_peminjam = 'Rahmadina' AND jumlah = 500000
+      AND id = 'mv0gv5oqnv4g' AND nama_peminjam = 'Warga Contoh' AND jumlah = 500000
   ) THEN RAISE EXCEPTION 'Identitas pinjaman berubah; koreksi dibatalkan'; END IF;
   IF NOT EXISTS (
     SELECT 1 FROM public.transaksi WHERE tenant_id = 'mp5qe6rt1c1k'
       AND id = 'mv0gxysokk38' AND loan_id = 'mv0gv5oqnv4g' AND dana = 'SP'
       AND jumlah = 500000 AND tanggal = DATE '2026-10-09'
       AND jenis_txn = 'PENGELUARAN' AND jenis = 'KELUAR'
-      AND keterangan = 'Pencairan Pinjaman: Kebutuhan rumah tangga (Rahmadina)'
+      AND keterangan = 'Pencairan Pinjaman: Kebutuhan rumah tangga (Warga Contoh)'
   ) THEN RAISE EXCEPTION 'Pencairan pertama tidak sesuai; koreksi dibatalkan'; END IF;
 
   IF NOT EXISTS (SELECT 1 FROM public.transaksi WHERE id = 'mv0jinh8ccew')
@@ -42,7 +42,7 @@ BEGIN
       AND id = 'mv0jinh8ccew' AND loan_id = 'mv0gv5oqnv4g' AND dana = 'SP'
       AND jumlah = 500000 AND tanggal = DATE '2026-10-09'
       AND jenis_txn = 'PENGELUARAN' AND jenis = 'KELUAR'
-      AND keterangan = 'Pencairan Pinjaman: Kebutuhan rumah tangga (Rahmadina)'
+      AND keterangan = 'Pencairan Pinjaman: Kebutuhan rumah tangga (Warga Contoh)'
   ) THEN RAISE EXCEPTION 'Transaksi duplikat tidak sesuai; koreksi dibatalkan'; END IF;
 
   SELECT to_jsonb(l) INTO v_loan FROM public.loans l WHERE id = 'mv0gv5oqnv4g';

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 
-const source = file => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+const source = file => readFileSync(new URL(file.endsWith('.sql') ? `../supabase/sql/${file}` : `../${file}`, import.meta.url), 'utf8');
 const db = new PGlite();
 const JT = 1000000;
 const GUARDED = 'mp5qe6rt1c1k';

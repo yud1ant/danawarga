@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 
-const source = file => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+const source = file => readFileSync(new URL(file.endsWith('.sql') ? `../supabase/sql/${file}` : `../${file}`, import.meta.url), 'utf8');
 const INSTALL = source('supabase-password-security-12-install.sql');
 const FINALIZE = source('supabase-password-security-12-finalize.sql');
 const ROLLBACK = source('supabase-password-security-12-rollback.sql');

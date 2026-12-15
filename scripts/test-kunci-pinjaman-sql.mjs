@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 
-const sql = readFileSync(new URL('../supabase-kunci-pinjaman-16-install.sql', import.meta.url), 'utf8');
+const sql = readFileSync(new URL('../supabase/sql/supabase-kunci-pinjaman-16-install.sql', import.meta.url), 'utf8');
 const db = new PGlite();
 const one = async (q, p = []) => (await db.query(q, p)).rows[0];
 let passed = 0;

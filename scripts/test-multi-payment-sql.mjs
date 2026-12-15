@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const sql = readFileSync(new URL('../supabase-multi-payment-rpc-09-install.sql', import.meta.url), 'utf8');
+const sql = readFileSync(new URL('../supabase/sql/supabase-multi-payment-rpc-09-install.sql', import.meta.url), 'utf8');
 
 for (const required of [
   'for update',

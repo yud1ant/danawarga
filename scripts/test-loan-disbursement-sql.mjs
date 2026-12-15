@@ -7,7 +7,8 @@ import react from '@vitejs/plugin-react';
 
 const db = new PGlite();
 const tenant = 'mp5qe6rt1c1k';
-const source = file => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+const source = file => readFileSync(new URL(file.endsWith('.sql') ? `../supabase/sql/${file}` : `../${file}`, import.meta.url), 'utf8');
+const fixture = file => readFileSync(new URL(`./fixtures/${file}`, import.meta.url), 'utf8');
 const loanId = 'mv0gv5oqnv4g';
 try {
   await db.exec(`
@@ -29,22 +30,22 @@ try {
     INSERT INTO funds(tenant_id,id,nama,saldo) VALUES
       ('${tenant}','SP','Simpan Pinjam',27213000), ('${tenant}','RT','RT',8176560), ('OTHER','SP','Other',999);
     INSERT INTO loans(id,tenant_id,warga_id,nama_peminjam,jumlah,sisa,status,proporsi,tujuan)
-      VALUES ('${loanId}','${tenant}','resident','Rahmadina',500000,500000,'AKTIF','{"SP":1}','Kebutuhan rumah tangga');
+      VALUES ('${loanId}','${tenant}','resident','Warga Contoh',500000,500000,'AKTIF','{"SP":1}','Kebutuhan rumah tangga');
     INSERT INTO transaksi(id,tenant_id,tanggal,jenis_txn,jenis,dana,jumlah,keterangan,loan_id) VALUES
-      ('mv0gxysokk38','${tenant}','2026-10-09','PENGELUARAN','KELUAR','SP',500000,'Pencairan Pinjaman: Kebutuhan rumah tangga (Rahmadina)','${loanId}'),
-      ('mv0jinh8ccew','${tenant}','2026-10-09','PENGELUARAN','KELUAR','SP',500000,'Pencairan Pinjaman: Kebutuhan rumah tangga (Rahmadina)','${loanId}');
+      ('mv0gxysokk38','${tenant}','2026-10-09','PENGELUARAN','KELUAR','SP',500000,'Pencairan Pinjaman: Kebutuhan rumah tangga (Warga Contoh)','${loanId}'),
+      ('mv0jinh8ccew','${tenant}','2026-10-09','PENGELUARAN','KELUAR','SP',500000,'Pencairan Pinjaman: Kebutuhan rumah tangga (Warga Contoh)','${loanId}');
   `);
   await db.exec(source('supabase-financial-balance-guard-10-install.sql'));
   const fundsBefore = (await db.query('SELECT * FROM funds ORDER BY tenant_id,id')).rows;
   const loansBefore = (await db.query('SELECT * FROM loans ORDER BY id')).rows;
   await assert.rejects(db.exec(source('supabase-loan-disbursement-11-install.sql')), /Masih ada pencairan dobel/);
   await db.exec('ROLLBACK');
-  await db.exec(source('supabase-repair-rahmadina-duplicate-disbursement.sql'));
+  await db.exec(fixture('repair-duplicate-disbursement.sql'));
   assert.deepEqual((await db.query('SELECT * FROM funds ORDER BY tenant_id,id')).rows, fundsBefore);
   assert.deepEqual((await db.query('SELECT * FROM loans ORDER BY id')).rows, loansBefore);
   assert.equal((await db.query('SELECT count(*)::int n FROM transaksi')).rows[0].n, 1);
   assert.equal((await db.query('SELECT original_row FROM danawarga_private.loan_disbursement_corrections')).rows[0].original_row.id, 'mv0jinh8ccew');
-  await db.exec(source('supabase-repair-rahmadina-duplicate-disbursement.sql'));
+  await db.exec(fixture('repair-duplicate-disbursement.sql'));
   await db.exec(source('supabase-loan-disbursement-11-install.sql'));
   await db.exec(source('supabase-loan-disbursement-11-install.sql'));
   assert.deepEqual((await db.query('SELECT * FROM funds ORDER BY tenant_id,id')).rows, fundsBefore);

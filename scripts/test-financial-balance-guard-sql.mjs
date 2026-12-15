@@ -5,7 +5,7 @@ import { PGlite } from '@electric-sql/pglite';
 
 const db = new PGlite();
 const tenant = 'mp5qe6rt1c1k';
-const install = readFileSync(new URL('../supabase-financial-balance-guard-10-install.sql', import.meta.url), 'utf8');
+const install = readFileSync(new URL('../supabase/sql/supabase-financial-balance-guard-10-install.sql', import.meta.url), 'utf8');
 try {
   await db.exec(`
     CREATE ROLE anon; CREATE ROLE authenticated;
@@ -77,7 +77,7 @@ try {
   assert.equal(await balance('AR'),750000);
   const settings = (await db.query("SELECT nama,persen_cadangan,bisa_dipinjam FROM funds WHERE tenant_id=$1 AND id='AR'",[tenant])).rows[0];
   assert.equal(settings.nama,'Arisan renamed'); assert.equal(Number(settings.persen_cadangan),12); assert.equal(settings.bisa_dipinjam,false);
-  await db.exec(readFileSync(new URL('../supabase-financial-transaction-rpc-04-install.sql', import.meta.url),'utf8'));
+  await db.exec(readFileSync(new URL('../supabase/sql/supabase-financial-transaction-rpc-04-install.sql', import.meta.url),'utf8'));
   await db.query("SELECT post_financial_transaction($1,'rpc-1',current_date,'IURAN','MASUK','AR',50000)",[tenant]);
   assert.equal(await balance('AR'),800000,'Real existing RPC is not doubled by trigger');
   await db.query("SELECT post_financial_transaction($1,'rpc-1',current_date,'IURAN','MASUK','AR',50000)",[tenant]);
@@ -87,9 +87,9 @@ try {
   await db.query('SELECT save_fund_metadata($1,$2::jsonb)',[tenant,JSON.stringify({id:'NEW',nama:'New wallet',saldo:999999})]);
   assert.equal(await balance('NEW'),0,'A new wallet cannot smuggle in an unrecorded balance');
   await db.exec('ROLLBACK');
-  await db.exec(readFileSync(new URL('../supabase-financial-balance-rpc-01-install.sql', import.meta.url),'utf8'));
-  await db.exec(readFileSync(new URL('../supabase-fund-transfer-rpc-08-install.sql', import.meta.url),'utf8'));
-  await db.exec(readFileSync(new URL('../supabase-multi-payment-rpc-09-install.sql', import.meta.url),'utf8'));
+  await db.exec(readFileSync(new URL('../supabase/sql/supabase-financial-balance-rpc-01-install.sql', import.meta.url),'utf8'));
+  await db.exec(readFileSync(new URL('../supabase/sql/supabase-fund-transfer-rpc-08-install.sql', import.meta.url),'utf8'));
+  await db.exec(readFileSync(new URL('../supabase/sql/supabase-multi-payment-rpc-09-install.sql', import.meta.url),'utf8'));
   await db.exec('BEGIN');
   await db.query("SELECT post_balance_transaction($1,'adjust-1',current_date,'PENYESUAIAN_REKONSILIASI','KELUAR','AR',10000,'Test adjustment')",[tenant]);
   assert.equal(await balance('AR'),790000);
@@ -128,7 +128,7 @@ try {
   await db.exec('SET ROLE anon');
   await assert.rejects(db.query('SELECT * FROM danawarga_private.fund_balances'));
   await db.exec('RESET ROLE');
-  const verification = await db.exec(readFileSync(new URL('../supabase-financial-balance-guard-10-verify.sql', import.meta.url),'utf8'));
+  const verification = await db.exec(readFileSync(new URL('../supabase/sql/supabase-financial-balance-guard-10-verify.sql', import.meta.url),'utf8'));
   assert.ok(verification[0].rows.every(row => row.hasil === 'OK'));
   assert.equal(verification[1].rows.length,3);
   assert.ok(verification[1].rows.every(row => row.tgenabled === 'O'));

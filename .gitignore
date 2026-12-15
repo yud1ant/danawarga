@@ -101,3 +101,6 @@ nul
 /arsip SQL/
 /arsip MD/
 /md_acrhive/
+# Dokumen analisa baru disimpan lokal saja
+/ANALISIS-*.md
+/CONTEXT-DANAWARGA.md
