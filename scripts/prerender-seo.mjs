@@ -5,11 +5,13 @@ import {
   BRAND_NAME,
   CONTACT_EMAIL,
   DEFAULT_DATE_MODIFIED,
+  INTRO_VIDEO,
   OG_IMAGE_HEIGHT,
   OG_IMAGE_URL,
   OG_IMAGE_WIDTH,
   SEO_PAGES,
   SITE_URL,
+  YOUTUBE_CHANNEL_URL,
   buildArticleGraph,
   buildHomeGraph,
   getSeoPage,
@@ -157,6 +159,13 @@ function renderSemanticBody(page) {
       );
     }
     parts.push(`</div></section>`);
+    parts.push(
+      `<section><h2>Video Pengenalan DANAWARGA</h2>` +
+        `<p>${escapeHtml(INTRO_VIDEO.description)}</p>` +
+        `<p><a href="${escapeHtml(INTRO_VIDEO.watchUrl)}">Tonton video pengenalan di YouTube (${escapeHtml(INTRO_VIDEO.durationLabel)})</a> · ` +
+        `<a href="${escapeHtml(YOUTUBE_CHANNEL_URL)}">Channel YouTube @dana-warga</a></p>` +
+        `</section>`,
+    );
   }
 
   if (Array.isArray(page.faqs) && page.faqs.length) {

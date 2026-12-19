@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useRef } from 'react';
 import { LOGO_SRC, BRAND_NAME, BRAND_TAGLINE, BRAND_COPYRIGHT } from '../constants';
 import { COMMUNITY_REGISTRATION_ENABLED } from '../config/featureFlags';
-import { HOME_COMPARISON_TABLE, LANDING_FAQS } from '../seo/seoCatalog';
+import { HOME_COMPARISON_TABLE, INTRO_VIDEO, LANDING_FAQS, YOUTUBE_CHANNEL_URL } from '../seo/seoCatalog';
 import { useSeoHead } from '../seo/useSeoHead';
 import RegisterTermsModal from '../components/RegisterTermsModal';
 import './LandingPage.css';
@@ -234,6 +234,8 @@ export default function LandingPage() {
   const [showRegisterTerms, setShowRegisterTerms] = useState(false);
   const [selectedAudience, setSelectedAudience] = useState(null);
   const [selectedShot, setSelectedShot] = useState(null);
+  const [playIntroVideo, setPlayIntroVideo] = useState(false);
+  const [navMenuOpen, setNavMenuOpen] = useState(false);
   const [activeFeatureIndex, setActiveFeatureIndex] = useState(1);
   const featureScrollerRef = useRef(null);
   const isStandalone = useMemo(
@@ -477,14 +479,101 @@ export default function LandingPage() {
     };
   }, []);
 
+  const navLinks = [
+    { href: '#fitur', label: 'Fitur' },
+    { href: '#tampilan-aplikasi', label: 'Tampilan' },
+    { href: '#video-pengenalan', label: 'Video' },
+    { href: '#kenapa-danawarga', label: 'Keunggulan' },
+    { href: '#faq', label: 'FAQ' },
+    { href: '#demo-akun', label: 'Demo' },
+  ];
+
+  const handleNavJump = (e, href) => {
+    e.preventDefault();
+    setNavMenuOpen(false);
+    const id = href.replace('#', '');
+    const target = document.getElementById(id);
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
   return (
-    <div className="dw-landing-page" style={{ fontFamily: "'Inter', sans-serif", color: '#1e293b', background: '#fff' }}>
-      <nav className="dw-nav-enter" style={{ background: '#fff', borderBottom: '1px solid #e2e8f0', padding: '0 16px', height: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'sticky', top: 0, zIndex: 50, boxShadow: '0 1px 4px rgba(0,0,0,.06)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <img src={LOGO_SRC} style={{ height: 32, width: 'auto', borderRadius: 6 }} alt="Logo DANAWARGA" />
-          <span style={{ fontWeight: 900, fontSize: 20, color: '#0f172a', letterSpacing: '-0.5px' }}>{BRAND_NAME}</span>
+    <div id="top" className="dw-landing-page" style={{ fontFamily: "'Inter', sans-serif", color: '#1e293b', background: '#fff' }}>
+      <nav className="dw-nav-enter dw-topbar" aria-label="Navigasi halaman">
+        <div className="dw-topbar-inner">
+          <a
+            href="#top"
+            className="dw-topbar-brand"
+            onClick={(e) => {
+              e.preventDefault();
+              setNavMenuOpen(false);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          >
+            <img src={LOGO_SRC} style={{ height: 32, width: 'auto', borderRadius: 6 }} alt="Logo DANAWARGA" />
+            <span>{BRAND_NAME}</span>
+          </a>
+
+          <div className="dw-topbar-links">
+            {navLinks.map(item => (
+              <a
+                key={item.href}
+                href={item.href}
+                className="dw-topbar-link"
+                onClick={(e) => handleNavJump(e, item.href)}
+              >
+                {item.label}
+              </a>
+            ))}
+          </div>
+
+          <div className="dw-topbar-actions">
+            <button
+              className="dw-hover-lift dw-topbar-cta"
+              type="button"
+              onClick={() => {
+                setNavMenuOpen(false);
+                scrollToInstall();
+              }}
+            >
+              Download / Install
+            </button>
+            <button
+              type="button"
+              className="dw-topbar-toggle"
+              aria-label={navMenuOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
+              aria-expanded={navMenuOpen}
+              aria-controls="dw-mobile-nav"
+              onClick={() => setNavMenuOpen(prev => !prev)}
+            >
+              {navMenuOpen ? (
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              ) : (
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+                  <path d="M4 7h16M4 12h16M4 17h16" />
+                </svg>
+              )}
+            </button>
+          </div>
         </div>
-        <button className="dw-hover-lift" type="button" onClick={scrollToInstall} style={{ padding: '8px 14px', borderRadius: 10, background: '#dc2626', color: '#fff', fontSize: 12, fontWeight: 800, textDecoration: 'none', whiteSpace: 'nowrap', border: 'none', cursor: 'pointer', boxShadow: '0 8px 18px rgba(220, 38, 38, 0.18)' }}>Download / Install</button>
+
+        {navMenuOpen && (
+          <div id="dw-mobile-nav" className="dw-topbar-drawer">
+            {navLinks.map(item => (
+              <a
+                key={item.href}
+                href={item.href}
+                className="dw-topbar-drawer-link"
+                onClick={(e) => handleNavJump(e, item.href)}
+              >
+                {item.label}
+              </a>
+            ))}
+          </div>
+        )}
       </nav>
 
       <section className="dw-hero2">
@@ -576,7 +665,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section className="dw-reveal" style={{ padding: '64px 0', textAlign: 'left', background: 'radial-gradient(circle at 100% 0%, rgba(220, 38, 38, 0.1), transparent 30%), linear-gradient(180deg, #ffffff 0%, #fff7f8 100%)' }}>
+      <section id="fitur" className="dw-reveal" style={{ padding: '64px 0', textAlign: 'left', background: 'radial-gradient(circle at 100% 0%, rgba(220, 38, 38, 0.1), transparent 30%), linear-gradient(180deg, #ffffff 0%, #fff7f8 100%)', scrollMarginTop: 64 }}>
         <div style={{ maxWidth: 980, margin: '0 auto', padding: '0 24px 18px', display: 'grid', gridTemplateColumns: '1fr auto', gap: 18, alignItems: 'end' }}>
           <div style={{ textAlign: 'center', justifySelf: 'center' }}>
             <h2 style={{ fontSize: 28, fontWeight: 900, margin: '0 0 8px', color: '#0f172a' }}>Fitur Apa Aja?</h2>
@@ -678,6 +767,71 @@ export default function LandingPage() {
               <div className="dw-shot-desc">{shot.desc}</div>
             </button>
           ))}
+        </div>
+      </section>
+
+      <section id="video-pengenalan" className="dw-video-section dw-reveal">
+        <div className="dw-video-head">
+          <div style={{ fontSize: 12, fontWeight: 900, letterSpacing: '0.8px', textTransform: 'uppercase', color: '#dc2626', marginBottom: 8 }}>
+            Video Pengenalan
+          </div>
+          <h2 style={{ fontSize: 'clamp(22px, 5vw, 28px)', fontWeight: 900, color: '#0f172a', margin: '0 0 8px' }}>
+            Kenalan Singkat dalam {INTRO_VIDEO.durationLabel}
+          </h2>
+          <p style={{ color: '#64748b', fontSize: 14.5, lineHeight: 1.6, margin: 0 }}>
+            Tonton ringkasan fitur kas RT/RW, iuran bulanan, arisan digital, dan simpan pinjam internal DANAWARGA.
+          </p>
+        </div>
+        <div className="dw-video-shell">
+          <div className="dw-video-frame">
+            {playIntroVideo ? (
+              <iframe
+                src={`${INTRO_VIDEO.embedUrl}?autoplay=1&rel=0`}
+                title={INTRO_VIDEO.title}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allowFullScreen
+              />
+            ) : (
+              <button
+                type="button"
+                className="dw-video-poster"
+                onClick={() => setPlayIntroVideo(true)}
+                aria-label={`Putar video: ${INTRO_VIDEO.title}`}
+              >
+                <img
+                  src={INTRO_VIDEO.thumbnailHdUrl}
+                  alt={INTRO_VIDEO.title}
+                  width="1280"
+                  height="720"
+                  loading="lazy"
+                  decoding="async"
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = INTRO_VIDEO.thumbnailUrl;
+                  }}
+                />
+                <span className="dw-video-scrim" aria-hidden="true" />
+                <span className="dw-video-play" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor">
+                    <path d="M8 5.5v13l11-6.5L8 5.5z" />
+                  </svg>
+                </span>
+                <span className="dw-video-badge" aria-hidden="true">
+                  Putar Video &bull; {INTRO_VIDEO.durationLabel}
+                </span>
+              </button>
+            )}
+          </div>
+          <div className="dw-video-meta">
+            <a href={INTRO_VIDEO.watchUrl} target="_blank" rel="noopener noreferrer">
+              Tonton di YouTube →
+            </a>
+            <span aria-hidden="true">&bull;</span>
+            <a href={YOUTUBE_CHANNEL_URL} target="_blank" rel="noopener noreferrer">
+              Channel @dana-warga
+            </a>
+          </div>
         </div>
       </section>
 
@@ -971,7 +1125,17 @@ export default function LandingPage() {
             </nav>
             <div style={{ fontSize: 12, color: '#64748b', textAlign: 'center', lineHeight: 1.6 }}>
               <div>{BRAND_COPYRIGHT}</div>
-              <div>danawarga.id</div>
+              <div>
+                danawarga.id &bull;{' '}
+                <a
+                  href={YOUTUBE_CHANNEL_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ color: '#dc2626', fontWeight: 700, textDecoration: 'none' }}
+                >
+                  YouTube @dana-warga
+                </a>
+              </div>
             </div>
           </div>
         </div>

@@ -9,7 +9,22 @@ export const OG_IMAGE_URL = `${SITE_URL}/og-image.png`;
 export const OG_IMAGE_WIDTH = '1200';
 export const OG_IMAGE_HEIGHT = '630';
 export const CONTACT_EMAIL = 'dev@danawarga.id';
-export const DEFAULT_DATE_MODIFIED = '2026-12-19';
+export const DEFAULT_DATE_MODIFIED = '2026-12-20';
+export const YOUTUBE_CHANNEL_URL = 'https://www.youtube.com/@dana-warga';
+
+export const INTRO_VIDEO = {
+  id: '0OvplMPviiE',
+  title: 'DANAWARGA — Aplikasi Kas RT/RW, Iuran Warga, Arisan & Simpan Pinjam (Gratis!)',
+  description:
+    'Kenalan singkat dengan DANAWARGA — aplikasi pencatat kas, iuran warga, arisan, dan simpan pinjam internal untuk RT/RW, perumahan/IPL, masjid, PKK, dan paguyuban di Indonesia. 100% gratis Rp 0 tanpa batas.',
+  watchUrl: 'https://www.youtube.com/watch?v=0OvplMPviiE',
+  embedUrl: 'https://www.youtube-nocookie.com/embed/0OvplMPviiE',
+  thumbnailUrl: 'https://i.ytimg.com/vi/0OvplMPviiE/hqdefault.jpg',
+  thumbnailHdUrl: 'https://i.ytimg.com/vi/0OvplMPviiE/maxresdefault.jpg',
+  uploadDate: '2026-12-20T05:13:00+07:00',
+  duration: 'PT49S',
+  durationLabel: '0:49',
+};
 
 export const HOME_COMPARISON_TABLE = {
   caption: 'Kenapa Pilih DANAWARGA?',
@@ -86,6 +101,7 @@ export const ORGANIZATION_SCHEMA = {
     '@type': 'Country',
     name: 'Indonesia',
   },
+  sameAs: [YOUTUBE_CHANNEL_URL],
   contactPoint: {
     '@type': 'ContactPoint',
     contactType: 'customer support',
@@ -213,6 +229,22 @@ export function buildArticleGraph(entry) {
   };
 }
 
+export const INTRO_VIDEO_SCHEMA = {
+  '@type': 'VideoObject',
+  '@id': `${SITE_URL}/#intro-video`,
+  name: INTRO_VIDEO.title,
+  description: INTRO_VIDEO.description,
+  thumbnailUrl: [INTRO_VIDEO.thumbnailUrl],
+  uploadDate: INTRO_VIDEO.uploadDate,
+  duration: INTRO_VIDEO.duration,
+  contentUrl: INTRO_VIDEO.watchUrl,
+  embedUrl: INTRO_VIDEO.embedUrl,
+  inLanguage: 'id-ID',
+  publisher: {
+    '@id': `${SITE_URL}/#organization`,
+  },
+};
+
 export function buildHomeGraph() {
   return {
     '@context': 'https://schema.org',
@@ -227,6 +259,7 @@ export function buildHomeGraph() {
         publisher: { '@id': `${SITE_URL}/#organization` },
       },
       SOFTWARE_APP_SCHEMA,
+      INTRO_VIDEO_SCHEMA,
       buildFaqSchema(LANDING_FAQS),
     ].filter(Boolean),
   };
