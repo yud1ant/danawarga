@@ -673,3 +673,8 @@
 }
 .settings-menu-group > button:first-child,
 .settings-menu-group > div:first-child { border-top: none !important; }
+
+/* Teks tambahan yang disembunyikan di HP layar sempit (mis. judul kartu Beranda) */
+@media (max-width: 430px) {
+  .hide-narrow { display: none; }
+}

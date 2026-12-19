@@ -6,6 +6,7 @@ import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { BRAND_NAME, DEFAULT_JENIS_IURAN } from '../constants';
 import OnboardingCard from '../components/OnboardingCard';
+import SapaWargaCard from '../components/SapaWargaCard';
 import { findUserWarga, fmt, fmtMonth, getArisanHistoryMonth, getIuranStartMonth, resolveImageUrl, resolveIuranNominal } from '../utils';
 
 function HomeIcon({ children, size = 18, bg = '#eef2ff', color = '#4f46e5' }) {
@@ -496,6 +497,8 @@ export default function HomePage() {
             </HomeMiniStat>
           </div>
         )}
+        <SapaWargaCard />
+
         {arisanWinnerSummary && (
           <button
             type="button"
@@ -518,7 +521,7 @@ export default function HomePage() {
               <path d="M12 3l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 15.4 7.2 18l.9-5.4-3.9-3.8 5.4-.8L12 3z" />
             </HomeIcon>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 14, fontWeight: 900, color: '#0f172a' }}>Pemenang Arisan Bulan Ini</div>
+              <div style={{ fontSize: 14, fontWeight: 900, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Pemenang Arisan<span className="hide-narrow"> Bulan Ini</span></div>
               <div style={{ fontSize: 11, color: '#64748b', fontWeight: 800, marginTop: 2 }}>
                 {fmtMonth(arisanWinnerSummary.month)} · {arisanWinnerSummary.title}
               </div>

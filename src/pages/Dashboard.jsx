@@ -5,6 +5,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { fmt, fmtNum, todayStr } from '../utils';
 import { getTalanganOutstanding } from '../lib/withdrawalLiquidity';
 import { getRingkasanTunggakan } from '../lib/tunggakanPinjaman';
+import SapaWargaCard from '../components/SapaWargaCard';
 
 function DashIcon({ children, size = 17, bg = '#fff1f2', color = '#dc2626' }) {
   return (
@@ -408,6 +409,8 @@ export default function Dashboard() {
             })()}
             {funds.length === 0 && <div className="empty">Belum ada dana terdaftar</div>}
           </div>
+
+          {canSeeCommunityStats && <SapaWargaCard style={{ marginTop: 18 }} />}
 
           {canSeeCommunityStats && (
             <div style={{ marginTop: 18 }}>
