@@ -368,6 +368,7 @@ export default function LandingPage() {
     {
       icon: <IconWrap>{iconSet.neighborhood}</IconWrap>,
       label: 'RT / RW',
+      href: '/aplikasi-iuran-kas-rt-rw',
       title: 'Cocok untuk RT / RW',
       body: 'DANAWARGA membantu kegiatan administrasi RT/RW berjalan lebih rapi, mulai dari iuran warga, kas masuk dan keluar, tunggakan, laporan keuangan, data warga, pengumuman, sampai dokumentasi kegiatan. Pengurus lebih mudah mencatat dan membagikan informasi, sementara warga bisa ikut memantau status pembayaran, kas komunitas, dan kabar penting lingkungan dengan lebih jelas. Warga juga dapat membayar iuran melalui transfer atau QRIS jika komunitas mengaktifkan metode pembayaran tersebut.',
       highlights: ['Iuran warga', 'Kas RT/RW', 'Transfer/QRIS', 'Laporan'],
@@ -375,6 +376,7 @@ export default function LandingPage() {
     {
       icon: <IconWrap>{iconSet.wallet}</IconWrap>,
       label: 'Koperasi Kecil',
+      href: '/aplikasi-koperasi-simpan-pinjam-gratis',
       title: 'Cocok untuk Koperasi Kecil',
       body: 'DANAWARGA dapat membantu koperasi kecil atau koperasi simpan pinjam komunitas mencatat simpanan, pinjaman, angsuran, kas, biaya admin, dan laporan sederhana. Pengurus koperasi lebih mudah memantau transaksi dan kewajiban anggota, sementara anggota dapat melihat catatan simpanan, pinjaman, pembayaran, dan informasi penting yang dibagikan komunitas secara lebih jelas.',
       highlights: ['Simpanan', 'Pinjaman', 'Angsuran', 'Laporan'],
@@ -382,6 +384,7 @@ export default function LandingPage() {
     {
       icon: <IconWrap>{iconSet.dice}</IconWrap>,
       label: 'Arisan',
+      href: '/aplikasi-arisan-gratis',
       title: 'Cocok untuk Arisan',
       body: 'DANAWARGA cocok untuk grup arisan yang ingin mencatat peserta, setoran, riwayat pembayaran, pengocokan pemenang, dan informasi grup secara lebih rapi. Pengurus bisa memantau siapa yang sudah setor dan mengelola arisan dengan lebih tertib, sementara anggota dapat melihat status setoran, riwayat arisan, dan informasi pemenang secara transparan.',
       highlights: ['Peserta', 'Setoran', 'Kocok arisan', 'Riwayat'],
@@ -389,6 +392,7 @@ export default function LandingPage() {
     {
       icon: <IconWrap>{iconSet.mosque}</IconWrap>,
       label: 'Masjid',
+      href: '/aplikasi-kas-masjid-gratis',
       title: 'Cocok untuk Masjid',
       body: 'DANAWARGA dapat membantu pengurus masjid atau mushola mencatat kas kegiatan, donasi jamaah, pengeluaran operasional, laporan sederhana, nomor penting, arsip dokumen, dan dokumentasi kegiatan. Pengurus lebih mudah menjaga pencatatan dana agar tertib, sementara jamaah atau warga sekitar dapat melihat informasi kegiatan, laporan yang dibagikan, dan kabar penting masjid dengan lebih mudah.',
       highlights: ['Kas kegiatan', 'Donasi', 'Arsip', 'Info jamaah'],
@@ -396,16 +400,18 @@ export default function LandingPage() {
     {
       icon: <IconWrap>{iconSet.handshake}</IconWrap>,
       label: 'Group/Paguyuban',
+      href: '/aplikasi-kas-paguyuban-gratis',
       title: 'Cocok untuk Group/Paguyuban',
       body: 'DANAWARGA bisa dipakai oleh paguyuban, perkumpulan keluarga, komunitas sosial, atau kelompok warga yang memiliki iuran, kas bersama, kegiatan rutin, dan kebutuhan laporan. Pengurus komunitas dapat mencatat transaksi dan membagikan informasi dengan lebih rapi, sementara anggota dapat memantau iuran, kas, kegiatan, dan pengumuman komunitas dalam satu tempat.',
       highlights: ['Iuran anggota', 'Kas bersama', 'Kegiatan', 'Pengumuman'],
     },
     {
       icon: <IconWrap>{iconSet.sparkles}</IconWrap>,
-      label: 'Lainnya',
-      title: 'Cocok untuk Komunitas Lainnya',
-      body: 'DANAWARGA fleksibel untuk berbagai komunitas lain yang membutuhkan pencatatan keuangan dan administrasi bersama, seperti klub, komunitas hobi, kelompok relawan, atau organisasi kecil. Selama ada kebutuhan mencatat anggota, iuran, kas, kegiatan, pengumuman, dan laporan, DANAWARGA bisa membantu pengurus bekerja lebih tertib dan anggota mendapatkan informasi dengan lebih jelas.',
-      highlights: ['Klub', 'Komunitas hobi', 'Relawan', 'Organisasi kecil'],
+      label: 'Perumahan / Cluster',
+      href: '/aplikasi-ipl-perumahan',
+      title: 'Cocok untuk Perumahan & Cluster',
+      body: 'DANAWARGA dapat digunakan sebagai aplikasi IPL perumahan dan iuran cluster untuk mencatat iuran pengelolaan lingkungan, keamanan, kebersihan, tunggakan, pembayaran rapel beberapa bulan lewat Multi Payment QRIS/transfer, serta laporan kas PDF bertanda tangan QR yang mudah dibagikan ke penghuni.',
+      highlights: ['IPL bulanan', 'Multi blok', 'Bukti QRIS', 'Laporan PDF'],
     },
   ];
 
@@ -456,19 +462,19 @@ export default function LandingPage() {
       <section className="dw-hero2">
         <div className="dw-hero2-inner">
           <div>
-            <p className="dw-hero-item" style={{ margin: '0 0 10px', fontSize: 12, fontWeight: 900, letterSpacing: '0.8px', textTransform: 'uppercase', color: '#dc2626' }}>
+            <p className="dw-hero-item" style={{ display: 'inline-block', margin: '0 0 14px', padding: '5px 12px', borderRadius: 999, background: 'rgba(255, 255, 255, 0.16)', border: '1px solid rgba(255, 255, 255, 0.32)', fontSize: 11.5, fontWeight: 800, letterSpacing: '0.7px', textTransform: 'uppercase', color: '#fff' }}>
               Aplikasi Iuran RT Gratis &amp; Keuangan Warga
             </p>
             <h1 className="dw-hero-item dw-hero2-title">
-              Kas komunitas rapi,<br />
-              <em>warga ikut tenang.</em>
+              Kelola dana warga<br />
+              <em>tanpa ribet, tanpa biaya.</em>
             </h1>
             <p className="dw-hero-item dw-hero2-lead">
               Aplikasi iuran warga dan aplikasi iuran bulanan untuk mencatat kas masuk-keluar, tunggakan, Multi Payment QRIS/transfer, arisan, sampai simpan pinjam RT/RW — transparan dan bisa dipasang gratis di Android &amp; iPhone.
             </p>
             <div className="dw-hero-item dw-hero2-cta">
               <button type="button" className="dw-hero2-btn dw-hero2-btn-primary" onClick={handleRegisterIntent}>
-                Coba Aja Dulu — Gratis →
+                Coba Sekarang Gratis →
               </button>
               <button type="button" className="dw-hero2-btn dw-hero2-btn-ghost" onClick={scrollToDemo}>
                 Lihat Akun Demo
@@ -482,6 +488,10 @@ export default function LandingPage() {
               <span className="dw-hero2-chip">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
                 Tanpa instalasi rumit
+              </span>
+              <span className="dw-hero2-chip">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+                Tidak perlu langganan bulanan
               </span>
             </div>
           </div>
@@ -520,41 +530,23 @@ export default function LandingPage() {
       <section className="dw-reveal" style={{ padding: '64px 24px', background: '#f8fafc', textAlign: 'center' }}>
         <h2 style={{ fontSize: 'clamp(23px, 6vw, 28px)', fontWeight: 800, marginBottom: 8 }}>Untuk apa, Untuk siapa?</h2>
         <p style={{ color: '#64748b', fontSize: 15, marginBottom: 40 }}>Bukan sekedar aplikasi pencatatan konvensional biasa. Untuk komunitas yang uangnya perlu dicatat, bukan cuma diingat-ingat.</p>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 16, maxWidth: 800, margin: '0 auto' }}>
+        <div className="dw-audience-grid">
           {audienceCards.map(item => (
-            <button
-              type="button"
-              className="dw-card-motion dw-reveal"
-              key={item.label}
-              onClick={() => setSelectedAudience(item)}
-              style={{ position: 'relative', background: '#fff', borderRadius: 12, padding: '20px 12px', boxShadow: '0 2px 8px rgba(0,0,0,.06)', border: '1px solid #e2e8f0', cursor: 'pointer', fontFamily: 'inherit', color: 'inherit', textAlign: 'center' }}
-            >
-              <span
-                className="dw-info-pulse"
-                aria-hidden="true"
-                style={{
-                  position: 'absolute',
-                  top: 10,
-                  right: 10,
-                  width: 20,
-                  height: 20,
-                  borderRadius: '50%',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  background: '#fff1f2',
-                  color: '#dc2626',
-                  border: '1px solid #fecdd3',
-                  fontSize: 11,
-                  fontWeight: 900,
-                  lineHeight: 1,
-                }}
+            <div className="dw-card-motion dw-reveal dw-audience-card" key={item.label}>
+              <button
+                type="button"
+                className="dw-info-pulse dw-audience-info-btn"
+                aria-label={`Lihat ringkasan ${item.label}`}
+                onClick={() => setSelectedAudience(item)}
               >
                 ?
-              </span>
-              <div style={{ fontSize: 36, marginBottom: 8 }}>{item.icon}</div>
-              <div style={{ fontWeight: 700, fontSize: 14 }}>{item.label}</div>
-            </button>
+              </button>
+              <Link to={item.href} className="dw-audience-card-link">
+                <div style={{ fontSize: 36, marginBottom: 8 }}>{item.icon}</div>
+                <div style={{ fontWeight: 700, fontSize: 14, color: '#0f172a' }}>{item.label}</div>
+                <span className="dw-audience-card-cta">Lihat panduan →</span>
+              </Link>
+            </div>
           ))}
         </div>
       </section>
@@ -858,6 +850,8 @@ export default function LandingPage() {
               <Link to="/download-aplikasi-rt" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Download Aplikasi RT</Link>
               <Link to="/aplikasi-ipl-perumahan" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi IPL Perumahan</Link>
               <Link to="/aplikasi-kas-masjid-gratis" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi Kas Masjid</Link>
+              <Link to="/aplikasi-koperasi-simpan-pinjam-gratis" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Koperasi Simpan Pinjam</Link>
+              <Link to="/aplikasi-kas-paguyuban-gratis" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi Kas Paguyuban</Link>
               <Link to="/contoh-laporan-kas-rt-bulanan" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Contoh Laporan Kas RT</Link>
               <Link to="/aplikasi-kocok-arisan-online" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Kocok Arisan Online</Link>
               <Link to="/contoh-pesan-tagih-iuran-rt-wa" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Contoh Pesan Tagih Iuran</Link>
@@ -867,6 +861,8 @@ export default function LandingPage() {
               <Link to="/aplikasi-simpan-pinjam-warga" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Simpan Pinjam Warga</Link>
               <Link to="/aplikasi-arisan-gratis" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Aplikasi Arisan Gratis</Link>
               <Link to="/buku-kas-rt-excel" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Buku Kas RT Excel</Link>
+              <Link to="/aplikasi-kas-rt-vs-excel" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Kas RT vs Excel</Link>
+              <Link to="/panduan-migrasi-excel-ke-danawarga" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Migrasi dari Excel</Link>
               <Link to="/aplikasi-android-pencatatan-kas-iuran-laporan-rt" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Aplikasi Android Kas RT</Link>
               <Link to="/aplikasi-rt-pintar" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Aplikasi RT Pintar</Link>
               <Link to="/aplikasi-data-warga-rt-digital" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Data Warga RT</Link>
@@ -995,7 +991,14 @@ export default function LandingPage() {
               ))}
             </div>
 
-            <div style={{ marginTop: 22 }}>
+            <div style={{ display: 'grid', gap: 10, marginTop: 22 }}>
+              <Link
+                to={selectedAudience.href}
+                onClick={() => setSelectedAudience(null)}
+                style={{ display: 'block', textAlign: 'center', textDecoration: 'none', width: '100%', padding: 13, borderRadius: 12, background: '#dc2626', color: '#fff', fontWeight: 800, fontSize: 14 }}
+              >
+                Baca Panduan Lengkap →
+              </Link>
               <button
                 type="button"
                 onClick={() => setSelectedAudience(null)}

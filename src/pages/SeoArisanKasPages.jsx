@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { BRAND_NAME, LOGO_SRC } from '../constants';
 import { useSeoHead } from '../seo/useSeoHead';
+import { ExcelTemplateDownload } from '../seo/SeoTools';
 import './SeoArticlePage.css';
 
 const articles = {
@@ -182,6 +183,7 @@ function SeoGuide({ article }) {
         </aside>
         <div className="seo-article-content">
           <p>{article.intro}</p>
+          {article.slug === 'buku-kas-rt-excel' && <ExcelTemplateDownload />}
           {article.sections.map(section => (
             <section key={section.heading}>
               <h2>{section.heading}</h2>

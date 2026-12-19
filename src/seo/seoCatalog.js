@@ -33,6 +33,10 @@ export const LANDING_FAQS = [
     'Bukan. DANAWARGA bukan aplikasi pinjol dan tidak menyalurkan dana pinjaman kepada publik. Fitur simpan pinjam di dalam DANAWARGA hanyalah alat pencatatan internal bagi komunitas (RT/RW, arisan, atau paguyuban) yang memang mengelola dana bersama secara mandiri.',
   ],
   [
+    'Apakah data warga dan keuangan komunitas saya aman?',
+    'DANAWARGA dirancang dengan pemisahan data antar komunitas, verifikasi login di server dengan password terenkripsi (hash), pembatasan hak akses sesuai peran (warga, koordinator, bendahara, dan admin), serta koneksi HTTPS. Pengurus juga disarankan memakai password yang kuat dan tidak membagikan akun admin kepada orang lain.',
+  ],
+  [
     'Apakah satu akun bisa mengelola atau mengikuti lebih dari satu komunitas?',
     'Ya. DANAWARGA mendukung konsep multi-komunitas (satu akun, banyak komunitas). Pengguna cukup login satu kali untuk berpindah antara RT, RW, grup arisan, atau paguyuban dengan data keuangan dan peran yang terpisah penuh di tiap komunitas.',
   ],
@@ -176,16 +180,16 @@ export const SEO_PAGES = [
     path: '/',
     group: 'Utama',
     type: 'website',
-    title: 'DANAWARGA - Aplikasi Iuran RT Gratis, Iuran Warga & Kas RT/RW',
+    title: 'Aplikasi Iuran RT Gratis, Iuran Warga & Kas | DANAWARGA',
     shortTitle: 'Beranda',
     description:
-      'Aplikasi iuran RT gratis untuk mengelola iuran warga, iuran bulanan, kas RT/RW, tunggakan, arisan, simpan pinjam, dan laporan PDF. Pasang langsung di Android & iPhone (PWA) tanpa Play Store.',
+      'Aplikasi iuran RT gratis tanpa langganan bulanan. Catat iuran warga, kas RT/RW, tunggakan, arisan & laporan PDF langsung dari Android dan iPhone.',
     datePublished: '2026-05-01',
     dateModified: DEFAULT_DATE_MODIFIED,
     changefreq: 'weekly',
     priority: '1.0',
     eyebrow: 'Aplikasi Iuran RT Gratis & Keuangan Warga',
-    h1: 'Kas komunitas rapi, warga ikut tenang.',
+    h1: 'Kelola dana warga tanpa ribet, tanpa biaya.',
     tldr:
       'DANAWARGA adalah aplikasi iuran RT gratis berbasis web (PWA) untuk membantu pengurus RT/RW, arisan, koperasi kecil, masjid, dan paguyuban mencatat iuran bulanan warga, kas masuk-keluar, tunggakan, Multi Payment transfer/QRIS, arisan, dan simpan pinjam internal secara transparan dari HP Android, iPhone, maupun laptop.',
     sections: [
@@ -734,6 +738,258 @@ export const SEO_PAGES = [
       '/aplikasi-iuran-kas-rt-rw',
       '/aplikasi-ipl-perumahan',
       '/aplikasi-sapa-warga-rt-digital',
+    ],
+  },
+  {
+    path: '/aplikasi-kas-rt-vs-excel',
+    group: 'Panduan',
+    type: 'article',
+    title: 'Aplikasi Kas RT vs Excel: Mana yang Lebih Cocok untuk Bendahara?',
+    shortTitle: 'Aplikasi Kas RT vs Excel',
+    description:
+      'Perbandingan objektif aplikasi kas RT gratis vs Microsoft Excel / Google Sheets. Ketahui kapan spreadsheet masih cukup dan kapan saatnya pindah ke aplikasi iuran warga.',
+    datePublished: DEFAULT_DATE_MODIFIED,
+    dateModified: DEFAULT_DATE_MODIFIED,
+    changefreq: 'weekly',
+    priority: '0.85',
+    eyebrow: 'Perbandingan Pembukuan RT',
+    tldr:
+      'Excel cocok untuk RT kecil yang anggotanya sedikit, iuran seragam, dan hanya dipegang satu bendahara. Namun saat jenis iuran bertambah, ada pembayaran rapel, warga baru di tengah tahun, atau pergantian pengurus, aplikasi kas RT gratis seperti DANAWARGA lebih aman karena rekap tunggakan otomatis, bukti foto melekat di transaksi, dan warga bisa mengecek sendiri dari HP.',
+    sections: [
+      {
+        heading: 'Kapan Excel Masih Cukup?',
+        bullets: [
+          'Jumlah KK masih sedikit dan jenis iuran hanya satu (misalnya kas RT saja).',
+          'Bendahara sudah mahir memakai rumus SUM, IF, dan konsisten membackup file setiap bulan.',
+          'Warga cukup menerima ringkasan laporan saat rapat bulanan atau PDF statis.',
+        ],
+      },
+      {
+        heading: 'Kapan Sebaiknya Pindah ke Aplikasi Kas RT?',
+        bullets: [
+          'Mulai muncul beberapa jenis iuran sekaligus (keamanan, kebersihan, jimpitan, sosial, arisan).',
+          'Banyak warga membayar via transfer/QRIS atau merapel beberapa bulan sekaligus.',
+          'Warga baru masuk di pertengahan tahun sehingga perlu tanggal mulai tagih per rumah.',
+          'Pengurus ingin serah terima kas berjalan mulus tanpa risiko file hilang atau rumus terhapus.',
+        ],
+      },
+    ],
+    comparisonTable: {
+      caption: 'Perbandingan Excel / Spreadsheet vs Aplikasi Kas RT DANAWARGA',
+      headers: ['Kriteria', 'Excel / Google Sheets', 'DANAWARGA (Gratis)'],
+      rows: [
+        ['Persiapan awal', 'Buat kolom & rumus sendiri', 'Siap pakai, tinggal isi data'],
+        ['Risiko rumus terhapus', 'Tinggi saat edit di HP', 'Tidak ada (dihitung sistem)'],
+        ['Akses lewat HP Android/iPhone', 'Kurang nyaman untuk tabel lebar', 'Tampilan mobile & PWA'],
+        ['Lampiran bukti transfer / nota', 'Harus disimpan di folder terpisah', 'Langsung menempel di transaksi'],
+        ['Transparansi mandiri ke warga', 'Perlu ekspor & kirim manual', 'Warga bisa cek status dari akun'],
+        ['Fitur arisan & simpan pinjam', 'Buat sheet terpisah rumit', 'Sudah terintegrasi opsional'],
+        ['Biaya', 'Gratis (Sheets)', 'Gratis untuk fitur inti'],
+      ],
+    },
+    faqs: [
+      [
+        'Apakah bisa tetap pakai template Excel dulu sebelum pindah ke aplikasi?',
+        'Bisa. Unduh template Buku Kas RT Excel gratis (.xlsx) di halaman Buku Kas RT Excel, lalu kapan pun siap bisa pindah mengikuti panduan migrasi ke DANAWARGA.',
+      ],
+      [
+        'Apakah DANAWARGA bisa menggantikan rumus rekap tunggakan Excel?',
+        'Ya. Daftar warga yang lunas maupun belum bayar per bulan dihitung otomatis tanpa perlu membuat rumus manual.',
+      ],
+    ],
+    related: [
+      '/buku-kas-rt-excel',
+      '/panduan-migrasi-excel-ke-danawarga',
+      '/contoh-laporan-kas-rt-bulanan',
+      '/aplikasi-iuran-kas-rt-rw',
+    ],
+  },
+  {
+    path: '/panduan-migrasi-excel-ke-danawarga',
+    group: 'Panduan',
+    type: 'article',
+    title: 'Panduan Migrasi Buku Kas RT dari Excel ke DANAWARGA (Langkah Mudah)',
+    shortTitle: 'Migrasi Excel ke DANAWARGA',
+    description:
+      'Langkah praktis memindahkan data warga, saldo awal kas, dan pencatatan iuran dari Excel ke aplikasi iuran RT gratis DANAWARGA tanpa harus mengetik ulang histori lama.',
+    datePublished: DEFAULT_DATE_MODIFIED,
+    dateModified: DEFAULT_DATE_MODIFIED,
+    changefreq: 'monthly',
+    priority: '0.8',
+    eyebrow: 'Panduan Pindah Sistem',
+    tldr:
+      'Anda tidak perlu memasukkan ulang seluruh histori transaksi tahun lalu saat pindah dari Excel ke DANAWARGA. Cukup mulai dengan tanggal potong (cut-off), masukkan data warga, atur jenis iuran dan bulan mulai ditagih, lalu catat saldo akhir Excel sebagai Saldo Awal tiap dompet dana di DANAWARGA.',
+    sections: [
+      {
+        heading: '5 Langkah Pindah dari Excel ke DANAWARGA',
+        steps: [
+          'Tentukan tanggal mulai (cut-off), misalnya tanggal 1 bulan berikutnya, dan tutup buku Excel sebagai arsip.',
+          'Siapkan daftar warga aktif (nama, nomor WA/username, wilayah/Dawis) lalu masukkan ke DANAWARGA — bisa pakai fitur impor CSV bila datanya banyak.',
+          'Buat jenis iuran sesuai aturan lingkungan dan atur bulan mulai ditagih per warga bila ada warga baru.',
+          'Catat saldo akhir masing-masing kas dari Excel sebagai transaksi Saldo Awal pada dompet dana terkait.',
+          'Bagikan tautan undangan kepada warga atau koordinator agar pembayaran bulan berjalan mulai tercatat rapi.',
+        ],
+      },
+      {
+        heading: 'Tips agar Transisi Berjalan Mulus',
+        bullets: [
+          'Simpan file Excel lama sebagai arsip PDF/CSV agar histori periode sebelumnya tetap bisa dibuka kapan saja.',
+          'Mulai dari fitur inti dulu (data warga, iuran, dan kas), baru aktifkan arisan atau simpan pinjam bila dibutuhkan.',
+          'Coba alurnya di akun demo bersama bendahara dan ketua RT sebelum dibagikan ke seluruh warga.',
+        ],
+      },
+    ],
+    faqs: [
+      [
+        'Apakah data warga dari Excel harus diketik satu per satu?',
+        'Tidak selalu. Anda dapat menyiapkan file CSV sesuai template yang tersedia di dalam aplikasi untuk mempercepat pengisian daftar warga.',
+      ],
+      [
+        'Bagaimana dengan saldo kas lama di Excel?',
+        'Cukup masukkan saldo akhir buku Excel sebagai Saldo Awal di masing-masing dompet dana (Kas RT, Keamanan, Kebersihan, atau Simpan Pinjam).',
+      ],
+    ],
+    related: [
+      '/aplikasi-kas-rt-vs-excel',
+      '/buku-kas-rt-excel',
+      '/contoh-laporan-kas-rt-bulanan',
+      '/download-aplikasi-rt',
+    ],
+  },
+  {
+    path: '/aplikasi-koperasi-simpan-pinjam-gratis',
+    group: 'Komunitas',
+    type: 'article',
+    title: 'Aplikasi Koperasi Simpan Pinjam Gratis untuk Koperasi Kecil & Komunitas',
+    shortTitle: 'Aplikasi Koperasi Simpan Pinjam Gratis',
+    description:
+      'Cari aplikasi koperasi simpan pinjam gratis untuk koperasi kecil, RT, atau paguyuban? Catat simpanan, penarikan, pinjaman internal, angsuran, Buku Tabungan, Kartu Pinjaman, dan SHU.',
+    datePublished: DEFAULT_DATE_MODIFIED,
+    dateModified: DEFAULT_DATE_MODIFIED,
+    changefreq: 'weekly',
+    priority: '0.85',
+    eyebrow: 'Koperasi Kecil & Simpan Pinjam',
+    tldr:
+      'DANAWARGA dapat dipakai sebagai aplikasi koperasi simpan pinjam gratis untuk mencatat simpanan anggota, penarikan (termasuk opsi talangan kas), pinjaman internal, jadwal cicilan, Buku Tabungan, Kartu Pinjaman, penanda cicilan telat, hingga ringkasan SHU sederhana. DANAWARGA adalah alat bantu pencatatan internal komunitas — bukan aplikasi pinjol.',
+    sections: [
+      {
+        heading: 'Fitur Utama untuk Pengurus Koperasi Kecil',
+        bullets: [
+          'Buku Tabungan anggota: riwayat setoran simpanan, penarikan, dan saldo berjalan per anggota.',
+          'Kartu Pinjaman & jadwal angsuran: pantau pokok pinjaman, biaya admin/jasa sesuai kesepakatan, sisa kewajiban, dan penanda telat.',
+          'Kunci pengajuan pinjaman otomatis bagi anggota yang masih memiliki cicilan telat.',
+          'Pemisahan sumber dana antar dompet (Dana Simpan Pinjam, Kas Operasional, Dana Cadangan, dan lainnya).',
+          'Batas nominal pencairan tunai per komunitas agar transaksi besar tercatat lewat transfer dengan bukti.',
+          'Rekap SHU sederhana dan laporan keuangan PDF bertanda tangan QR untuk dibagikan saat rapat anggota.',
+        ],
+      },
+      {
+        heading: 'Siapa yang Cocok Menggunakan Fitur Ini?',
+        bullets: [
+          'Koperasi simpan pinjam skala kecil di lingkungan RT/RW atau perumahan.',
+          'Kelompok simpan pinjam warga, ibu-ibu PKK, atau arisan dengan kas pinjaman internal.',
+          'Komunitas karyawan, paguyuban, atau kelompok usaha kecil dengan anggota terbatas.',
+        ],
+      },
+    ],
+    comparisonTable: {
+      caption: 'Perbandingan Pencatatan Koperasi Kecil Manual vs DANAWARGA',
+      headers: ['Aspek', 'Buku & Spreadsheet', 'DANAWARGA (Gratis)'],
+      rows: [
+        ['Riwayat simpanan & penarikan', 'Tulis manual di buku anggota', 'Tersimpan di Buku Tabungan digital'],
+        ['Pantau cicilan telat', 'Cek satu per satu', 'Penanda tunggakan & kunci pinjaman'],
+        ['Transparansi sisa pinjaman', 'Tanya bendahara tiap bulan', 'Anggota cek Kartu Pinjaman dari HP'],
+        ['Laporan keuangan rapat anggota', 'Rekap ulang beberapa hari', 'Rekap & ekspor PDF bertanda tangan QR'],
+        ['Biaya aplikasi', 'Gratis', 'Gratis untuk fitur inti'],
+      ],
+    },
+    faqs: [
+      [
+        'Apakah DANAWARGA termasuk aplikasi pinjol atau koperasi berizin?',
+        'Bukan. DANAWARGA hanya alat bantu pencatatan digital untuk koperasi kecil atau kelompok simpan pinjam internal yang dikelola mandiri oleh pengurus dan anggotanya.',
+      ],
+      [
+        'Apakah fitur simpan pinjam harus selalu diaktifkan?',
+        'Tidak. Fitur simpan pinjam bersifat opsional dan dapat diaktifkan atau dinonaktifkan sesuai kebutuhan masing-masing komunitas.',
+      ],
+      [
+        'Apakah anggota bisa melihat saldo tabungan dan sisa pinjamannya sendiri?',
+        'Ya. Anggota yang memiliki akun dapat memantau Buku Tabungan dan Kartu Pinjaman masing-masing langsung dari HP.',
+      ],
+    ],
+    related: [
+      '/aplikasi-simpan-pinjam-warga',
+      '/danawarga-bukan-aplikasi-pinjol',
+      '/aplikasi-kas-paguyuban-gratis',
+      '/aplikasi-iuran-kas-rt-rw',
+    ],
+  },
+  {
+    path: '/aplikasi-kas-paguyuban-gratis',
+    group: 'Komunitas',
+    type: 'article',
+    title: 'Aplikasi Kas Paguyuban Gratis untuk Grup, PKK, Karang Taruna & Alumni',
+    shortTitle: 'Aplikasi Kas Paguyuban Gratis',
+    description:
+      'Kelola iuran anggota, kas bersama, donasi kegiatan, arisan, daftar anggota, dan laporan keuangan PDF untuk paguyuban, PKK, karang taruna, alumni, dan komunitas keluarga secara gratis.',
+    datePublished: DEFAULT_DATE_MODIFIED,
+    dateModified: DEFAULT_DATE_MODIFIED,
+    changefreq: 'weekly',
+    priority: '0.85',
+    eyebrow: 'Group, Paguyuban & Organisasi Kecil',
+    tldr:
+      'DANAWARGA dapat digunakan sebagai aplikasi kas paguyuban gratis untuk perkumpulan keluarga, alumni, ibu-ibu PKK, karang taruna, klub hobi, maupun kelompok relawan. Semua iuran anggota, kas kegiatan, pengeluaran dengan bukti nota, arisan, polling, pengumuman, dan laporan PDF tersimpan rapi dalam satu aplikasi lintas perangkat.',
+    sections: [
+      {
+        heading: 'Cocok untuk Berbagai Jenis Grup & Paguyuban',
+        bullets: [
+          'Paguyuban perantau, trah keluarga, atau ikatan alumni yang mengelola iuran rutin dan dana sosial.',
+          'Kelompok PKK dan dasawisma yang menggabungkan iuran, arisan, dan tabungan warga.',
+          'Karang taruna, organisasi pemuda, klub olahraga, atau komunitas hobi dengan kas acara.',
+          'Kelompok relawan dan kegiatan sosial yang membutuhkan pencatatan donasi dan nota pengeluaran transparan.',
+        ],
+      },
+      {
+        heading: 'Fitur Praktis untuk Pengurus Paguyuban',
+        bullets: [
+          'Multi-komunitas: satu akun bisa mengelola atau ikut beberapa paguyuban, arisan, dan RT sekaligus.',
+          'Undangan anggota lewat tautan WhatsApp sehingga anggota baru bisa mendaftar dan dicek admin.',
+          'Pengaturan sebutan anggota & koordinator yang dapat disesuaikan (misalnya Anggota, Jamaah, atau Pengurus).',
+          'Multi Payment (tunai, transfer, QRIS + bukti foto) agar bendahara tidak bingung mencari bukti di chat grup.',
+          'Pengumuman (broadcast), polling keputusan bersama, galeri kegiatan, inventaris, dan arsip dokumen.',
+        ],
+      },
+    ],
+    comparisonTable: {
+      caption: 'Perbandingan Kelola Kas Paguyuban di Grup WA vs DANAWARGA',
+      headers: ['Kebutuhan Paguyuban', 'Catatan di Grup WA', 'DANAWARGA (Gratis)'],
+      rows: [
+        ['Daftar iuran anggota lunas/belum', 'Tenggelam oleh obrolan baru', 'Tersusun rapi per anggota & periode'],
+        ['Bukti transfer & nota acara', 'Hilang saat ganti HP', 'Tersimpan rapi per transaksi'],
+        ['Pemisahan kas rutin & kas acara', 'Sering tercampur', 'Dompet dana terpisah'],
+        ['Keputusan bersama / voting', 'Hitung chat manual', 'Ada fitur Polling terpusat'],
+        ['Laporan keuangan ke anggota', 'Ketik ulang tiap bulan', 'Laporan PDF siap bagikan'],
+      ],
+    },
+    faqs: [
+      [
+        'Apakah aplikasi kas paguyuban DANAWARGA gratis?',
+        'Ya. Fitur inti pencatatan anggota, iuran, kas kegiatan, arisan, donasi, polling, dan laporan PDF dapat dipakai gratis.',
+      ],
+      [
+        'Bisakah istilah "Warga" diganti sesuai jenis paguyuban?',
+        'Bisa. Di pengaturan komunitas, pengurus dapat menyesuaikan nama komunitas, jenis komunitas, serta sebutan anggota dan koordinator.',
+      ],
+      [
+        'Apakah anggota bisa bergabung dari berbagai kota?',
+        'Bisa. Karena DANAWARGA berbasis web (PWA), seluruh anggota di kota mana pun dapat mengakses catatan kas dan pengumuman dari HP Android, iPhone, atau laptop.',
+      ],
+    ],
+    related: [
+      '/aplikasi-arisan-gratis',
+      '/aplikasi-kocok-arisan-online',
+      '/aplikasi-koperasi-simpan-pinjam-gratis',
+      '/aplikasi-iuran-kas-rt-rw',
     ],
   },
   {

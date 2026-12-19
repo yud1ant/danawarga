@@ -4,6 +4,7 @@ import { BRAND_NAME, LOGO_SRC } from '../constants';
 import { getSeoPage } from '../seo/seoCatalog';
 import { useSeoHead } from '../seo/useSeoHead';
 import { SeoComparisonTable, SeoFaqSection, SeoTldr } from '../seo/SeoBlocks';
+import { ArisanCalculator, ExcelTemplateDownload, WaMessageGenerator } from '../seo/SeoTools';
 import './SeoArticlePage.css';
 
 function SeoQuoteBoxes({ boxes = [] }) {
@@ -119,6 +120,10 @@ function SeoPillarArticle({ path, primaryCta, secondaryCta, audience, topic }) {
 
           <SeoComparisonTable table={page.comparisonTable} />
 
+          {path === '/contoh-pesan-tagih-iuran-rt-wa' && <WaMessageGenerator />}
+          {path === '/aplikasi-kocok-arisan-online' && <ArisanCalculator />}
+          {path === '/contoh-laporan-kas-rt-bulanan' && <ExcelTemplateDownload />}
+
           <SeoFaqSection faqs={page.faqs} id={`${path.slice(1)}-faq`} />
 
           <section className="seo-cta-panel">
@@ -233,6 +238,54 @@ export function SeoContohPesanWaPage() {
       audience="Pengurus RT/RW, bendahara & pengelola IPL"
       primaryCta={{ to: '/login', label: 'Coba Pengingat Otomatis' }}
       secondaryCta={{ to: '/aplikasi-iuran-bulanan-warga', label: 'Aplikasi Iuran Bulanan' }}
+    />
+  );
+}
+
+export function SeoKasRtVsExcelPage() {
+  return (
+    <SeoPillarArticle
+      path="/aplikasi-kas-rt-vs-excel"
+      topic="Perbandingan aplikasi kas RT gratis vs Excel"
+      audience="Ketua & bendahara RT/RW yang sedang mengevaluasi alat catat"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/buku-kas-rt-excel', label: 'Download Template Excel' }}
+    />
+  );
+}
+
+export function SeoMigrasiExcelPage() {
+  return (
+    <SeoPillarArticle
+      path="/panduan-migrasi-excel-ke-danawarga"
+      topic="Migrasi data warga & saldo dari Excel ke DANAWARGA"
+      audience="Bendahara RT/RW yang sudah punya buku kas Excel"
+      primaryCta={{ to: '/login', label: 'Mulai Migrasi Gratis' }}
+      secondaryCta={{ to: '/download-aplikasi-rt', label: 'Download Aplikasi RT' }}
+    />
+  );
+}
+
+export function SeoKoperasiPage() {
+  return (
+    <SeoPillarArticle
+      path="/aplikasi-koperasi-simpan-pinjam-gratis"
+      topic="Aplikasi koperasi simpan pinjam kecil, Buku Tabungan & Kartu Pinjaman"
+      audience="Pengurus koperasi kecil, kelompok simpan pinjam & komunitas"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/danawarga-bukan-aplikasi-pinjol', label: 'Bukan Aplikasi Pinjol' }}
+    />
+  );
+}
+
+export function SeoPaguyubanPage() {
+  return (
+    <SeoPillarArticle
+      path="/aplikasi-kas-paguyuban-gratis"
+      topic="Kas paguyuban, PKK, karang taruna, alumni & grup keluarga"
+      audience="Pengurus paguyuban, organisasi kecil, PKK & komunitas"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/download-aplikasi-rt', label: 'Pasang di HP' }}
     />
   );
 }

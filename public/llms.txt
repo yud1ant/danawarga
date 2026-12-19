@@ -11,7 +11,7 @@
 - **Kontak Pengembang**: dev@danawarga.id
 
 ## Halaman & Panduan Utama
-- [Beranda](https://danawarga.id/): Aplikasi iuran RT gratis untuk mengelola iuran warga, iuran bulanan, kas RT/RW, tunggakan, arisan, simpan pinjam, dan laporan PDF. Pasang langsung di Android & iPhone (PWA) tanpa Play Store.
+- [Beranda](https://danawarga.id/): Aplikasi iuran RT gratis tanpa langganan bulanan. Catat iuran warga, kas RT/RW, tunggakan, arisan & laporan PDF langsung dari Android dan iPhone.
 - [Aplikasi Iuran Bulanan Warga](https://danawarga.id/aplikasi-iuran-bulanan-warga): Cari aplikasi iuran bulanan warga yang praktis? Kelola tagihan rutin RT/RW, warga baru, bayar beberapa bulan sekaligus, tunggakan, dan bukti QRIS gratis dengan DANAWARGA.
 - [Download Aplikasi RT](https://danawarga.id/download-aplikasi-rt): Cara download aplikasi RT gratis DANAWARGA di Android, iPhone, dan laptop. Pasang langsung sebagai aplikasi (PWA) tanpa Play Store, ringan, dan aman tanpa APK tidak resmi.
 - [Aplikasi IPL Perumahan](https://danawarga.id/aplikasi-ipl-perumahan): Cari aplikasi IPL perumahan atau aplikasi iuran cluster gratis? Kelola tagihan IPL bulanan, keamanan, kebersihan, tunggakan, bukti transfer/QRIS, dan laporan PDF dengan DANAWARGA.
@@ -19,6 +19,10 @@
 - [Contoh Laporan Kas RT Bulanan](https://danawarga.id/contoh-laporan-kas-rt-bulanan): Lihat contoh laporan kas RT bulanan yang rapi dan transparan lengkap dengan struktur pemasukan, pengeluaran, tunggakan, dan cara membuatnya otomatis dengan aplikasi bendahara RT gratis.
 - [Aplikasi Kocok Arisan Online](https://danawarga.id/aplikasi-kocok-arisan-online): Cari aplikasi kocok arisan online gratis yang bisa dipakai di HP? Kelola peserta multi-slot, setoran bulanan, kocokan pemenang transparan, mode simulasi, dan kocok ulang di DANAWARGA.
 - [Contoh Pesan Tagih Iuran WA](https://danawarga.id/contoh-pesan-tagih-iuran-rt-wa): Kumpulan contoh pesan tagih iuran RT di WhatsApp yang sopan, tidak canggung, dan siap salin—mulai dari pengumuman bulanan grup, pengingat personal, hingga pengingat tunggakan.
+- [Aplikasi Kas RT vs Excel](https://danawarga.id/aplikasi-kas-rt-vs-excel): Perbandingan objektif aplikasi kas RT gratis vs Microsoft Excel / Google Sheets. Ketahui kapan spreadsheet masih cukup dan kapan saatnya pindah ke aplikasi iuran warga.
+- [Migrasi Excel ke DANAWARGA](https://danawarga.id/panduan-migrasi-excel-ke-danawarga): Langkah praktis memindahkan data warga, saldo awal kas, dan pencatatan iuran dari Excel ke aplikasi iuran RT gratis DANAWARGA tanpa harus mengetik ulang histori lama.
+- [Aplikasi Koperasi Simpan Pinjam Gratis](https://danawarga.id/aplikasi-koperasi-simpan-pinjam-gratis): Cari aplikasi koperasi simpan pinjam gratis untuk koperasi kecil, RT, atau paguyuban? Catat simpanan, penarikan, pinjaman internal, angsuran, Buku Tabungan, Kartu Pinjaman, dan SHU.
+- [Aplikasi Kas Paguyuban Gratis](https://danawarga.id/aplikasi-kas-paguyuban-gratis): Kelola iuran anggota, kas bersama, donasi kegiatan, arisan, daftar anggota, dan laporan keuangan PDF untuk paguyuban, PKK, karang taruna, alumni, dan komunitas keluarga secara gratis.
 - [Aplikasi Iuran Kas RT/RW Gratis](https://danawarga.id/aplikasi-iuran-kas-rt-rw): DANAWARGA adalah aplikasi iuran RT gratis untuk membantu pengurus mengelola iuran warga, iuran bulanan, kas RT/RW, simpan pinjam, arisan, dan laporan keuangan PDF transparan.
 - [Aplikasi RT Pintar Gratis](https://danawarga.id/aplikasi-rt-pintar): DANAWARGA adalah aplikasi RT pintar gratis untuk membantu pengurus mengelola iuran warga, kas RT/RW, simpan pinjam, arisan, laporan, data warga, dan administrasi komunitas.
 - [Aplikasi Manajemen Iuran Warga](https://danawarga.id/aplikasi-manajemen-iuran-warga): Aplikasi manajemen iuran warga membantu pengurus mengelola pembayaran warga, multi iuran, tunggakan, kas, bukti QRIS/transfer, dan laporan komunitas dengan lebih tertib.

@@ -37,6 +37,10 @@ const SeoKasMasjidPage = lazy(() => import('./pages/SeoPillarPages').then(m => (
 const SeoContohLaporanKasPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoContohLaporanKasPage })));
 const SeoKocokArisanPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoKocokArisanPage })));
 const SeoContohPesanWaPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoContohPesanWaPage })));
+const SeoKasRtVsExcelPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoKasRtVsExcelPage })));
+const SeoMigrasiExcelPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoMigrasiExcelPage })));
+const SeoKoperasiPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoKoperasiPage })));
+const SeoPaguyubanPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoPaguyubanPage })));
 
 // Protected pages
 const HubPage = lazy(() => import('./pages/HubPage'));
@@ -239,6 +243,10 @@ export default function App() {
         <Route path="/contoh-laporan-kas-rt-bulanan" element={<SeoContohLaporanKasPage />} />
         <Route path="/aplikasi-kocok-arisan-online" element={<SeoKocokArisanPage />} />
         <Route path="/contoh-pesan-tagih-iuran-rt-wa" element={<SeoContohPesanWaPage />} />
+        <Route path="/aplikasi-kas-rt-vs-excel" element={<SeoKasRtVsExcelPage />} />
+        <Route path="/panduan-migrasi-excel-ke-danawarga" element={<SeoMigrasiExcelPage />} />
+        <Route path="/aplikasi-koperasi-simpan-pinjam-gratis" element={<SeoKoperasiPage />} />
+        <Route path="/aplikasi-kas-paguyuban-gratis" element={<SeoPaguyubanPage />} />
         <Route path="/aplikasi-rt-pintar" element={<SeoRtPintarPage />} />
         <Route path="/aplikasi-rt-rw-resmi-indonesia" element={<SeoRtRwResmiPage />} />
         <Route path="/apa-itu-danawarga" element={<SeoApaItuDanawargaPage />} />
