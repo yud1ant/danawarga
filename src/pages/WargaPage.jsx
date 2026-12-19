@@ -128,11 +128,19 @@ export default function WargaPage() {
         const cloudWarga = await wargaDb.getByTenant(activeCommunityId);
         if (cancelled || !Array.isArray(cloudWarga) || cloudWarga.length === 0) return;
 
+        const cloudIds = new Set(cloudWarga.map(w => w.id));
+        const localOnlyRows = (useAppStore.getState().wargaList || [])
+          .filter(w => w?.id && !cloudIds.has(w.id) && (!w.tenant_id || w.tenant_id === activeCommunityId));
         setWargaList(current => {
-          const cloudIds = new Set(cloudWarga.map(w => w.id));
           const localOnly = (current || []).filter(w => !cloudIds.has(w.id));
           return [...cloudWarga, ...localOnly];
         });
+        // Penyimpanan kini hanya per baris yang berubah (Tahap 2B). Baris yang hanya ada
+        // di HP admin (misalnya simpan sebelumnya gagal) tetap dikirim ulang seperti dulu.
+        if (localOnlyRows.length) {
+          const { sync } = await import('../lib/supabaseSync');
+          sync.warga(localOnlyRows, activeCommunityId);
+        }
 
         const approvedRows = cloudWarga.filter(w =>
           w?.id &&
@@ -464,7 +472,9 @@ export default function WargaPage() {
             </div>
           )}
 
-          <button className="btn-primary btn-block" onClick={() => setModal({ type: 'warga_form', data: null })}>+ Tambah Warga</button>
+          {isAdmin && (
+            <button className="btn-primary btn-block" onClick={() => setModal({ type: 'warga_form', data: null })}>+ Tambah Warga</button>
+          )}
           {isKolektor && <div className="alert-i" style={{ fontSize: 11 }}>Menampilkan warga Koordinator {coordinatorDawis || '-'}</div>}
           
           {/* Search */}
@@ -600,7 +610,7 @@ export default function WargaPage() {
                           </>
                         )}
                         {isAdmin && w.status !== 'pending_join' && <button className="btn-sm" style={{ background: '#eff6ff', color: '#1d4ed8' }} onClick={() => setModal({ type: 'iuran_warga', data: w })}>Iuran</button>}
-                        <button className="btn-ghost btn-sm" onClick={() => setModal({ type: 'warga_form', data: w })}>Edit</button>
+                        {isAdmin && <button className="btn-ghost btn-sm" onClick={() => setModal({ type: 'warga_form', data: w })}>Edit</button>}
                         {isAdmin && (
                           <button
                             className="btn-sm"

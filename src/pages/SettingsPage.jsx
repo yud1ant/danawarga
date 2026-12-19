@@ -344,7 +344,11 @@ export default function SettingsPage() {
     }
     if (!window.confirm('🚨 PERINGATAN KERAS: Semua data transaksi, pinjaman, penarikan, dan saldo akan DIHAPUS PERMANEN. Daftar warga dan pengaturan tidak akan dihapus. Lanjutkan?')) return;
     const { resetFinancialData } = useAppStore.getState();
-    await resetFinancialData();
+    const resetResult = await resetFinancialData();
+    if (resetResult?.success === false) {
+      setToast(resetResult.msg || 'Reset ditolak.', 'error');
+      return;
+    }
     setToast('Seluruh data keuangan telah direset.', 'info');
     window.location.reload();
   };

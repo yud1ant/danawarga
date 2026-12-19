@@ -1,5 +1,5 @@
 import { useState, useEffect, lazy, Suspense } from 'react';
-import { Outlet, useNavigate, useLocation } from 'react-router-dom';
+import { Outlet, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import useAuthStore from '../../store/authStore';
 import useAppStore from '../../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
@@ -8,7 +8,7 @@ import { LOGO_SRC, BRAND_NAME } from '../../constants';
 // dibuka, bukan saat aplikasi dibuka. Isi dan perilaku modal tidak berubah.
 const Modal = lazy(() => import('../Modal'));
 import { enablePushNotifications, getPushStatus, isPushSupported } from '../../lib/pushNotifications';
-import { fmtDateLong, getEffectiveDawis, isBirthdayToday, normalizeTxnMetadata, todayStr } from '../../utils';
+import { getEffectiveDawis, normalizeTxnMetadata } from '../../utils';
 import { platformInfo } from '../../lib/passwordAuth';
 import PasswordReminderBanner from '../PasswordReminderBanner';
 import IdentityBanner from '../IdentityBanner';
@@ -100,8 +100,6 @@ const TERMS_TAB = {
   path: '/syarat-ketentuan',
 };
 
-const OLD_BIRTHDAY_TEMPLATE = 'Selamat ulang tahun untuk {nama}. Semoga sehat, berkah, dan selalu guyub bersama warga.';
-const DEFAULT_BIRTHDAY_TEMPLATE = 'Selamat ulang tahun untuk {nama} - tanggal {tanggal}. Semoga sehat, berkah, dan selalu guyub bersama warga.';
 
 const ADMIN_TABS = [
   { id: 'home', icon: ICONS.home, label: 'Home', path: '/home' },
@@ -274,7 +272,7 @@ export default function AppLayout() {
   const {
     settings, loans, withdrawals, transferReports, dawisCollections, arisans, txns,
     modal, closeModal, toast, wargaList, familyGroups, broadcasts, broadcastDismissals,
-    activeCommunityId, communities, setBroadcasts, dismissBroadcastForUser, kataWarga, kataSaya
+    activeCommunityId, communities, dismissBroadcastForUser, kataWarga, kataSaya
   } = useAppStore(useShallow(s => ({
     settings: s.settings,
     loans: s.loans,
@@ -292,7 +290,6 @@ export default function AppLayout() {
     broadcastDismissals: s.broadcastDismissals,
     activeCommunityId: s.activeCommunityId,
     communities: s.communities,
-    setBroadcasts: s.setBroadcasts,
     dismissBroadcastForUser: s.dismissBroadcastForUser,
     kataWarga: s.kataWarga,
     kataSaya: s.kataSaya,
@@ -370,45 +367,8 @@ export default function AppLayout() {
   const isExternalPenabung = isPenabung && !isWarga;
   const isFotografer = userRoles.includes('fotografer');
 
-  useEffect(() => {
-    if (!activeCommunityId || !Array.isArray(wargaList) || wargaList.length === 0) return;
-
-    const today = todayStr();
-    const birthdayId = `birthday_${String(activeCommunityId).replace(/[^a-z0-9_-]/gi, '_')}_${today}`;
-    if ((broadcasts || []).some(bc => bc.id === birthdayId)) return;
-
-    const birthdayPeople = wargaList
-      .filter(w => w.aktif !== false && (w.roles || ['warga']).includes('warga') && isBirthdayToday(w))
-      .map(w => w.nama)
-      .filter(Boolean);
-
-    if (birthdayPeople.length === 0) return;
-
-    const names = birthdayPeople.slice(0, 3).join(', ');
-    const extraCount = Math.max(0, birthdayPeople.length - 3);
-    const nameText = extraCount > 0 ? `${names}, dan ${extraCount} warga lainnya` : names;
-    const birthdayDateText = fmtDateLong(today);
-    const rawBirthdayTemplate = settings?.birthday_template || DEFAULT_BIRTHDAY_TEMPLATE;
-    const birthdayTemplate = (rawBirthdayTemplate === OLD_BIRTHDAY_TEMPLATE ? DEFAULT_BIRTHDAY_TEMPLATE : rawBirthdayTemplate).trim();
-    const birthdayMessageWithName = birthdayTemplate.includes('{nama}')
-      ? birthdayTemplate.replaceAll('{nama}', nameText)
-      : `${birthdayTemplate} ${nameText}`;
-    const birthdayMessage = birthdayMessageWithName.replaceAll('{tanggal}', birthdayDateText);
-
-    const item = {
-      id: birthdayId,
-      judul: 'Ucapan Ulang Tahun Warga',
-      pesan: birthdayMessage,
-      tipe: 'success',
-      target: 'all',
-      created_at: new Date().toISOString(),
-    };
-
-    setBroadcasts(prev => {
-      if ((prev || []).some(bc => bc.id === birthdayId)) return prev;
-      return [item, ...(prev || [])];
-    });
-  }, [activeCommunityId, wargaList, broadcasts, settings?.birthday_template, setBroadcasts]);
+  // Ucapan ulang tahun otomatis dihapus (Fase B Tahap 2.0, keputusan bos 19 Des):
+  // dulu dibuat & disimpan ke tabel broadcasts dari HP peran apa pun.
 
   useEffect(() => {
     let cancelled = false;
@@ -867,6 +827,9 @@ export default function AppLayout() {
 
           {isExternalInternalOnlyPath ? (
             <ExternalInternalOnlyNotice activeLabel={activeTabObj?.label} />
+          ) : (location.pathname === '/settings' || location.pathname.startsWith('/settings/')) && !isAdmin ? (
+            // Setting komunitas (termasuk Reset Data Keuangan & Import) hanya untuk admin.
+            <Navigate to="/home" replace />
           ) : (
             <Outlet context={{
               effectiveMode,

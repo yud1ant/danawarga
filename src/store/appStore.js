@@ -34,6 +34,7 @@ import { disburseLoan } from '../lib/loanDisbursementRpc';
 import { getBatasCashPinjaman, wajibTransferPinjaman } from '../lib/batasCashPinjaman';
 import { diffLoans, diffWithdrawals, loanAfterPayment } from '../lib/loanSyncDiff';
 import { isSupabaseConfigured } from '../lib/supabase';
+import { pickChangedRows } from '../lib/changedRows';
 
 // Data pinjaman/penarikan dianggap basi setelah 15 menit tanpa dimuat ulang dari server.
 const LOAN_DATA_MAX_AGE_MS = 15 * 60 * 1000;
@@ -108,6 +109,31 @@ const getCurrentInputActor = () => {
   } catch {
     return null;
   }
+};
+
+// Peran pengguna yang sedang login di komunitas aktif: peran dari sesi + peran terbaru
+// di daftar warga (sesi bisa tertinggal bila peran baru diberikan setelah login).
+const currentUserRoles = (wargaList = [], tenantId = null) => {
+  try {
+    const rawSession = localStorage.getItem('dw_session');
+    const session = rawSession ? JSON.parse(rawSession) : null;
+    const user = session?.user;
+    if (!user) return [];
+    const fromSession = [...(session.roles || []), ...(user.roles || [])];
+    const me = (wargaList || []).find(w => w && (!tenantId || !w.tenant_id || w.tenant_id === tenantId) && (
+      (user.warga_id && w.id === user.warga_id) ||
+      (user.account_id && w.account_id === user.account_id) ||
+      (user.id && w.id === user.id)
+    ));
+    return [...new Set([...fromSession, ...(me?.roles || [])].map(r => String(r || '').toLowerCase()).filter(Boolean))];
+  } catch {
+    return [];
+  }
+};
+
+const currentUserIs = (state, allowed) => {
+  const roles = currentUserRoles(state.wargaList, state.activeCommunityId);
+  return allowed.some(role => roles.includes(role));
 };
 
 const getReliableTenantId = (fallback = 'default') => {
@@ -382,10 +408,13 @@ const useAppStore = create((set, get) => ({
 
   // ── Warga ─────────────────────────────────────────────────────
   setWargaList: (w) => {
-    const newW = typeof w === 'function' ? w(get().wargaList) : w;
+    const prevW = get().wargaList;
+    const newW = typeof w === 'function' ? w(prevW) : w;
     ls.s('warga', newW);
     set({ wargaList: newW });
-    sync.warga(newW, get().activeCommunityId);
+    // Hanya baris yang berubah (Fase B Tahap 2B).
+    const changedW = pickChangedRows('warga', prevW, newW);
+    if (changedW.length) sync.warga(changedW, get().activeCommunityId);
   },
 
   setWargaListLocal: (w) => {
@@ -667,6 +696,8 @@ const useAppStore = create((set, get) => ({
   },
 
   cleanupErrorTransactions: () => {
+    // Menghapus transaksi: hanya dari HP pengurus (Fase B Tahap 2.0).
+    if (!currentUserIs(get(), ['admin', 'bendahara'])) return;
     const { txns } = get();
     const errors = txns.filter(t => t.jumlah > 1000000000);
     if (errors.length > 0) {
@@ -676,6 +707,11 @@ const useAppStore = create((set, get) => ({
   },
 
   resetFinancialData: async () => {
+    // Pertahanan kedua: halaman Setting juga hanya untuk admin (Fase B Tahap 2.0).
+    if (!currentUserIs(get(), ['admin'])) {
+      console.warn('[DanaWarga] Reset data keuangan ditolak: bukan admin.');
+      return { success: false, msg: 'Hanya admin yang bisa mereset data keuangan.' };
+    }
     // 1. Kosongkan semua list transaksi & finansial
     const empty = [];
     ls.s('txns', empty);
@@ -1413,7 +1449,8 @@ const useAppStore = create((set, get) => ({
 
   // ── Transfer Reports ──────────────────────────────────────────
   setTransferReports: (r) => {
-    const newR = typeof r === 'function' ? r(get().transferReports) : r;
+    const prevReports = get().transferReports;
+    const newR = typeof r === 'function' ? r(prevReports) : r;
     const tenantId = getReliableTenantId(get().activeCommunityId);
     const safeReports = (newR || []).map(report => ({
       ...report,
@@ -1425,7 +1462,8 @@ const useAppStore = create((set, get) => ({
       console.warn('[TransferReports] Sync skipped: tenant_id belum valid.', { tenantId });
       return;
     }
-    sync.transferReports(safeReports, tenantId);
+    const changedReports = pickChangedRows('transfer_reports', prevReports, safeReports);
+    if (changedReports.length) sync.transferReports(changedReports, tenantId);
   },
 
   updateTransferReport: (reportId, patch) => {
@@ -1477,10 +1515,12 @@ const useAppStore = create((set, get) => ({
 
   // ── Kas Dawis / Koordinator ───────────────────────────────────
   setDawisCollections: (r) => {
-    const newR = typeof r === 'function' ? r(get().dawisCollections) : r;
+    const prevR = get().dawisCollections;
+    const newR = typeof r === 'function' ? r(prevR) : r;
     ls.s('dawis_collections', newR);
     set({ dawisCollections: newR });
-    if (sync.dawisCollections) sync.dawisCollections(newR, get().activeCommunityId);
+    const changedR = pickChangedRows('dawis_collections', prevR, newR);
+    if (changedR.length && sync.dawisCollections) sync.dawisCollections(changedR, get().activeCommunityId);
   },
 
   addDawisCollectionItem: (data = {}, actor = {}) => {
@@ -2090,7 +2130,8 @@ const useAppStore = create((set, get) => ({
       console.warn('[KataWarga] Sync skipped: tenant_id belum valid.', kw);
       return;
     }
-    const rawKw = typeof kw === 'function' ? kw(get().kataWarga) : kw;
+    const prevKw = get().kataWarga;
+    const rawKw = typeof kw === 'function' ? kw(prevKw) : kw;
     const newKw = (rawKw || [])
       .filter(msg => !isValidTenantId(msg?.tenant_id) || msg.tenant_id === tenantId)
       .map(msg => ({
@@ -2102,7 +2143,8 @@ const useAppStore = create((set, get) => ({
       }));
     ls.s('kataWarga', newKw);
     set({ kataWarga: newKw });
-    sync.kataWargaList(newKw, tenantId);
+    const changedKw = pickChangedRows('kata_warga', prevKw, newKw);
+    if (changedKw.length) sync.kataWargaList(changedKw, tenantId);
   },
   addKataWarga: (senderId, senderName, text) => {
     const tenantId = getReliableTenantId(get().activeCommunityId);
@@ -2115,10 +2157,12 @@ const useAppStore = create((set, get) => ({
     return msg;
   },
   setKataSaya: (items) => {
-    const newItems = typeof items === 'function' ? items(get().kataSaya) : items;
+    const prevItems = get().kataSaya;
+    const newItems = typeof items === 'function' ? items(prevItems) : items;
     ls.s('kataSaya', newItems);
     set({ kataSaya: newItems });
-    sync.kataSayaList?.(newItems, get().activeCommunityId);
+    const changedItems = pickChangedRows('kata_saya', prevItems, newItems);
+    if (changedItems.length) sync.kataSayaList?.(changedItems, get().activeCommunityId);
   },
   addKataSaya: ({ senderId, senderName, message, userId = null, wargaId = null }) => {
     const cleanMessage = (message || '').trim().slice(0, 2000);
@@ -2180,10 +2224,12 @@ const useAppStore = create((set, get) => ({
 
   // ── Nomor Penting ─────────────────────────────────────────────
   setNomorPenting: (np) => {
-    const newNp = typeof np === 'function' ? np(get().nomorPenting) : np;
+    const prevNp = get().nomorPenting;
+    const newNp = typeof np === 'function' ? np(prevNp) : np;
     ls.s('nomorPenting', newNp);
     set({ nomorPenting: newNp });
-    sync.nomorPentingList(newNp, get().activeCommunityId);
+    const changedNp = pickChangedRows('nomor_penting', prevNp, newNp);
+    if (changedNp.length) sync.nomorPentingList(changedNp, get().activeCommunityId);
   },
   addNomorPenting: (judul, nomor, keterangan, creatorId) => {
     const item = { id: uid(), judul, nomor, keterangan, creatorId, created_at: new Date().toISOString() };
@@ -2198,10 +2244,12 @@ const useAppStore = create((set, get) => ({
 
   // ── Inventaris ────────────────────────────────────────────────
   setInventaris: (inv) => {
-    const newInv = typeof inv === 'function' ? inv(get().inventaris) : inv;
+    const prevInv = get().inventaris;
+    const newInv = typeof inv === 'function' ? inv(prevInv) : inv;
     ls.s('inventaris', newInv);
     set({ inventaris: newInv });
-    sync.inventarisList(newInv, get().activeCommunityId);
+    const changedInv = pickChangedRows('inventaris', prevInv, newInv);
+    if (changedInv.length) sync.inventarisList(changedInv, get().activeCommunityId);
   },
   addInventaris: (data) => {
     const item = { id: uid(), ...data, created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
@@ -2220,10 +2268,12 @@ const useAppStore = create((set, get) => ({
 
   // ── Galeri Komunitas ──────────────────────────────────────────
   setBarangWarga: (items) => {
-    const newItems = typeof items === 'function' ? items(get().barangWarga) : items;
+    const prevItems = get().barangWarga;
+    const newItems = typeof items === 'function' ? items(prevItems) : items;
     ls.s('barangWarga', newItems);
     set({ barangWarga: newItems });
-    sync.barangWargaList(newItems, get().activeCommunityId);
+    const changedItems = pickChangedRows('barang_warga', prevItems, newItems);
+    if (changedItems.length) sync.barangWargaList(changedItems, get().activeCommunityId);
   },
   addBarangWarga: (data) => {
     const item = { id: uid(), ...data, created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
@@ -2241,10 +2291,12 @@ const useAppStore = create((set, get) => ({
   },
 
   setGalleryAlbums: (albums) => {
-    const newAlbums = typeof albums === 'function' ? albums(get().galleryAlbums) : albums;
+    const prevAlbums = get().galleryAlbums;
+    const newAlbums = typeof albums === 'function' ? albums(prevAlbums) : albums;
     ls.s('galleryAlbums', newAlbums);
     set({ galleryAlbums: newAlbums });
-    sync.galleryAlbums(newAlbums, get().activeCommunityId);
+    const changedAlbums = pickChangedRows('gallery_albums', prevAlbums, newAlbums);
+    if (changedAlbums.length) sync.galleryAlbums(changedAlbums, get().activeCommunityId);
   },
   addGalleryAlbum: (data) => {
     const album = {
@@ -2280,10 +2332,12 @@ const useAppStore = create((set, get) => ({
   },
 
   setArchives: (items) => {
-    const newItems = typeof items === 'function' ? items(get().archives) : items;
+    const prevItems = get().archives;
+    const newItems = typeof items === 'function' ? items(prevItems) : items;
     ls.s('archives', newItems);
     set({ archives: newItems });
-    sync.archivesList(newItems, get().activeCommunityId);
+    const changedItems = pickChangedRows('community_archives', prevItems, newItems);
+    if (changedItems.length) sync.archivesList(changedItems, get().activeCommunityId);
   },
   addArchive: (data) => {
     const item = {
@@ -2324,20 +2378,24 @@ const useAppStore = create((set, get) => ({
 
   // ── Super Admin Notifications ─────────────────────────────────
   setAdminNotifs: (an) => {
-    const newAn = typeof an === 'function' ? an(get().adminNotifs) : an;
+    const prevAn = get().adminNotifs;
+    const newAn = typeof an === 'function' ? an(prevAn) : an;
     ls.s('adminNotifs', newAn);
     set({ adminNotifs: newAn });
-    sync.adminNotifs(newAn, get().activeCommunityId);
+    const changedAn = pickChangedRows('admin_notifs', prevAn, newAn);
+    if (changedAn.length) sync.adminNotifs(changedAn, get().activeCommunityId);
   },
   addAdminNotif: (judul) => {
     const item = { id: uid(), judul, waktu: new Date().toISOString(), isNew: true };
     get().setAdminNotifs(p => [item, ...p]);
   },
   setBroadcasts: (bc) => {
-    const newBc = typeof bc === 'function' ? bc(get().broadcasts) : bc;
+    const prevBc = get().broadcasts;
+    const newBc = typeof bc === 'function' ? bc(prevBc) : bc;
     ls.s('broadcasts', newBc);
     set({ broadcasts: newBc });
-    sync.broadcastsList(newBc, get().activeCommunityId);
+    const changedBc = pickChangedRows('broadcasts', prevBc, newBc);
+    if (changedBc.length) sync.broadcastsList(changedBc, get().activeCommunityId);
   },
   dismissBroadcastForUser: ({ broadcastId, userKey }) => {
     if (!broadcastId || !userKey) return;
@@ -2401,10 +2459,12 @@ const useAppStore = create((set, get) => ({
 
   // ── Polling ───────────────────────────────────────────────────
   setPollingList: (pl) => {
-    const newPl = typeof pl === 'function' ? pl(get().pollingList) : pl;
+    const prevPl = get().pollingList;
+    const newPl = typeof pl === 'function' ? pl(prevPl) : pl;
     ls.s('pollingList', newPl);
     set({ pollingList: newPl });
-    sync.pollingList(newPl, get().activeCommunityId);
+    const changedPl = pickChangedRows('polling', prevPl, newPl);
+    if (changedPl.length) sync.pollingList(changedPl, get().activeCommunityId);
   },
   addPolling: (pertanyaan, opsiArray, creatorId) => {
     const item = {
@@ -2439,10 +2499,12 @@ const useAppStore = create((set, get) => ({
 
   // ── Family Groups ─────────────────────────────────────────────
   setFamilyGroups: (fg) => {
-    const newFg = typeof fg === 'function' ? fg(get().familyGroups) : fg;
+    const prevFg = get().familyGroups;
+    const newFg = typeof fg === 'function' ? fg(prevFg) : fg;
     ls.s('familyGroups', newFg);
     set({ familyGroups: newFg });
-    sync.familyGroups(newFg, get().activeCommunityId);
+    const changedFg = pickChangedRows('family_groups', prevFg, newFg);
+    if (changedFg.length) sync.familyGroups(changedFg, get().activeCommunityId);
   },
   createFamily: (nama, adminId) => {
     const fam = {
@@ -3232,6 +3294,9 @@ const useAppStore = create((set, get) => ({
   },
 
   importFullData: async (backupJson) => {
+    if (!currentUserIs(get(), ['admin'])) {
+      return { success: false, msg: 'Hanya admin yang bisa memulihkan data dari file backup.' };
+    }
     try {
       if (!backupJson.data || !backupJson.community_id) {
         throw new Error("Format file backup tidak valid.");

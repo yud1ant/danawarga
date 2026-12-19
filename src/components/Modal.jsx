@@ -901,7 +901,8 @@ export default function Modal() {
     fund.id,
     getFundEffectiveCash(fund.saldo, finance?.piutangByFund?.[fund.id]),
   ]));
-  const isKolektor = user?.roles?.includes('koordinator');
+  // 'kolektor' diperlakukan sama dengan koordinator (setoran masuk Kas Dawis), sama seperti AppLayout.
+  const isKolektor = !!(user?.roles?.includes('koordinator') || user?.roles?.includes('kolektor'));
   const isAdmin = user?.roles?.includes('admin');
   const isBendahara = user?.roles?.includes('bendahara');
   const coordinatorDawis = getUserEffectiveDawis(user, wargaList, familyGroups, activeCommunityId);
@@ -1597,6 +1598,12 @@ export default function Modal() {
                   foto: d.foto,
                 } : w));
                 closeModal();
+                return;
+              }
+
+              // Tambah/edit warga komunitas (termasuk username, peran, reset password) hanya admin.
+              if (!isAdmin) {
+                alert('Hanya admin yang bisa menambah atau mengubah data warga.');
                 return;
               }
 
