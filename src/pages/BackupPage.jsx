@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import useAppStore from '../store/appStore';
+import { useShallow } from 'zustand/react/shallow';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
 const PAGE_SIZE = 1000;
@@ -58,7 +59,7 @@ function downloadCsv(rows, filename) {
 
 export default function BackupPage() {
   const { isAdmin, isBendahara } = useOutletContext() || {};
-  const { activeCommunityId, settings, txns, funds, wargaList, setToast, exportFullData } = useAppStore();
+  const { activeCommunityId, settings, txns, funds, wargaList, setToast, exportFullData } = useAppStore(useShallow(s => ({ activeCommunityId: s.activeCommunityId, settings: s.settings, txns: s.txns, funds: s.funds, wargaList: s.wargaList, setToast: s.setToast, exportFullData: s.exportFullData })));
   const [exporting, setExporting] = useState(false);
   const [fullExporting, setFullExporting] = useState(false);
 

@@ -1098,6 +1098,28 @@ export const sync = {
   },
 };
 
+// ── Tabel ringan: tidak dipantau realtime, dimuat ulang saat kembali ke aplikasi ──
+export async function loadLightTablesFromSupabase(tenant_id) {
+  if (!canSync()) return null;
+  const safe = table => db.select(table, { tenant_id }).catch(() => []);
+  const [kataWarga, kataSaya, nomorPenting, broadcastDismissals, pollingList, familyGroups, inventaris, barangWarga, galleryAlbums, archives] = await Promise.all([
+    safe('kata_warga'), safe('kata_saya'), safe('nomor_penting'), safe('broadcast_dismissals'), safe('polling'),
+    safe('family_groups'), safe('inventaris'), safe('barang_warga'), safe('gallery_albums'), safe('community_archives'),
+  ]);
+  return {
+    kataWarga: (kataWarga || []).map(mapKataWargaRow),
+    kataSaya,
+    nomorPenting,
+    broadcastDismissals: (broadcastDismissals || []).map(mapBroadcastDismissalRow),
+    pollingList,
+    familyGroups,
+    inventaris,
+    barangWarga,
+    galleryAlbums,
+    archives,
+  };
+}
+
 // ── Realtime Subscription Manager ────────────────────────────────
 const realtimeChannelKeys = new Set();
 
@@ -1108,10 +1130,12 @@ export function subscribeToChanges(tenant_id, onUpdate, { onReconnect } = {}) {
   if (!canSync()) return () => {};
   let closing = false;
 
+  // Hanya tabel yang perlu tampil detik itu juga (uang, data warga, setting, notifikasi).
+  // Tabel lain (LIGHT_TABLES) dimuat ulang saat aplikasi dibuka / kembali dari background
+  // lewat loadLightTablesFromSupabase (ANALISIS-SKALA-BANYAK-KOMUNITAS-2026-12-19.md).
   const tables = [
     'warga', 'funds', 'transaksi', 'loans', 'payments', 'withdrawals',
-    'arisan', 'kata_warga', 'kata_saya', 'broadcasts', 'broadcast_dismissals', 'polling', 'nomor_penting',
-    'family_groups', 'admin_notifs', 'transfer_reports', 'dawis_collections', 'settings', 'inventaris', 'barang_warga', 'gallery_albums', 'community_archives'
+    'arisan', 'broadcasts', 'admin_notifs', 'transfer_reports', 'dawis_collections', 'settings',
   ];
 
   const channels = tables.map(table => {

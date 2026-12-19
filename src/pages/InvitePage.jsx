@@ -1,23 +1,25 @@
 import { useState } from 'react';
 import useAuthStore from '../store/authStore';
 import useAppStore from '../store/appStore';
+import { useShallow } from 'zustand/react/shallow';
+import { buildInvite, copyText } from '../lib/inviteLink';
+import { writeOnboardingFlags } from '../lib/onboardingFlags';
 
 export default function InvitePage() {
   const { user } = useAuthStore();
-  const { settings, activeCommunityId } = useAppStore();
+  const { settings, activeCommunityId } = useAppStore(useShallow(s => ({ settings: s.settings, activeCommunityId: s.activeCommunityId })));
   const [copied, setCopied] = useState(false);
 
-  const realWargaId = user?.warga_id || user?.id;
-  const communityName = settings?.nama_komunitas || 'komunitas';
-  const joinUrl = `${window.location.origin}/join?tenant=${activeCommunityId}&ref=${realWargaId}`;
+  const { joinUrl, whatsappText, communityName } = buildInvite({ user, settings, tenantId: activeCommunityId });
+  const markInvited = () => writeOnboardingFlags(activeCommunityId, { ajak: true });
 
-  const copyToClipboard = () => {
-    navigator.clipboard.writeText(joinUrl);
+  const copyToClipboard = async () => {
+    if (!(await copyText(joinUrl))) return;
+    markInvited();
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const whatsappText = `Halo! *${user?.nama || 'Pengurus'}* mengundang Anda untuk bergabung sebagai warga di komunitas *${communityName}* melalui DANAWARGA.\n\nSilakan daftar melalui link resmi ini:\n${joinUrl}`;
 
   return (
     <div style={{ padding: 16, maxWidth: 500, margin: '0 auto' }}>
@@ -71,6 +73,7 @@ export default function InvitePage() {
             href={`https://wa.me/?text=${encodeURIComponent(whatsappText)}`}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={markInvited}
             className="btn-success btn-block"
             style={{
               padding: 14,

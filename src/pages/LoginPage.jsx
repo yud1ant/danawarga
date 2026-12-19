@@ -2,6 +2,7 @@
 import { useNavigate, Link } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
 import useAppStore from '../store/appStore';
+import { useShallow } from 'zustand/react/shallow';
 import { LOGO_SRC, BRAND_NAME, BRAND_TAGLINE } from '../constants';
 import { COMMUNITY_REGISTRATION_ENABLED } from '../config/featureFlags';
 import RegisterTermsModal from '../components/RegisterTermsModal';
@@ -9,7 +10,7 @@ import RegisterTermsModal from '../components/RegisterTermsModal';
 export default function LoginPage() {
   const navigate = useNavigate();
   const { login, isLoading } = useAuthStore();
-  const { wargaList, settings } = useAppStore();
+  const { wargaList, settings } = useAppStore(useShallow(s => ({ wargaList: s.wargaList, settings: s.settings })));
   const isStandalone =
     window.matchMedia('(display-mode: standalone)').matches ||
     window.navigator.standalone === true;

@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useOutletContext, useLocation } from 'react-router-dom';
 import useAppStore from '../store/appStore';
+import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { fmt, fmtDate, fmtMonth, fmtTxnWhen, genMonths, resolveImageUrl, getEffectiveDawis, getUserEffectiveDawis, normalizeTxnMetadata, stripBatchMarker, todayStr } from '../utils';
 import { uploadImage } from '../lib/mediaUpload';
@@ -425,7 +426,7 @@ export default function TransaksiPage() {
   const { txns, funds, loans, wargaList, withdrawals, transferReports, dawisCollections, familyGroups,
     settings, setModal, activeCommunityId,
     setTransferReports, approveWithdrawal, rejectWithdrawal, cairkanWithdrawal, getFin,
-    setDawisCollections, submitDawisCollectionBatch, acceptDawisCollectionBatch, rejectDawisCollectionBatch, markDawisCollectionRead, deleteTxn } = useAppStore();
+    setDawisCollections, submitDawisCollectionBatch, acceptDawisCollectionBatch, rejectDawisCollectionBatch, markDawisCollectionRead, deleteTxn } = useAppStore(useShallow(s => ({ txns: s.txns, funds: s.funds, loans: s.loans, wargaList: s.wargaList, withdrawals: s.withdrawals, transferReports: s.transferReports, dawisCollections: s.dawisCollections, familyGroups: s.familyGroups, settings: s.settings, setModal: s.setModal, activeCommunityId: s.activeCommunityId, setTransferReports: s.setTransferReports, approveWithdrawal: s.approveWithdrawal, rejectWithdrawal: s.rejectWithdrawal, cairkanWithdrawal: s.cairkanWithdrawal, getFin: s.getFin, setDawisCollections: s.setDawisCollections, submitDawisCollectionBatch: s.submitDawisCollectionBatch, acceptDawisCollectionBatch: s.acceptDawisCollectionBatch, rejectDawisCollectionBatch: s.rejectDawisCollectionBatch, markDawisCollectionRead: s.markDawisCollectionRead, deleteTxn: s.deleteTxn, arisans: s.arisans })));
   const { user } = useAuthStore();
   const coordinatorDawis = getUserEffectiveDawis(user, wargaList, familyGroups, activeCommunityId);
   const spAktif = settings?.sp_aktif !== false;

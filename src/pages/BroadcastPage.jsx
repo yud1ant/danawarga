@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import useAppStore from '../store/appStore';
+import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { sendPushBroadcast } from '../lib/pushNotifications';
 
@@ -39,7 +40,7 @@ function BroadcastConfirmModal({ count, title, body, loading, onClose, onConfirm
 }
 
 export default function BroadcastPage() {
-  const { activeCommunityId, wargaList, setToast } = useAppStore();
+  const { activeCommunityId, wargaList, setToast } = useAppStore(useShallow(s => ({ activeCommunityId: s.activeCommunityId, wargaList: s.wargaList, setToast: s.setToast })));
   const { user } = useAuthStore();
   const { effectiveMode, isAdmin, isBendahara } = useOutletContext() || {};
   const [form, setForm] = useState(DEFAULT_FORM);

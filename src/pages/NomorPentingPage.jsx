@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import useAppStore from '../store/appStore';
+import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 
 export default function NomorPentingPage() {
-  const { nomorPenting, addNomorPenting, deleteNomorPenting, updateNomorPenting } = useAppStore();
+  const { nomorPenting, addNomorPenting, deleteNomorPenting, updateNomorPenting } = useAppStore(useShallow(s => ({ nomorPenting: s.nomorPenting, addNomorPenting: s.addNomorPenting, deleteNomorPenting: s.deleteNomorPenting, updateNomorPenting: s.updateNomorPenting })));
   const { user, roles } = useAuthStore();
   
   const [showForm, setShowForm] = useState(false);

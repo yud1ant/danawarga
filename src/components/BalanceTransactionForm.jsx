@@ -20,6 +20,7 @@ export default function BalanceTransactionForm({
   funds = [],
   settings = {},
   transactions = [],
+  initialFundId = '',
   onSubmit,
   onClose,
 }) {
@@ -46,7 +47,7 @@ export default function BalanceTransactionForm({
   }, [funds, settings?.jenis_iuran, settings?.ll_aktif, settings?.sp_aktif]);
 
   const [form, setForm] = useState({
-    fundId: fundOptions[0]?.id || '',
+    fundId: (initialFundId && fundOptions.some(option => option.id === initialFundId) ? initialFundId : fundOptions[0]?.id) || '',
     amount: '',
     date: todayStr(),
     direction: BALANCE_DIRECTIONS.IN,

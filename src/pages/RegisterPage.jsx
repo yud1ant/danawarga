@@ -1,21 +1,27 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import useAppStore from '../store/appStore';
+import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { LOGO_SRC, BRAND_NAME, BRAND_TAGLINE, JENIS_KOMUNITAS_OPTS, SEBUTAN_ANGGOTA_OPTS, SEBUTAN_KOORDINATOR_OPTS, INIT_SETTINGS, DEFAULT_JENIS_IURAN } from '../constants';
-import { uid } from '../utils';
 import CustomSelect from '../components/CustomSelect';
 import { COMMUNITY_REGISTRATION_ENABLED } from '../config/featureFlags';
 import { passwordWeakness, WEAK_PASSWORD_MESSAGE } from '../lib/passwordAuth';
-import { accountsDb, membershipsDb, supabase, isSupabaseConfigured } from '../lib/supabase';
+import { identityAccountId } from '../lib/identitySession';
+import { registerCommunity } from '../lib/registrationRpc';
 import { accountCache, cacheAccount, cacheMemberships, composeTenantSession, persistTenantSession } from '../lib/accountMembership';
 
 const DEMO_USERNAME = 'demo';
 const DEMO_RESTRICTION_MESSAGE = 'Akun demo hanya untuk percobaan fitur DANAWARGA, jadi tidak bisa membuat komunitas baru. Jika Anda merasa cocok dan ingin membuat komunitas sungguhan, silakan keluar dari akun ini dan lakukan pendaftaran lewat menu pendaftaran komunitas baru.';
 
+function FieldHint({ tone = 'info', children }) {
+  const color = tone === 'ok' ? '#15803d' : tone === 'warn' ? '#b45309' : '#64748b';
+  return <div style={{ fontSize: 11.5, fontWeight: 600, color, marginTop: 5, lineHeight: 1.4 }}>{children}</div>;
+}
+
 export default function RegisterPage() {
   const navigate = useNavigate();
-  const { setWargaList, setSettings, setFunds, wargaList, addAdminNotif, setActiveCommunityId } = useAppStore();
+  const { setActiveCommunityId } = useAppStore(useShallow(s => ({ setActiveCommunityId: s.setActiveCommunityId })));
   const { login } = useAuthStore();
   const currentAccount = useAuthStore(s => s.account);
   const currentUser = useAuthStore(s => s.user);
@@ -33,11 +39,34 @@ export default function RegisterPage() {
   });
 
   const set = (k, v) => setForm(p => ({ ...p, [k]: v }));
+  // Petunjuk kecil di bawah isian, supaya jelas kenapa tombol Daftar belum bisa ditekan.
+  const passwordHint = !form.password ? null
+    : form.password.length < 6 ? { tone: 'warn', text: `Minimal 6 karakter (kurang ${6 - form.password.length} lagi)` }
+      : passwordWeakness(form.password, form.hp.trim()) ? { tone: 'warn', text: 'Terlalu mudah ditebak. Hindari 123456, angka berurutan, atau sama dengan username.' }
+        : { tone: 'ok', text: '✓ Password sudah cukup kuat' };
+  const missingStep2 = !form.nama_admin.trim() ? 'Isi Nama Admin dulu.'
+    : !form.hp.trim() ? 'Isi Username dulu.'
+      : !form.password ? 'Isi Password dulu.'
+        : !form.konfirmasi ? 'Ulangi password di Konfirmasi Password.'
+          : null;
 
   const nextStep = () => {
     if (!form.nama_komunitas.trim()) { setError('Nama komunitas wajib diisi'); return; }
     setError(''); setStep(2);
   };
+
+  // Buat komunitas dengan akun yang sedang login: bila HP ini belum punya kartu identitas,
+  // server meminta password sekali untuk membuktikan pemilik akun.
+  const [needsAccountPassword, setNeedsAccountPassword] = useState(false);
+  const [accountPassword, setAccountPassword] = useState('');
+  useEffect(() => {
+    if (!reuseLoggedInAccount) return;
+    let cancelled = false;
+    identityAccountId().then(id => {
+      if (!cancelled) setNeedsAccountPassword(id !== currentUser.account_id);
+    });
+    return () => { cancelled = true; };
+  }, [reuseLoggedInAccount, currentUser?.account_id]);
 
   const handleSubmit = async (e) => {
     if (!COMMUNITY_REGISTRATION_ENABLED) { e?.preventDefault?.(); return; }
@@ -46,92 +75,67 @@ export default function RegisterPage() {
     if (isDemoAccount) { setError(DEMO_RESTRICTION_MESSAGE); return; }
     if (!form.nama_komunitas.trim()) { setError('Nama komunitas wajib diisi'); return; }
     const adminName = reuseLoggedInAccount ? (currentUser.nama || currentAccount?.nama || currentUser.hp || 'Admin') : form.nama_admin;
-    const adminUsername = reuseLoggedInAccount ? (currentAccount?.username || currentUser.hp || currentUser.username) : form.hp;
-    const adminPassword = reuseLoggedInAccount ? (currentAccount?.password ?? currentUser.password ?? '') : form.password;
-
+    const adminUsername = (reuseLoggedInAccount ? (currentAccount?.username || currentUser.hp || currentUser.username) : form.hp)?.trim();
     if (!adminName?.trim()) { setError('Nama admin wajib diisi'); return; }
-    if (!adminUsername?.trim()) { setError('Username wajib diisi'); return; }
-
+    if (!adminUsername) { setError('Username wajib diisi'); return; }
     if (!reuseLoggedInAccount) {
       if (form.password.length < 6) { setError('Password minimal 6 karakter'); return; }
       if (form.password !== form.konfirmasi) { setError('Password tidak cocok'); return; }
-      if (passwordWeakness(form.password, form.hp)) { setError(WEAK_PASSWORD_MESSAGE); return; }
-      if (wargaList.find(w => w.hp === form.hp)) { setError('Username sudah terdaftar'); return; }
-      if (accountCache.findByUsername(form.hp)) { setError('Username sudah terdaftar'); return; }
+      if (passwordWeakness(form.password, adminUsername)) { setError(WEAK_PASSWORD_MESSAGE); return; }
+    } else if (needsAccountPassword && !accountPassword) {
+      setError('Masukkan password akun Anda untuk melanjutkan.');
+      return;
     }
 
-    let existingSupabaseAccount = null;
-    if (!reuseLoggedInAccount && isSupabaseConfigured()) {
-      try {
-        const existingAccount = await accountsDb.getByUsername(form.hp);
-        if (existingAccount) {
-          const existingMemberships = await membershipsDb.getByAccount(existingAccount.id);
-          // Dicek di server; browser tidak lagi membandingkan password.
-          const { verifyLogin } = await import('../lib/passwordAuth');
-          const passwordMatches = existingMemberships.length === 0
-            && (await verifyLogin(form.hp, form.password)).ok === true;
-          if (!passwordMatches || existingMemberships.length > 0) {
-            setError('Username sudah terdaftar');
-            return;
-          }
-          existingSupabaseAccount = existingAccount;
-        }
-      } catch (err) {
-        setError('Gagal memvalidasi username: ' + (err?.message || err));
-        return;
-      }
-    }
+    const newSettings = {
+      ...INIT_SETTINGS,
+      nama_komunitas: form.nama_komunitas,
+      nama_rt: form.nama_rt,
+      jenis_komunitas: form.jenis_komunitas,
+      sebutan_anggota: form.sebutan_anggota,
+      sebutan_koordinator: form.sebutan_koordinator,
+      iuran_mulai: new Date().toISOString().slice(0, 7),
+      tabungan_keluarga_aktif: false,
+      jenis_iuran: [{ id: 'IURAN1', nama: 'Iuran ' + form.nama_komunitas, fund_id: 'DANA_IURAN1', warna: '#dc2626', nominal_default: 0, masuk_cadangan: true, bisa_dipinjam: true }],
+    };
 
     setLoading(true);
     try {
-      const tenantId = uid();
-      const adminId = uid();
-      const accountId = reuseLoggedInAccount ? currentUser.account_id : (existingSupabaseAccount?.id || `acc_${uid()}`);
-      const membershipId = `mem_${uid()}`;
+      // Fase B 2C: akun, komunitas, setelan, dompet (saldo 0), admin, dan keanggotaan dibuat
+      // server sekaligus dalam satu langkah. HP tidak lagi menulis tabel satu per satu.
+      const result = await registerCommunity({
+        namaKomunitas: form.nama_komunitas,
+        settings: newSettings,
+        namaAdmin: adminName,
+        username: adminUsername,
+        noHp: reuseLoggedInAccount ? '' : adminUsername,
+        password: reuseLoggedInAccount ? (needsAccountPassword ? accountPassword : null) : form.password,
+        useLoggedInAccount: !!reuseLoggedInAccount,
+      });
+      if (!result.ok) {
+        if (result.code === 'need_password') setNeedsAccountPassword(true);
+        setError(
+          result.code === 'weak_password' ? WEAK_PASSWORD_MESSAGE
+            : result.code === 'demo' ? DEMO_RESTRICTION_MESSAGE
+              : (result.error || 'Pendaftaran komunitas gagal. Coba lagi.')
+        );
+        return;
+      }
+
+      const tenantId = result.tenant_id;
+      const accountId = result.account_id;
       const now = new Date().toISOString();
-      const cachedAccount = reuseLoggedInAccount
-        ? (accountCache.findById(accountId) || accountCache.findByUsername(adminUsername))
-        : existingSupabaseAccount;
-      const accountPassword = adminPassword || cachedAccount?.password || '';
-
-      // Build settings
-      const newSettings = {
-        ...INIT_SETTINGS,
-        nama_komunitas: form.nama_komunitas,
-        nama_rt: form.nama_rt,
-        jenis_komunitas: form.jenis_komunitas,
-        sebutan_anggota: form.sebutan_anggota,
-        sebutan_koordinator: form.sebutan_koordinator,
-        iuran_mulai: new Date().toISOString().slice(0, 7),
-        jenis_iuran: [{ id: 'IURAN1', nama: 'Iuran ' + form.nama_komunitas, fund_id: 'DANA_IURAN1', warna: '#dc2626', nominal_default: 0, masuk_cadangan: true, bisa_dipinjam: true }],
-      };
-
-      // Build admin user
       const adminUser = {
-        id: adminId, tenant_id: tenantId, account_id: accountId,
-        nama: adminName, hp: adminUsername,
-        password: accountPassword, // local: plain text. Nanti bcrypt saat online
+        id: result.warga_id, tenant_id: tenantId, account_id: accountId,
+        nama: result.nama_admin || adminName, hp: result.username || adminUsername,
         roles: ['admin'], aktif: true, status: 'approved',
         created_at: now,
       };
-
-      const account = {
-        ...(reuseLoggedInAccount ? cachedAccount : {}),
-        ...(reuseLoggedInAccount ? currentAccount : {}),
-        id: accountId,
-        username: adminUsername,
-        nama: adminName,
-        no_hp: currentUser?.hp2 || currentUser?.no_hp || adminUsername,
-        created_at: currentAccount?.created_at || cachedAccount?.created_at || now,
-        updated_at: now,
-      };
-      if (accountPassword || !reuseLoggedInAccount) account.password = accountPassword;
-
       const membership = {
-        id: membershipId,
+        id: result.membership_id,
         account_id: accountId,
         tenant_id: tenantId,
-        warga_id: adminId,
+        warga_id: adminUser.id,
         roles: ['admin'],
         status: 'approved',
         aktif: true,
@@ -139,19 +143,17 @@ export default function RegisterPage() {
         created_at: now,
         updated_at: now,
       };
-
-      // Build funds
       const newFunds = [
         { id: 'DANA_IURAN1', nama: 'Dana Iuran ' + form.nama_komunitas, saldo: 0 },
         { id: 'SP', nama: 'Dana Simpan Pinjam', saldo: 0 },
         { id: 'LL', nama: 'Dana Lain-Lain', saldo: 0 },
       ];
 
-      // Initialize Multi-Community state
+      // Isi cache lokal komunitas baru (tanpa menulis ke server; server sudah punya semuanya).
       const newComm = { id: tenantId, nama: form.nama_komunitas, role: 'admin' };
       const existingComms = JSON.parse(localStorage.getItem('dw_communities') || '[]');
-      const newCommsList = [...existingComms, newComm];
-      
+      const newCommsList = [...existingComms.filter(c => c.id !== tenantId), newComm];
+
       const previousStore = useAppStore.getState();
       if (previousStore._unsubscribeRealtime) previousStore._unsubscribeRealtime();
       useAppStore.setState({
@@ -162,7 +164,7 @@ export default function RegisterPage() {
         txns: [],
         loans: [],
         payments: [],
-        wargaList: [],
+        wargaList: [adminUser],
         withdrawals: [],
         transferReports: [],
         dawisCollections: [],
@@ -183,39 +185,23 @@ export default function RegisterPage() {
       });
       localStorage.setItem('dw_communities', JSON.stringify(newCommsList));
       localStorage.setItem('dw_active_comm_id', tenantId);
-
-      // ── PENTING: Buat record komunitas di Supabase DULU sebelum sync apapun ──
-      // Tanpa ini, semua sync (warga, funds, settings, dll) akan gagal
-      // karena Foreign Key constraint tenant_id → komunitas.id
-      if (isSupabaseConfigured()) {
-        await accountsDb.upsert(account);
-
-        const { error: commErr } = await supabase
-          .from('komunitas')
-          .upsert({ id: tenantId, nama: form.nama_komunitas, created_by_account_id: accountId }, { onConflict: 'id' });
-        if (commErr) {
-          console.error('[Register] Gagal membuat komunitas di Supabase:', commErr.message);
-          throw new Error('Gagal membuat komunitas di Supabase: ' + commErr.message);
-          // Lanjut saja — data tetap tersimpan di localStorage
-        } else {
-          console.log('[Register] ✓ Komunitas berhasil dibuat di Supabase:', tenantId);
-        }
-
-        await supabase.from('warga').upsert(adminUser, { onConflict: 'id' });
-        await membershipsDb.upsert(membership);
-      }
-
-      cacheAccount(account);
+      localStorage.setItem(`dw_${tenantId}_settings`, JSON.stringify(newSettings));
+      localStorage.setItem(`dw_${tenantId}_funds`, JSON.stringify(newFunds));
+      localStorage.setItem(`dw_${tenantId}_warga`, JSON.stringify([adminUser]));
       cacheMemberships([membership]);
 
-      // Now set the isolated data. Because active_comm_id is set to tenantId, 
-      // these will save to dw_[tenantId]_settings etc.
-      setSettings(newSettings);
-      setFunds(newFunds);
-      setWargaList([adminUser]);
-      addAdminNotif(`Tenant Baru: ${form.nama_komunitas}`);
-
       if (reuseLoggedInAccount) {
+        const cachedAccount = accountCache.findById(accountId) || accountCache.findByUsername(adminUsername) || {};
+        const account = {
+          ...cachedAccount,
+          ...(currentAccount || {}),
+          id: accountId,
+          username: adminUser.hp,
+          nama: currentAccount?.nama || cachedAccount.nama || adminName,
+          updated_at: now,
+        };
+        delete account.password;
+        cacheAccount(account);
         const sessionData = composeTenantSession({ account, membership, warga: adminUser });
         persistTenantSession(sessionData);
         useAuthStore.setState({
@@ -231,11 +217,13 @@ export default function RegisterPage() {
         return;
       }
 
-      // Auto login
-      const result = await login(adminUsername, adminPassword, [adminUser], newSettings);
-      if (result?.success) {
+      // Login biasa (sekaligus memasang kartu identitas).
+      const loginResult = await login(adminUsername, form.password);
+      if (loginResult?.success) {
         setActiveCommunityId(tenantId); // Ensure context is fully loaded
         navigate('/home');
+      } else {
+        setError(loginResult?.error ? `Komunitas sudah dibuat, tapi login gagal: ${loginResult.error}` : 'Komunitas sudah dibuat. Silakan login.');
       }
     } catch (err) {
       setError('Terjadi kesalahan: ' + err.message);
@@ -320,6 +308,12 @@ export default function RegisterPage() {
                 <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>Username: {currentUser?.hp || currentUser?.username}</div>
               </div>
             )}
+            {reuseLoggedInAccount && needsAccountPassword && (
+              <div className="field">
+                <label className="lbl">Password akun ini *</label>
+                <input type="password" placeholder="Ketik password Anda" value={accountPassword} onChange={e => setAccountPassword(e.target.value)} autoComplete="current-password" />
+              </div>
+            )}
             <div className="field">
               <label className="lbl">Nama Komunitas *</label>
               <input placeholder="cth: Komunitas Melati Indah" value={form.nama_komunitas} onChange={e => set('nama_komunitas', e.target.value)} autoFocus />
@@ -390,16 +384,24 @@ export default function RegisterPage() {
             </div>
             <div className="field">
               <label className="lbl">Username *</label>
-              <input type="text" placeholder="Username" value={form.hp} onChange={e => set('hp', e.target.value)} />
+              <input type="text" placeholder="Username" value={form.hp} onChange={e => set('hp', e.target.value)} autoCapitalize="none" autoComplete="username" />
+              <FieldHint>Dipakai untuk masuk. Boleh No HP atau nama singkat, tanpa spasi.</FieldHint>
             </div>
             <div className="field">
               <label className="lbl">Password *</label>
-              <input type="password" placeholder="Min. 6 karakter" value={form.password} onChange={e => set('password', e.target.value)} />
+              <input type="password" placeholder="Min. 6 karakter" value={form.password} onChange={e => set('password', e.target.value)} autoComplete="new-password" />
+              {passwordHint && <FieldHint tone={passwordHint.tone}>{passwordHint.text}</FieldHint>}
             </div>
             <div className="field">
               <label className="lbl">Konfirmasi Password *</label>
-              <input type="password" placeholder="Ulangi password" value={form.konfirmasi} onChange={e => set('konfirmasi', e.target.value)} />
+              <input type="password" placeholder="Ulangi password" value={form.konfirmasi} onChange={e => set('konfirmasi', e.target.value)} autoComplete="new-password" />
+              {form.konfirmasi && (
+                <FieldHint tone={form.konfirmasi === form.password ? 'ok' : 'warn'}>
+                  {form.konfirmasi === form.password ? '✓ Password sudah sama' : 'Password belum sama'}
+                </FieldHint>
+              )}
             </div>
+            {missingStep2 && <FieldHint>{missingStep2}</FieldHint>}
             <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
               <button type="button" className="btn-ghost" onClick={() => setStep(1)} style={{ flex: 1 }}>← Kembali</button>
               <button 

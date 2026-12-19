@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import useAppStore from '../store/appStore';
+import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { fmtDate } from '../utils';
 
 export default function PollingPage() {
-  const { pollingList, addPolling, votePolling, closePolling, deletePolling } = useAppStore();
+  const { pollingList, addPolling, votePolling, closePolling, deletePolling } = useAppStore(useShallow(s => ({ pollingList: s.pollingList, addPolling: s.addPolling, votePolling: s.votePolling, closePolling: s.closePolling, deletePolling: s.deletePolling })));
   const { user, roles } = useAuthStore();
   
   const [showForm, setShowForm] = useState(false);

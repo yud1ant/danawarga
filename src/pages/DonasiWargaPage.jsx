@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import useAppStore from '../store/appStore';
+import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { fmt, uid, resolveImageUrl } from '../utils';
 import { uploadImage } from '../lib/mediaUpload';
 import RupiahInput from '../components/RupiahInput';
 
 export default function DonasiWargaPage() {
-  const { settings, transferReports, setTransferReports } = useAppStore();
+  const { settings, transferReports, setTransferReports } = useAppStore(useShallow(s => ({ settings: s.settings, transferReports: s.transferReports, setTransferReports: s.setTransferReports })));
   const { user } = useAuthStore();
 
   const [step, setStep] = useState('input'); // input → qris → upload → done

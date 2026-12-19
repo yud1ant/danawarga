@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useOutletContext, useNavigate } from 'react-router-dom';
 import useAppStore from '../store/appStore';
+import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { fmt, fmtDate, isLoanAdminFeePaid, todayStr } from '../utils';
 import KartuPinjamanModal, { KartuPinjamanContent, TunggakanBadge } from '../components/KartuPinjaman';
@@ -21,7 +22,7 @@ const PAGE_SIZE = 10;
 
 export default function PinjamanPage() {
   const { loans, payments, setModal, settings, transferReports, txns, familyGroups,
-    activeCommunityId, communities, refreshLoanDataFromCloud, loanUnlocks, bukaKunciPinjaman } = useAppStore();
+    activeCommunityId, communities, refreshLoanDataFromCloud, loanUnlocks, bukaKunciPinjaman } = useAppStore(useShallow(s => ({ loans: s.loans, payments: s.payments, setModal: s.setModal, settings: s.settings, transferReports: s.transferReports, txns: s.txns, familyGroups: s.familyGroups, activeCommunityId: s.activeCommunityId, communities: s.communities, refreshLoanDataFromCloud: s.refreshLoanDataFromCloud, loanUnlocks: s.loanUnlocks, bukaKunciPinjaman: s.bukaKunciPinjaman })));
   const { user } = useAuthStore();
   const { isAdmin, isBendahara, isWarga } = useOutletContext() || {};
   const navigate = useNavigate();

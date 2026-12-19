@@ -1,13 +1,15 @@
 import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { isFamilySavingsEnabled } from '../lib/familySavings';
 import useAppStore from '../store/appStore';
+import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { fmt, resolveImageUrl } from '../utils';
 import RupiahInput from '../components/RupiahInput';
 
 export default function FamilyPage() {
   const { user } = useAuthStore();
-  const { familyGroups, setFamilyGroups, createFamily, acceptInvite, createSubAccount, wargaList, txns, settings, setModal } = useAppStore();
+  const { familyGroups, setFamilyGroups, createFamily, acceptInvite, createSubAccount, wargaList, txns, settings, setModal } = useAppStore(useShallow(s => ({ familyGroups: s.familyGroups, setFamilyGroups: s.setFamilyGroups, createFamily: s.createFamily, acceptInvite: s.acceptInvite, createSubAccount: s.createSubAccount, wargaList: s.wargaList, txns: s.txns, settings: s.settings, setModal: s.setModal })));
   const realWargaId = user?.warga_id || user?.id;
   const spAktif = settings?.sp_aktif !== false;
   const navigate = useNavigate(); // ← HARUS di atas sebelum early returns (Rules of Hooks)
@@ -126,6 +128,18 @@ export default function FamilyPage() {
     }));
     showToast(hidden ? 'Anggota disembunyikan dari tampilan keluarga.' : 'Anggota ditampilkan kembali.');
   };
+
+  if (!isFamilySavingsEnabled(settings)) {
+    return (
+      <div className="card" style={{ padding: 28, textAlign: 'center', maxWidth: 520, margin: '24px auto' }}>
+        <div style={{ fontSize: 40, marginBottom: 12 }}>👨‍👩‍👧‍👦</div>
+        <h2 style={{ fontSize: 18, fontWeight: 900, color: '#0f172a', margin: '0 0 8px' }}>Tabungan Keluarga belum aktif</h2>
+        <p style={{ fontSize: 14, color: '#64748b', lineHeight: 1.6, margin: 0 }}>
+          Fitur ini bisa dinyalakan admin di Setting → Pinjaman, bila Simpan Pinjam aktif.
+        </p>
+      </div>
+    );
+  }
 
   // ── Render Pending Invites ──
   if (!myFamily && pendingInvites.length > 0) {

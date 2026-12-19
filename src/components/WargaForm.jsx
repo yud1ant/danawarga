@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { DEFAULT_JENIS_IURAN } from '../constants';
 import CustomSelect from './CustomSelect';
-import { IURAN_MULAI_KEY, fmt, fmtMonth, getBirthdayValue, getWargaIuranMulai, resolveImageUrl, resolveIuranNominal, getEffectiveDawis } from '../utils';
+import { IURAN_MULAI_KEY, fmt, fmtMonth, getBirthdayValue, getWargaIuranMulai, getJenisIuranMulai, localDateStr, resolveImageUrl, resolveIuranNominal, getEffectiveDawis } from '../utils';
 import { uploadImage } from '../lib/mediaUpload';
 import RupiahInput from './RupiahInput';
 
@@ -30,12 +30,24 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
     initIuran[j.id] = {
       aktif: data?.iuran?.[j.id]?.aktif !== false,
       nominal: data?.iuran?.[j.id]?.nominal || '',
+      mulai: getJenisIuranMulai(data || {}, j),
     };
   });
 
   // Bulan mulai ditagih iuran (kosong = ikut bulan mulai komunitas). Selalu dipertahankan saat simpan.
   const [iuranMulai, setIuranMulai] = useState(getWargaIuranMulai(data || {}));
   const komunitasMulai = settings?.iuran_mulai || '';
+  const mulaiUmum = [komunitasMulai, iuranMulai].filter(Boolean).sort().pop() || '';
+
+  // Centang iuran yang tadinya mati pada warga lama -> mulai bulan ini (bisa diubah/dikosongkan),
+  // supaya bulan-bulan sebelumnya tidak tiba-tiba jadi tunggakan.
+  const toggleIuran = (jenis, checked) => setF(p => {
+    const current = p.iuran[jenis.id] || {};
+    const wasOffBefore = data?.id && data?.iuran?.[jenis.id]?.aktif === false;
+    const autoMulai = checked && wasOffBefore && !current.mulai ? localDateStr(new Date()).slice(0, 7) : current.mulai;
+    return { ...p, iuran: { ...p.iuran, [jenis.id]: { ...current, aktif: checked, mulai: autoMulai || '' } } };
+  });
+  const setJenisMulai = (jenis, value) => setF(p => ({ ...p, iuran: { ...p.iuran, [jenis.id]: { ...p.iuran[jenis.id], mulai: value } } }));
 
   const [f, setF] = useState({
     nama: data?.nama || '', alamat: data?.alamat || '', hp: data?.hp || '', hp2: data?.hp2 || '',
@@ -106,7 +118,12 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
     onSubmit({
       ...f,
       iuran: (() => {
-        const next = { ...f.iuran };
+        const next = {};
+        Object.entries(f.iuran || {}).forEach(([key, value]) => {
+          if (!value || typeof value !== 'object') { next[key] = value; return; }
+          const { mulai, ...rest } = value;
+          next[key] = mulai ? { ...rest, mulai } : rest;
+        });
         if (iuranMulai && (!komunitasMulai || iuranMulai > komunitasMulai)) next[IURAN_MULAI_KEY] = iuranMulai;
         return next;
       })(),
@@ -338,9 +355,10 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
                 </div>
               </div>
               {ji.map(j => (
-                <div key={j.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderBottom: '1px solid #f1f5f9' }}>
+                <div key={j.id} style={{ padding: '10px 0', borderBottom: '1px solid #f1f5f9' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                   <label style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, cursor: 'pointer', fontSize: 13, fontWeight: 600 }}>
-                    <input type="checkbox" checked={f.iuran[j.id]?.aktif !== false} onChange={e => setF(p => ({ ...p, iuran: { ...p.iuran, [j.id]: { ...p.iuran[j.id], aktif: e.target.checked } } }))} />
+                    <input type="checkbox" checked={f.iuran[j.id]?.aktif !== false} onChange={e => toggleIuran(j, e.target.checked)} />
                     {j.nama}
                   </label>
                   {f.iuran[j.id]?.aktif !== false && (
@@ -359,6 +377,25 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
                       )}
                     </div>
                   )}
+                </div>
+                {f.iuran[j.id]?.aktif !== false && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, paddingLeft: 34, flexWrap: 'wrap' }}>
+                    <label htmlFor={`mulai-${j.id}`} style={{ fontSize: 12, color: '#64748b', fontWeight: 600 }}>Mulai bulan</label>
+                    <input
+                      id={`mulai-${j.id}`}
+                      type="month"
+                      value={f.iuran[j.id]?.mulai || ''}
+                      min={mulaiUmum || undefined}
+                      onChange={e => setJenisMulai(j, e.target.value)}
+                      style={{ width: 150, padding: '4px 8px', fontSize: 12, border: '1px solid #e2e8f0', borderRadius: 6 }}
+                    />
+                    {f.iuran[j.id]?.mulai ? (
+                      <button type="button" onClick={() => setJenisMulai(j, '')} style={{ border: 'none', background: 'none', padding: 0, fontSize: 11, color: '#e11d48', fontWeight: 700, cursor: 'pointer' }}>Kosongkan</button>
+                    ) : (
+                      <span style={{ fontSize: 10, color: '#94a3b8', fontWeight: 600 }}>kosong = ikut mulai warga{mulaiUmum ? ` (${fmtMonth(mulaiUmum)})` : ''}</span>
+                    )}
+                  </div>
+                )}
                 </div>
               ))}
             </div>

@@ -1,6 +1,7 @@
 ﻿import { useState, useEffect } from 'react';
 import { useOutletContext, useNavigate } from 'react-router-dom';
 import useAppStore from '../store/appStore';
+import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import {
   fmt,
@@ -326,7 +327,7 @@ const PayoutModal = ({ arisan, fund, wargaList, txns = [], onSubmit, onClose }) 
 export default function ArisanPage() {
   const navigate = useNavigate();
   const { user } = useAuthStore();
-  const store = useAppStore();
+  const store = useAppStore(useShallow(s => ({ setArisans: s.setArisans, settings: s.settings, arisans: s.arisans, createArisan: s.createArisan, inviteToArisan: s.inviteToArisan, respondToArisan: s.respondToArisan, drawWinner: s.drawWinner, checkArisanExpiries: s.checkArisanExpiries, wargaList: s.wargaList, setModal: s.setModal, txns: s.txns, updateArisan: s.updateArisan, deleteArisan: s.deleteArisan, transferReports: s.transferReports, funds: s.funds, addTxn: s.addTxn })));
   const { 
     arisans, createArisan, inviteToArisan, respondToArisan, drawWinner, 
     checkArisanExpiries, wargaList, setModal, txns, updateArisan, deleteArisan,

@@ -5,6 +5,7 @@ import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { BRAND_NAME, DEFAULT_JENIS_IURAN } from '../constants';
+import OnboardingCard from '../components/OnboardingCard';
 import { findUserWarga, fmt, fmtMonth, getArisanHistoryMonth, getIuranStartMonth, resolveImageUrl, resolveIuranNominal } from '../utils';
 
 function HomeIcon({ children, size = 18, bg = '#eef2ff', color = '#4f46e5' }) {
@@ -290,7 +291,7 @@ export default function HomePage() {
         if (scope === 'self' && myFamily && !isKepalaKeluarga) return null;
         if (warga?.iuran?.[j.id]?.aktif === false) return null;
         if (resolveIuranNominal(warga, j) <= 0) return null;
-        if (currentMonth < getIuranStartMonth(warga, settings)) return null;
+        if (currentMonth < getIuranStartMonth(warga, settings, j)) return null;
         return { ...j, target_warga_id: warga.id };
       }).filter(Boolean)
     ));
@@ -369,59 +370,35 @@ export default function HomePage() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      {/* Header Premium Greeting Card - Version: VIBRANT SUNSET */}
-      <div style={{ 
-        background: 'linear-gradient(135deg, #e11d48 0%, #f43f5e 100%)', 
-        borderRadius: 24, 
-        padding: '20px 24px', 
-        color: '#fff', 
-        display: 'flex', 
-        justifyContent: 'space-between', 
-        alignItems: 'center', 
-        boxShadow: '0 20px 40px -10px rgba(225,29,72,0.4)',
+      {/* Kartu sambutan ringkas (satu baris). Di HP avatar sudah ada di header, jadi di sini hanya tampil di layar lebar. */}
+      <div style={{
+        background: 'linear-gradient(135deg, #e11d48 0%, #f43f5e 100%)',
+        borderRadius: 16,
+        padding: '10px 14px',
+        color: '#fff',
+        display: 'flex',
+        alignItems: 'center',
+        gap: 12,
+        boxShadow: '0 10px 24px -10px rgba(225,29,72,0.45)',
         position: 'relative',
         overflow: 'hidden',
         border: '1px solid rgba(255,255,255,0.2)'
       }}>
-        {/* Decorative Luminous Shapes */}
-        <div style={{ position: 'absolute', top: -40, right: -20, width: 160, height: 160, background: 'rgba(255,255,255,0.3)', borderRadius: '50%', filter: 'blur(50px)', opacity: 0.8 }}></div>
-        <div style={{ position: 'absolute', bottom: -50, left: -10, width: 140, height: 140, background: '#fcd34d', borderRadius: '50%', filter: 'blur(60px)', opacity: 0.5 }}></div>
-        
-        <div style={{ position: 'relative', zIndex: 1 }}>
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.85)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '1.5px', marginBottom: 6 }}>
-            Selamat datang {settings?.sebutan_anggota || 'Warga'},
-          </div>
-          <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: '0.5px', color: '#fff', textTransform: 'uppercase', textShadow: '0 2px 4px rgba(0,0,0,0.1)', lineHeight: 1.3 }}>
-            {user?.nama || 'Pengguna'}
-          </div>
+        <div style={{ position: 'absolute', top: -40, right: -20, width: 120, height: 120, background: 'rgba(255,255,255,0.3)', borderRadius: '50%', filter: 'blur(40px)', opacity: 0.7 }}></div>
+        <div className="hidden md:flex" style={{ width: 44, height: 44, borderRadius: 14, overflow: 'hidden', flexShrink: 0, border: '1px solid rgba(255,255,255,0.3)', position: 'relative', zIndex: 1 }}>
+          <img src={user?.foto ? resolveImageUrl(user.foto, 'thumb') : '/avatar.png'} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="Avatar" />
         </div>
-
-        <div style={{ 
-          width: 68, 
-          height: 68, 
-          borderRadius: 22, 
-          background: 'rgba(255,255,255,0.1)', 
-          backdropFilter: 'blur(10px)',
-          display: 'flex', 
-          alignItems: 'center', 
-          justifyContent: 'center', 
-          fontSize: 28, 
-          fontWeight: 900, 
-          color: '#fff', 
-          border: '1px solid rgba(255,255,255,0.2)', 
-          overflow: 'hidden', 
-          flexShrink: 0, 
-          boxShadow: '0 12px 24px rgba(0,0,0,0.2)',
-          position: 'relative',
-          zIndex: 1
-        }}>
-          {user?.foto ? (
-            <img src={resolveImageUrl(user.foto, 'thumb')} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="Avatar" />
-          ) : (
-            <img src="/avatar.png" style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="Avatar default" />
-          )}
+        <div style={{ position: 'relative', zIndex: 1, minWidth: 0, display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
+          <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.88)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '1px' }}>
+            Selamat datang,
+          </span>
+          <span style={{ fontSize: 15, fontWeight: 800, letterSpacing: '0.3px', textTransform: 'uppercase', lineHeight: 1.2 }}>
+            {user?.nama || 'Pengguna'}
+          </span>
         </div>
       </div>
+
+      {roles.includes('admin') && <OnboardingCard />}
 
       {/* Slideshow */}
       {slides.length > 0 && (

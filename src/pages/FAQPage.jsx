@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import useAppStore from '../store/appStore';
+import { useShallow } from 'zustand/react/shallow';
 
 export default function FAQPage() {
-  const { settings } = useAppStore();
+  const { settings } = useAppStore(useShallow(s => ({ settings: s.settings })));
   const faqs = settings?.faq || [];
   const [openIdx, setOpenIdx] = useState(null);
 

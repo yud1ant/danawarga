@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import useAppStore from '../store/appStore';
+import { useShallow } from 'zustand/react/shallow';
 import { resolveImageUrl, getEffectiveDawis } from '../utils';
 
 const directoryListStyle = {
@@ -39,7 +40,7 @@ function Pagination({ page, totalPages, onPageChange, totalItems, perPage }) {
 }
 
 export default function DirektoriPage() {
-  const { wargaList, settings, familyGroups } = useAppStore();
+  const { wargaList, settings, familyGroups } = useAppStore(useShallow(s => ({ wargaList: s.wargaList, settings: s.settings, familyGroups: s.familyGroups })));
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [selectedPhoto, setSelectedPhoto] = useState(null); // For zoom feature

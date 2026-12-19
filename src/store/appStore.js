@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { sync, loadFromSupabase, loadLoanDataFromSupabase, loadFinancialRows, subscribeToChanges, mapDawisCollectionRow, mapBroadcastDismissalRow, isGuardedTenant } from '../lib/supabaseSync';
+import { sync, loadFromSupabase, loadLoanDataFromSupabase, loadLightTablesFromSupabase, loadFinancialRows, subscribeToChanges, mapDawisCollectionRow, mapBroadcastDismissalRow, isGuardedTenant } from '../lib/supabaseSync';
 import {
   ls,
   buildFundsFromSettings,
@@ -2821,6 +2821,7 @@ const useAppStore = create((set, get) => ({
       const hiddenLong = hiddenSince > 0 && Date.now() - hiddenSince > RESUME_RESYNC_AFTER_MS;
       hiddenSince = 0;
       if (hiddenLong) {
+        get().refreshLightTablesFromCloud(id);
         // Lama di background: sambungan realtime mungkin sudah putus, jadi data
         // pinjaman/penarikan ikut dimuat ulang (dulu hanya saldo & transaksi).
         deferredWhileHidden = false;
@@ -2836,6 +2837,7 @@ const useAppStore = create((set, get) => ({
     const handleOnline = () => {
       if (get().activeCommunityId !== id) return;
       // Sinyal kembali: perubahan selama terputus belum diterima.
+      get().refreshLightTablesFromCloud(id);
       set({ loanDataFreshAt: 0 });
       get().refreshLoanDataFromCloud(id).then(result => {
         if (!result?.success && get().activeCommunityId === id) scheduleRefresh();
@@ -2938,6 +2940,23 @@ const useAppStore = create((set, get) => ({
     } });
     // Tidak ada refresh awal tanpa syarat: muatan awal di atas sudah membawa snapshot
     // keuangan. Kalau tidak terpakai, .finally di atas yang menjadwalkan refresh.
+  },
+
+  // Tabel ringan (tidak realtime): aturan terapkan sama dengan muatan awal (hanya bila ada baris).
+  refreshLightTablesFromCloud: async (id = get().activeCommunityId) => {
+    if (!id || id !== get().activeCommunityId) return;
+    try {
+      const data = await loadLightTablesFromSupabase(id);
+      if (!data || get().activeCommunityId !== id) return;
+      const updates = {};
+      ['kataWarga', 'kataSaya', 'nomorPenting', 'broadcastDismissals', 'pollingList', 'familyGroups', 'inventaris', 'barangWarga', 'galleryAlbums', 'archives']
+        .forEach(key => { if (data[key]?.length) updates[key] = data[key]; });
+      if (!Object.keys(updates).length) return;
+      set(updates);
+      if (updates.broadcastDismissals) ls.s('broadcast_dismissals', updates.broadcastDismissals);
+    } catch (error) {
+      console.warn('[Supabase Sync] Light tables refresh failed:', error?.message || error);
+    }
   },
 
   refreshFinancialFromCloud: async (id = get().activeCommunityId) => {

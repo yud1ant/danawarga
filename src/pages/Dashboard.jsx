@@ -44,6 +44,8 @@ const dashboardIcons = {
   totalKeluarga: <DashIcon bg="#ecfdf5" color="#10b981"><path d="M3 11.5L12 4l9 7.5" /><path d="M5 10.5V20h14v-9.5" /><path d="M9 20v-5h6v5" /></DashIcon>,
   kepalaKeluarga: <DashIcon bg="#fff7ed" color="#ea580c"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" /><path d="M6.5 20a5.5 5.5 0 0 1 11 0" /></DashIcon>,
   anggotaKeluarga: <DashIcon bg="#f5f3ff" color="#7c3aed"><path d="M16.5 19a4.5 4.5 0 0 0-9 0" /><circle cx="12" cy="9" r="3" /><path d="M19 19a3.5 3.5 0 0 0-2.8-3.4" /></DashIcon>,
+  menunggu: <DashIcon bg="#fef3c7" color="#b45309"><circle cx="12" cy="12" r="8" /><path d="M12 8v4l2.5 2" /></DashIcon>,
+  nonaktif: <DashIcon bg="#f1f5f9" color="#64748b"><circle cx="12" cy="9" r="3" /><path d="M7 19a5 5 0 0 1 10 0" /><path d="M4 4l16 16" /></DashIcon>,
   aktifIuran: <DashIcon bg="#fee2e2" color="#dc2626"><path d="M9 7h10M9 12h10M9 17h10" /><path d="M4.5 7l1.5 1.5L8 6.5" /><path d="M4.5 12l1.5 1.5L8 11.5" /><path d="M4.5 17l1.5 1.5L8 16.5" /></DashIcon>,
   aktifMenabung: <DashIcon bg="#fef3c7" color="#d97706"><ellipse cx="12" cy="7" rx="6" ry="2.5" /><path d="M6 7v6c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V7" /><path d="M6 11.5c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5" /></DashIcon>,
 };
@@ -85,6 +87,7 @@ export default function Dashboard() {
   );
   const displayFunds = fin.funds || funds;
   const spAktif = settings?.sp_aktif !== false;
+  const sebutan = settings?.sebutan_anggota || 'Warga';
   const punyaPinjamanBerjalan = fin.totalPiutang > 0 || fin.activeLoans.length > 0;
   const tampilkanPinjamanAktif = spAktif || punyaPinjamanBerjalan;
 
@@ -137,15 +140,26 @@ export default function Dashboard() {
         .map(t => t.warga_id)
     );
 
-    return [
-      { label: 'Total Warga', value: allWarga.length, sub: 'Akun terdaftar', icon: dashboardIcons.totalWarga, color: '#2563eb' },
-      { label: 'Total Keluarga', value: families.length, sub: 'Grup keluarga', icon: dashboardIcons.totalKeluarga, color: '#10b981' },
-      { label: 'Kepala Keluarga', value: familyAdminIds.size, sub: 'Admin keluarga', icon: dashboardIcons.kepalaKeluarga, color: '#ea580c' },
-      { label: 'Anggota Keluarga', value: anggotaIds.size, sub: 'Selain kepala keluarga', icon: dashboardIcons.anggotaKeluarga, color: '#7c3aed' },
+    // Statistik anggota (berlaku untuk semua jenis komunitas).
+    const pendingStatuses = new Set(['pending_join', 'pending', 'rejected', 'ditolak']);
+    const terdaftar = allWarga.filter(w => w && w.aktif !== false && !pendingStatuses.has(w.status)).length;
+    const menunggu = allWarga.filter(w => w?.status === 'pending_join').length;
+    const nonaktif = allWarga.filter(w => w && w.aktif === false && !pendingStatuses.has(w.status)).length;
+    const main = [
+      { label: `${sebutan} terdaftar`, value: terdaftar, sub: 'Aktif dan disetujui', icon: dashboardIcons.totalWarga, color: '#2563eb' },
+      { label: 'Menunggu', value: menunggu, sub: 'Perlu disetujui admin', icon: dashboardIcons.menunggu, color: '#b45309' },
+      { label: 'Nonaktif', value: nonaktif, sub: 'Dinonaktifkan admin', icon: dashboardIcons.nonaktif, color: '#64748b' },
       { label: 'Aktif Iuran', value: activeIuranIds.size, sub: 'Pernah bayar iuran', icon: dashboardIcons.aktifIuran, color: '#dc2626' },
       ...(spAktif ? [{ label: 'Aktif Menabung', value: activeMenabungIds.size, sub: 'Punya aktivitas tabungan', icon: dashboardIcons.aktifMenabung, color: '#d97706' }] : []),
     ];
-  }, [wargaList, familyGroups, txns, spAktif]);
+    // Kartu Keluarga (KK) hanya untuk komunitas yang memang memakai data KK.
+    const kk = families.length > 0 ? [
+      { label: 'Jumlah KK', value: families.length, sub: 'Kartu keluarga', icon: dashboardIcons.totalKeluarga, color: '#10b981' },
+      { label: 'Kepala KK', value: familyAdminIds.size, sub: 'Kepala tiap KK', icon: dashboardIcons.kepalaKeluarga, color: '#0f766e' },
+      { label: 'Anggota KK', value: anggotaIds.size, sub: 'Selain kepala KK', icon: dashboardIcons.anggotaKeluarga, color: '#059669' },
+    ] : [];
+    return { main, kk };
+  }, [wargaList, familyGroups, txns, spAktif, sebutan]);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
@@ -398,7 +412,7 @@ export default function Dashboard() {
           {canSeeCommunityStats && (
             <div style={{ marginTop: 18 }}>
               <h2 style={{ fontSize: 18, fontWeight: 900, color: '#0f172a', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 10, letterSpacing: '-0.5px' }}>
-                {dashboardIcons.statsTitle} Statistik Warga
+                {dashboardIcons.statsTitle} Statistik {sebutan}
               </h2>
               <div
                 style={{
@@ -414,7 +428,7 @@ export default function Dashboard() {
                   gap: 8,
                 }}
               >
-                {communityStats.map(stat => (
+                {communityStats.main.map(stat => (
                   <div
                     key={stat.label}
                     style={{
@@ -443,6 +457,54 @@ export default function Dashboard() {
                   </div>
                 ))}
               </div>
+              {communityStats.kk.length > 0 && (
+                <>
+                  <div style={{ fontSize: 12, fontWeight: 800, color: '#64748b', margin: '14px 4px 8px' }}>Kartu Keluarga (KK)</div>
+              <div
+                style={{
+                  background: 'rgba(255, 255, 255, 0.82)',
+                  backdropFilter: 'blur(10px)',
+                  WebkitBackdropFilter: 'blur(10px)',
+                  border: '1px solid rgba(255,255,255,0.78)',
+                  borderRadius: 22,
+                  padding: 12,
+                  boxShadow: '0 8px 32px rgba(15, 23, 42, 0.05)',
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(118px, 1fr))',
+                  gap: 8,
+                }}
+              >
+                {communityStats.kk.map(stat => (
+                  <div
+                    key={stat.label}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 9,
+                      minHeight: 54,
+                      padding: '9px 10px',
+                      borderRadius: 14,
+                      background: `${stat.color}0d`,
+                      border: `1px solid ${stat.color}18`,
+                    }}
+                  >
+                    <div style={{ transform: 'scale(.78)', transformOrigin: 'center', margin: -4, flexShrink: 0 }}>
+                      {stat.icon}
+                    </div>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 22, lineHeight: 1, fontWeight: 950, color: '#0f172a', letterSpacing: '-0.5px' }}>{fmtNum(stat.value)}</div>
+                      <div style={{ fontSize: 10, fontWeight: 900, color: stat.color, textTransform: 'uppercase', letterSpacing: '0.4px', marginTop: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {stat.label}
+                      </div>
+                      <div style={{ fontSize: 10, fontWeight: 600, color: '#94a3b8', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {stat.sub}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+                </>
+              )}
             </div>
           )}
         </div>

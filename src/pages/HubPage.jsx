@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
 import useAppStore from '../store/appStore';
+import { useShallow } from 'zustand/react/shallow';
 import { LOGO_SRC } from '../constants';
 import { COMMUNITY_REGISTRATION_ENABLED } from '../config/featureFlags';
 import RegisterTermsModal from '../components/RegisterTermsModal';
@@ -28,7 +29,7 @@ export default function HubPage() {
   const navigate = useNavigate();
   const user = useAuthStore(s => s.user);
   const logout = useAuthStore(s => s.logout);
-  const { setActiveCommunityId } = useAppStore();
+  const { setActiveCommunityId } = useAppStore(useShallow(s => ({ setActiveCommunityId: s.setActiveCommunityId })));
   // Baca communities langsung dari localStorage agar tidak tergantung timing Zustand store
   // (race condition: saat login cross-device, store belum update saat HubPage render)
   const [hubCommunities, setHubCommunities] = useState(readCommunities);

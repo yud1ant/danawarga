@@ -1,0 +1,507 @@
+// Kartu "Mulai di sini" untuk admin komunitas baru (onboarding).
+// Semua langkah dicentang otomatis dari data. Tidak ada SQL baru dan tidak menyentuh saldo:
+// - pilih fitur  -> settings.sp_aktif / arisan_aktif
+// - iuran        -> settings.jenis_iuran (dompet baru dibuat saldo 0 lewat buildFundsFromSettings)
+// - saldo awal   -> membuka form resmi 'saldo_awal_admin' (RPC ledger, sekali per dompet)
+// - pinjaman     -> pakai aturan bawaan (penanda lokal) atau buka Setting tab pinjaman
+// - arisan       -> halaman Arisan
+// - ajak warga   -> halaman Undang (paling akhir)
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import useAppStore from '../store/appStore';
+import { useShallow } from 'zustand/react/shallow';
+import { fmt } from '../utils';
+import { sync } from '../lib/supabaseSync';
+import { FINANCIAL_BALANCE_ADMIN_ENABLED } from '../config/featureFlags';
+import RupiahInput from './RupiahInput';
+import { readOnboardingFlags, writeOnboardingFlags } from '../lib/onboardingFlags';
+import { buildInvite, copyText } from '../lib/inviteLink';
+import useAuthStore from '../store/authStore';
+
+const RED = '#e11d48';
+const OPENING = 'SALDO_AWAL';
+
+const isArchived = fund => String(fund?.nama || '').trim().toLowerCase().startsWith('arsip -');
+
+// Dompet yang dipakai untuk saldo awal (mirip pilihan di form saldo awal).
+const kasFunds = (funds, settings) => {
+  const iuranFundIds = new Set((settings?.jenis_iuran || []).map(j => j?.fund_id).filter(Boolean));
+  return (funds || []).filter(fund => {
+    if (!fund?.id || isArchived(fund) || fund.arisan_id) return false;
+    if (iuranFundIds.has(fund.id)) return true;
+    if (fund.id === 'SP') return settings?.sp_aktif === true;
+    if (fund.id === 'LL') return settings?.ll_aktif === true;
+    if (fund.id === 'DONASI' || fund.id === 'JASA_ADMIN') return false;
+    return true;
+  });
+};
+
+const iuranFundOptions = (funds, settings) => {
+  return (funds || []).filter(fund => {
+    if (!fund?.id || isArchived(fund) || fund.arisan_id) return false;
+    if (['SP', 'DONASI', 'JASA_ADMIN'].includes(fund.id)) return false;
+    if (fund.id === 'LL') return settings?.ll_aktif === true;
+    return true;
+  });
+};
+
+function SheetHeader({ title, onClose }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}>
+      <div style={{ fontSize: 17, fontWeight: 800, color: '#0f172a' }}>{title}</div>
+      <button type="button" className="btn-sm btn-ghost" onClick={onClose} aria-label="Tutup" style={{ minWidth: 36 }}>✕</button>
+    </div>
+  );
+}
+
+const hintStyle = { fontSize: 13, color: '#64748b', lineHeight: 1.5 };
+const errorStyle = { fontSize: 13, color: '#dc2626', minHeight: 18, marginTop: 6 };
+
+function FiturOption({ on, onClick, icon, title, desc, locked }) {
+  return (
+  <button
+    type="button"
+    onClick={onClick}
+    disabled={locked}
+    style={{
+      display: 'flex', alignItems: 'center', gap: 12, width: '100%', textAlign: 'left',
+      padding: '12px 14px', marginBottom: 10, borderRadius: 16, background: on ? '#fff1f2' : '#fff',
+      border: on ? `2px solid ${RED}` : '1px solid #e2e8f0', cursor: locked ? 'default' : 'pointer',
+    }}
+  >
+    <span style={{ fontSize: 26 }} aria-hidden="true">{icon}</span>
+    <span style={{ flex: 1 }}>
+      <span style={{ display: 'block', fontSize: 15, fontWeight: 800, color: '#0f172a' }}>
+        {title}{locked && <span style={{ fontSize: 12, fontWeight: 600, color: '#64748b' }}> (selalu aktif)</span>}
+      </span>
+      <span style={{ display: 'block', ...hintStyle }}>{desc}</span>
+    </span>
+    <span style={{
+      width: 26, height: 26, borderRadius: 8, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
+      background: on ? RED : '#fff', border: on ? 'none' : '2px solid #cbd5e1', color: '#fff', fontWeight: 900,
+    }}>{on ? '✓' : ''}</span>
+  </button>
+);
+}
+
+// ── Pop-up 1: pilih fitur ─────────────────────────────────────────────────
+function FiturSheet({ onDone }) {
+  const { settings, setSettings, loans, arisans, closeModal, setToast } = useAppStore(useShallow(s => ({
+    settings: s.settings, setSettings: s.setSettings, loans: s.loans, arisans: s.arisans,
+    closeModal: s.closeModal, setToast: s.setToast,
+  })));
+  const [sp, setSp] = useState(settings?.sp_aktif === true);
+  const [ar, setAr] = useState(settings?.arisan_aktif === true);
+
+  const save = () => {
+    const hasLoans = (loans || []).length > 0;
+    const hasArisan = (arisans || []).some(a => a && a.status !== 'DELETED');
+    if (settings?.sp_aktif === true && !sp && hasLoans) {
+      setToast('Simpan Pinjam sudah dipakai. Untuk mematikannya, buka Setting.', 'error');
+      return;
+    }
+    if (settings?.arisan_aktif === true && !ar && hasArisan) {
+      setToast('Arisan sudah dipakai. Untuk mematikannya, buka Setting.', 'error');
+      return;
+    }
+    setSettings(prev => ({ ...prev, sp_aktif: sp, arisan_aktif: ar }));
+    onDone({ fitur: true });
+    closeModal();
+    setToast('Pilihan fitur disimpan');
+  };
+
+  return (
+    <div>
+      <SheetHeader title="Apa saja yang mau dicatat?" onClose={closeModal} />
+      <p style={{ ...hintStyle, margin: '0 0 12px' }}>Ketuk untuk memilih. Bisa diubah lagi nanti.</p>
+      <FiturOption on locked icon="📅" title="Iuran bulanan" desc="Warga bayar iuran tiap bulan, tercatat rapi" />
+      <FiturOption on={sp} onClick={() => setSp(v => !v)} icon="🐷" title="Simpan Pinjam" desc="Warga bisa menabung dan meminjam dari kas" />
+      <FiturOption on={ar} onClick={() => setAr(v => !v)} icon="🔄" title="Arisan" desc="Kocok atau giliran, setoran tercatat" />
+      <button type="button" className="btn-primary btn-block" style={{ marginTop: 6 }} onClick={save}>Simpan</button>
+    </div>
+  );
+}
+
+// ── Pop-up 2: iuran bulanan (bisa beberapa jenis) ─────────────────────────
+const NEW_FUND = '__new__';
+
+function IuranSheet() {
+  const { settings, setSettings, funds, activeCommunityId, closeModal, setToast, navigateTo } = useAppStore(useShallow(s => ({
+    settings: s.settings, setSettings: s.setSettings, funds: s.funds, activeCommunityId: s.activeCommunityId,
+    closeModal: s.closeModal, setToast: s.setToast, navigateTo: s.modal?.data?.navigate,
+  })));
+  const savedIds = new Set((settings?.jenis_iuran || []).map(j => j.id));
+  const [rows, setRows] = useState(() => {
+    const existing = (settings?.jenis_iuran || []).map(j => ({ ...j, nominal_default: Number(j.nominal_default || 0) }));
+    return existing.length ? existing : [{ id: 'IUR' + Date.now().toString(36), nama: '', fund_id: NEW_FUND, nominal_default: 0, _new: true }];
+  });
+  const [error, setError] = useState('');
+  const fundOptions = iuranFundOptions(funds, settings);
+  const fundName = id => (funds || []).find(fund => fund.id === id)?.nama || id;
+
+  const update = (index, key, value) => {
+    setError('');
+    setRows(prev => prev.map((row, i) => (i === index ? { ...row, [key]: value } : row)));
+  };
+  const addRow = () => setRows(prev => [...prev, {
+    id: 'IUR' + Date.now().toString(36) + prev.length, nama: '', fund_id: NEW_FUND, nominal_default: 0, _new: true,
+  }]);
+  const removeRow = index => setRows(prev => prev.filter((_, i) => i !== index));
+  const total = rows.reduce((sum, row) => sum + (Number(row.nominal_default) || 0), 0);
+
+  const save = () => {
+    if (rows.some(row => !String(row.nama || '').trim())) return setError('Setiap iuran perlu nama, contoh: Iuran Sampah');
+    if (rows.some(row => !(Number(row.nominal_default) > 0))) return setError('Isi nominal setiap iuran, contoh 20.000');
+
+    const beforeIds = new Set((funds || []).map(fund => fund.id));
+    const stamp = Date.now().toString(36).toUpperCase();
+    const nextIuran = rows.map((row, index) => {
+      const { _new, ...clean } = row;
+      const base = _new || !savedIds.has(row.id)
+        ? { warna: '#64748b', berlaku_kk: true, berlaku_anggota: false, masuk_cadangan: true, bisa_dipinjam: true }
+        : {};
+      return {
+        ...base,
+        ...clean,
+        nama: String(row.nama).trim(),
+        fund_id: row.fund_id === NEW_FUND ? `DANA_${stamp}${index}` : row.fund_id,
+        nominal_default: Number(row.nominal_default) || 0,
+      };
+    });
+
+    setSettings(prev => ({ ...prev, jenis_iuran: nextIuran }));
+
+    // Dompet baru (saldo 0) dibuat oleh buildFundsFromSettings; kirim datanya ke server.
+    // sync.funds tidak pernah mengirim saldo bila pengaman saldo aktif.
+    const createdFunds = (useAppStore.getState().funds || []).filter(fund => !beforeIds.has(fund.id));
+    if (createdFunds.length) sync.funds(createdFunds.map(fund => ({ ...fund, saldo: 0 })), activeCommunityId);
+
+    closeModal();
+    setToast('Iuran disimpan');
+  };
+
+  return (
+    <div>
+      <SheetHeader title="Atur iuran bulanan" onClose={closeModal} />
+      <p style={{ ...hintStyle, margin: '0 0 12px' }}>
+        Tulis semua iuran yang ditarik tiap bulan dan ke dompet mana uangnya masuk. Nominal masih bisa dibedakan per warga nanti.
+      </p>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxHeight: '46vh', overflowY: 'auto', paddingRight: 2 }}>
+        {rows.map((row, index) => {
+          const isSaved = savedIds.has(row.id) && !row._new;
+          return (
+            <div key={row.id} style={{ border: '1px solid #e2e8f0', borderRadius: 16, padding: 12, background: '#f8fafc' }}>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <input
+                  type="text"
+                  value={row.nama}
+                  placeholder="Iuran Sampah"
+                  aria-label="Nama iuran"
+                  onChange={e => update(index, 'nama', e.target.value)}
+                  style={{ flex: 1 }}
+                />
+                {!isSaved && rows.length > 1 && (
+                  <button type="button" className="btn-sm btn-ghost" aria-label="Hapus iuran" onClick={() => removeRow(index)}>🗑️</button>
+                )}
+              </div>
+              <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+                <div style={{ flex: '1 1 120px' }}>
+                  <div style={{ fontSize: 12, color: '#64748b', marginBottom: 4 }}>Per bulan (Rp)</div>
+                  <RupiahInput
+                    value={row.nominal_default || ''}
+                    placeholder="20.000"
+                    aria-label="Nominal per bulan"
+                    onChange={e => update(index, 'nominal_default', Number(e.target.value) || 0)}
+                  />
+                </div>
+                <div style={{ flex: '1.3 1 150px' }}>
+                  <div style={{ fontSize: 12, color: '#64748b', marginBottom: 4 }}>Masuk ke dompet</div>
+                  {isSaved ? (
+                    <div style={{ fontSize: 14, fontWeight: 700, color: '#334155', padding: '10px 0' }}>{fundName(row.fund_id)}</div>
+                  ) : (
+                    <select value={row.fund_id} aria-label="Dompet tujuan" onChange={e => update(index, 'fund_id', e.target.value)} style={{ width: '100%' }}>
+                      {fundOptions.map(fund => <option key={fund.id} value={fund.id}>{fund.nama || fund.id}</option>)}
+                      <option value={NEW_FUND}>+ Buat dompet baru</option>
+                    </select>
+                  )}
+                </div>
+              </div>
+              {!isSaved && row.fund_id === NEW_FUND && (
+                <div style={{ fontSize: 12, color: '#64748b', marginTop: 6 }}>
+                  Akan dibuat dompet “Dana {String(row.nama || '…').trim() || '…'}” dengan saldo Rp 0.
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <button type="button" className="btn-ghost btn-block" style={{ marginTop: 10 }} onClick={addRow}>+ Tambah jenis iuran</button>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 10, fontSize: 14 }}>
+        <span style={{ color: '#64748b' }}>Total per warga per bulan</span>
+        <strong>{fmt(total)}</strong>
+      </div>
+      <div style={errorStyle}>{error}</div>
+      <button type="button" className="btn-primary btn-block" onClick={save}>Simpan</button>
+      <button
+        type="button"
+        className="btn-ghost btn-block"
+        style={{ marginTop: 8, fontSize: 13 }}
+        onClick={() => { closeModal(); navigateTo?.('/settings?tab=finansial'); }}
+      >
+        Pengaturan lengkap →
+      </button>
+    </div>
+  );
+}
+
+// ── Pop-up 3: saldo awal per dompet ───────────────────────────────────────
+function KasSheet({ onDone }) {
+  const { settings, funds, txns, activeCommunityId, setModal, closeModal } = useAppStore(useShallow(s => ({
+    settings: s.settings, funds: s.funds, txns: s.txns, activeCommunityId: s.activeCommunityId,
+    setModal: s.setModal, closeModal: s.closeModal,
+  })));
+  const list = kasFunds(funds, settings);
+  const openingByFund = new Map(
+    (txns || [])
+      .filter(t => t?.jenis_txn === OPENING && (!t.tenant_id || t.tenant_id === activeCommunityId))
+      .map(t => [t.dana, Number(t.jumlah) || 0])
+  );
+
+  return (
+    <div>
+      <SheetHeader title="Catat uang kas saat ini" onClose={closeModal} />
+      <p style={{ ...hintStyle, margin: '0 0 8px' }}>
+        Isi uang yang sudah ada di tiap dompet. Dompet yang tidak diisi mulai dari nol.
+      </p>
+      <div>
+        {list.map(fund => {
+          const opening = openingByFund.get(fund.id);
+          return (
+            <div key={fund.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 0', borderTop: '1px solid #f1f5f9' }}>
+              <span style={{ fontSize: 20 }} aria-hidden="true">👛</span>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 14, fontWeight: 700, color: '#0f172a' }}>{fund.nama || fund.id}</div>
+                <div style={{ fontSize: 12, color: opening !== undefined ? '#16a34a' : '#64748b', fontWeight: opening !== undefined ? 700 : 400 }}>
+                  {opening !== undefined ? `✓ Saldo awal ${fmt(opening)}` : 'Belum dicatat'}
+                </div>
+              </div>
+              {opening === undefined && FINANCIAL_BALANCE_ADMIN_ENABLED && (
+                <button
+                  type="button"
+                  className="btn-sm btn-ghost"
+                  onClick={() => setModal({ type: 'saldo_awal_admin', data: { fundId: fund.id } })}
+                >
+                  Isi
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <p style={{ ...hintStyle, fontSize: 12, margin: '8px 0 12px' }}>🔒 Saldo awal hanya bisa dicatat sekali per dompet.</p>
+      <button type="button" className="btn-primary btn-block" onClick={() => { onDone({ kas: true }); closeModal(); }}>
+        Selesai, sisanya mulai dari nol
+      </button>
+    </div>
+  );
+}
+
+// ── Pop-up 4: aturan pinjaman ─────────────────────────────────────────────
+function PinjamanSheet({ onDone }) {
+  const { settings, closeModal, navigateTo } = useAppStore(useShallow(s => ({
+    settings: s.settings, closeModal: s.closeModal, navigateTo: s.modal?.data?.navigate,
+  })));
+  const maxCicilan = Number(settings?.pinjaman_max_cicilan) || 12;
+  return (
+    <div>
+      <SheetHeader title="Atur aturan pinjaman" onClose={closeModal} />
+      <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 16, padding: 14, marginBottom: 14 }}>
+        <div style={{ fontSize: 13, fontWeight: 800, color: '#334155', marginBottom: 6 }}>Aturan bawaan</div>
+        <ul style={{ margin: 0, paddingLeft: 18, ...hintStyle }}>
+          <li>Warga mengajukan pinjaman lewat aplikasi</li>
+          <li>Pinjaman baru cair setelah disetujui admin</li>
+          <li>Cicilan paling lama {maxCicilan} bulan</li>
+        </ul>
+      </div>
+      <button type="button" className="btn-primary btn-block" onClick={() => { onDone({ pinjaman: true }); closeModal(); }}>
+        Pakai aturan bawaan
+      </button>
+      <button
+        type="button"
+        className="btn-ghost btn-block"
+        style={{ marginTop: 8 }}
+        onClick={() => { onDone({ pinjaman: true }); closeModal(); navigateTo?.('/settings?tab=pinjaman'); }}
+      >
+        Atur sendiri di Setting
+      </button>
+    </div>
+  );
+}
+
+// ── Kartu utama ───────────────────────────────────────────────────────────
+export default function OnboardingCard() {
+  const navigate = useNavigate();
+  const user = useAuthStore(s => s.user);
+  const {
+    settings, txns, loans, arisans, wargaList, activeCommunityId, setModal, setToast,
+  } = useAppStore(useShallow(s => ({
+    setToast: s.setToast,
+    settings: s.settings, txns: s.txns, loans: s.loans, arisans: s.arisans, wargaList: s.wargaList,
+    activeCommunityId: s.activeCommunityId, setModal: s.setModal,
+  })));
+  const [flags, setFlags] = useState(() => readOnboardingFlags(activeCommunityId));
+  const [flagTenant, setFlagTenant] = useState(activeCommunityId);
+  if (flagTenant !== activeCommunityId) {
+    setFlagTenant(activeCommunityId);
+    setFlags(readOnboardingFlags(activeCommunityId));
+  }
+
+  if (!activeCommunityId || activeCommunityId === 'default') return null;
+
+  const mark = patch => setFlags(writeOnboardingFlags(activeCommunityId, patch));
+
+  const tenantTxns = (txns || []).filter(t => !t?.tenant_id || t.tenant_id === activeCommunityId);
+  const activeWarga = (wargaList || []).filter(w => w && w.aktif !== false && w.status !== 'pending_join');
+  const pendingWarga = (wargaList || []).filter(w => w?.status === 'pending_join' && (w.roles || ['warga']).includes('warga')).length;
+  const liveArisans = (arisans || []).filter(a => a && a.status !== 'DELETED');
+  const jenisIuran = settings?.jenis_iuran || [];
+  const iuranSet = jenisIuran.filter(j => Number(j?.nominal_default) > 0);
+  const spOn = settings?.sp_aktif === true;
+  const arOn = settings?.arisan_aktif === true;
+
+  const fiturDone = !!flags.fitur || spOn || arOn;
+  const iuranDone = iuranSet.length > 0;
+  const kasDone = !!flags.kas || tenantTxns.length > 0;
+  const pinjamanDone = !!flags.pinjaman || (loans || []).length > 0;
+  const arisanDone = liveArisans.length > 0;
+  const ajakDone = !!flags.ajak || activeWarga.length > 1;
+
+  // Komunitas lama yang sudah berjalan tidak perlu kartu ini.
+  const established = !flags.touched && (
+    (iuranDone && kasDone && activeWarga.length > 1) || (tenantTxns.length >= 10 && ajakDone)
+  );
+  if (flags.hidden || established) return null;
+
+  const copyInvite = async () => {
+    const { whatsappText } = buildInvite({ user, settings, tenantId: activeCommunityId });
+    const ok = await copyText(whatsappText);
+    if (!ok) {
+      mark({});
+      navigate('/invite');
+      return;
+    }
+    mark({ ajak: true });
+    setToast('Pesan undangan tersalin. Tempel di grup WhatsApp warga.');
+  };
+
+  const modalData = { navigate };
+  const openSheet = (Component, type) => setModal({
+    type,
+    data: modalData,
+    content: <Component onDone={mark} />,
+  });
+
+  const fiturLabel = ['Iuran', spOn && 'Simpan Pinjam', arOn && 'Arisan'].filter(Boolean).join(' · ');
+  const iuranLabel = !iuranDone
+    ? 'Iuran apa saja dan berapa?'
+    : iuranSet.length === 1
+      ? `${iuranSet[0].nama} · ${fmt(iuranSet[0].nominal_default)}/bln`
+      : `${iuranSet.length} jenis iuran · total ${fmt(iuranSet.reduce((s, j) => s + Number(j.nominal_default || 0), 0))}/bln`;
+  const openingCount = tenantTxns.filter(t => t?.jenis_txn === OPENING).length;
+
+  const steps = [
+    {
+      key: 'fitur', title: 'Pilih yang mau dicatat', done: fiturDone,
+      desc: fiturDone ? fiturLabel : 'Iuran, simpan pinjam, arisan',
+      action: fiturDone ? 'Ubah' : 'Pilih', onClick: () => openSheet(FiturSheet, 'onboarding_fitur'),
+    },
+    {
+      key: 'iuran', title: 'Atur iuran bulanan', done: iuranDone, desc: iuranLabel,
+      action: iuranDone ? 'Ubah' : 'Atur', onClick: () => openSheet(IuranSheet, 'onboarding_iuran'),
+    },
+    {
+      key: 'kas', title: 'Catat uang kas saat ini', done: kasDone,
+      desc: openingCount > 0 ? `Saldo awal dicatat di ${openingCount} dompet` : kasDone ? 'Mulai dari nol' : 'Isi kas tiap dompet sekarang',
+      action: kasDone ? 'Lihat' : 'Catat', onClick: () => openSheet(KasSheet, 'onboarding_kas'),
+    },
+  ];
+  if (spOn) steps.push({
+    key: 'pinjaman', title: 'Atur aturan pinjaman', done: pinjamanDone,
+    desc: pinjamanDone ? 'Aturan pinjaman siap' : 'Boleh pakai aturan bawaan',
+    action: 'Atur', onClick: () => openSheet(PinjamanSheet, 'onboarding_pinjaman'),
+  });
+  if (arOn) steps.push({
+    key: 'arisan', title: 'Buat grup arisan pertama', done: arisanDone,
+    desc: arisanDone ? `${liveArisans.length} grup arisan` : 'Kocok atau giliran',
+    action: arisanDone ? 'Lihat' : 'Buat', onClick: () => { mark({}); navigate('/arisan'); },
+  });
+  steps.push({
+    key: 'ajak', title: 'Ajak warga bergabung', done: ajakDone,
+    desc: activeWarga.length > 1
+      ? `${activeWarga.length - 1} warga sudah bergabung`
+      : ajakDone
+        ? 'Pesan undangan sudah disalin. Tempel di grup WhatsApp warga.'
+        : 'Salin pesan undangan, lalu tempel di grup WhatsApp warga',
+    action: ajakDone ? 'Salin lagi' : 'Salin link', onClick: copyInvite,
+  });
+
+  const doneCount = steps.filter(step => step.done).length;
+  const allDone = doneCount === steps.length;
+
+  if (allDone) {
+    return (
+      <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 16, padding: 16, textAlign: 'center', color: '#166534' }}>
+        <div style={{ fontSize: 28 }} aria-hidden="true">🎉</div>
+        <div style={{ fontSize: 16, fontWeight: 800, marginTop: 4 }}>Komunitas siap dipakai</div>
+        <div style={{ fontSize: 13, marginTop: 4 }}>Semua langkah awal sudah beres. Selamat mengelola kas bersama warga.</div>
+        <button type="button" className="btn-sm btn-ghost" style={{ marginTop: 10 }} onClick={() => mark({ hidden: true })}>Tutup</button>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ background: '#fff', border: '1px solid #fecdd3', borderRadius: 16, padding: '12px 14px', boxShadow: '0 6px 18px -12px rgba(225,29,72,0.35)' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+        <div style={{ fontSize: 15, fontWeight: 800, color: '#0f172a' }}>🚀 Mulai di sini</div>
+        <span style={{ fontSize: 12, color: '#64748b', fontWeight: 700 }}>{doneCount} dari {steps.length} selesai</span>
+      </div>
+      <div style={{ height: 6, background: '#f1f5f9', borderRadius: 4, margin: '8px 0 4px' }}>
+        <div style={{ height: 6, width: `${Math.round((doneCount / steps.length) * 100)}%`, background: RED, borderRadius: 4, transition: 'width .3s' }} />
+      </div>
+      {steps.map((step, index) => (
+        <div key={step.key} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0', borderTop: '1px solid #f1f5f9' }}>
+          <span style={{
+            width: 26, height: 26, borderRadius: '50%', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontSize: 13, fontWeight: 800,
+            background: step.done ? '#dcfce7' : '#f1f5f9', color: step.done ? '#16a34a' : '#64748b',
+          }}>
+            {step.done ? '✓' : index + 1}
+          </span>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 14, fontWeight: 700, color: step.done ? '#64748b' : '#0f172a' }}>{step.title}</div>
+            <div style={{ fontSize: 12, color: '#64748b' }}>{step.desc}</div>
+            {step.key === 'ajak' && pendingWarga > 0 && (
+              <button
+                type="button"
+                onClick={() => navigate('/warga')}
+                style={{ marginTop: 4, padding: 0, border: 'none', background: 'none', color: RED, fontSize: 12, fontWeight: 800, cursor: 'pointer' }}
+              >
+                {pendingWarga} orang menunggu persetujuan → Lihat
+              </button>
+            )}
+          </div>
+          <button type="button" className="btn-sm btn-ghost" style={{ flexShrink: 0 }} onClick={step.onClick}>{step.action}</button>
+        </div>
+      ))}
+      <div style={{ textAlign: 'right', marginTop: 4 }}>
+        <button
+          type="button"
+          onClick={() => mark({ hidden: true })}
+          style={{ border: 'none', background: 'none', color: '#64748b', fontSize: 12, cursor: 'pointer', padding: 4 }}
+        >
+          Sembunyikan dulu ✕
+        </button>
+      </div>
+    </div>
+  );
+}

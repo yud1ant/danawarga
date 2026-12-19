@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import useAppStore from '../../store/appStore';
+import { useShallow } from 'zustand/react/shallow';
 import { fmt, fmtDate, compressImage, ls } from '../../utils';
 
 export default function SuperSettingsPage() {
-  const { superSettings, setSuperSettings, platformDonations, setPlatformDonations } = useAppStore();
+  const { superSettings, setSuperSettings, platformDonations, setPlatformDonations } = useAppStore(useShallow(s => ({ superSettings: s.superSettings, setSuperSettings: s.setSuperSettings, platformDonations: s.platformDonations, setPlatformDonations: s.setPlatformDonations })));
   const [qris, setQris] = useState(superSettings.qris || '');
   const [msg, setMsg] = useState(superSettings.msg || '');
   const [viewBukti, setViewBukti] = useState(null);

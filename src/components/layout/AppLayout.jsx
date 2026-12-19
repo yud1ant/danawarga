@@ -8,7 +8,8 @@ import { LOGO_SRC, BRAND_NAME } from '../../constants';
 // dibuka, bukan saat aplikasi dibuka. Isi dan perilaku modal tidak berubah.
 const Modal = lazy(() => import('../Modal'));
 import { enablePushNotifications, getPushStatus, isPushSupported } from '../../lib/pushNotifications';
-import { getEffectiveDawis, normalizeTxnMetadata } from '../../utils';
+import { getEffectiveDawis, normalizeTxnMetadata, resolveImageUrl } from '../../utils';
+import { isFamilySavingsEnabled } from '../../lib/familySavings';
 import { platformInfo } from '../../lib/passwordAuth';
 import PasswordReminderBanner from '../PasswordReminderBanner';
 import IdentityBanner from '../IdentityBanner';
@@ -409,6 +410,7 @@ export default function AppLayout() {
   const effectiveMode = activeMode && availableModes.find(m => m.id === activeMode) ? activeMode : defaultMode;
   const currentModeObj = availableModes.find(m => m.id === effectiveMode) || availableModes[0];
   let tabs = [...(currentModeObj?.tabs || WARGA_TABS)];
+  if (!isFamilySavingsEnabled(settings)) tabs = tabs.filter(t => t.id !== 'keluarga');
   const isWargaLaporanDisabled = (tab) => effectiveMode === 'warga' && tab?.id === 'laporan';
   const showLaporanRedesignToast = () => {
     useAppStore.getState().setToast('Menu Laporan untuk warga sedang didesain ulang.', 'info');
@@ -586,8 +588,16 @@ export default function AppLayout() {
   const uNama = user?.nama?.toUpperCase() || '';
   const roleLabel = (currentModeObj?.label ? currentModeObj.label.split(' ')[0] : '\u{1F464}') + ' ' + uNama;
   const roleBadges = [
-    isFotografer ? { id: 'fotografer', label: 'Fotografer' } : null,
+    isFotografer ? { id: 'fotografer', label: 'Fotografer', icon: '\u{1F4F7}' } : null,
   ].filter(Boolean);
+  // Label mode berbentuk "<ikon> <nama>" (lihat availableModes).
+  const modeIcon = (m) => String(m?.label || '').split(' ')[0];
+  const modeName = (m) => String(m?.label || '').split(' ').slice(1).join(' ');
+  const openKomunitasku = () => {
+    const userRole = roles?.[0] || user?.role || 'warga';
+    useAppStore.getState().updateCommunityRole(activeCommunityId, userRole);
+    navigate('/hub', { state: { intent: 'manage' } });
+  };
 
   // Sidebar tab
   const SidebarTab = ({ tab }) => {
@@ -720,71 +730,85 @@ export default function AppLayout() {
         </div>
       </aside>
 
-      {/* Mobile Header */}
-      <header className="md:hidden" style={{ background: 'linear-gradient(135deg, #e11d48 0%, #be123c 100%)', boxShadow: '0 4px 20px rgba(225,29,72,0.3)', color: '#fff', padding: '10px 16px 8px', position: 'fixed', top: 0, left: 0, right: 0, zIndex: 1000 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-            <img src={LOGO_SRC} style={{ height: 42, width: 'auto', objectFit: 'contain', filter: 'drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff)', flexShrink: 0 }} alt="Logo" />
-            <div onClick={() => { const userRole = roles?.[0] || user?.role || 'warga'; useAppStore.getState().updateCommunityRole(activeCommunityId, userRole); navigate('/hub', { state: { intent: 'manage' } }); }} style={{ cursor: 'pointer', minWidth: 0 }}>
-              <div style={{ fontWeight: 900, fontSize: 16, letterSpacing: '0.5px', lineHeight: 1 }}>{BRAND_NAME}</div>
-              <div style={{ fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.85)', marginTop: 2, display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 }}>
-                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{namaKomunitas}</span>
+      {/* Mobile Header: satu baris (hemat tempat). Peran tampil sebagai ikon; mode aktif ditulis kecil. */}
+      <header className="md:hidden" style={{ background: 'linear-gradient(135deg, #e11d48 0%, #be123c 100%)', boxShadow: '0 4px 20px rgba(225,29,72,0.3)', color: '#fff', padding: '8px 12px', position: 'fixed', top: 0, left: 0, right: 0, zIndex: 1000 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+          <div
+            role="button"
+            tabIndex={0}
+            aria-label="Pindah komunitas"
+            onClick={openKomunitasku}
+            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openKomunitasku(); } }}
+            style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, flex: 1, cursor: 'pointer' }}
+          >
+            <img src={LOGO_SRC} style={{ height: 32, width: 'auto', objectFit: 'contain', filter: 'drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff)', flexShrink: 0 }} alt="Logo" />
+            <div style={{ minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 }}>
+                <span style={{ fontWeight: 900, fontSize: 14, lineHeight: 1.15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{namaKomunitas || BRAND_NAME}</span>
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0, opacity: 0.9 }}>
+                  <path d="M7 4L3 8l4 4" /><path d="M3 8h14" /><path d="M17 20l4-4-4-4" /><path d="M21 16H7" />
+                </svg>
+              </div>
+              <div style={{ fontSize: 10, fontWeight: 700, color: 'rgba(255,255,255,0.85)', marginTop: 2, lineHeight: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {currentModeObj ? `Mode ${modeName(currentModeObj)}` : BRAND_NAME}
               </div>
             </div>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4, flexShrink: 0 }}>
-            <div style={{ display: 'flex', gap: 6 }}>
-              {isPushSupported() && pushStatus !== 'enabled' && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
+            {availableModes.map(m => {
+              const active = effectiveMode === m.id;
+              return (
                 <button
-                  className={!['denied', 'unsupported'].includes(pushStatus) && !pushBusy ? 'mobile-bell-attention' : ''}
-                  onClick={handleEnablePush}
-                  disabled={pushBusy || pushStatus === 'denied' || pushStatus === 'unsupported'}
-                  aria-label={pushStatus === 'unsupported' ? 'Notifikasi tidak tersedia' : pushStatus === 'denied' ? 'Notifikasi diblokir' : pushStatus === 'needs_update' ? 'Perbarui notifikasi' : 'Nyalakan notifikasi'}
-                  title={pushStatus === 'unsupported' ? 'Notifikasi tidak tersedia' : pushStatus === 'denied' ? 'Notifikasi diblokir' : pushStatus === 'needs_update' ? 'Perbarui notifikasi' : 'Nyalakan notifikasi'}
-                  style={{ width: 38, height: 38, borderRadius: 999, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: ['denied', 'unsupported'].includes(pushStatus) ? 'rgba(255,255,255,0.16)' : '#facc15', color: ['denied', 'unsupported'].includes(pushStatus) ? 'rgba(255,255,255,0.72)' : '#713f12', border: '1px solid rgba(255,255,255,0.9)', boxShadow: ['denied', 'unsupported'].includes(pushStatus) ? 'none' : '0 6px 14px rgba(113,63,18,0.24)', cursor: ['denied', 'unsupported'].includes(pushStatus) ? 'not-allowed' : 'pointer', padding: 0 }}
+                  key={m.id}
+                  onClick={() => { setActiveMode(m.id); navigate('/home'); }}
+                  aria-label={`Mode ${modeName(m)}`}
+                  aria-pressed={active}
+                  title={`Mode ${modeName(m)}`}
+                  style={{ width: 32, height: 32, borderRadius: 999, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, lineHeight: 1, cursor: 'pointer', overflow: 'hidden', border: active ? '2px solid #fff' : '1px solid rgba(255,255,255,0.35)', background: active ? '#fff' : 'rgba(255,255,255,0.16)', boxShadow: active ? '0 4px 10px rgba(0,0,0,0.18)' : 'none', opacity: active ? 1 : 0.8 }}
                 >
-                  {pushBusy ? (
-                    <span style={{ fontSize: 12, fontWeight: 900, lineHeight: 1 }}>...</span>
-                  ) : (
-                    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
-                      <path d="M10 21h4" />
-                      {['denied', 'unsupported'].includes(pushStatus) && <path d="M4 4l16 16" />}
-                    </svg>
-                  )}
+                  {m.id === 'warga' ? (
+                    // Mode warga memakai foto profil (avatar) warga itu sendiri.
+                    <img
+                      src={effectiveUser?.foto ? resolveImageUrl(effectiveUser.foto, 'thumb') : '/avatar.png'}
+                      onError={e => { if (!e.currentTarget.src.endsWith('/avatar.png')) e.currentTarget.src = '/avatar.png'; }}
+                      alt=""
+                      style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 999 }}
+                    />
+                  ) : modeIcon(m)}
                 </button>
-              )}
-            </div>
-          </div>
-        </div>
-        {availableModes.length > 0 && (
-          <div style={{ marginTop: 8, display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2, scrollbarWidth: 'none' }}>
-            {availableModes.map(m => (
-              <button key={m.id} onClick={() => { setActiveMode(m.id); navigate('/home'); }} style={{ fontSize: 10, padding: '5px 10px', borderRadius: 100, border: 'none', cursor: 'pointer', fontWeight: 800, background: effectiveMode === m.id ? '#fff' : 'rgba(255,255,255,0.2)', color: effectiveMode === m.id ? '#e11d48' : '#fff', whiteSpace: 'nowrap', flexShrink: 0 }}>
-                {m.label}
-              </button>
-            ))}
+              );
+            })}
             {roleBadges.map(badge => (
-              <span key={badge.id} style={{ fontSize: 10, padding: '5px 10px', borderRadius: 100, fontWeight: 800, background: 'rgba(255,255,255,0.2)', color: '#fff', whiteSpace: 'nowrap', flexShrink: 0 }}>
-                {badge.label}
+              <span key={badge.id} title={badge.label} aria-label={badge.label} style={{ width: 32, height: 32, borderRadius: 999, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, background: 'rgba(255,255,255,0.16)', border: '1px solid rgba(255,255,255,0.35)' }}>
+                {badge.icon}
               </span>
             ))}
-            <button
-              onClick={() => {
-                const userRole = roles?.[0] || user?.role || 'warga';
-                useAppStore.getState().updateCommunityRole(activeCommunityId, userRole);
-                navigate('/hub', { state: { intent: 'manage' } });
-              }}
-              style={{ marginLeft: 'auto', background: '#facc15', color: '#713f12', padding: '5px 8px', borderRadius: 999, fontSize: 9, lineHeight: 1.15, fontWeight: 900, border: '1px solid rgba(255,255,255,0.9)', boxShadow: '0 4px 10px rgba(113,63,18,0.22)', cursor: 'pointer', flexShrink: 0, letterSpacing: 0.15 }}
-            >
-              KOMUNITASKU
-            </button>
+            {isPushSupported() && pushStatus !== 'enabled' && (
+              <button
+                className={!['denied', 'unsupported'].includes(pushStatus) && !pushBusy ? 'mobile-bell-attention' : ''}
+                onClick={handleEnablePush}
+                disabled={pushBusy || pushStatus === 'denied' || pushStatus === 'unsupported'}
+                aria-label={pushStatus === 'unsupported' ? 'Notifikasi tidak tersedia' : pushStatus === 'denied' ? 'Notifikasi diblokir' : pushStatus === 'needs_update' ? 'Perbarui notifikasi' : 'Nyalakan notifikasi'}
+                title={pushStatus === 'unsupported' ? 'Notifikasi tidak tersedia' : pushStatus === 'denied' ? 'Notifikasi diblokir' : pushStatus === 'needs_update' ? 'Perbarui notifikasi' : 'Nyalakan notifikasi'}
+                style={{ width: 32, height: 32, borderRadius: 999, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: ['denied', 'unsupported'].includes(pushStatus) ? 'rgba(255,255,255,0.16)' : '#facc15', color: ['denied', 'unsupported'].includes(pushStatus) ? 'rgba(255,255,255,0.72)' : '#713f12', border: '1px solid rgba(255,255,255,0.9)', boxShadow: ['denied', 'unsupported'].includes(pushStatus) ? 'none' : '0 6px 14px rgba(113,63,18,0.24)', cursor: ['denied', 'unsupported'].includes(pushStatus) ? 'not-allowed' : 'pointer', padding: 0 }}
+              >
+                {pushBusy ? (
+                  <span style={{ fontSize: 12, fontWeight: 900, lineHeight: 1 }}>...</span>
+                ) : (
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+                    <path d="M10 21h4" />
+                    {['denied', 'unsupported'].includes(pushStatus) && <path d="M4 4l16 16" />}
+                  </svg>
+                )}
+              </button>
+            )}
           </div>
-        )}
+        </div>
       </header>
 
       {/* â”€â”€ Main Content â”€â”€ */}
-      <main style={{ flex: 1, padding: '20px', paddingTop: availableModes.length > 0 ? 116 : 84, paddingBottom: 90, maxWidth: '100%' }}
+      <main style={{ flex: 1, padding: '20px', paddingTop: 68, paddingBottom: 90, maxWidth: '100%' }}
         className="md:ml-[260px] md:pt-8 md:pb-8 md:px-8">
         <div style={{ maxWidth: 1200, margin: '0 auto' }}>
           

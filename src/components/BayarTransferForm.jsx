@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import useAppStore from '../store/appStore';
+import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { fmt, uid, resolveImageUrl } from '../utils';
 import { uploadImage } from '../lib/mediaUpload';
 import { notifyApprovers } from '../lib/pushNotifications';
 
 export default function BayarTransferForm({ items, total, onClose }) {
-  const { settings, setTransferReports, activeCommunityId } = useAppStore();
+  const { settings, setTransferReports, activeCommunityId } = useAppStore(useShallow(s => ({ settings: s.settings, setTransferReports: s.setTransferReports, activeCommunityId: s.activeCommunityId })));
   const { user, tenant_id: authTenantId } = useAuthStore();
   const [step, setStep] = useState('qris'); // qris -> upload
   const [bukti, setBukti] = useState('');

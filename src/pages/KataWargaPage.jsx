@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import useAppStore from '../store/appStore';
+import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 
 const tabButton = (active) => ({
@@ -53,7 +54,7 @@ export default function KataWargaPage() {
     markKataSayaReadForAdmin,
     markKataSayaReplyReadForUser,
     setToast,
-  } = useAppStore();
+  } = useAppStore(useShallow(s => ({ kataWarga: s.kataWarga, kataSaya: s.kataSaya, addKataWarga: s.addKataWarga, addKataSaya: s.addKataSaya, replyKataSaya: s.replyKataSaya, markKataSayaReadForAdmin: s.markKataSayaReadForAdmin, markKataSayaReplyReadForUser: s.markKataSayaReplyReadForUser, setToast: s.setToast })));
   const { user, roles } = useAuthStore();
   const outlet = useOutletContext() || {};
   const [activeTab, setActiveTab] = useState('kata-warga');

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import useAppStore from '../store/appStore';
+import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { todayStr } from '../utils';
 import { uploadArchiveFile } from '../lib/mediaUpload';
@@ -164,7 +165,7 @@ function DeleteConfirm({ item, onClose, onConfirm }) {
 }
 
 export default function KearsipanPage() {
-  const { archives, addArchive, updateArchive, deleteArchive, setToast } = useAppStore();
+  const { archives, addArchive, updateArchive, deleteArchive, setToast } = useAppStore(useShallow(s => ({ archives: s.archives, addArchive: s.addArchive, updateArchive: s.updateArchive, deleteArchive: s.deleteArchive, setToast: s.setToast })));
   const { user, roles } = useAuthStore();
   const ctx = useOutletContext() || {};
   const userRoles = roles || user?.roles || [user?.role || 'warga'];

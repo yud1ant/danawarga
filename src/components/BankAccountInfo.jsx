@@ -1,7 +1,8 @@
 import useAppStore from '../store/appStore';
+import { useShallow } from 'zustand/react/shallow';
 
 export default function BankAccountInfo() {
-  const { settings } = useAppStore();
+  const { settings } = useAppStore(useShallow(s => ({ settings: s.settings })));
   
   if (!settings?.rek_aktif) return null;
 

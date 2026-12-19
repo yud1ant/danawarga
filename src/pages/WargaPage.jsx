@@ -1,5 +1,6 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import useAppStore from '../store/appStore';
+import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { getEffectiveDawis, getUserEffectiveDawis, resolveImageUrl, uid } from '../utils';
 import { cacheMemberships, isApprovedActiveMembership, membershipCache, updateCachedMembershipByAccountTenant } from '../lib/accountMembership';
@@ -97,7 +98,7 @@ function Pagination({ page, totalPages, onPageChange, totalItems, perPage }) {
 }
 
 export default function WargaPage() {
-  const { wargaList, setWargaList, setModal, settings, importWarga, familyGroups, activeCommunityId } = useAppStore();
+  const { wargaList, setWargaList, setModal, settings, importWarga, familyGroups, activeCommunityId } = useAppStore(useShallow(s => ({ wargaList: s.wargaList, setWargaList: s.setWargaList, setModal: s.setModal, settings: s.settings, importWarga: s.importWarga, familyGroups: s.familyGroups, activeCommunityId: s.activeCommunityId })));
   const { user, roles } = useAuthStore();
   const [showWargaTools, setShowWargaTools] = useState(false);
   const [wargaPreview, setWargaPreview] = useState(null);

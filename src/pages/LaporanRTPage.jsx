@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import useAppStore from '../store/appStore';
+import { useShallow } from 'zustand/react/shallow';
 import { fmt, fmtDate, fmtMonth, fmtNum } from '../utils';
 
 function DashIcon({ children, size = 17, bg = '#fff1f2', color = '#dc2626' }) {
@@ -60,7 +61,7 @@ const isCommunityExpense = (txn = {}) => {
 };
 
 export default function LaporanRTPage() {
-  const { funds, txns, settings, getFin } = useAppStore();
+  const { funds, txns, settings, getFin } = useAppStore(useShallow(s => ({ funds: s.funds, txns: s.txns, settings: s.settings, getFin: s.getFin, loans: s.loans, withdrawals: s.withdrawals, arisans: s.arisans })));
   const fin = getFin();
   const displayFunds = fin.funds || funds;
   const spAktif = settings?.sp_aktif !== false;

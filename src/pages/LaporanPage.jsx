@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import QRCodeLib from 'qrcode';
 import useAppStore from '../store/appStore';
+import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { fmt, fmtDate, fmtMonth, genMonths, getIuranStartMonth, resolveIuranNominal, isIuranActiveForWarga, getEffectiveDawis } from '../utils';
 import { DEFAULT_JENIS_IURAN } from '../constants';
@@ -125,7 +126,7 @@ export default function LaporanPage() {
   const canSeeSP = isAdmin || isBendahara;           // Simpan Pinjam: hanya admin & bendahara
   const canSeeTunggakan = isAdmin || isBendahara || isKoordinator;  // Tunggakan: + koordinator
 
-  const { txns, payments, funds, loans, wargaList, familyGroups, settings, withdrawals, archives, addArchive, setToast, getFin, lunasiTalanganManual } = useAppStore();
+  const { txns, payments, funds, loans, wargaList, familyGroups, settings, withdrawals, archives, addArchive, setToast, getFin, lunasiTalanganManual } = useAppStore(useShallow(s => ({ txns: s.txns, payments: s.payments, funds: s.funds, loans: s.loans, wargaList: s.wargaList, familyGroups: s.familyGroups, settings: s.settings, withdrawals: s.withdrawals, archives: s.archives, addArchive: s.addArchive, setToast: s.setToast, getFin: s.getFin, lunasiTalanganManual: s.lunasiTalanganManual, arisans: s.arisans })));
   const { user } = useAuthStore();
   const fin = getFin();
   const financeFunds = fin.funds || funds;
@@ -354,7 +355,7 @@ export default function LaporanPage() {
         const aktif = isIuranActiveForWarga(w, j, familyGroups);
         if (!aktif) return { ...j, tg: [] };
         const paid = new Set(txns.filter(t => t.jenis_txn === 'IURAN' && t.dana === j.fund_id && t.warga_id === w.id && t.bulan).map(t => t.bulan));
-        const mulai = getIuranStartMonth(w, settings);
+        const mulai = getIuranStartMonth(w, settings, j);
         return { ...j, tg: reportMonths.filter(m => m >= mulai && !paid.has(m)) };
       });
       const total = tgPerJenis.reduce((s, j) => s + (j.tg.length * resolveIuranNominal(w, j)), 0);

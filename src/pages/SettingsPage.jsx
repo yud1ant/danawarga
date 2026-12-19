@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import useAppStore from '../store/appStore';
+import { useShallow } from 'zustand/react/shallow';
 import { JENIS_KOMUNITAS_OPTS, SEBUTAN_ANGGOTA_OPTS, SEBUTAN_KOORDINATOR_OPTS } from '../constants';
 import { fmt, mergeFundSettingsWithoutSaldo, resolveImageUrl } from '../utils';
 import { uploadImage } from '../lib/mediaUpload';
@@ -8,6 +9,8 @@ import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { migrateToSupabase } from '../lib/supabaseInit';
 import { loadFromSupabase } from '../lib/supabaseSync';
 import AdminSettingsGuide from '../components/AdminSettingsGuide';
+import { showOnboardingAgain } from '../lib/onboardingFlags';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { getTalanganOutstanding } from '../lib/withdrawalLiquidity';
 import { MASA_TENGGANG_HARI } from '../lib/tunggakanPinjaman';
 import { DEFAULT_BATAS_CASH_PINJAMAN, getBatasCashPinjaman } from '../lib/batasCashPinjaman';
@@ -174,8 +177,113 @@ function CloudSyncTab({ activeCommunityId }) {
   );
 }
 
+// ── Struktur menu Setting (pola "Setting HP") ─────────────────────────────
+const NEW_FUND_OPTION = '__new_fund__';
+const makeFundId = () => `DANA_${Date.now().toString(36).toUpperCase()}`;
+
+const SECTION_TITLES = {
+  profil: 'Profil komunitas',
+  iuran: 'Iuran bulanan',
+  dompet: 'Dompet kas',
+  bayar: 'Cara bayar',
+  fitur: 'Fitur aktif',
+  pinjaman: 'Aturan pinjaman',
+  koordinator: 'Koordinator',
+  data: 'Data tambahan anggota',
+  lencana: 'Lencana',
+  pengumuman: 'Pengumuman',
+  slideshow: 'Slideshow beranda',
+  ultah: 'Ucapan ulang tahun',
+  info: 'Tentang, FAQ, dan syarat',
+  password: 'Ganti password',
+  bahaya: 'Zona berbahaya',
+  panduan: 'Panduan pengaturan',
+};
+
+// Link lama ?tab=... tetap jalan.
+const TAB_ALIASES = {
+  umum: 'profil', anggota: 'data', finansial: 'iuran', koordinator: 'koordinator',
+  informasi: 'info', konten: 'pengumuman', sistem: 'password', panduan: 'panduan',
+};
+
+const sectionFromParam = value => {
+  if (!value) return null;
+  if (SECTION_TITLES[value]) return value;
+  return TAB_ALIASES[value] || null;
+};
+
+const MENU_TINTS = {
+  blue: { background: '#eff6ff', color: '#2563eb' },
+  red: { background: '#fff1f2', color: '#e11d48' },
+  green: { background: '#f0fdf4', color: '#16a34a' },
+  purple: { background: '#f5f3ff', color: '#7c3aed' },
+  amber: { background: '#fffbeb', color: '#d97706' },
+  gray: { background: '#f1f5f9', color: '#475569' },
+  teal: { background: '#f0fdfa', color: '#0d9488' },
+};
+
+function SettingsMenuRow({ icon, tint, title, desc, status, danger, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      style={{
+        display: 'flex', alignItems: 'center', gap: 12, width: '100%', textAlign: 'left',
+        padding: '12px 14px', background: '#fff', border: 'none', borderTop: '1px solid #f1f5f9', cursor: 'pointer',
+      }}
+    >
+      <span style={{ width: 36, height: 36, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, flexShrink: 0, ...MENU_TINTS[tint] }} aria-hidden="true">{icon}</span>
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ display: 'block', fontSize: 14, fontWeight: 800, color: danger ? '#be123c' : '#0f172a' }}>{title}</span>
+        {desc && <span style={{ display: 'block', fontSize: 12, color: '#64748b', marginTop: 1 }}>{desc}</span>}
+      </span>
+      {status !== undefined && status !== '' && (
+        <span style={{ fontSize: 12, color: '#64748b', fontWeight: 700, whiteSpace: 'nowrap', maxWidth: 110, overflow: 'hidden', textOverflow: 'ellipsis' }}>{status}</span>
+      )}
+      <span style={{ color: '#cbd5e1', fontSize: 18, fontWeight: 700 }} aria-hidden="true">›</span>
+    </button>
+  );
+}
+
+function SettingsMenuGroup({ title, children }) {
+  return (
+    <div>
+      <div style={{ fontSize: 12, fontWeight: 800, color: '#64748b', margin: '0 4px 6px', textTransform: 'uppercase', letterSpacing: 0.6 }}>{title}</div>
+      <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 18, overflow: 'hidden' }} className="settings-menu-group">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function ToggleRow({ title, desc, checked, onChange, disabled, note }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px', borderTop: '1px solid #f1f5f9', opacity: disabled ? 0.55 : 1 }}>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 15, fontWeight: 800, color: '#0f172a' }}>{title}</div>
+        {desc && <div style={{ fontSize: 13, color: '#64748b', marginTop: 2, lineHeight: 1.5 }}>{desc}</div>}
+        {note && <div style={{ fontSize: 12, color: '#b45309', marginTop: 4, fontWeight: 600 }}>{note}</div>}
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={!!checked}
+        aria-label={title}
+        disabled={disabled}
+        onClick={() => onChange(!checked)}
+        style={{
+          width: 50, height: 28, borderRadius: 14, border: 'none', padding: 0, position: 'relative', flexShrink: 0,
+          background: checked ? '#e11d48' : '#cbd5e1', cursor: disabled ? 'not-allowed' : 'pointer', transition: 'background .15s',
+        }}
+      >
+        <span style={{ position: 'absolute', top: 3, left: checked ? 25 : 3, width: 22, height: 22, borderRadius: '50%', background: '#fff', boxShadow: '0 1px 3px rgba(0,0,0,.25)', transition: 'left .15s' }} />
+      </button>
+    </div>
+  );
+}
+
 export default function SettingsPage() {
-  const { settings, setSettings, activeCommunityId, funds, setFunds, setToast, setModal, closeModal, getFin, txns } = useAppStore();
+  const { settings, setSettings, activeCommunityId, funds, setFunds, setToast, setModal, closeModal, getFin, txns } = useAppStore(useShallow(s => ({ settings: s.settings, setSettings: s.setSettings, activeCommunityId: s.activeCommunityId, funds: s.funds, setFunds: s.setFunds, setToast: s.setToast, setModal: s.setModal, closeModal: s.closeModal, getFin: s.getFin, txns: s.txns, loans: s.loans, withdrawals: s.withdrawals, arisans: s.arisans })));
   
   const [f, setF] = useState({
     // ... (existing state)
@@ -198,6 +306,7 @@ export default function SettingsPage() {
     ll_aktif: settings?.ll_aktif === true,
     approval_2tahap: settings?.approval_2tahap || false,
     arisan_aktif: settings?.arisan_aktif === true,
+    tabungan_keluarga_aktif: settings?.tabungan_keluarga_aktif ?? null,
     
     about_app: settings?.about_app || '',
     birthday_template: normalizeBirthdayTemplate(settings?.birthday_template),
@@ -249,7 +358,10 @@ export default function SettingsPage() {
   });
 
 
-  const [activeTab, setActiveTab] = useState('panduan');
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const [section, setSection] = useState(() => sectionFromParam(searchParams.get('tab')));
+  const activeTab = section;
   const [backingUp, setBackingUp] = useState(false);
 
   const saveSettings = () => {
@@ -327,12 +439,53 @@ export default function SettingsPage() {
 
     // 3. Show Toast Notification
     setToast('Pengaturan berhasil disimpan!');
+    return true;
+  };
+
+  // ── Deteksi perubahan belum disimpan ──
+  const draftValue = { f, pengumuman, slides, koord, faq, customFields, badgeDefs, jenisIuran, myFunds, sinomanInt };
+  const draftJson = JSON.stringify(draftValue);
+  const [baseline, setBaseline] = useState(() => draftJson);
+  const [leaveConfirm, setLeaveConfirm] = useState(false);
+  const isDirty = draftJson !== baseline;
+
+  useEffect(() => {
+    if (!isDirty) return undefined;
+    const warn = event => { event.preventDefault(); event.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [isDirty]);
+
+  const restoreDraft = json => {
+    const v = JSON.parse(json);
+    setF(v.f); setPengumuman(v.pengumuman); setSlides(v.slides); setKoord(v.koord); setFaq(v.faq);
+    setCustomFields(v.customFields); setBadgeDefs(v.badgeDefs); setJenisIuran(v.jenisIuran);
+    setFundDraft({ tenantId: activeCommunityId, funds: v.myFunds }); setSinomanInt(v.sinomanInt);
+  };
+  const handleSave = () => {
+    if (saveSettings()) setBaseline(draftJson);
+  };
+  const discardChanges = () => restoreDraft(baseline);
+  const openSection = next => { setSection(next); window.scrollTo({ top: 0 }); };
+  const goHome = () => {
+    if (isDirty) { setLeaveConfirm(true); return; }
+    openSection(null);
   };
 
   // List helpers
   const addItem = (setter, emptyObj) => setter(p => [emptyObj, ...p]);
   const updateItem = (setter, i, field, val) => setter(p => { const n=[...p]; if(field) n[i][field]=val; else n[i]=val; return n; });
   const removeItem = (setter, i) => setter(p => p.filter((_, idx) => idx !== i));
+
+  // "+ Buat dompet baru" dari pilihan dompet iuran: dompet baru saldo 0 masuk draf dompet,
+  // lalu ikut tersimpan lewat tombol Simpan (setFunds tanpa saldo seperti biasa).
+  const createFundForIuran = (index, iuran) => {
+    const fundId = makeFundId();
+    const nama = `Dana ${String(iuran?.nama || '').trim() || 'Iuran Baru'}`;
+    setMyFunds(prev => [...prev, { id: fundId, nama, saldo: 0 }]);
+    updateItem(setJenisIuran, index, 'fund_id', fundId);
+    setToast(`Dompet "${nama}" dibuat. Jangan lupa Simpan.`);
+  };
 
 
 
@@ -355,16 +508,98 @@ export default function SettingsPage() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h2 style={{ fontSize: 24, fontWeight: 900, color: '#0f172a', letterSpacing: '-0.5px' }}>Pengaturan Sistem</h2>
-        <button className="btn-primary" onClick={saveSettings} style={{ padding: '10px 24px', borderRadius: 100 }}>💾 Simpan Perubahan</button>
+      {/* ── Header ── */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        {section && (
+          <button type="button" onClick={goHome} aria-label="Kembali ke menu Setting" className="btn-sm btn-ghost" style={{ minWidth: 40, fontSize: 18, padding: '6px 10px' }}>←</button>
+        )}
+        <h2 style={{ fontSize: section ? 20 : 24, fontWeight: 900, color: '#0f172a', letterSpacing: '-0.5px', margin: 0 }}>
+          {section ? (section === 'data' ? `Data tambahan ${String(f.sebutan_anggota || 'anggota').toLowerCase()}` : section === 'koordinator' ? `${f.sebutan_koordinator || 'Koordinator'}` : SECTION_TITLES[section]) : 'Setting'}
+        </h2>
       </div>
 
-      <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 8 }} className="chips">
-        {['panduan', 'umum', 'anggota', 'finansial', 'pinjaman', 'koordinator', 'informasi', 'konten', 'sistem'].map(t => (
-           <button key={t} onClick={() => setActiveTab(t)} className={`chip ${activeTab === t ? 'active' : ''}`} style={{ textTransform: 'capitalize' }}>{t === 'panduan' ? 'Panduan' : t === 'anggota' ? f.sebutan_anggota : t === 'cloud' ? '☁️ Cloud Sync' : t === 'pinjaman' ? 'Simpan Pinjam' : t}</button>
-        ))}
-      </div>
+      {/* ── Menu utama ── */}
+      {!section && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 18, maxWidth: 720 }}>
+          <SettingsMenuGroup title="Komunitas">
+            <SettingsMenuRow icon="🏘️" tint="blue" title="Profil komunitas" desc="Nama, alamat, ketua, bendahara, sebutan" status={f.nama_komunitas} onClick={() => openSection('profil')} />
+          </SettingsMenuGroup>
+
+          <SettingsMenuGroup title="Uang dan iuran">
+            <SettingsMenuRow icon="📅" tint="red" title="Iuran bulanan" desc="Jenis iuran, nominal, mulai ditagih" status={`${jenisIuran.length} iuran`} onClick={() => openSection('iuran')} />
+            <SettingsMenuRow icon="👛" tint="red" title="Dompet kas" desc="Ganti nama dompet, dana cadangan, bisa dipinjam" status={`${(myFunds || []).filter(fd => !String(fd.nama || '').toLowerCase().startsWith('arsip -')).length} dompet`} onClick={() => openSection('dompet')} />
+            <SettingsMenuRow icon="🏦" tint="red" title="Cara bayar" desc="Rekening bank dan QRIS untuk transfer" status={f.rek_aktif ? 'Aktif' : 'Mati'} onClick={() => openSection('bayar')} />
+          </SettingsMenuGroup>
+
+          <SettingsMenuGroup title="Fitur">
+            <SettingsMenuRow icon="🎛️" tint="green" title="Fitur aktif" desc="Simpan pinjam, arisan, tabungan keluarga, koordinator" status={`${[f.sp_aktif, f.arisan_aktif, f.sp_aktif && f.tabungan_keluarga_aktif !== false, f.gunakan_koordinator].filter(Boolean).length} aktif`} onClick={() => openSection('fitur')} />
+            {f.sp_aktif && (
+              <SettingsMenuRow icon="🐷" tint="green" title="Aturan pinjaman" desc="Batas, cicilan, biaya jasa, syarat" onClick={() => openSection('pinjaman')} />
+            )}
+            {f.gunakan_koordinator && (
+              <SettingsMenuRow icon="📍" tint="green" title={f.sebutan_koordinator || 'Koordinator'} desc="Petugas pengumpul iuran" status={`${koord.length}`} onClick={() => openSection('koordinator')} />
+            )}
+          </SettingsMenuGroup>
+
+          <SettingsMenuGroup title={f.sebutan_anggota || 'Anggota'}>
+            <SettingsMenuRow icon="🪪" tint="purple" title={`Data tambahan ${String(f.sebutan_anggota || 'anggota').toLowerCase()}`} desc="Kolom isian tambahan, misalnya pekerjaan" status={customFields.length ? `${customFields.length} kolom` : ''} onClick={() => openSection('data')} />
+            <SettingsMenuRow icon="🏅" tint="purple" title="Lencana" desc="Tanda peran, misalnya Ketua atau Panitia" status={badgeDefs.length ? `${badgeDefs.length}` : ''} onClick={() => openSection('lencana')} />
+          </SettingsMenuGroup>
+
+          <SettingsMenuGroup title="Tampilan dan info">
+            <SettingsMenuRow icon="📢" tint="amber" title="Pengumuman" desc="Tampil di beranda" status={pengumuman.length ? `${pengumuman.length}` : ''} onClick={() => openSection('pengumuman')} />
+            <SettingsMenuRow icon="🖼️" tint="amber" title="Slideshow beranda" desc="Gambar berganti di beranda" status={slides.length ? `${slides.length}` : ''} onClick={() => openSection('slideshow')} />
+            <SettingsMenuRow icon="🎂" tint="amber" title="Ucapan ulang tahun" desc="Pesan otomatis untuk yang berulang tahun" onClick={() => openSection('ultah')} />
+            <SettingsMenuRow icon="❓" tint="amber" title="Tentang, FAQ, dan syarat" desc="Informasi untuk anggota" status={faq.length ? `${faq.length} FAQ` : ''} onClick={() => openSection('info')} />
+          </SettingsMenuGroup>
+
+          <SettingsMenuGroup title="Akun dan data">
+            <SettingsMenuRow icon="🔐" tint="gray" title="Ganti password" desc="Password untuk masuk DANAWARGA" onClick={() => openSection('password')} />
+            <SettingsMenuRow icon="💾" tint="gray" title="Backup data" desc="Unduh salinan data komunitas" onClick={() => navigate('/backup')} />
+            <SettingsMenuRow icon="⚠️" tint="red" title="Zona berbahaya" desc="Reset seluruh transaksi" danger onClick={() => openSection('bahaya')} />
+          </SettingsMenuGroup>
+
+          <SettingsMenuGroup title="Bantuan">
+            <SettingsMenuRow icon="🚀" tint="teal" title={'Tampilkan kartu "Mulai di sini"'} desc="Panduan langkah awal di Beranda" onClick={() => { showOnboardingAgain(activeCommunityId); navigate('/home'); }} />
+            <SettingsMenuRow icon="📘" tint="teal" title="Panduan pengaturan" desc="Penjelasan lengkap tiap pengaturan" onClick={() => openSection('panduan')} />
+          </SettingsMenuGroup>
+        </div>
+      )}
+
+      {/* ── Fitur aktif ── */}
+      {section === 'fitur' && (
+        <div>
+          <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 12px', lineHeight: 1.6 }}>Iuran bulanan selalu aktif. Fitur lain bisa dinyalakan atau dimatikan kapan saja.</p>
+          <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 18, overflow: 'hidden' }} className="settings-menu-group">
+            <ToggleRow
+              title="Simpan pinjam"
+              desc={`${f.sebutan_anggota || 'Anggota'} bisa menabung dan meminjam dari kas. Jika dimatikan, proses simpan pinjam dibekukan.`}
+              checked={f.sp_aktif}
+              onChange={value => setF({ ...f, sp_aktif: value })}
+            />
+            <ToggleRow
+              title="Tabungan keluarga"
+              desc="Anggota keluarga bisa menabung bersama dan membuat kantong impian (menu Keluargaku)."
+              checked={f.sp_aktif && f.tabungan_keluarga_aktif !== false}
+              disabled={!f.sp_aktif}
+              note={!f.sp_aktif ? 'Hanya bisa dipakai bila Simpan pinjam aktif.' : ''}
+              onChange={value => setF({ ...f, tabungan_keluarga_aktif: value })}
+            />
+            <ToggleRow
+              title="Arisan"
+              desc="Kocok atau giliran, setoran arisan tercatat. Diatur lewat menu Arisan."
+              checked={f.arisan_aktif}
+              onChange={value => setF({ ...f, arisan_aktif: value })}
+            />
+            <ToggleRow
+              title={`${f.sebutan_koordinator || 'Koordinator'} (petugas pengumpul)`}
+              desc="Petugas membantu mengumpulkan iuran. Uangnya dicatat di kas petugas sampai diserahkan ke bendahara."
+              checked={f.gunakan_koordinator}
+              onChange={value => setF({ ...f, gunakan_koordinator: value })}
+            />
+          </div>
+        </div>
+      )}
 
       {/* ── TAB PANDUAN ── */}
       {activeTab === 'panduan' && (
@@ -372,7 +607,7 @@ export default function SettingsPage() {
       )}
 
       {/* ── TAB UMUM ── */}
-      {activeTab === 'umum' && (
+      {activeTab === 'profil' && (
         <div className="card" style={{ padding: 24 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 }}>
             <h3 className="sec-title" style={{ padding: 0, background: 'none', border: 'none', margin: 0 }}>Profil Komunitas</h3>
@@ -461,11 +696,13 @@ export default function SettingsPage() {
       )}
 
       {/* ── TAB ANGGOTA ── */}
-      {activeTab === 'anggota' && (
+      {(activeTab === 'data' || activeTab === 'lencana') && (
         <div className="card" style={{ padding: 24 }}>
+          {activeTab === 'data' && (
+          <>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-            <h3 className="sec-title" style={{ padding: 0, background: 'none', border: 'none' }}>Data Dinamis {f.sebutan_anggota}</h3>
-            <button className="btn-sm btn-ghost" onClick={() => addItem(setCustomFields, { id: 'cf_' + Date.now().toString(36), label: '', type: 'text', options: '' })}>+ Tambah Field</button>
+            <h3 className="sec-title" style={{ padding: 0, background: 'none', border: 'none' }}>Kolom isian tambahan</h3>
+            <button className="btn-sm btn-ghost" onClick={() => addItem(setCustomFields, { id: 'cf_' + Date.now().toString(36), label: '', type: 'text', options: '' })}>+ Tambah kolom</button>
           </div>
           <div style={{ fontSize: 13, color: '#64748b', marginBottom: 20, lineHeight: 1.6 }}>
             Tambahkan kolom data tambahan yang ingin dikumpulkan dari warga/anggota, misalnya NIK, pekerjaan, alamat asal, atau data lain yang dibutuhkan komunitas. Setelah field dibuat dan pengaturan disimpan, warga/anggota dapat melengkapi data tersebut secara mandiri melalui menu Profil masing-masing.
@@ -499,10 +736,14 @@ export default function SettingsPage() {
                 )}
               </div>
             ))}
-            {customFields.length === 0 && <div className="empty" style={{ padding: 20 }}>Belum ada data dinamis tambahan.</div>}
+            {customFields.length === 0 && <div className="empty" style={{ padding: 20 }}>Belum ada kolom tambahan.</div>}
           </div>
 
-          <div style={{ marginTop: 28, paddingTop: 24, borderTop: '1px solid #e2e8f0' }}>
+          </>
+          )}
+
+          {activeTab === 'lencana' && (
+          <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
               <h3 className="sec-title" style={{ padding: 0, background: 'none', border: 'none' }}>Lencana Komunitas</h3>
               <button
@@ -552,17 +793,19 @@ export default function SettingsPage() {
               {badgeDefs.length === 0 && <div className="empty" style={{ padding: 20 }}>Belum ada lencana komunitas.</div>}
             </div>
           </div>
+          )}
         </div>
       )}
 
       {/* ── TAB FINANSIAL ── */}
-      {activeTab === 'finansial' && (
+      {['iuran', 'dompet', 'bayar'].includes(activeTab) && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
           
           {/* Kelola Kantong Dana (Dompet) */}
+          {activeTab === 'dompet' && (
           <div className="card" style={{ padding: 24 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 16 }}>
-              <h3 className="sec-title" style={{ padding: 0, background: 'none', border: 'none' }}>Kelola Kantong Dana (Dompet)</h3>
+              <h3 className="sec-title" style={{ padding: 0, background: 'none', border: 'none' }}>Daftar dompet kas</h3>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                 <button className="btn-sm btn-primary" onClick={() => setModal({
                   content: (
@@ -584,7 +827,7 @@ export default function SettingsPage() {
               </div>
             </div>
             <div style={{ fontSize: 13, color: '#64748b', marginBottom: 20, lineHeight: 1.6 }}>
-              Kantong dana ini yang akan muncul di Dashboard Saldo Dompet. (Contoh: Dana Sampah, Dana Kematian, Kas Sosial).
+              Dompet kas adalah tempat uang disimpan, tampil di Dashboard sebagai saldo per dompet. Dompet biasanya dibuat otomatis dari menu Iuran bulanan. Tambah dompet di sini hanya bila perlu dompet tanpa iuran, misalnya Kas Sosial.
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               {myFunds.map((fd, i) => {
@@ -624,7 +867,7 @@ export default function SettingsPage() {
                       </label>
                       
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10, opacity: (isArisan || !f.sp_aktif) ? 0.5 : 1 }}>
-                        <span style={{ fontSize: 12, color: '#64748b', fontWeight: 600 }}>Cadangan Kas:</span>
+                        <span style={{ fontSize: 12, color: '#64748b', fontWeight: 600 }}>Dana cadangan (tidak boleh dipinjam):</span>
                         <div style={{ position: 'relative' }}>
                           <input 
                             type="number" 
@@ -659,11 +902,13 @@ export default function SettingsPage() {
               })}
             </div>
           </div>
+          )}
 
           {/* Kelola Jenis Iuran */}
+          {activeTab === 'iuran' && (
           <div className="card" style={{ padding: 24 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 16 }}>
-              <h3 className="sec-title" style={{ padding: 0, background: 'none', border: 'none' }}>Kelola Jenis Iuran</h3>
+              <h3 className="sec-title" style={{ padding: 0, background: 'none', border: 'none' }}>Jenis iuran</h3>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                 <button className="btn-sm btn-primary" onClick={() => setModal({
                   content: (
@@ -685,7 +930,7 @@ export default function SettingsPage() {
               </div>
             </div>
             <div style={{ fontSize: 13, color: '#64748b', marginBottom: 20 }}>
-              Pilih dompet tujuan dan nominal bawaan untuk setiap iuran. Nominal bawaan tetap bisa diubah khusus per warga.
+              Tulis nama iuran, nominal per bulan, lalu pilih uangnya masuk ke dompet mana. Belum punya dompetnya? Pilih "+ Buat dompet baru". Nominal tetap bisa diubah khusus per warga.
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               {jenisIuran.map((j, i) => (
@@ -696,10 +941,15 @@ export default function SettingsPage() {
                       <input type="text" value={j.nama} onChange={e => updateItem(setJenisIuran, i, 'nama', e.target.value)} placeholder="Cth: Iuran Sampah" />
                     </div>
                     <CustomSelect 
-                      label="Masuk Ke Dompet"
-                      options={myFunds.map(fd => ({ id: fd.id, nama: fd.nama || 'Tanpa Nama' }))}
+                      label="Masuk ke dompet"
+                      options={[
+                        ...myFunds
+                          .filter(fd => !String(fd.id).startsWith('FUND-') || fd.id === j.fund_id)
+                          .map(fd => ({ id: fd.id, nama: fd.nama || 'Tanpa Nama' })),
+                        { id: NEW_FUND_OPTION, nama: '+ Buat dompet baru' },
+                      ]}
                       value={j.fund_id}
-                      onChange={val => updateItem(setJenisIuran, i, 'fund_id', val)}
+                      onChange={val => (val === NEW_FUND_OPTION ? createFundForIuran(i, j) : updateItem(setJenisIuran, i, 'fund_id', val))}
                     />
                   </div>
                   
@@ -753,7 +1003,9 @@ export default function SettingsPage() {
               ))}
             </div>
           </div>
+          )}
 
+          {SHOW_HIDDEN_SETTINGS_SECTIONS && (
           <div className="card" style={{ padding: 24 }}>
             <h3 className="sec-title" style={{ padding: 0, background: 'none', border: 'none', marginBottom: 16 }}>SINOMAN</h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -798,9 +1050,11 @@ export default function SettingsPage() {
               )}
             </div>
           </div>
+          )}
 
+          {activeTab === 'iuran' && (
           <div className="card" style={{ padding: 24 }}>
-            <h3 className="sec-title" style={{ padding: 0, background: 'none', border: 'none', marginBottom: 16 }}>Kebijakan Keuangan Umum</h3>
+            <h3 className="sec-title" style={{ padding: 0, background: 'none', border: 'none', marginBottom: 16 }}>Mulai ditagih dan dana lain-lain</h3>
             <div className="g2">
               <div className="field">
                 <label className="lbl">Bulan Mulai Penagihan Iuran</label>
@@ -815,7 +1069,9 @@ export default function SettingsPage() {
               </div>
             </div>
           </div>
+          )}
 
+          {SHOW_HIDDEN_SETTINGS_SECTIONS && (
           <div className="card" style={{ padding: 24 }}>
             <h3 className="sec-title" style={{ padding: 0, background: 'none', border: 'none', marginBottom: 16 }}>Modul Arisan</h3>
             <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>
@@ -826,9 +1082,11 @@ export default function SettingsPage() {
               Jika diaktifkan, menu Arisan akan tersedia bagi warga untuk mengelola undian dan pembayaran arisan grup. Pengaturan arisan lainnya dapat diatur oleh admin melalui menu Arisan.
             </div>
           </div>
+          )}
 
+          {activeTab === 'bayar' && (
           <div className="card" style={{ padding: 24 }}>
-            <h3 className="sec-title" style={{ padding: 0, background: 'none', border: 'none', marginBottom: 16 }}>Rekening Bank & Pembayaran</h3>
+            <h3 className="sec-title" style={{ padding: 0, background: 'none', border: 'none', marginBottom: 16 }}>Rekening bank dan QRIS</h3>
             <div className="field" style={{ marginBottom: 20 }}>
               <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700, fontSize: 13, cursor: 'pointer' }}><input type="checkbox" checked={f.rek_aktif} onChange={e => setF({...f, rek_aktif: e.target.checked})} /> Aktifkan Pembayaran Transfer Bank</label>
               <div style={{ fontSize: 13, color: '#64748b', marginTop: 8, paddingLeft: 30, lineHeight: 1.5 }}>
@@ -873,6 +1131,7 @@ export default function SettingsPage() {
               </>
             )}
           </div>
+          )}
         </div>
       )}
 
@@ -880,21 +1139,17 @@ export default function SettingsPage() {
       {activeTab === 'pinjaman' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
           <div className="card" style={{ padding: 24 }}>
-            <h3 className="sec-title" style={{ padding: 0, background: 'none', border: 'none', marginBottom: 16 }}>Pengaturan Modul Pinjaman</h3>
-            <div className="field" style={{ marginBottom: 24 }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontWeight: 800, fontSize: 15, cursor: 'pointer', color: '#be123c' }}>
-                <input type="checkbox" checked={f.sp_aktif} onChange={e => setF({...f, sp_aktif: e.target.checked})} style={{ width: 18, height: 18, margin: 0, flexShrink: 0, accentColor: '#3b82f6' }} />
-                Aktifkan Modul Simpan Pinjam (SP)
-              </label>
-              <div style={{ fontSize: 13, color: '#64748b', marginTop: 8, paddingLeft: 30 }}>
-                Jika dinonaktifkan, menu Simpan Pinjam tetap tampil sebagai informasi, tetapi seluruh proses Simpan Pinjam akan dibekukan.
+            <h3 className="sec-title" style={{ padding: 0, background: 'none', border: 'none', marginBottom: 16 }}>Aturan pinjaman</h3>
+            {!f.sp_aktif && (
+              <div style={{ fontSize: 13, color: '#64748b', lineHeight: 1.6 }}>
+                Simpan pinjam sedang mati. Nyalakan dulu di <button type="button" onClick={() => openSection('fitur')} style={{ border: 'none', background: 'none', padding: 0, color: '#e11d48', fontWeight: 800, cursor: 'pointer' }}>Fitur aktif</button>.
               </div>
-            </div>
+            )}
 
             {f.sp_aktif && (
               <>
                 <div className="field" style={{ marginBottom: 24 }}>
-                  <label className="lbl">Admin Fee Pinjaman / Jasa Pengelola</label>
+                  <label className="lbl">Biaya jasa pengelola pinjaman</label>
                   <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                      <CustomSelect 
                        options={[
@@ -1023,15 +1278,11 @@ export default function SettingsPage() {
       {/* ── TAB KOORDINATOR ── */}
       {activeTab === 'koordinator' && (
         <div className="card" style={{ padding: 24 }}>
-          <div style={{ marginBottom: 24, paddingBottom: 20, borderBottom: '1px solid #f1f5f9' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>
-              <input type="checkbox" checked={f.gunakan_koordinator} onChange={e => setF({...f, gunakan_koordinator: e.target.checked})} />
-              Gunakan Sistem Koordinator (Mis: Dawis)
-            </label>
-            <div style={{ fontSize: 13, color: '#64748b', marginTop: 8, paddingLeft: 30, lineHeight: 1.6 }}>
-              Koordinator digunakan jika komunitas memiliki petugas yang membantu mengumpulkan dana iuran warga. Dana yang dikumpulkan koordinator tidak langsung masuk ke kas utama, tetapi disimpan lebih dulu sebagai kas koordinator sampai diserahkan kepada bendahara atau pemegang kas utama melalui menu khusus koordinator.
+          {!f.gunakan_koordinator && (
+            <div style={{ fontSize: 13, color: '#64748b', lineHeight: 1.6 }}>
+              Fitur {f.sebutan_koordinator || 'koordinator'} sedang mati. Nyalakan dulu di <button type="button" onClick={() => openSection('fitur')} style={{ border: 'none', background: 'none', padding: 0, color: '#e11d48', fontWeight: 800, cursor: 'pointer' }}>Fitur aktif</button>.
             </div>
-          </div>
+          )}
 
           {f.gunakan_koordinator && (
             <>
@@ -1055,7 +1306,7 @@ export default function SettingsPage() {
       )}
 
       {/* ── TAB INFORMASI ── */}
-      {activeTab === 'informasi' && (
+      {activeTab === 'info' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
           <div className="card" style={{ padding: 24 }}>
             <h3 className="sec-title" style={{ padding: 0, background: 'none', border: 'none', marginBottom: 16 }}>Tentang Aplikasi</h3>
@@ -1105,8 +1356,9 @@ export default function SettingsPage() {
       )}
 
       {/* ── TAB KONTEN ── */}
-      {activeTab === 'konten' && (
+      {['ultah', 'pengumuman', 'slideshow'].includes(activeTab) && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+          {activeTab === 'ultah' && (
           <div className="card" style={{ padding: 24 }}>
             <h3 className="sec-title" style={{ padding: 0, background: 'none', border: 'none', marginBottom: 16 }}>Template Ucapan Ulang Tahun</h3>
             <div style={{ fontSize: 13, color: '#64748b', marginBottom: 16, lineHeight: 1.6 }}>
@@ -1134,7 +1386,9 @@ export default function SettingsPage() {
               </div>
             </div>
           </div>
+          )}
 
+          {activeTab === 'pengumuman' && (
           <div className="card" style={{ padding: 24 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
               <h3 className="sec-title" style={{ padding: 0, background: 'none', border: 'none' }}>Pengumuman Dashboard</h3>
@@ -1160,7 +1414,9 @@ export default function SettingsPage() {
               {pengumuman.length === 0 && <div className="empty" style={{ padding: 20 }}>Tidak ada pengumuman aktif.</div>}
             </div>
           </div>
+          )}
 
+          {activeTab === 'slideshow' && (
           <div className="card" style={{ padding: 24 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
               <h3 className="sec-title" style={{ padding: 0, background: 'none', border: 'none' }}>Banner Slideshow</h3>
@@ -1208,6 +1464,7 @@ export default function SettingsPage() {
               {slides.length === 0 && <div className="empty" style={{ padding: 20 }}>Belum ada banner slideshow.</div>}
             </div>
           </div>
+          )}
         </div>
       )}
 
@@ -1217,7 +1474,7 @@ export default function SettingsPage() {
       )}
 
       {/* ── TAB SISTEM ── */}
-      {activeTab === 'sistem' && (
+      {['password', 'bahaya'].includes(activeTab) && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
           {SHOW_HIDDEN_SETTINGS_SECTIONS && (
           <div className="card" style={{ padding: 24 }}>
@@ -1293,6 +1550,7 @@ export default function SettingsPage() {
           </div>
           )}
 
+          {activeTab === 'password' && (
           <div className="card" style={{ padding: 24 }}>
             <h3 className="sec-title" style={{ padding: 0, background: 'none', border: 'none', marginBottom: 8 }}>Ganti Password Login</h3>
             <div style={{ fontSize: 13, color: '#64748b', marginBottom: 16, lineHeight: 1.6 }}>
@@ -1300,17 +1558,48 @@ export default function SettingsPage() {
             </div>
             <button className="btn-primary" onClick={() => useAppStore.getState().setModal({ type: 'ganti_password' })}>🔐 Ganti Password</button>
           </div>
+          )}
 
+          {activeTab === 'bahaya' && (
           <div className="card" style={{ padding: 24 }}>
-            <h3 className="sec-title" style={{ padding: 0, background: 'none', border: 'none', marginBottom: 8, color: '#be123c' }}>Mulai Dari Nol (Hard Reset)</h3>
+            <div style={{ border: '1px solid #fecdd3', background: '#fff1f2', borderRadius: 14, padding: '12px 14px', color: '#be123c', fontSize: 13, lineHeight: 1.6, marginBottom: 16 }}>
+              ⚠️ Tindakan di halaman ini menghapus data dan tidak bisa dibatalkan. Unduh backup dulu sebelum melanjutkan.
+            </div>
+            <h3 className="sec-title" style={{ padding: 0, background: 'none', border: 'none', marginBottom: 8, color: '#be123c' }}>Reset seluruh transaksi (mulai dari nol)</h3>
             <div style={{ fontSize: 13, color: '#64748b', marginBottom: 16, lineHeight: 1.6 }}>
               Hapus semua riwayat transaksi, pinjaman, dan penarikan. Gunakan jika ingin memulai pembukuan baru yang benar-benar bersih. Tindakan ini memerlukan password reset khusus dan <strong>tidak bisa dibatalkan!</strong>
             </div>
             <button className="btn-danger" onClick={handleFullReset} style={{ background: '#be123c' }}>🔥 Reset Seluruh Data Transaksi</button>
           </div>
+          )}
         </div>
       )}
 
+
+      {/* ── Bar simpan (muncul bila ada perubahan) ── */}
+      {section && isDirty && (
+        <>
+          <div style={{ height: 76 }} aria-hidden="true" />
+          <div className="settings-savebar">
+            <span style={{ flex: 1, fontSize: 13, fontWeight: 700, color: '#b45309' }}>● Ada perubahan belum disimpan</span>
+            <button type="button" className="btn-ghost" onClick={discardChanges} style={{ margin: 0 }}>Batal</button>
+            <button type="button" className="btn-primary" onClick={handleSave} style={{ margin: 0 }}>Simpan</button>
+          </div>
+        </>
+      )}
+
+      {leaveConfirm && (
+        <div className="modal-bg" onClick={() => setLeaveConfirm(false)}>
+          <div className="modal" onClick={e => e.stopPropagation()} style={{ maxWidth: 420 }}>
+            <h3 style={{ fontSize: 17, fontWeight: 900, color: '#0f172a', margin: '0 0 6px' }}>Simpan perubahan dulu?</h3>
+            <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 16px', lineHeight: 1.6 }}>Perubahan di halaman ini belum disimpan.</p>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button type="button" className="btn-ghost" style={{ flex: 1, margin: 0 }} onClick={() => { discardChanges(); setLeaveConfirm(false); openSection(null); }}>Buang</button>
+              <button type="button" className="btn-primary" style={{ flex: 1, margin: 0 }} onClick={() => { setLeaveConfirm(false); if (saveSettings()) { setBaseline(draftJson); openSection(null); } }}>Simpan</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

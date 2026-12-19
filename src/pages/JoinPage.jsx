@@ -1,17 +1,15 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
-import useAppStore from '../store/appStore';
 import useAuthStore from '../store/authStore';
-import { uid } from '../utils';
 import { LOGO_SRC } from '../constants';
 import CustomSelect from '../components/CustomSelect';
-import { accountCache, cacheAccount, cacheMemberships } from '../lib/accountMembership';
-import { accountsDb, membershipsDb, isSupabaseConfigured, supabase } from '../lib/supabase';
+import { cacheMemberships } from '../lib/accountMembership';
 import { passwordWeakness, WEAK_PASSWORD_MESSAGE } from '../lib/passwordAuth';
+import { identityAccountId } from '../lib/identitySession';
+import { joinInfo, joinAsNewUser, joinWithExistingAccount } from '../lib/registrationRpc';
 
 export default function JoinPage() {
   const [searchParams] = useSearchParams();
-  const { wargaList, setWargaList, settings, addAdminNotif, setActiveCommunityId, activeCommunityId } = useAppStore();
   const currentUser = useAuthStore(s => s.user);
 
   const refId = searchParams.get('ref');
@@ -24,12 +22,14 @@ export default function JoinPage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
   const [referrer, setReferrer] = useState(null);
-  const [targetTenantId, setTargetTenantId] = useState(tenantId || activeCommunityId);
-  const [targetSettings, setTargetSettings] = useState(settings);
-  const [targetWargaList, setTargetWargaList] = useState(wargaList);
+  const [targetSettings, setTargetSettings] = useState(null);
   const [isSearching, setIsSearching] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  // Gabung dengan akun yang sedang login: bila HP ini belum punya kartu identitas, minta password sekali.
+  const [needsAccountPassword, setNeedsAccountPassword] = useState(false);
+  const [accountPassword, setAccountPassword] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const inviteCustomFields = (targetSettings?.custom_fields || []).filter(cf => {
     const key = `${cf.id || ''} ${cf.label || ''}`.toLowerCase();
     return !key.includes('nik');
@@ -93,51 +93,15 @@ export default function JoinPage() {
     let cancelled = false;
     const resolveInvite = async () => {
       setIsSearching(true);
-      let foundWarga = null;
-      let foundSettings = null;
-      let foundList = [];
-
-      try {
-        const rawWarga = localStorage.getItem(`dw_${tenantId}_warga`);
-        if (rawWarga) {
-          foundList = JSON.parse(rawWarga);
-          foundWarga = foundList.find(x => x.id === refId);
-        }
-        const rawSettings = localStorage.getItem(`dw_${tenantId}_settings`);
-        if (rawSettings) foundSettings = JSON.parse(rawSettings);
-      } catch (e) {
-        console.warn('Invite local lookup error', e);
-      }
-
-      if (!foundWarga || !foundSettings) {
-        try {
-          const { isSupabaseConfigured, supabase } = await import('../lib/supabase');
-          if (isSupabaseConfigured()) {
-            const [wargaRes, settingsRes] = await Promise.all([
-              supabase.from('warga').select('*').eq('tenant_id', tenantId).neq('aktif', false),
-              supabase.from('settings').select('*').eq('tenant_id', tenantId).maybeSingle(),
-            ]);
-            if (!wargaRes.error && wargaRes.data?.length) {
-              foundList = wargaRes.data;
-              foundWarga = foundWarga || foundList.find(x => x.id === refId);
-            }
-            if (!settingsRes.error && settingsRes.data) foundSettings = settingsRes.data;
-          }
-        } catch (e) {
-          console.warn('Invite Supabase lookup error', e);
-        }
-      }
-
+      // Fase B 2C: hanya info yang perlu ditampilkan (nama komunitas, pengundang, isian tambahan).
+      // Daftar warga dan data komunitas tidak lagi diunduh ke HP pengunjung.
+      const info = await joinInfo(tenantId, refId);
       if (cancelled) return;
-
-      if (!foundWarga) {
-        setError('Link undangan tidak valid atau pengundang tidak ditemukan.');
+      if (!info.ok) {
+        setError(info.error || 'Link undangan tidak valid atau pengundang tidak ditemukan.');
       } else {
-        setTargetTenantId(tenantId);
-        setTargetWargaList(foundList);
-        setTargetSettings(foundSettings || settings);
-        if (activeCommunityId !== tenantId) setActiveCommunityId(tenantId);
-        setReferrer(foundWarga);
+        setTargetSettings({ nama_komunitas: info.nama_komunitas, custom_fields: info.custom_fields || [] });
+        setReferrer(info.pengundang);
         setError('');
       }
       setIsSearching(false);
@@ -145,16 +109,16 @@ export default function JoinPage() {
 
     resolveInvite();
     return () => { cancelled = true; };
-  }, [activeCommunityId, refId, settings, tenantId, setActiveCommunityId]);
+  }, [refId, tenantId]);
 
   useEffect(() => {
-    if (!targetTenantId || targetTenantId !== activeCommunityId || !referrer) return;
-    const foundLocal = wargaList.find(w => w.id === refId);
-    if (foundLocal) {
-      setTargetWargaList(wargaList);
-      setReferrer(foundLocal);
-    }
-  }, [activeCommunityId, refId, referrer, targetTenantId, wargaList]);
+    if (!currentUser?.account_id) return;
+    let cancelled = false;
+    identityAccountId().then(id => {
+      if (!cancelled) setNeedsAccountPassword(id !== currentUser.account_id);
+    });
+    return () => { cancelled = true; };
+  }, [currentUser?.account_id]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -173,182 +137,47 @@ export default function JoinPage() {
       setError(WEAK_PASSWORD_MESSAGE);
       return;
     }
-    if (targetWargaList.find(w => w.hp === cleanFormUsername)) {
-      setError('Username sudah terdaftar. Silakan gunakan username lain.');
-      return;
-    }
-    if (targetWargaList.find(w => w.hp === cleanFormPhone || w.hp2 === cleanFormPhone)) {
-      setError('No HP sudah terdaftar. Jika ini akun Anda, silakan hubungi admin/pengurus.');
-      return;
-    }
-    if (accountCache.findByUsername(cleanFormUsername)) {
-      setError('Username ini sudah terdaftar. Silakan login terlebih dahulu.');
-      return;
-    }
-    if (isSupabaseConfigured()) {
-      try {
-        const existingAccount = await accountsDb.getByUsername(cleanFormUsername);
-        if (existingAccount) {
-          setError('Username ini sudah terdaftar. Silakan login terlebih dahulu.');
-          return;
-        }
 
-        const { data: existingPhone, error: phoneErr } = await supabase
-          .from('warga')
-          .select('id')
-          .eq('tenant_id', targetTenantId)
-          .or(`hp.eq.${cleanFormPhone},hp2.eq.${cleanFormPhone}`)
-          .limit(1);
-        if (phoneErr) throw phoneErr;
-        if (existingPhone?.length) {
-          setError('No HP sudah terdaftar. Jika ini akun Anda, silakan hubungi admin/pengurus.');
-          return;
-        }
-      } catch (err) {
-        setError('Gagal memvalidasi username/No HP: ' + (err?.message || err));
-        return;
-      }
-    }
-
-    const accountId = `acc_${uid()}`;
-    const membershipId = `mem_${uid()}`;
-    const now = new Date().toISOString();
-    const newMember = {
-      id: uid(),
-      account_id: accountId,
+    setSubmitting(true);
+    const result = await joinAsNewUser({
+      tenantId,
+      refId,
       nama: form.nama,
-      hp: cleanFormUsername,
-      hp2: cleanFormPhone,
-      alamat: '',
-      password: form.password,
-      roles: ['warga'],
-      penabung_external: false,
-      source: `Diundang oleh ${referrer.nama}`,
-      tenant_id: targetTenantId,
-      status: 'pending_join',
-      aktif: false,
-      custom_values: form.custom_values || {},
-      created_at: now
-    };
-
-    const account = {
-      id: accountId,
       username: cleanFormUsername,
+      noHp: cleanFormPhone,
       password: form.password,
-      nama: form.nama,
-      no_hp: cleanFormPhone,
-      created_at: now,
-      updated_at: now,
-    };
-
-    const membership = {
-      id: membershipId,
-      account_id: accountId,
-      tenant_id: targetTenantId,
-      warga_id: newMember.id,
-      roles: ['warga'],
-      status: 'pending_join',
-      aktif: false,
-      invited_by_warga_id: refId,
-      joined_at: now,
-      created_at: now,
-      updated_at: now,
-    };
-
-    if (isSupabaseConfigured()) {
-      try {
-        await supabase.from('warga').upsert(newMember, { onConflict: 'id' }).throwOnError();
-      } catch (err) {
-        console.warn('[Join] Warga pending sync failed:', err);
-        setError(`Pendaftaran belum tersimpan ke server: ${err?.message || 'coba kirim ulang beberapa saat lagi.'}`);
-        return;
-      }
-
-      try {
-        await accountsDb.upsert(account);
-        await membershipsDb.upsert(membership);
-      } catch (err) {
-        console.warn('[Join] Account/membership sync skipped:', err);
-      }
+      customValues: form.custom_values || {},
+    });
+    setSubmitting(false);
+    if (!result.ok) {
+      setError(result.code === 'weak_password' ? WEAK_PASSWORD_MESSAGE : (result.error || 'Pendaftaran gagal. Coba lagi.'));
+      return;
     }
-
-    cacheAccount(account);
-    cacheMemberships([membership]);
-    setWargaList([...targetWargaList, newMember]);
-    addAdminNotif(`Permintaan Anggota Baru: ${form.nama} (Diundang oleh: ${referrer.nama})`);
     setSuccess(true);
   };
 
   const handleSubmitWithCurrentAccount = async () => {
     if (!referrer || !currentUser?.account_id) return;
     setError('');
-
-    const existing = targetWargaList.find(w =>
-      w.account_id === currentUser.account_id ||
-      w.hp === currentUser.hp ||
-      w.id === currentUser.id
-    );
-    if (existing?.status === 'pending_join') {
-      setError('Permintaan bergabung Anda masih menunggu persetujuan admin.');
-      return;
-    }
-    if (existing && existing.aktif !== false) {
-      setError('Akun ini sudah tergabung di komunitas tujuan.');
+    if (needsAccountPassword && !accountPassword) {
+      setError('Masukkan password akun Anda untuk melanjutkan.');
       return;
     }
 
-    const now = new Date().toISOString();
-    const newMember = {
-      id: uid(),
-      account_id: currentUser.account_id,
-      nama: currentUser.nama || currentUser.username || currentUser.hp,
-      hp: currentUser.hp || currentUser.username,
-      hp2: currentUser.hp2 || currentUser.no_hp || '',
-      alamat: '',
-      password: currentUser.password || '',
-      roles: ['warga'],
-      penabung_external: false,
-      source: `Diundang oleh ${referrer.nama}`,
-      tenant_id: targetTenantId,
-      status: 'pending_join',
-      aktif: false,
-      custom_values: {},
-      created_at: now,
-    };
-
-    const membership = {
-      id: `mem_${uid()}`,
-      account_id: currentUser.account_id,
-      tenant_id: targetTenantId,
-      warga_id: newMember.id,
-      roles: ['warga'],
-      status: 'pending_join',
-      aktif: false,
-      invited_by_warga_id: refId,
-      joined_at: now,
-      created_at: now,
-      updated_at: now,
-    };
-
-    if (isSupabaseConfigured()) {
-      try {
-        await supabase.from('warga').upsert(newMember, { onConflict: 'id' }).throwOnError();
-      } catch (err) {
-        console.warn('[Join] Current-account warga pending sync failed:', err);
-        setError(`Permintaan bergabung belum tersimpan ke server: ${err?.message || 'coba kirim ulang beberapa saat lagi.'}`);
-        return;
-      }
-
-      try {
-        await membershipsDb.upsert(membership);
-      } catch (err) {
-        console.warn('[Join] Current-account membership sync skipped:', err);
-      }
+    setSubmitting(true);
+    const result = await joinWithExistingAccount({
+      tenantId,
+      refId,
+      username: currentUser.hp || currentUser.username,
+      password: needsAccountPassword ? accountPassword : null,
+    });
+    setSubmitting(false);
+    if (!result.ok) {
+      if (result.code === 'need_password') setNeedsAccountPassword(true);
+      setError(result.error || 'Permintaan bergabung gagal. Coba lagi.');
+      return;
     }
-
-    cacheMemberships([membership]);
-    setWargaList([...targetWargaList, newMember]);
-    addAdminNotif(`Permintaan Anggota Baru: ${newMember.nama} (Diundang oleh: ${referrer.nama})`);
+    if (result.membership) cacheMemberships([result.membership]);
     setSuccess(true);
   };
 
@@ -389,15 +218,21 @@ export default function JoinPage() {
           <p style={{ fontSize: 13, color: '#64748b' }}>Komunitas {targetSettings?.nama_komunitas}</p>
         </div>
 
-        {error ? (
+        {error && referrer && (
+          <div className="alert-d" style={{ padding: 12, marginBottom: 16, textAlign: 'center' }}>
+            {error}
+          </div>
+        )}
+
+        {!referrer ? (
           <div className="alert-d" style={{ padding: 20, textAlign: 'center' }}>
             <div style={{ fontSize: 24, marginBottom: 10 }}>🚫</div>
-            {error}
+            {error || 'Link undangan tidak valid atau pengundang tidak ditemukan.'}
           </div>
         ) : currentUser?.account_id ? (
           <div>
             <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 12, padding: 12, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div style={{ fontSize: 20 }}>ðŸ‘¤</div>
+              <div style={{ fontSize: 20 }}>👤</div>
               <div style={{ fontSize: 12, color: '#166534' }}>
                 Anda diundang oleh <strong style={{ color: '#14532d' }}>{referrer?.nama}</strong>
               </div>
@@ -407,8 +242,14 @@ export default function JoinPage() {
               <div style={{ fontSize: 15, fontWeight: 900, color: '#0f172a' }}>{currentUser.nama || currentUser.hp}</div>
               <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>Username: {currentUser.hp || currentUser.username}</div>
             </div>
-            <button type="button" className="btn-primary btn-block" style={{ marginTop: 12, padding: 14 }} onClick={handleSubmitWithCurrentAccount}>
-              Ajukan Bergabung dengan Akun Ini
+            {needsAccountPassword && (
+              <div className="field">
+                <label className="lbl">Password akun ini</label>
+                <input type="password" value={accountPassword} onChange={e => setAccountPassword(e.target.value)} placeholder="Ketik password Anda" autoComplete="current-password" />
+              </div>
+            )}
+            <button type="button" className="btn-primary btn-block" style={{ marginTop: 12, padding: 14 }} onClick={handleSubmitWithCurrentAccount} disabled={submitting}>
+              {submitting ? 'Mengirim...' : 'Ajukan Bergabung dengan Akun Ini'}
             </button>
           </div>
         ) : (
@@ -494,8 +335,8 @@ export default function JoinPage() {
               </div>
             ))}
 
-            <button type="submit" className="btn-primary btn-block" style={{ marginTop: 12, padding: 14 }}>
-              Kirim Permintaan Bergabung
+            <button type="submit" className="btn-primary btn-block" style={{ marginTop: 12, padding: 14 }} disabled={submitting}>
+              {submitting ? 'Mengirim...' : 'Kirim Permintaan Bergabung'}
             </button>
 
             <div style={{ textAlign: 'center', marginTop: 20, fontSize: 13, color: '#64748b' }}>

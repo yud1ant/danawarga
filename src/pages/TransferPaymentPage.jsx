@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useOutletContext, useLocation } from 'react-router-dom';
 import useAppStore from '../store/appStore';
+import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { fmt, fmtDate, genMonths, genMonthsForYear, getIuranStartMonth, uid, compressImage, resolveImageUrl, resolveIuranNominal, getArisanParticipantDue, getArisanParticipantSlots, isLoanAdminFeePaid } from '../utils';
 import { uploadImage } from '../lib/mediaUpload';
@@ -41,7 +42,7 @@ const isReportTxn = (txn, reportId) => {
 };
 
 export default function TransferPaymentPage() {
-  const { txns, loans, payments, settings, transferReports, setTransferReports, deleteTransferReport, wargaList, familyGroups, arisans, activeCommunityId } = useAppStore();
+  const { txns, loans, payments, settings, transferReports, setTransferReports, deleteTransferReport, wargaList, familyGroups, arisans, activeCommunityId } = useAppStore(useShallow(s => ({ txns: s.txns, loans: s.loans, payments: s.payments, settings: s.settings, transferReports: s.transferReports, setTransferReports: s.setTransferReports, deleteTransferReport: s.deleteTransferReport, wargaList: s.wargaList, familyGroups: s.familyGroups, arisans: s.arisans, activeCommunityId: s.activeCommunityId })));
   const { user, tenant_id: authTenantId } = useAuthStore();
   const location = useLocation();
   const spAktif = settings?.sp_aktif !== false;
@@ -338,7 +339,7 @@ export default function TransferPaymentPage() {
       const unavailable = new Set([...paid, ...pending]);
       const arisanBillingStart = linkedArisan?.round_started_at ? String(linkedArisan.round_started_at).slice(0, 7) : '';
       // Iuran biasa mulai dari bulan mulai warga; arisan mengikuti putaran.
-      const wargaStart = linkedArisan ? '' : getIuranStartMonth(warga, settings);
+      const wargaStart = linkedArisan ? '' : getIuranStartMonth(warga, settings, j);
       const billingMonths = months.filter(m => (!arisanBillingStart || m >= arisanBillingStart) && (!wargaStart || m >= wargaStart || paid.has(m)));
       const unpaid = billingMonths.filter(m => !unavailable.has(m));
       return {

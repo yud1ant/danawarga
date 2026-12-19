@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAppStore from '../store/appStore';
+import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { fmt, fmtDate, fmtMonth, genMonths, getIuranStartMonth, resolveIuranNominal, stripBatchMarker } from '../utils';
 import { DEFAULT_JENIS_IURAN } from '../constants';
 import CustomSelect from '../components/CustomSelect';
 
 export default function IuranWargaPage() {
-  const { txns, settings, wargaList, familyGroups } = useAppStore();
+  const { txns, settings, wargaList, familyGroups } = useAppStore(useShallow(s => ({ txns: s.txns, settings: s.settings, wargaList: s.wargaList, familyGroups: s.familyGroups })));
   const { user } = useAuthStore();
   const navigate = useNavigate();
   const wargaData = wargaList?.find(w => (
@@ -64,7 +65,7 @@ export default function IuranWargaPage() {
         const myTxnsYear = myTxns.filter(t => t.bulan?.startsWith(String(tahun)));
         const paid = new Set(myTxns.map(t => t.bulan).filter(Boolean));
         // Bulan sebelum warga mulai ditagih tidak dihitung belum bayar.
-        const mulai = getIuranStartMonth(warga, settings);
+        const mulai = getIuranStartMonth(warga, settings, j);
         const belum = aktif ? monthsInYear.filter(m => m >= mulai && !paid.has(m)).length : 0;
 
         return {

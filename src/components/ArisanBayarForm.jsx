@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import useAppStore from '../store/appStore';
+import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { fmt, todayStr } from '../utils';
 
 export default function ArisanBayarForm({ arisan, onClose }) {
-  const { addTxn, setModal } = useAppStore();
+  const { addTxn, setModal } = useAppStore(useShallow(s => ({ addTxn: s.addTxn, setModal: s.setModal })));
   const { user } = useAuthStore();
   const [metode, setMetode] = useState('transfer');
   const [bulan, setBulan] = useState(todayStr().slice(0, 7));

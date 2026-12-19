@@ -1,0 +1,30 @@
+// Link dan pesan undangan warga (dipakai halaman Undang dan kartu "Mulai di sini").
+export const buildInvite = ({ user, settings, tenantId }) => {
+  const refId = user?.warga_id || user?.id;
+  const communityName = settings?.nama_komunitas || 'komunitas';
+  const joinUrl = `${window.location.origin}/join?tenant=${tenantId}&ref=${refId}`;
+  const whatsappText = `Halo! *${user?.nama || 'Pengurus'}* mengundang Anda untuk bergabung sebagai warga di komunitas *${communityName}* melalui DANAWARGA.\n\nSilakan daftar melalui link resmi ini:\n${joinUrl}`;
+  return { joinUrl, whatsappText, communityName };
+};
+
+export const copyText = async text => {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    try {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(area);
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+};

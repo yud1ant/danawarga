@@ -1,6 +1,6 @@
 // Tes bulan mulai ditagih iuran per warga (ANALISIS-MULAI-IURAN-PER-WARGA-2026-12-12.md). Tanpa jaringan.
 import assert from 'node:assert/strict';
-import { getIuranStartMonth, getWargaIuranMulai, isIuranMonthBilled, IURAN_MULAI_KEY } from '../src/utils.js';
+import { getIuranStartMonth, getJenisIuranMulai, getWargaIuranMulai, isIuranMonthBilled, IURAN_MULAI_KEY } from '../src/utils.js';
 import { buildAdminIuranItems, countUnpaidIuranMonths } from '../src/lib/adminMultiPayment.js';
 
 let passed = 0;
@@ -37,5 +37,19 @@ eq(itemBaru.allMonths, ['2026-08', '2026-10', '2026-11', '2026-12'], 'Bulan luna
 const itemLama = buildAdminIuranItems({ ...args, warga: lama })[0];
 eq(itemLama.unpaid.length, 7, 'Warga lama tetap dari Juni');
 eq(countUnpaidIuranMonths({ ...args, warga: baru }, '2026-12'), 2, 'Hitungan nunggak warga baru');
+
+// ── Mulai per jenis iuran (ANALISIS-MULAI-IURAN-PER-JENIS-2026-12-19.md) ──
+const jenisA = settings.jenis_iuran[0];
+const perJenis = { id: 'w5', nama: 'Per jenis', roles: ['warga'], iuran: { [IURAN_MULAI_KEY]: '2026-08', IUR1: { aktif: true, mulai: '2026-10' } } };
+const perJenisAwal = { id: 'w6', nama: 'Jenis lebih awal', roles: ['warga'], iuran: { [IURAN_MULAI_KEY]: '2026-08', IUR1: { aktif: true, mulai: '2026-07' } } };
+eq(getJenisIuranMulai(perJenis, jenisA), '2026-10', 'Mulai per jenis terbaca');
+eq(getIuranStartMonth(perJenis, settings, jenisA), '2026-10', 'Jenis C mulai Oktober');
+eq(getIuranStartMonth(perJenis, settings), '2026-08', 'Tanpa jenis = mulai warga (perilaku lama)');
+eq(getIuranStartMonth(perJenis, settings, { id: 'LAIN' }), '2026-08', 'Jenis lain ikut mulai warga');
+eq(getIuranStartMonth(perJenisAwal, settings, jenisA), '2026-08', 'Mulai jenis tidak bisa lebih awal dari mulai warga');
+eq(getIuranStartMonth({ iuran: { IUR1: { mulai: '2026-99' } } }, settings, jenisA), '2026-06', 'Isian jenis salah diabaikan');
+eq(isIuranMonthBilled(perJenis, settings, '2026-09', jenisA), false, 'September belum ditagih untuk jenis C');
+const itemPerJenis = buildAdminIuranItems({ ...args, wargaList: [perJenis], warga: perJenis })[0];
+eq(itemPerJenis.unpaid, ['2026-10', '2026-11', '2026-12'], 'Multi Payment: jenis C belum bayar mulai Oktober');
 
 console.log(`✓ test-mulai-iuran-warga: ${passed} cek lulus`);

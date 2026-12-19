@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import useAppStore from '../store/appStore';
+import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { fmt, fmtMonth, genMonths, getIuranStartMonth, getWargaIuranMulai, IURAN_MULAI_KEY, resolveIuranNominal, isIuranActiveForWarga, getEffectiveDawis, getUserEffectiveDawis } from '../utils';
 import { DEFAULT_JENIS_IURAN } from '../constants';
@@ -52,7 +53,7 @@ function ReminderConfirmModal({ count, message, onMessageChange, onClose, onConf
 }
 
 export default function TunggakanPage() {
-  const { txns, settings, wargaList, familyGroups, arisans, activeCommunityId, setToast, setWargaListLocal } = useAppStore();
+  const { txns, settings, wargaList, familyGroups, arisans, activeCommunityId, setToast, setWargaListLocal } = useAppStore(useShallow(s => ({ txns: s.txns, settings: s.settings, wargaList: s.wargaList, familyGroups: s.familyGroups, arisans: s.arisans, activeCommunityId: s.activeCommunityId, setToast: s.setToast, setWargaListLocal: s.setWargaListLocal })));
   const { user } = useAuthStore();
   const { effectiveMode, isAdmin, isBendahara, isKoordinator } = useOutletContext() || {};
   const [sending, setSending] = useState(false);
@@ -120,7 +121,7 @@ export default function TunggakanPage() {
 
         const nom = resolveIuranNominal(w, j);
         // Arisan mengikuti putaran; iuran biasa mulai dari bulan mulai warga.
-        const startMonth = arisanBillingStart || getIuranStartMonth(w, settings);
+        const startMonth = arisanBillingStart || getIuranStartMonth(w, settings, j);
         const billingMonths = pastMonths.filter(m => m >= startMonth);
         const tunggakan = billingMonths.filter(m => !paid.has(m));
         return { ...j, tunggakan, total: tunggakan.length * nom };

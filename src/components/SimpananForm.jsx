@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { todayStr } from '../utils';
 import CustomSelect from './CustomSelect';
+import { isFamilySavingsEnabled } from '../lib/familySavings';
 import useAppStore from '../store/appStore';
 import TransactionProofUpload from './TransactionProofUpload';
 import RupiahInput from './RupiahInput';
@@ -10,11 +11,12 @@ export default function SimpananForm({ onSubmit, onClose, wargaList }) {
   const [uploadingProof, setUploadingProof] = useState(false);
   const [ketCustom, setKetCustom] = useState(false);
   const familyGroups = useAppStore.getState().familyGroups || [];
+  const familyOn = isFamilySavingsEnabled(useAppStore.getState().settings);
   const selectedFamilyGroup = familyGroups.find(fam => fam.admin_id === f.warga_id || fam.anggota.some(a => a.id === f.warga_id));
   const savingTypeOptions = [
     { id: 'reguler', nama: 'REGULER (Tabungan Pribadi)', ket: 'Simpanan Reguler' },
-    { id: 'keluarga', nama: 'KAS KELUARGA (Publik)', ket: 'Simpanan Keluarga' },
-    ...((selectedFamilyGroup?.goals || []).map(g => ({ id: g.id, nama: `KANTONG: ${g.nama.toUpperCase()}`, ket: `Simpanan Kantong ${g.nama}` })))
+    ...(familyOn ? [{ id: 'keluarga', nama: 'KAS KELUARGA (Publik)', ket: 'Simpanan Keluarga' }] : []),
+    ...((familyOn ? selectedFamilyGroup?.goals || [] : []).map(g => ({ id: g.id, nama: `KANTONG: ${g.nama.toUpperCase()}`, ket: `Simpanan Kantong ${g.nama}` })))
   ];
 
   const buildDefaultKet = () => {

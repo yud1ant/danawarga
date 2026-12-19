@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import useAppStore from '../store/appStore';
+import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { fmt, compressImage, resolveImageUrl } from '../utils';
 import { uploadImage } from '../lib/mediaUpload';
 import RupiahInput from '../components/RupiahInput';
 
 export default function SupportPage() {
-  const { superSettings, addPlatformDonation } = useAppStore();
+  const { superSettings, addPlatformDonation } = useAppStore(useShallow(s => ({ superSettings: s.superSettings, addPlatformDonation: s.addPlatformDonation })));
   const { user } = useAuthStore();
   
   const [step, setStep] = useState('input'); // input -> qris -> upload -> done

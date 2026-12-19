@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import useAppStore from '../store/appStore';
+import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { fmt, fmtDate, fmtMonth, genMonths, getIuranStartMonth, resolveImageUrl, getBirthdayValue, resolveIuranNominal, getEffectiveDawis, getUserEffectiveDawis, getArisanParticipantSlots, getArisanWinCount, todayStr } from '../utils';
 import { uploadImage } from '../lib/mediaUpload';
@@ -54,7 +55,7 @@ function IuranWargaModal({ warga, txns, settings, onClose }) {
     const aktif = warga.iuran?.[j.id]?.aktif !== false;
     const myT = myIuran.filter(t => t.dana === j.fund_id);
     const paid = new Set(myT.map(t => t.bulan).filter(Boolean));
-    const mulai = getIuranStartMonth(warga, settings);
+    const mulai = getIuranStartMonth(warga, settings, j);
     const belum = aktif ? months.filter(m => m >= mulai && !paid.has(m)).length : 0;
     return { ...j, aktif, myT, paid, belum, total: myT.reduce((s, t) => s + t.jumlah, 0) };
   }).filter(s => s.aktif);
@@ -893,9 +894,9 @@ export default function Modal() {
   const { 
     modal, closeModal, setModal, settings, wargaList, activeCommunityId,
     loans, payments, txns, withdrawals, arisans, familyGroups, setFamilyGroups
-  } = useAppStore();
+  } = useAppStore(useShallow(s => ({ modal: s.modal, closeModal: s.closeModal, setModal: s.setModal, settings: s.settings, wargaList: s.wargaList, activeCommunityId: s.activeCommunityId, loans: s.loans, payments: s.payments, txns: s.txns, withdrawals: s.withdrawals, arisans: s.arisans, familyGroups: s.familyGroups, setFamilyGroups: s.setFamilyGroups })));
   const { user } = useAuthStore();
-  const store = useAppStore();
+  const store = useAppStore(useShallow(s => ({ activeCommunityId: s.activeCommunityId, addDawisCollectionItem: s.addDawisCollectionItem, addDawisCollectionItems: s.addDawisCollectionItems, addParticipant: s.addParticipant, addPayment: s.addPayment, addTxn: s.addTxn, applyCommittedBalanceTransaction: s.applyCommittedBalanceTransaction, applyCommittedFundTransfer: s.applyCommittedFundTransfer, approveLoan: s.approveLoan, cairkanLoan: s.cairkanLoan, dawisCollections: s.dawisCollections, editLoan: s.editLoan, funds: s.funds, getFin: s.getFin, importInitialLoan: s.importInitialLoan, isUsernameTakenGlobal: s.isUsernameTakenGlobal, loanDisbursements: s.loanDisbursements, markArisanWinner: s.markArisanWinner, normalizeUsername: s.normalizeUsername, refreshCommunityFromCloud: s.refreshCommunityFromCloud, rejectLoan: s.rejectLoan, restructureLoan: s.restructureLoan, setArisans: s.setArisans, setSettings: s.setSettings, setWargaList: s.setWargaList, setWargaListLocal: s.setWargaListLocal, startNewArisanRound: s.startNewArisanRound, submitLoan: s.submitLoan, submitWithdrawal: s.submitWithdrawal, transferReports: s.transferReports, unmarkArisanWinner: s.unmarkArisanWinner, loans: s.loans, settings: s.settings, txns: s.txns, withdrawals: s.withdrawals, arisans: s.arisans })));
   const finance = store.getFin();
   const effectiveCashByFund = Object.fromEntries((finance?.funds || []).map(fund => [
     fund.id,
@@ -1198,6 +1199,7 @@ export default function Modal() {
             funds={store.funds}
             settings={settings}
             transactions={txns}
+            initialFundId={modal.data?.fundId || ''}
             onSubmit={saveBalanceTransaction}
             onClose={closeModal}
           />

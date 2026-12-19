@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import useAuthStore from '../store/authStore';
 import useAppStore from '../store/appStore';
+import { useShallow } from 'zustand/react/shallow';
 import { resolveImageUrl } from '../utils';
 import { uploadImage } from '../lib/mediaUpload';
 import CustomSelect from '../components/CustomSelect';
@@ -49,7 +50,7 @@ function PasswordEditField({ label, value, onChange, placeholder }) {
 
 export default function ProfilPage() {
   const { user, updateUser } = useAuthStore();
-  const { wargaList, setWargaList, settings } = useAppStore();
+  const { wargaList, setWargaList, settings } = useAppStore(useShallow(s => ({ wargaList: s.wargaList, setWargaList: s.setWargaList, settings: s.settings })));
   const fileInputRef = useRef(null);
   
   const w = wargaList.find(x => x.id === (user?.id || user?.warga_id)) || user;

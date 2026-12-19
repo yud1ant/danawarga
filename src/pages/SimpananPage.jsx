@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useOutletContext, useNavigate } from 'react-router-dom';
+import { isFamilySavingsEnabled } from '../lib/familySavings';
 import useAppStore from '../store/appStore';
+import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { fmt, fmtDate, stripBatchMarker } from '../utils';
 import TxnDetailModal from '../components/TxnDetailModal';
@@ -19,7 +21,7 @@ const PAGE_SIZE = 10;
 
 export default function SimpananPage() {
   const navigate = useNavigate();
-  const { txns, withdrawals, wargaList, setModal, settings, familyGroups, funds, communities, activeCommunityId } = useAppStore();
+  const { txns, withdrawals, wargaList, setModal, settings, familyGroups, funds, communities, activeCommunityId } = useAppStore(useShallow(s => ({ txns: s.txns, withdrawals: s.withdrawals, wargaList: s.wargaList, setModal: s.setModal, settings: s.settings, familyGroups: s.familyGroups, funds: s.funds, communities: s.communities, activeCommunityId: s.activeCommunityId })));
   const { user } = useAuthStore();
   const [selectedItem, setSelectedItem] = useState(null);
   const [rekapPage, setRekapPage] = useState(1);
@@ -138,7 +140,7 @@ export default function SimpananPage() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         
         {/* Info Tabungan Keluarga (Hanya jika belum punya keluarga) */}
-        {!myFamily && (
+        {!myFamily && isFamilySavingsEnabled(settings) && (
           <div className="card" style={{ background: 'linear-gradient(135deg, #fdf4ff 0%, #fae8ff 100%)', border: '1px solid #f5d0fe', padding: '16px 20px', borderRadius: 20 }}>
             <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
               <div style={{ fontSize: 28 }}>👨‍👩‍👧‍👦</div>

@@ -2,13 +2,14 @@ import { useState, useRef } from 'react';
 import SimpananPage from './SimpananPage';
 import PinjamanPage from './PinjamanPage';
 import useAppStore from '../store/appStore';
+import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 
 export default function SimpanPinjamPage() {
   const [activeTab, setActiveTab] = useState('simpanan');
   const [showTools, setShowTools] = useState(false);
   const [previewData, setPreviewData] = useState(null);
-  const { wargaList, importSPData, settings } = useAppStore();
+  const { wargaList, importSPData, settings } = useAppStore(useShallow(s => ({ wargaList: s.wargaList, importSPData: s.importSPData, settings: s.settings })));
   const { user } = useAuthStore();
   const isAdmin = user?.roles?.includes('admin');
   const spAktif = settings?.sp_aktif !== false;

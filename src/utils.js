@@ -169,15 +169,25 @@ export const getWargaIuranMulai = (warga = {}) => {
   return isMonthStr(value) ? value : '';
 };
 
-// Bulan pertama warga ditagih: yang lebih akhir antara mulai komunitas dan mulai warga.
-export const getIuranStartMonth = (warga = {}, settings = {}) => {
-  const komunitas = isMonthStr(settings?.iuran_mulai) ? settings.iuran_mulai : '2025-01';
-  const wargaMulai = getWargaIuranMulai(warga);
-  return wargaMulai && wargaMulai > komunitas ? wargaMulai : komunitas;
+// Bulan mulai per jenis iuran (ANALISIS-MULAI-IURAN-PER-JENIS-2026-12-19.md):
+// disimpan di warga.iuran[idJenis].mulai ('YYYY-MM'); kosong = ikut mulai warga.
+export const getJenisIuranMulai = (warga = {}, jenis = null) => {
+  if (!jenis?.id) return '';
+  const value = warga?.iuran?.[jenis.id]?.mulai;
+  return isMonthStr(value) ? value : '';
 };
 
-export const isIuranMonthBilled = (warga = {}, settings = {}, month = '') => (
-  !month || String(month) >= getIuranStartMonth(warga, settings)
+// Bulan pertama warga ditagih: yang paling akhir antara mulai komunitas, mulai warga,
+// dan (bila jenis iuran diberikan) mulai jenis iuran itu. Hanya bisa memundurkan awal tagih.
+export const getIuranStartMonth = (warga = {}, settings = {}, jenis = null) => {
+  const komunitas = isMonthStr(settings?.iuran_mulai) ? settings.iuran_mulai : '2025-01';
+  return [getWargaIuranMulai(warga), getJenisIuranMulai(warga, jenis)]
+    .filter(Boolean)
+    .reduce((latest, month) => (month > latest ? month : latest), komunitas);
+};
+
+export const isIuranMonthBilled = (warga = {}, settings = {}, month = '', jenis = null) => (
+  !month || String(month) >= getIuranStartMonth(warga, settings, jenis)
 );
 
 // ── SINOMAN integration ──
@@ -424,11 +434,14 @@ export const buildFundsFromSettings = (settings, savedFunds = null) => {
   ji.forEach(j => { if (!base.find(f => f.id === j.fund_id)) base.push({ id: j.fund_id, nama: 'Dana ' + j.nama, saldo: 0 }); });
 
   if (!savedFunds) return base;
-  const allowedIds = new Set(base.map(f => f.id));
-  const filtered = savedFunds.filter(f => allowedIds.has(f.id));
-  const filteredIds = new Set(filtered.map(f => f.id));
-  base.forEach(f => { if (!filteredIds.has(f.id)) filtered.push(f); });
-  return filtered;
+  // Simpan SEMUA dompet tersimpan (termasuk dompet tambahan buatan admin & dompet arisan),
+  // lalu tambahkan dompet bawaan/iuran yang belum ada. Sama dengan perilaku saat memuat dari
+  // server (mergeFinancialFundDefaults). Dulu dompet yang tidak dirujuk iuran dibuang dari
+  // daftar lokal sampai data dimuat ulang. Fungsi ini tidak mengubah saldo.
+  const kept = [...savedFunds];
+  const keptIds = new Set(kept.map(f => f.id));
+  base.forEach(f => { if (!keptIds.has(f.id)) kept.push(f); });
+  return kept;
 };
 
 export const mergeFundSettingsWithoutSaldo = (editedFunds = [], currentFunds = []) => {

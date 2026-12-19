@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import useAppStore from '../store/appStore';
+import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { todayStr, resolveImageUrl } from '../utils';
 import { uploadImage } from '../lib/mediaUpload';
@@ -285,7 +286,7 @@ export default function InventarisPage() {
     updateBarangWarga,
     deleteBarangWarga,
     wargaList,
-  } = useAppStore();
+  } = useAppStore(useShallow(s => ({ inventaris: s.inventaris, barangWarga: s.barangWarga, addInventaris: s.addInventaris, updateInventaris: s.updateInventaris, deleteInventaris: s.deleteInventaris, addBarangWarga: s.addBarangWarga, updateBarangWarga: s.updateBarangWarga, deleteBarangWarga: s.deleteBarangWarga, wargaList: s.wargaList })));
   const { user } = useAuthStore();
 
   const userRoles = user?.roles || [user?.role || 'warga'];

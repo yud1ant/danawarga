@@ -133,7 +133,7 @@ export const buildAdminIuranItems = ({
     const billingStart = linkedArisan?.round_started_at ? String(linkedArisan.round_started_at).slice(0, 7) : '';
     const paid = paidMap.get(`${target.id}__${jenis.fund_id}`) || new Set();
     // Arisan mengikuti putaran; iuran biasa mulai dari bulan mulai warga (bulan lunas sebelumnya tetap tampil).
-    const wargaStart = linkedArisan ? '' : getIuranStartMonth(target, settings);
+    const wargaStart = linkedArisan ? '' : getIuranStartMonth(target, settings, jenis);
     const billingMonths = months.filter(m => (!billingStart || m >= billingStart) && (!wargaStart || m >= wargaStart || paid.has(m)));
     const waiting = new Set([...(pending.get(`${target.id}__${jenis.fund_id}`) || [])].filter(m => !paid.has(m)));
     return {

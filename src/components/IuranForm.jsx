@@ -162,7 +162,7 @@ export default function IuranForm({ onSubmit, onSubmitMany, onClose, settings, w
     return activeIuranTypes.map(it => {
       const paid = paidMonthsByFund.get(it.id) || new Set();
       // Arisan mengikuti putaran; iuran biasa mulai dari bulan mulai warga.
-      const startMonth = it.arisan?.billing_start_month || getIuranStartMonth(selectedWarga, settings);
+      const startMonth = it.arisan?.billing_start_month || getIuranStartMonth(selectedWarga, settings, { id: it.jenis_id });
       const unpaidMonths = selectedMonths.filter(m => !paid.has(m) && (!startMonth || m >= startMonth));
       return { ...it, paid, unpaidMonths };
     }).filter(it => it.unpaidMonths.length > 0);

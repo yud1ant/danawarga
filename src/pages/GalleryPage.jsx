@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import useAppStore from '../store/appStore';
+import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { compressImage, todayStr, uid, resolveImageUrl } from '../utils';
 import { uploadImage } from '../lib/mediaUpload';
@@ -331,7 +332,7 @@ function DeleteAlbumConfirm({ album, onClose, onConfirm }) {
 }
 
 export default function GalleryPage() {
-  const { galleryAlbums, addGalleryAlbum, updateGalleryAlbum, deleteGalleryAlbum, setToast } = useAppStore();
+  const { galleryAlbums, addGalleryAlbum, updateGalleryAlbum, deleteGalleryAlbum, setToast } = useAppStore(useShallow(s => ({ galleryAlbums: s.galleryAlbums, addGalleryAlbum: s.addGalleryAlbum, updateGalleryAlbum: s.updateGalleryAlbum, deleteGalleryAlbum: s.deleteGalleryAlbum, setToast: s.setToast })));
   const { user } = useAuthStore();
   const userRoles = user?.roles || [user?.role || 'warga'];
   const canManage = userRoles.some(role => ['admin', 'bendahara', 'koordinator', 'kolektor', 'fotografer'].includes(role));
