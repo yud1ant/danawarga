@@ -1,9 +1,12 @@
 import { Link } from 'react-router-dom';
 import { BRAND_NAME, LOGO_SRC } from '../constants';
+import { HOME_COMPARISON_TABLE, getSeoPage } from '../seo/seoCatalog';
 import { useSeoHead } from '../seo/useSeoHead';
+import { SeoComparisonTable, SeoFaqSection, SeoTldr } from '../seo/SeoBlocks';
 import './SeoArticlePage.css';
 
-const pageTitle = 'Iuran Jimpitan RT Digital untuk Pencatatan Kas Warga Lebih Rapi';
+const seoEntry = getSeoPage('/iuran-jimpitan-rt-digital');
+const pageTitle = seoEntry.title;
 
 export default function SeoJimpitanRtPage() {
   useSeoHead('/iuran-jimpitan-rt-digital');
@@ -44,11 +47,12 @@ export default function SeoJimpitanRtPage() {
           </div>
           <div>
             <span>Terakhir diperbarui</span>
-            <strong>Mei 2026</strong>
+            <strong>Desember 2026</strong>
           </div>
         </aside>
 
         <div className="seo-article-content">
+          <SeoTldr text={seoEntry.tldr} />
           <p>
             Di banyak lingkungan, <strong>jimpitan</strong> menjadi cara sederhana untuk
             mengumpulkan dana warga. Bentuknya bisa iuran kecil harian, mingguan, atau bulanan
@@ -149,6 +153,10 @@ export default function SeoJimpitanRtPage() {
             RT digital bisa menjadi langkah awal yang ringan tetapi bermanfaat.
           </p>
 
+          <SeoComparisonTable table={HOME_COMPARISON_TABLE} />
+
+          <SeoFaqSection faqs={seoEntry.faqs} id="jimpitan-faq" />
+
           <section className="seo-cta-panel">
             <h2>Coba Catat Iuran Warga dengan DANAWARGA</h2>
             <p>
@@ -156,18 +164,18 @@ export default function SeoJimpitanRtPage() {
               akun demo sebelum digunakan untuk lingkungan atau komunitas warga.
             </p>
             <div>
-              <Link to="/" className="seo-button seo-button-primary">Baca Landing Page</Link>
-              <Link to="/" className="seo-button seo-button-secondary">Coba Akun Demo</Link>
+              <Link to="/login" className="seo-button seo-button-primary">Coba Akun Demo</Link>
+              <Link to="/download-aplikasi-rt" className="seo-button seo-button-secondary">Download Aplikasi RT</Link>
             </div>
           </section>
 
           <section className="seo-related-links" aria-labelledby="related-articles">
             <h2 id="related-articles">Artikel Terkait</h2>
             <div>
-              <Link to="/aplikasi-iuran-kas-rt-rw">DANAWARGA: Aplikasi Online Iuran Kas RT RW Gratis</Link>
-              <Link to="/aplikasi-android-pencatatan-kas-iuran-laporan-rt">Aplikasi Android Pencatatan Kas, Iuran, dan Laporan RT</Link>
-              <Link to="/aplikasi-rt-pintar">Aplikasi RT Pintar Terlengkap yang Gratis</Link>
-              <Link to="/aplikasi-rt-rw-resmi-indonesia">DANAWARGA: Aplikasi RT RW Resmi di Indonesia</Link>
+              <Link to="/aplikasi-rt-online-gratis">Aplikasi RT Online Gratis (Web/PWA)</Link>
+              <Link to="/aplikasi-iuran-kas-rt-rw">Aplikasi Iuran RT Gratis &amp; Kas RT/RW</Link>
+              <Link to="/aplikasi-iuran-bulanan-warga">Aplikasi Iuran Bulanan Warga</Link>
+              <Link to="/aplikasi-manajemen-iuran-warga">Aplikasi Iuran Warga Gratis</Link>
               <Link to="/apa-itu-danawarga">Apa Itu DANAWARGA?</Link>
             </div>
           </section>

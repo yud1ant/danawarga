@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom';
 import { BRAND_NAME, LOGO_SRC } from '../constants';
-import { getSeoPage } from '../seo/seoCatalog';
+import { HOME_COMPARISON_TABLE, getSeoPage } from '../seo/seoCatalog';
 import { useSeoHead } from '../seo/useSeoHead';
-import { SeoTldr } from '../seo/SeoBlocks';
+import { SeoComparisonTable, SeoFaqSection, SeoTldr } from '../seo/SeoBlocks';
 import './SeoArticlePage.css';
 
 const articles = {
@@ -54,12 +54,12 @@ const articles = {
     ],
   },
   manajemenIuran: {
-    title: 'Aplikasi Manajemen Iuran Warga agar Kas Komunitas Lebih Rapi',
-    description: 'Aplikasi manajemen iuran membantu pengurus mengelola pembayaran warga, multi iuran, tunggakan, kas, dan laporan komunitas dengan lebih tertib.',
+    title: 'Aplikasi Pembayaran Iuran Warga Gratis: Wajib, Sukarela & Kas',
+    description: 'Aplikasi pembayaran iuran warga gratis (Rp 0, tanpa batas anggota & tanpa biaya transaksi/MDR). Dukung tunai, transfer/QRIS, Mode Warga & laporan PDF QR.',
     url: 'https://danawarga.id/aplikasi-manajemen-iuran-warga',
-    eyebrow: 'Manajemen Iuran Warga',
-    lead: 'Manajemen iuran bukan hanya mencatat uang masuk, tetapi juga menjaga agar kewajiban warga dan laporan kas komunitas mudah dipahami.',
-    topic: 'Aplikasi manajemen iuran warga',
+    eyebrow: 'Aplikasi Pembayaran Iuran Warga Gratis',
+    lead: 'Aplikasi pembayaran iuran warga bukan hanya mencatat uang masuk, tetapi juga menjaga agar kewajiban warga, bukti bayar tunai/transfer/QRIS, dan laporan kas komunitas mudah dipahami tanpa potongan biaya layanan/MDR.',
+    topic: 'Aplikasi pembayaran dan manajemen iuran warga',
     audience: 'Pengurus RT/RW, bendahara, koperasi kecil, arisan, dan komunitas warga',
     sections: [
       {
@@ -257,6 +257,12 @@ function SeoKeywordArticle({ article }) {
             </section>
           ))}
 
+          {path === '/aplikasi-manajemen-iuran-warga' && (
+            <>
+              <SeoComparisonTable table={HOME_COMPARISON_TABLE} />
+              <SeoFaqSection faqs={catalogEntry?.faqs} id="iuran-warga-faq" />
+            </>
+          )}
           <section className="seo-cta-panel">
             <h2>Coba DANAWARGA untuk Komunitas Anda</h2>
             <p>

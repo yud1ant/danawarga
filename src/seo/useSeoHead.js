@@ -42,6 +42,8 @@ export function useSeoHead(path, overrides = {}) {
   const overrideTitle = overrides.title;
   const overrideDescription = overrides.description;
   const overrideType = overrides.type;
+  const overrideRobots = overrides.robots || 'index, follow';
+  const skipSchema = Boolean(overrides.skipSchema);
 
   useEffect(() => {
     const base = getSeoPage(entryKey) || { path: entryKey, type: 'article' };
@@ -56,7 +58,7 @@ export function useSeoHead(path, overrides = {}) {
 
     const restores = [
       setHeadTag('meta[name="description"]', 'meta', { name: 'description', content: description }),
-      setHeadTag('meta[name="robots"]', 'meta', { name: 'robots', content: 'index, follow' }),
+      setHeadTag('meta[name="robots"]', 'meta', { name: 'robots', content: overrideRobots }),
       setHeadTag('link[rel="canonical"]', 'link', { rel: 'canonical', href: canonicalUrl }),
       setHeadTag('meta[property="og:type"]', 'meta', { property: 'og:type', content: type }),
       setHeadTag('meta[property="og:title"]', 'meta', { property: 'og:title', content: title }),
@@ -73,18 +75,21 @@ export function useSeoHead(path, overrides = {}) {
 
     // Hapus script JSON-LD dinamis lama agar tidak duplikat.
     document.head.querySelectorAll('script[data-dw-seo="true"]').forEach(el => el.remove());
-    const schemaScript = document.createElement('script');
-    schemaScript.type = 'application/ld+json';
-    schemaScript.setAttribute('data-dw-seo', 'true');
-    schemaScript.textContent = JSON.stringify(
-      entryKey === '/' ? buildHomeGraph() : buildArticleGraph(entry),
-    );
-    document.head.appendChild(schemaScript);
+    let schemaScript = null;
+    if (!skipSchema) {
+      schemaScript = document.createElement('script');
+      schemaScript.type = 'application/ld+json';
+      schemaScript.setAttribute('data-dw-seo', 'true');
+      schemaScript.textContent = JSON.stringify(
+        entryKey === '/' ? buildHomeGraph() : buildArticleGraph(entry),
+      );
+      document.head.appendChild(schemaScript);
+    }
 
     return () => {
       document.title = previousTitle;
       restores.forEach(restore => restore());
-      schemaScript.remove();
+      schemaScript?.remove();
     };
-  }, [entryKey, overrideTitle, overrideDescription, overrideType]);
+  }, [entryKey, overrideTitle, overrideDescription, overrideType, overrideRobots, skipSchema]);
 }

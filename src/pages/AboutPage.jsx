@@ -78,13 +78,14 @@ export default function AboutPage() {
           <h2>Komitmen Transparansi, Privasi &amp; Bukan Pinjol</h2>
           <p>
             Banyak pengurus bertanya: <strong>kenapa DANAWARGA gratis?</strong> Aplikasi ini
-            dikembangkan secara independen untuk membantu pengurus RT/RW, masjid, PKK, dan
-            paguyuban mengelola pencatatan bersama tanpa terbebani biaya langganan bulanan.
-            Bila di kemudian hari ada kebutuhan layanan tambahan opsional, semuanya akan
-            diinformasikan secara terbuka terlebih dahulu—tanpa jebakan biaya pada fitur inti.
+            dibuat langsung oleh seorang Ketua RT untuk kebutuhan pencatatan di lingkungannya
+            sendiri, lalu dibagikan <strong>100% gratis</strong> agar pengurus RT/RW, masjid,
+            PKK, dan paguyuban lain bisa mengelola kas bersama tanpa terbebani biaya langganan
+            bulanan, tanpa batas anggota/transaksi, dan tanpa rencana untuk menjadikannya
+            berbayar.
           </p>
           <ul>
-            <li><strong>Gratis untuk fitur inti:</strong> pencatatan iuran warga, iuran bulanan, kas RT/RW, arisan, simpan pinjam internal, dan laporan PDF dapat dimulai tanpa biaya langganan.</li>
+            <li><strong>100% gratis tanpa batas:</strong> seluruh fitur pencatatan iuran warga, iuran bulanan, kas RT/RW, arisan, simpan pinjam internal, dan laporan PDF QR dapat digunakan gratis tanpa langganan dan tanpa kuota.</li>
             <li><strong>Data terpisah antar komunitas:</strong> DANAWARGA menggunakan arsitektur multi-komunitas sehingga catatan setiap RT, RW, atau paguyuban tersimpan terpisah sesuai komunitasnya.</li>
             <li><strong>Bukan aplikasi pinjol:</strong> DANAWARGA tidak menyalurkan pinjaman publik, tidak menyimpan dana pengguna, dan tidak melakukan penagihan. Semua transaksi dan keputusan dana sepenuhnya di tangan komunitas.</li>
             <li><strong>Akses aman lewat web (PWA):</strong> selalu gunakan domain resmi <strong>danawarga.id</strong>; DANAWARGA tidak mendistribusikan file APK tidak resmi.</li>

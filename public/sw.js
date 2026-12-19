@@ -83,7 +83,7 @@ self.addEventListener('fetch', event => {
     // tampilkan halaman dari cache dulu; hasil jaringan tetap disimpan untuk berikutnya.
     const networkFetch = (async () => {
       const response = await fetch(event.request);
-      if (response.ok) {
+      if (response.ok && response.status === 200 && requestUrl.pathname === '/') {
         const cache = await caches.open(CACHE_NAME);
         await cache.put('/', response.clone());
       }

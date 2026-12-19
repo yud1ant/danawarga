@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useRef } from 'react';
 import { LOGO_SRC, BRAND_NAME, BRAND_TAGLINE, BRAND_COPYRIGHT } from '../constants';
 import { COMMUNITY_REGISTRATION_ENABLED } from '../config/featureFlags';
-import { LANDING_FAQS } from '../seo/seoCatalog';
+import { HOME_COMPARISON_TABLE, LANDING_FAQS } from '../seo/seoCatalog';
 import { useSeoHead } from '../seo/useSeoHead';
 import RegisterTermsModal from '../components/RegisterTermsModal';
 import './LandingPage.css';
@@ -502,10 +502,10 @@ export default function LandingPage() {
             </p>
             <div className="dw-hero-item dw-hero2-cta">
               <button type="button" className="dw-hero2-btn dw-hero2-btn-primary" onClick={handleRegisterIntent}>
-                Coba Sekarang Gratis →
+                Daftar
               </button>
               <button type="button" className="dw-hero2-btn dw-hero2-btn-ghost" onClick={scrollToDemo}>
-                Lihat Akun Demo
+                Login/Demo
               </button>
             </div>
             <div className="dw-hero-item dw-hero2-chips">
@@ -681,6 +681,75 @@ export default function LandingPage() {
         </div>
       </section>
 
+      <section id="kenapa-danawarga" className="dw-compare-section dw-reveal">
+        <div className="dw-compare-head">
+          <div style={{ fontSize: 12, fontWeight: 900, letterSpacing: '0.8px', textTransform: 'uppercase', color: '#dc2626', marginBottom: 8 }}>
+            100% Gratis &bull; Tanpa Batas
+          </div>
+          <h2 style={{ fontSize: 'clamp(22px, 5vw, 30px)', fontWeight: 900, color: '#0f172a', margin: '0 0 8px' }}>
+            Kenapa Pilih DANAWARGA?
+          </h2>
+          <p style={{ color: '#64748b', fontSize: 14.5, lineHeight: 1.6, margin: 0 }}>
+            Kelola anggota, iuran bulanan, kas, arisan, dan simpan pinjam tanpa biaya langganan dan tanpa potongan penarikan dana.
+          </p>
+        </div>
+        <div className="dw-compare-card">
+          <div className="dw-compare-wrap">
+            <table className="dw-compare-table">
+              <thead>
+                <tr>
+                  <th scope="col">{HOME_COMPARISON_TABLE.headers[0]}</th>
+                  <th scope="col">{HOME_COMPARISON_TABLE.headers[1]}</th>
+                  <th scope="col" className="dw-compare-brand">{HOME_COMPARISON_TABLE.headers[2]}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {HOME_COMPARISON_TABLE.rows.map(([fitur, lainnya, dw]) => (
+                  <tr key={fitur}>
+                    <th scope="row">{fitur}</th>
+                    <td>{lainnya}</td>
+                    <td className="dw-compare-win">{dw}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section className="dw-reveal" id="faq" style={{ padding: '56px 24px 64px', background: '#fff', borderTop: '1px solid #e2e8f0', scrollMarginTop: 64 }}>
+        <div style={{ maxWidth: 820, margin: '0 auto' }}>
+          <div style={{ textAlign: 'center', marginBottom: 24 }}>
+            <h2 style={{ fontSize: 'clamp(22px, 5vw, 28px)', fontWeight: 900, color: '#0f172a', margin: '0 0 8px' }}>
+              Pertanyaan yang Sering Diajukan
+            </h2>
+            <p style={{ color: '#64748b', fontSize: 14, margin: 0 }}>
+              Informasi singkat soal aplikasi iuran RT gratis, iuran bulanan, dan cara download aplikasi RT di HP.
+            </p>
+          </div>
+          <div style={{ display: 'grid', gap: 12 }}>
+            {LANDING_FAQS.map(([question, answer]) => (
+              <details
+                key={question}
+                style={{
+                  border: '1px solid #e2e8f0',
+                  borderRadius: 14,
+                  padding: '14px 18px',
+                  background: '#f8fafc',
+                }}
+              >
+                <summary style={{ fontWeight: 800, fontSize: 14, color: '#0f172a', cursor: 'pointer', lineHeight: 1.5 }}>
+                  {question}
+                </summary>
+                <p style={{ margin: '10px 0 0', fontSize: 13.5, lineHeight: 1.7, color: '#475569' }}>
+                  {answer}
+                </p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
       <section id="demo-akun" className="dw-hero-shell dw-reveal" style={{ background: 'linear-gradient(135deg, #dc2626 0%, #7f1d1d 100%)', padding: '64px 24px', textAlign: 'center', color: '#fff', scrollMarginTop: 64 }}>
         <span className="dw-hero-orb dw-hero-orb-one" aria-hidden="true" />
         <span className="dw-hero-orb dw-hero-orb-two" aria-hidden="true" />
@@ -736,40 +805,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section className="dw-reveal" id="faq" style={{ padding: '56px 24px 36px', background: '#fff' }}>
-        <div style={{ maxWidth: 820, margin: '0 auto' }}>
-          <div style={{ textAlign: 'center', marginBottom: 24 }}>
-            <h2 style={{ fontSize: 'clamp(22px, 5vw, 28px)', fontWeight: 900, color: '#0f172a', margin: '0 0 8px' }}>
-              Pertanyaan yang Sering Diajukan
-            </h2>
-            <p style={{ color: '#64748b', fontSize: 14, margin: 0 }}>
-              Informasi singkat soal aplikasi iuran RT gratis, iuran bulanan, dan cara download aplikasi RT di HP.
-            </p>
-          </div>
-          <div style={{ display: 'grid', gap: 12 }}>
-            {LANDING_FAQS.map(([question, answer]) => (
-              <details
-                key={question}
-                style={{
-                  border: '1px solid #e2e8f0',
-                  borderRadius: 14,
-                  padding: '14px 18px',
-                  background: '#f8fafc',
-                }}
-              >
-                <summary style={{ fontWeight: 800, fontSize: 14, color: '#0f172a', cursor: 'pointer', lineHeight: 1.5 }}>
-                  {question}
-                </summary>
-                <p style={{ margin: '10px 0 0', fontSize: 13.5, lineHeight: 1.7, color: '#475569' }}>
-                  {answer}
-                </p>
-              </details>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="dw-reveal" id="install-app" style={{ padding: '0 24px 28px', background: '#fff', scrollMarginTop: 84 }}>
+      <section className="dw-reveal" id="install-app" style={{ padding: '32px 24px 28px', background: '#fff', scrollMarginTop: 84 }}>
         <div
           style={{
             maxWidth: 760,
@@ -902,6 +938,7 @@ export default function LandingPage() {
             </div>
             <nav aria-label="Panduan dan artikel DANAWARGA" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '8px 14px', fontSize: 12, lineHeight: 1.6, maxWidth: 860 }}>
               <Link to="/aplikasi-iuran-kas-rt-rw" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi Iuran RT Gratis</Link>
+              <Link to="/aplikasi-rt-online-gratis" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi RT Online</Link>
               <Link to="/aplikasi-iuran-bulanan-warga" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi Iuran Bulanan</Link>
               <Link to="/download-aplikasi-rt" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Download Aplikasi RT</Link>
               <Link to="/aplikasi-ipl-perumahan" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi IPL Perumahan</Link>

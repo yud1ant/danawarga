@@ -186,7 +186,7 @@ export function SeoIplPerumahanPage() {
   return (
     <SeoPillarArticle
       path="/aplikasi-ipl-perumahan"
-      topic="Aplikasi IPL perumahan, iuran cluster & bukti QRIS"
+      topic="Aplikasi iuran IPL, iuran perumahan, cluster & bukti QRIS"
       audience="Pengurus perumahan, cluster, kompleks & paguyuban"
       primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
       secondaryCta={{ to: '/download-aplikasi-rt', label: 'Download Aplikasi' }}
@@ -286,6 +286,18 @@ export function SeoPaguyubanPage() {
       audience="Pengurus paguyuban, organisasi kecil, PKK & komunitas"
       primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
       secondaryCta={{ to: '/download-aplikasi-rt', label: 'Pasang di HP' }}
+    />
+  );
+}
+
+export function SeoRtOnlinePage() {
+  return (
+    <SeoPillarArticle
+      path="/aplikasi-rt-online-gratis"
+      topic="Aplikasi RT online gratis berbasis web/PWA, kas tanpa batas & TTD QR"
+      audience="Pengurus RT/RW, bendahara, sekretaris & warga"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/download-aplikasi-rt', label: 'Download Aplikasi RT' }}
     />
   );
 }

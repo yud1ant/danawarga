@@ -188,9 +188,9 @@ export default function SyaratKetentuanPage() {
 
           <section>
             <h2 style={sectionTitleStyle}>6. Biaya Layanan</h2>
-            <p style={paragraphStyle}>DANAWARGA merupakan proyek sosial yang didedikasikan untuk membantu pengelolaan keuangan komunitas warga Indonesia.</p>
-            <p style={paragraphStyle}>Layanan inti DANAWARGA disediakan secara gratis. Jika di kemudian hari terdapat fitur tambahan berbayar, hal tersebut akan diinformasikan terlebih dahulu kepada pengguna.</p>
-            <p style={paragraphStyle}>DANAWARGA berkomitmen untuk tetap dapat diakses oleh seluruh komunitas.</p>
+            <p style={paragraphStyle}>DANAWARGA merupakan proyek sosial yang dibuat oleh seorang Ketua RT dan didedikasikan untuk membantu pengelolaan keuangan komunitas warga Indonesia.</p>
+            <p style={paragraphStyle}>Seluruh layanan DANAWARGA disediakan 100% gratis tanpa biaya langganan, tanpa biaya per anggota atau unit, tanpa batas transaksi, dan tanpa rencana untuk dijadikan berbayar.</p>
+            <p style={paragraphStyle}>DANAWARGA berkomitmen untuk tetap dapat diakses secara gratis oleh seluruh komunitas.</p>
           </section>
 
           <section>

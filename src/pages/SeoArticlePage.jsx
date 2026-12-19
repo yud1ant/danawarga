@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { BRAND_NAME, LOGO_SRC } from '../constants';
 import { getSeoPage } from '../seo/seoCatalog';
 import { useSeoHead } from '../seo/useSeoHead';
-import { SeoFaqSection, SeoTldr } from '../seo/SeoBlocks';
+import { SeoComparisonTable, SeoFaqSection, SeoTldr } from '../seo/SeoBlocks';
 import './SeoArticlePage.css';
 
 const seoEntry = getSeoPage('/aplikasi-iuran-kas-rt-rw');
@@ -180,6 +180,8 @@ export default function SeoArticlePage() {
             <li>Memiliki fitur administrasi warga.</li>
             <li>Berbasis web sehingga mudah diakses.</li>
           </ul>
+
+          <SeoComparisonTable table={seoEntry.comparisonTable} />
 
           <SeoFaqSection faqs={seoEntry.faqs} id="iuran-kas-rt-faq" />
 

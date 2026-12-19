@@ -5,9 +5,18 @@ import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import { LOGO_SRC, BRAND_NAME, BRAND_TAGLINE } from '../constants';
 import { COMMUNITY_REGISTRATION_ENABLED } from '../config/featureFlags';
+import { useSeoHead } from '../seo/useSeoHead';
 import RegisterTermsModal from '../components/RegisterTermsModal';
 
 export default function LoginPage() {
+  useSeoHead('/login', {
+    title: 'Login Aplikasi Iuran RT & Kas Warga | DANAWARGA',
+    description:
+      'Masuk ke akun DANAWARGA untuk mengelola iuran warga, kas RT/RW, arisan, tabungan, dan laporan komunitas secara gratis dari HP atau laptop.',
+    type: 'website',
+    robots: 'index, follow',
+    skipSchema: true,
+  });
   const navigate = useNavigate();
   const { login, isLoading } = useAuthStore();
   const { wargaList, settings } = useAppStore(useShallow(s => ({ wargaList: s.wargaList, settings: s.settings })));
@@ -47,7 +56,7 @@ export default function LoginPage() {
       <div style={{ width: '100%', maxWidth: 400, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
       <div style={{ background: '#fff', borderRadius: 20, padding: 28, width: '100%', maxWidth: 400, boxShadow: '0 20px 60px rgba(0,0,0,.2)' }}>
         <div style={{ textAlign: 'center', marginBottom: 24 }}>
-          <img src={LOGO_SRC} style={{ height: 64, width: 'auto', borderRadius: 12, marginBottom: 12, display: 'block', margin: '0 auto 12px' }} alt="Logo" />
+          <img src={LOGO_SRC} style={{ height: 64, width: 'auto', borderRadius: 12, marginBottom: 12, display: 'block', margin: '0 auto 12px' }} alt="Logo DANAWARGA" />
           <h1 style={{ fontSize: 22, fontWeight: 900, color: '#0f172a', letterSpacing: '.5px', textTransform: 'uppercase' }}>{BRAND_NAME}</h1>
           <p style={{ fontSize: 13, color: '#64748b', marginTop: 4 }}>{BRAND_TAGLINE}</p>
         </div>
@@ -153,7 +162,7 @@ export default function LoginPage() {
         )}
       </div>
       {!isStandalone && (
-        <div style={{ marginTop: 14, textAlign: 'center' }}>
+        <div style={{ marginTop: 16, textAlign: 'center', maxWidth: 380 }}>
           <Link
             to="/"
             style={{
@@ -164,12 +173,29 @@ export default function LoginPage() {
               fontSize: 13,
               fontWeight: 800,
               textDecoration: 'none',
-              textShadow: '0 2px 10px rgba(0,0,0,.2)'
+              textShadow: '0 2px 10px rgba(0,0,0,.2)',
             }}
           >
             Beranda
             <span aria-hidden="true">{">"}</span>
           </Link>
+          <p style={{ margin: '14px 0 10px', fontSize: 12.5, lineHeight: 1.6, color: 'rgba(255,255,255,.92)' }}>
+            Satu akun untuk mengakses kas, iuran warga, arisan, dan tabungan lintas komunitas (RT/RW, masjid, PKK, atau paguyuban) dari Android, iPhone, dan laptop.
+          </p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '8px 14px', fontSize: 12, fontWeight: 700 }}>
+            <Link to="/#demo-akun" style={{ color: '#fff', textDecoration: 'underline', textUnderlineOffset: 3 }}>
+              Lihat Akun Demo
+            </Link>
+            <Link to="/download-aplikasi-rt" style={{ color: '#fff', textDecoration: 'underline', textUnderlineOffset: 3 }}>
+              Cara Pasang di HP
+            </Link>
+            <Link to="/about" style={{ color: '#fff', textDecoration: 'underline', textUnderlineOffset: 3 }}>
+              Tentang DANAWARGA
+            </Link>
+          </div>
+          <p style={{ margin: '10px 0 0', fontSize: 11.5, color: 'rgba(255,255,255,.8)' }}>
+            100% gratis · Bukan pinjol · Data antar komunitas terpisah
+          </p>
         </div>
       )}
       </div>

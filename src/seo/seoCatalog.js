@@ -11,6 +11,25 @@ export const OG_IMAGE_HEIGHT = '630';
 export const CONTACT_EMAIL = 'dev@danawarga.id';
 export const DEFAULT_DATE_MODIFIED = '2026-12-19';
 
+export const HOME_COMPARISON_TABLE = {
+  caption: 'Kenapa Pilih DANAWARGA?',
+  headers: ['Fitur', 'Aplikasi iuran lainnya', 'DANAWARGA'],
+  rows: [
+    ['Biaya langganan bulanan', 'Berbayar per bulan / per KK', 'Rp 0'],
+    ['Potongan / biaya penarikan dana', 'Ada biaya layanan/PPN di gateway', 'Rp 0 (langsung ke rekening komunitas)'],
+    ['Jumlah anggota / KK', 'Dibatasi paket gratis', 'Tanpa batas'],
+    ['Transaksi kas per bulan', 'Dibatasi kuota bulanan', 'Tanpa batas'],
+    ['Laporan PDF bertanda tangan QR', 'Sering di paket berbayar', '✓ Tersedia gratis'],
+    ['Multi Payment + bukti transfer/QRIS', 'Umumnya hanya iuran dasar', '✓ Tersedia gratis'],
+    ['Koordinator wilayah (Dawis)', 'Jarang tersedia', '✓ Tersedia gratis'],
+    ['Arisan digital multi-slot & kocokan', 'Terpisah / berbayar', '✓ Tersedia gratis'],
+    ['Simpan pinjam (Tabungan & Pinjaman)', 'Tidak tersedia', '✓ Tersedia gratis (opsional)'],
+    ['Notifikasi push & pengingat', 'Terbatas / berbayar', '✓ Tersedia gratis'],
+    ['Akses perangkat', 'Umumnya khusus 1 platform', '✓ Android, iPhone & Laptop'],
+    ['Multi-komunitas (1 akun banyak komunitas)', '1 akun = 1 komunitas', '✓ Tersedia gratis'],
+  ],
+};
+
 export const LANDING_FAQS = [
   [
     'Apakah ada aplikasi iuran RT gratis yang bisa dipakai tanpa biaya langganan?',
@@ -18,7 +37,7 @@ export const LANDING_FAQS = [
   ],
   [
     'Kenapa DANAWARGA gratis? Apakah ada jebakan biaya atau pinjol?',
-    'DANAWARGA dikembangkan sebagai alat bantu pencatatan komunitas independen agar pengurus RT/RW, masjid, dan paguyuban bisa merapikan kas tanpa terbebani biaya langganan bulanan. Aplikasi ini bukan pinjol, tidak menyimpan dana warga, dan tidak memaksa biaya untuk fitur inti; bila kelak ada layanan tambahan opsional, informasinya akan disampaikan terbuka terlebih dahulu.',
+    'Tidak ada jebakan biaya dan DANAWARGA bukan pinjol. Aplikasi ini dibuat langsung oleh seorang Ketua RT untuk kebutuhan pencatatan lingkungan sendiri, lalu dibagikan 100% gratis agar pengurus RT/RW, masjid, dan paguyuban lain bisa merapikan kas tanpa biaya langganan, tanpa batas anggota, dan tanpa potongan apa pun. Tidak ada rencana menjadikannya berbayar, dan DANAWARGA tidak pernah menyimpan dana warga.',
   ],
   [
     'Bagaimana cara kerja aplikasi iuran bulanan di DANAWARGA?',
@@ -31,6 +50,10 @@ export const LANDING_FAQS = [
   [
     'Apakah DANAWARGA termasuk aplikasi pinjol (pinjaman online)?',
     'Bukan. DANAWARGA bukan aplikasi pinjol dan tidak menyalurkan dana pinjaman kepada publik. Fitur simpan pinjam di dalam DANAWARGA hanyalah alat pencatatan internal bagi komunitas (RT/RW, arisan, atau paguyuban) yang memang mengelola dana bersama secara mandiri.',
+  ],
+  [
+    'Apakah pembayaran transfer atau QRIS di DANAWARGA terverifikasi otomatis?',
+    'Belum. Saat ini DANAWARGA belum menggunakan payment gateway otomatis, sehingga pembayaran transfer/QRIS memakai unggah bukti foto dan persetujuan manual (approval) oleh admin atau bendahara. Namun pencatatannya tetap otomatis: begitu disetujui, pembayaran langsung tercatat ke kas dan status warga ikut diperbarui. Secara teknis payment gateway bisa saja dipakai, namun justru akan menimbulkan biaya layanan/potongan. Dengan cara ini, uang warga masuk 100% langsung ke rekening komunitas sendiri tanpa potongan dan tanpa penahanan saldo.',
   ],
   [
     'Apakah data warga dan keuangan komunitas saya aman?',
@@ -239,6 +262,7 @@ export const SEO_PAGES = [
         ],
       },
     ],
+    comparisonTable: HOME_COMPARISON_TABLE,
     faqs: LANDING_FAQS,
     related: [
       '/aplikasi-iuran-kas-rt-rw',
@@ -265,7 +289,7 @@ export const SEO_PAGES = [
     priority: '0.9',
     eyebrow: 'Panduan Iuran Bulanan',
     tldr:
-      'Aplikasi iuran bulanan membantu pengurus RT/RW dan komunitas menagih serta merekap kewajiban rutin warga setiap bulan tanpa buku manual atau rumus spreadsheet yang rawan rusak. Di DANAWARGA, pengurus dapat mengatur banyak jenis iuran bulanan, bulan mulai ditagih per warga, pembayaran rapel beberapa bulan sekaligus (Multi Payment), serta rekap tunggakan otomatis secara gratis.',
+      'Aplikasi iuran bulanan membantu pengurus RT/RW dan komunitas menagih serta merekap pembayaran iuran warga setiap bulan tanpa buku manual atau rumus spreadsheet yang rawan rusak. Di DANAWARGA, pengurus dapat mengatur banyak jenis iuran bulanan, bulan mulai ditagih per warga, pembayaran rapel beberapa bulan sekaligus (Multi Payment tunai/transfer/QRIS), rekap tunggakan otomatis, dan laporan PDF QR secara gratis (Rp 0 tanpa biaya transaksi/MDR).',
     sections: [
       {
         heading: 'Tantangan Mengelola Iuran Bulanan Warga secara Manual',
@@ -290,22 +314,15 @@ export const SEO_PAGES = [
         ],
       },
     ],
-    comparisonTable: {
-      caption: 'Perbandingan Cara Mengelola Iuran Bulanan Warga',
-      headers: ['Aspek', 'Buku Tulis', 'Excel / Spreadsheet', 'DANAWARGA (Gratis)'],
-      rows: [
-        ['Rekap tunggakan otomatis', 'Manual', 'Perlu rumus manual', 'Otomatis per warga & bulan'],
-        ['Warga baru masuk tengah tahun', 'Catatan terpisah', 'Rawan salah rumus', 'Ada bulan mulai ditagih per warga'],
-        ['Bayar rapel banyak bulan', 'Rawan dobel catat', 'Perlu banyak kolom', 'Didukung lewat Multi Payment'],
-        ['Bukti transfer / QRIS', 'Simpan di galeri/WA', 'Tidak terlampir rapi', 'Foto bukti tersimpan di transaksi'],
-        ['Transparansi ke warga', 'Tunggu rapat RT', 'Kirim file PDF manual', 'Bisa dipantau dari HP masing-masing'],
-        ['Biaya', 'Gratis', 'Gratis', 'Gratis (tanpa langganan)'],
-      ],
-    },
+    comparisonTable: HOME_COMPARISON_TABLE,
     faqs: [
       [
         'Apakah aplikasi iuran bulanan DANAWARGA gratis untuk RT/RW?',
-        'Ya. Fitur inti pencatatan iuran bulanan warga, daftar tunggakan, kas RT/RW, dan laporan PDF di DANAWARGA dapat digunakan gratis tanpa biaya langganan.',
+        'Ya. Fitur inti pencatatan pembayaran iuran warga, tagihan bulanan, daftar tunggakan, kas RT/RW, dan laporan PDF bertanda tangan QR di DANAWARGA gratis (Rp 0) tanpa biaya langganan, tanpa batas anggota, dan tanpa biaya transaksi/MDR.',
+      ],
+      [
+        'Apakah pembayaran iuran warga lewat transfer atau QRIS terverifikasi otomatis?',
+        'Belum. Saat ini DANAWARGA belum menggunakan payment gateway otomatis, sehingga pembayaran transfer/QRIS memakai unggah bukti foto dan approval manual oleh admin atau bendahara. Namun pencatatannya tetap otomatis: begitu disetujui, pembayaran langsung tercatat ke kas dan status warga ikut diperbarui. Dengan cara ini uang warga masuk 100% langsung ke rekening komunitas tanpa potongan biaya layanan/MDR.',
       ],
       [
         'Bagaimana jika ada warga baru yang masuk di bulan Juni?',
@@ -413,68 +430,85 @@ export const SEO_PAGES = [
     path: '/aplikasi-ipl-perumahan',
     group: 'Komunitas',
     type: 'article',
-    title: 'Aplikasi IPL Perumahan & Iuran Cluster Gratis: Rapi, Transparan, Mudah',
-    shortTitle: 'Aplikasi IPL Perumahan',
+    title: 'Aplikasi Iuran IPL & Iuran Perumahan Gratis (Rp 0 Tanpa Batas)',
+    shortTitle: 'Aplikasi Iuran IPL & Perumahan',
     description:
-      'Cari aplikasi IPL perumahan atau aplikasi iuran cluster gratis? Kelola tagihan IPL bulanan, keamanan, kebersihan, tunggakan, bukti transfer/QRIS, dan laporan PDF dengan DANAWARGA.',
+      'Aplikasi iuran IPL dan iuran perumahan gratis (Rp 0), tanpa biaya per rumah, kuota unit, atau masa trial. Kelola tagihan cluster, tunggakan, dan PDF QR.',
     datePublished: DEFAULT_DATE_MODIFIED,
     dateModified: DEFAULT_DATE_MODIFIED,
     changefreq: 'weekly',
     priority: '0.85',
-    eyebrow: 'Perumahan, Cluster & Kompleks',
+    eyebrow: 'Iuran IPL, Perumahan & Cluster',
     tldr:
-      'DANAWARGA dapat digunakan sebagai aplikasi IPL perumahan dan aplikasi iuran cluster gratis untuk pengurus lingkungan maupun paguyuban warga. Pengurus dapat mengatur beberapa jenis tagihan bulanan (IPL, keamanan, sampah, kas paguyuban), menentukan bulan mulai ditagih penghuni baru, menerima bukti transfer/QRIS lewat Multi Payment, serta membagikan laporan kas PDF bertanda tangan QR.',
+      'DANAWARGA adalah aplikasi iuran IPL dan aplikasi iuran perumahan gratis (Rp 0) untuk pengurus perumahan, cluster, kompleks, maupun paguyuban warga swakelola. Tanpa biaya per rumah, tanpa batas unit/KK, dan tanpa masa uji coba (trial). Pengurus dapat memisahkan pos tagihan (IPL, keamanan, sampah, kas paguyuban), mengatur bulan mulai ditagih penghuni baru, menerima bukti transfer/QRIS lewat Multi Payment, memantau tunggakan, serta membagikan laporan kas PDF bertanda tangan QR.',
     sections: [
       {
-        heading: 'Kenapa Pengurus Perumahan & Cluster Membutuhkan Aplikasi IPL?',
+        heading: 'Kenapa Banyak Pengurus Mencari Aplikasi Iuran IPL Gratis Tanpa Biaya per Rumah?',
         bullets: [
-          'Penghuni perumahan beragam: pemilik tetap, penyewa baru, hingga rumah kosong dengan aturan tagihan berbeda.',
-          'Pembayaran IPL sering dilakukan lewat transfer bank atau QRIS sehingga bukti bayar menumpuk di chat grup.',
-          'Satu kompleks dapat memiliki beberapa pos dana sekaligus (kas IPL, keamanan, kebersihan, perbaikan jalan, atau dana sosial).',
-          'Warga cluster menuntut transparansi penggunaan dana serta laporan bulanan yang rapi dan mudah diverifikasi.',
+          'Sebagian besar aplikasi iuran perumahan dan IPL menerapkan langganan bulanan, biaya per rumah/unit, masa trial terbatas (3–90 hari), atau biaya layanan per tagihan online.',
+          'Saat jumlah rumah dalam cluster bertambah, biaya langganan ikut membengkak dan membebani kas operasional lingkungan.',
+          'Penghuni perumahan beragam — pemilik tetap, penyewa baru, hingga rumah kosong — sehingga tagihan perlu diatur per unit/bulan mulai ditagih.',
+          'Bukti transfer dan QRIS sering menumpuk di chat grup WhatsApp, membuat rekonsiliasi bulanan dan pelaporan ke warga rawan selisih.',
         ],
       },
       {
-        heading: 'Fitur Utama untuk Pengelolaan IPL Perumahan & Cluster',
+        heading: 'Fitur Utama untuk Pengelolaan Iuran IPL & Perumahan',
         bullets: [
-          'Multi-jenis iuran: pisahkan IPL utama, uang keamanan, iuran sampah, atau patungan perbaikan fasilitas.',
+          'Gratis tanpa batas: Rp 0 langganan bulanan, Rp 0 biaya per rumah, tanpa batas jumlah rumah/KK, dan tanpa batas transaksi kas.',
+          'Multi-jenis iuran: pisahkan IPL (Iuran Pengelolaan Lingkungan), uang keamanan, iuran sampah, maupun patungan perbaikan fasilitas.',
           'Bulan mulai ditagih per penghuni/rumah sehingga penghuni baru tidak tercatat menunggak bulan sebelum masuk.',
-          'Multi Payment: penghuni dapat membayar beberapa bulan IPL sekaligus dan mengunggah bukti transfer/QRIS.',
+          'Multi Payment: penghuni dapat membayar rapel beberapa bulan IPL sekaligus dan mengunggah bukti transfer atau QRIS.',
           'Koordinator blok/gang (Dawis) untuk lingkungan yang masih menarik sebagian pembayaran secara tunai.',
           'Multi dompet dana & pindah dana untuk memisahkan kas operasional dan dana cadangan fasilitas.',
-          'Laporan keuangan PDF dengan tanda tangan QR untuk dibagikan ke grup WhatsApp perumahan setiap bulan.',
+          'Notifikasi push lintas perangkat (Android, iPhone, dan laptop) serta laporan keuangan PDF bertanda tangan QR untuk grup WA.',
         ],
       },
     ],
     comparisonTable: {
-      caption: 'Perbandingan Pengelolaan IPL Perumahan & Cluster',
-      headers: ['Kebutuhan Pengurus', 'Spreadsheet Manual', 'DANAWARGA (Gratis)'],
+      caption: 'Perbandingan Aplikasi Iuran IPL & Perumahan',
+      headers: ['Fitur', 'Aplikasi IPL lainnya', 'DANAWARGA'],
       rows: [
-        ['Tagihan penghuni baru / pindah', 'Ubah rumus satu per satu', 'Atur bulan mulai ditagih per warga'],
-        ['Pembayaran rapel 3–12 bulan', 'Perlu banyak kolom ceklis', 'Otomatis lewat Multi Payment'],
-        ['Verifikasi bukti transfer/QRIS', 'Cari manual di chat WA', 'Tersimpan rapi per transaksi & diverifikasi'],
-        ['Pemisahan kas operasional & cadangan', 'Sheet terpisah rawan selisih', 'Multi dompet dana + pindah dana tercatat'],
-        ['Akses penghuni cek status lunas', 'Harus tanya bendahara', 'Cek mandiri dari HP Android/iPhone'],
-        ['Biaya langganan', 'Gratis', 'Gratis untuk fitur inti'],
+        ['Biaya langganan bulanan', 'Umumnya berbayar per bulan', 'Rp 0'],
+        ['Biaya per rumah / unit', 'Sering dihitung per rumah / KK', 'Rp 0 (tanpa biaya per rumah)'],
+        ['Masa uji coba (trial)', 'Umumnya 3–90 hari lalu berbayar', 'Gratis tanpa batas waktu'],
+        ['Jumlah rumah / unit & transaksi', 'Dibatasi kuota paket gratis', 'Tanpa batas'],
+        ['Potongan / biaya penarikan dana', 'Ada biaya layanan/PPN di gateway', 'Rp 0 (langsung ke rekening komunitas)'],
+        ['Multi-jenis tagihan (IPL, sampah, keamanan)', 'Umumnya tersedia', '✓ Tersedia gratis'],
+        ['Bulan mulai ditagih (penghuni baru)', 'Berbeda tiap aplikasi', '✓ Tersedia gratis'],
+        ['Multi Payment + bukti transfer/QRIS', 'Sering berbayar / kena potongan', '✓ Tersedia gratis'],
+        ['Laporan PDF bertanda tangan QR', 'Sering di paket berbayar', '✓ Tersedia gratis'],
+        ['Koordinator blok / gang (Dawis)', 'Jarang tersedia', '✓ Tersedia gratis'],
+        ['Notifikasi push & pengingat', 'Terbatas / berbayar', '✓ Tersedia gratis'],
+        ['Akses perangkat', 'Umumnya khusus 1 platform', '✓ Android, iPhone & Laptop'],
+        ['Multi-komunitas (1 akun banyak komunitas)', '1 akun = 1 komunitas', '✓ Tersedia gratis'],
       ],
     },
     faqs: [
       [
-        'Apakah aplikasi IPL perumahan DANAWARGA gratis?',
-        'Ya. Fitur inti pengelolaan IPL perumahan, tagihan bulanan cluster, tunggakan, Multi Payment bukti transfer/QRIS, dan laporan PDF gratis tanpa biaya langganan wajib.',
+        'Apakah aplikasi iuran IPL dan perumahan DANAWARGA benar-benar gratis tanpa biaya per rumah?',
+        'Ya. DANAWARGA gratis (Rp 0) tanpa biaya langganan bulanan, tanpa biaya per rumah/unit, tanpa batas jumlah KK maupun transaksi, dan tanpa masa uji coba (trial). Seluruh fitur inti seperti tagihan IPL, keamanan, sampah, tunggakan, Multi Payment, dan laporan PDF bertanda tangan QR bisa dipakai penuh.',
       ],
       [
-        'Apakah bisa membedakan nomor blok atau rumah warga?',
-        'Bisa. Pengurus dapat menambahkan kolom custom (misalnya Blok/Nomor Rumah atau Status Huni) serta mengelompokkan warga per wilayah/koordinator (Dawis).',
+        'Apakah pembayaran transfer atau QRIS di aplikasi iuran IPL terverifikasi otomatis?',
+        'Belum. Saat ini DANAWARGA belum memakai payment gateway otomatis, sehingga pembayaran transfer/QRIS memakai unggah bukti foto dan persetujuan manual (approval) oleh admin atau bendahara. Namun pencatatannya tetap otomatis: begitu disetujui, pembayaran langsung tercatat ke kas dan status penghuni ikut diperbarui. Dengan cara ini tidak ada potongan biaya layanan/PPN gateway, dan dana IPL masuk 100% langsung ke rekening komunitas.',
+      ],
+      [
+        'Apakah DANAWARGA menyediakan integrasi akses gerbang cluster atau palang pintu otomatis?',
+        'Belum. DANAWARGA berfokus pada pencatatan iuran IPL, kas operasional, tunggakan, komunikasi warga, dan transparansi laporan keuangan PDF tanpa biaya. Jika perumahan Anda membutuhkan integrasi hardware palang pintu/kartu akses gerbang otomatis, sistem tersebut perlu dijalankan terpisah.',
+      ],
+      [
+        'Apakah bisa membedakan nomor blok, nomor rumah, atau status huni?',
+        'Bisa. Pengurus dapat menambahkan kolom custom (misalnya Blok/Nomor Rumah atau Pemilik/Penyewa), mengatur bulan mulai ditagih per rumah, serta mengelompokkan penghuni per blok atau koordinator (Dawis).',
       ],
       [
         'Bagaimana jika satu pengurus mengelola dua cluster atau RT dan paguyuban sekaligus?',
-        'DANAWARGA mendukung multi-komunitas (satu akun, banyak komunitas) dengan data warga, kas, dan laporan yang terpisah penuh di masing-masing lingkungan.',
+        'DANAWARGA mendukung multi-komunitas (satu akun banyak komunitas) dengan data warga, tagihan IPL, kas, dan laporan yang terpisah penuh di masing-masing lingkungan.',
       ],
     ],
     related: [
       '/aplikasi-iuran-bulanan-warga',
-      '/aplikasi-iuran-kas-rt-rw',
+      '/aplikasi-manajemen-iuran-warga',
+      '/aplikasi-rt-online-gratis',
       '/contoh-laporan-kas-rt-bulanan',
       '/contoh-pesan-tagih-iuran-rt-wa',
       '/download-aplikasi-rt',
@@ -487,7 +521,7 @@ export const SEO_PAGES = [
     title: 'Aplikasi Kas Masjid Gratis: Catat Infaq, Donasi & Laporan Keuangan Rapi',
     shortTitle: 'Aplikasi Kas Masjid Gratis',
     description:
-      'Gunakan aplikasi kas masjid gratis DANAWARGA untuk mencatat infaq, sedekah, donasi pembangunan, kas operasional, pengeluaran dengan bukti foto, dan laporan keuangan PDF transparan.',
+      'Aplikasi kas masjid gratis untuk catat infaq, sedekah, donasi pembangunan, kas operasional, bukti nota, inventaris, dan laporan PDF jamaah.',
     datePublished: DEFAULT_DATE_MODIFIED,
     dateModified: DEFAULT_DATE_MODIFIED,
     changefreq: 'weekly',
@@ -557,7 +591,7 @@ export const SEO_PAGES = [
     title: 'Contoh Laporan Kas RT Bulanan & Format PDF untuk Bendahara RT',
     shortTitle: 'Contoh Laporan Kas RT Bulanan',
     description:
-      'Lihat contoh laporan kas RT bulanan yang rapi dan transparan lengkap dengan struktur pemasukan, pengeluaran, tunggakan, dan cara membuatnya otomatis dengan aplikasi bendahara RT gratis.',
+      'Contoh laporan kas RT bulanan rapi lengkap dengan tabel transaksi, saldo awal-akhir, dan cara membuatnya otomatis di aplikasi bendahara RT gratis.',
     datePublished: DEFAULT_DATE_MODIFIED,
     dateModified: DEFAULT_DATE_MODIFIED,
     changefreq: 'weekly',
@@ -629,7 +663,7 @@ export const SEO_PAGES = [
     title: 'Aplikasi Kocok Arisan Online Gratis di HP untuk PKK, RT & Keluarga',
     shortTitle: 'Aplikasi Kocok Arisan Online',
     description:
-      'Cari aplikasi kocok arisan online gratis yang bisa dipakai di HP? Kelola peserta multi-slot, setoran bulanan, kocokan pemenang transparan, mode simulasi, dan kocok ulang di DANAWARGA.',
+      'Aplikasi kocok arisan online gratis di HP. Kelola peserta multi-slot, setoran bulanan, kocokan transparan, mode simulasi, dan kocok ulang di DANAWARGA.',
     datePublished: DEFAULT_DATE_MODIFIED,
     dateModified: DEFAULT_DATE_MODIFIED,
     changefreq: 'weekly',
@@ -890,7 +924,7 @@ export const SEO_PAGES = [
     title: 'Aplikasi Koperasi Simpan Pinjam Gratis untuk Koperasi Kecil & Komunitas',
     shortTitle: 'Aplikasi Koperasi Simpan Pinjam Gratis',
     description:
-      'Cari aplikasi koperasi simpan pinjam gratis untuk koperasi kecil, RT, atau paguyuban? Catat simpanan, penarikan, pinjaman internal, angsuran, Buku Tabungan, Kartu Pinjaman, dan SHU.',
+      'Aplikasi koperasi simpan pinjam gratis untuk koperasi kecil & komunitas: catat simpanan, pinjaman, angsuran, Buku Tabungan, Kartu Pinjaman, dan SHU.',
     datePublished: DEFAULT_DATE_MODIFIED,
     dateModified: DEFAULT_DATE_MODIFIED,
     changefreq: 'weekly',
@@ -958,7 +992,7 @@ export const SEO_PAGES = [
     title: 'Aplikasi Kas Paguyuban Gratis untuk Grup, PKK, Karang Taruna & Alumni',
     shortTitle: 'Aplikasi Kas Paguyuban Gratis',
     description:
-      'Kelola iuran anggota, kas bersama, donasi kegiatan, arisan, daftar anggota, dan laporan keuangan PDF untuk paguyuban, PKK, karang taruna, alumni, dan komunitas keluarga secara gratis.',
+      'Aplikasi kas paguyuban gratis untuk PKK, karang taruna, alumni & grup keluarga. Kelola iuran, kas, donasi, arisan, polling, dan laporan PDF.',
     datePublished: DEFAULT_DATE_MODIFIED,
     dateModified: DEFAULT_DATE_MODIFIED,
     changefreq: 'weekly',
@@ -1023,41 +1057,49 @@ export const SEO_PAGES = [
     path: '/aplikasi-iuran-kas-rt-rw',
     group: 'Pillar',
     type: 'article',
-    title: 'Aplikasi Iuran RT Gratis: Kelola Kas RT/RW & Iuran Warga Online',
-    shortTitle: 'Aplikasi Iuran Kas RT/RW Gratis',
+    title: 'Aplikasi Iuran RT Gratis & Pencatat Keuangan RT Online | DANAWARGA',
+    shortTitle: 'Aplikasi Iuran & Pencatat Keuangan RT',
     description:
-      'DANAWARGA adalah aplikasi iuran RT gratis untuk membantu pengurus mengelola iuran warga, iuran bulanan, kas RT/RW, simpan pinjam, arisan, dan laporan keuangan PDF transparan.',
+      'Aplikasi pencatat keuangan RT dan iuran warga gratis (Rp 0, tanpa batas KK & transaksi). Catat kas RT/RW, tunggakan, multi-dompet, arisan & PDF QR.',
     datePublished: '2026-05-11',
     dateModified: DEFAULT_DATE_MODIFIED,
     changefreq: 'weekly',
     priority: '0.9',
-    eyebrow: 'Panduan Keuangan Warga',
+    eyebrow: 'Aplikasi Pencatat Keuangan RT',
     tldr:
-      'DANAWARGA adalah aplikasi iuran RT gratis berbasis web (PWA) yang membantu pengurus RT/RW mengelola iuran warga, kas masuk dan keluar, tunggakan bulanan, Multi Payment transfer/QRIS, arisan, simpan pinjam internal, serta laporan keuangan PDF ber-QR dalam satu sistem terpusat.',
+      'DANAWARGA adalah aplikasi pencatat keuangan RT dan aplikasi iuran RT gratis berbasis web (PWA) yang dibuat langsung oleh seorang Ketua RT. Tanpa biaya langganan, tanpa trial, tanpa batas jumlah warga/KK maupun transaksi kas per bulan, DANAWARGA membantu bendahara mencatat iuran warga, kas masuk-keluar multi-dompet, bukti nota, tunggakan bulanan, Multi Payment transfer/QRIS, arisan multi-slot, simpan pinjam internal, serta laporan keuangan PDF bertanda tangan QR langsung dari Android, iPhone, dan laptop.',
     sections: [
       {
-        heading: 'Fitur Penting dalam Aplikasi Iuran RT Gratis',
+        heading: 'Fitur Penting dalam Aplikasi Pencatat Keuangan RT Gratis',
         bullets: [
-          'Pencatatan iuran warga multi-jenis dengan bulan mulai ditagih per warga.',
-          'Pembayaran tunai, transfer bank, atau QRIS dengan bukti foto (Multi Payment).',
-          'Daftar tunggakan otomatis per bulan dan fitur koordinator wilayah (Dawis).',
-          'Kas masuk-keluar, beberapa dompet dana, pindah dana, dan laporan PDF bertanda tangan QR.',
-          'Simpan pinjam internal (opsional) dan arisan digital multi-slot.',
+          'Kas masuk-keluar multi-dompet dana (misalnya Kas RT, Keamanan, Kebersihan, Dana Sosial), pindah dana, dan lampiran bukti nota.',
+          'Pencatatan iuran warga multi-jenis dengan bulan mulai ditagih per warga dan rekap tunggakan otomatis.',
+          'Pembayaran tunai, transfer bank, atau QRIS dengan bukti foto (Multi Payment) serta koordinator wilayah (Dawis).',
+          'Laporan keuangan PDF bertanda tangan QR siap bagikan ke grup WA warga, tanpa terkunci di paket berbayar.',
+          'Bonus fitur komunitas: inventaris RT, arisan digital multi-slot, simpan pinjam internal (opsional), pengumuman, dan polling.',
+          '100% gratis (Rp 0): tanpa batas KK/anggota, tanpa batas transaksi bulanan, dan tanpa masa uji coba (trial).',
         ],
       },
     ],
+    comparisonTable: HOME_COMPARISON_TABLE,
     faqs: [
       [
-        'Apakah aplikasi iuran RT ini gratis untuk warga dan pengurus?',
-        'Ya, fitur inti DANAWARGA gratis untuk pengurus RT/RW maupun warga.',
+        'Apakah aplikasi pencatat keuangan RT DANAWARGA benar-benar gratis?',
+        'Ya. DANAWARGA dibuat langsung oleh seorang Ketua RT untuk kebutuhan lingkungan sendiri lalu dibagikan 100% gratis bagi pengurus RT/RW dan warga. Tidak ada biaya langganan, tidak ada batas anggota/KK maupun transaksi, dan tidak ada rencana menjadikannya berbayar.',
+      ],
+      [
+        'Apakah pembayaran transfer atau QRIS terverifikasi otomatis?',
+        'Belum. Pembayaran transfer/QRIS memakai unggah bukti foto dan approval manual oleh admin atau bendahara, namun pencatatannya tetap otomatis begitu disetujui (langsung masuk ke kas dan status warga ikut diperbarui). Dengan cara ini dana warga masuk 100% langsung ke rekening RT tanpa potongan biaya layanan/MDR.',
       ],
       [
         'Apakah data keuangan antar RT saling tercampur?',
-        'Tidak. DANAWARGA memakai sistem multi-komunitas dengan pemisah data per komunitas, sehingga data warga, kas, iuran, dan pengaturan setiap RT tersimpan terpisah.',
+        'Tidak. DANAWARGA memakai sistem multi-komunitas (satu akun banyak komunitas) dengan pemisah data penuh per komunitas, sehingga data warga, kas, iuran, dan pengaturan setiap RT tersimpan terpisah.',
       ],
     ],
     related: [
       '/aplikasi-iuran-bulanan-warga',
+      '/contoh-laporan-kas-rt-bulanan',
+      '/aplikasi-rt-online-gratis',
       '/download-aplikasi-rt',
       '/aplikasi-manajemen-iuran-warga',
       '/buku-kas-rt-excel',
@@ -1087,22 +1129,104 @@ export const SEO_PAGES = [
     ],
   },
   {
+    path: '/aplikasi-rt-online-gratis',
+    group: 'Pillar',
+    type: 'article',
+    title: 'Aplikasi RT Online Gratis (Web/PWA): Kas Tanpa Batas, Iuran & TTD QR',
+    shortTitle: 'Aplikasi RT Online Gratis',
+    description:
+      'Aplikasi RT online gratis berbasis web/PWA untuk Android, iPhone & laptop. Kelola data warga, iuran, kas tanpa batas, laporan PDF TTD QR, notifikasi push, dan pengumuman Rp 0.',
+    datePublished: DEFAULT_DATE_MODIFIED,
+    dateModified: DEFAULT_DATE_MODIFIED,
+    changefreq: 'weekly',
+    priority: '0.9',
+    eyebrow: 'Aplikasi RT Online Berbasis Web (PWA)',
+    tldr:
+      'DANAWARGA adalah aplikasi RT online gratis berbasis web/PWA yang bisa langsung dipakai dari HP Android, iPhone, maupun laptop tanpa biaya langganan (Rp 0). Pengurus mendapatkan data warga, iuran bulanan, kas tanpa batas anggota/KK dan tanpa batas transaksi, ekspor laporan PDF bertanda tangan QR, notifikasi push, pengumuman, polling, arsip digital, arisan, dan simpan pinjam internal.',
+    sections: [
+      {
+        heading: 'Fitur Lengkap Aplikasi RT Online DANAWARGA (100% Gratis)',
+        bullets: [
+          'Kas & transaksi tanpa batas: tidak ada kuota 5 transaksi/bulan maupun batas 30 KK/75 warga.',
+          'Ekspor laporan keuangan PDF bertanda tangan QR sudah termasuk gratis (tidak dikunci di paket berbayar).',
+          'Iuran warga & iuran bulanan multi-jenis, bulan mulai ditagih per warga, Multi Payment, dan daftar tunggakan otomatis.',
+          'Data warga, struktur keluarga, direktori, inventaris, galeri kegiatan, dan arsip dokumen komunitas.',
+          'Komunikasi RT online: pengumuman (broadcast), notifikasi push ke semua perangkat, polling warga, nomor penting, dan Kata Warga.',
+          'Multi-komunitas (1 akun banyak komunitas), arisan multi-slot, serta simpan pinjam internal opsional (bukan pinjol).',
+        ],
+      },
+      {
+        heading: 'Akses Mudah dari HP & Laptop (Tanpa Biaya Langganan)',
+        paragraphs: [
+          'Berbeda dari aplikasi RT online berbayar atau freemium yang membatasi jumlah KK dan mengunci laporan PDF di paket premium, DANAWARGA berjalan sebagai aplikasi web/PWA gratis di danawarga.id. Pengurus dan warga cukup masuk dari browser Chrome/Safari lalu memasang ikonnya ke layar utama HP.',
+          'Catatan jujur: saat ini DANAWARGA berfokus pada pengelolaan keuangan, iuran, data warga, komunikasi, dan arsip RT/RW (belum menyediakan modul scan KTP/surat pengantar kelurahan otomatis).',
+        ],
+      },
+    ],
+    comparisonTable: HOME_COMPARISON_TABLE,
+    faqs: [
+      [
+        'Apakah aplikasi RT online DANAWARGA benar-benar gratis tanpa batas KK dan transaksi?',
+        'Ya. Tidak ada batasan jumlah anggota/KK maupun kuota transaksi kas per bulan, dan tidak ada biaya langganan bulanan (Rp 0).',
+      ],
+      [
+        'Apakah ekspor laporan PDF dan tanda tangan QR termasuk gratis?',
+        'Ya. Pengurus dapat membuat dan membagikan laporan keuangan bulanan PDF bertanda tangan QR secara gratis tanpa perlu upgrade ke paket premium.',
+      ],
+      [
+        'Apakah aplikasi RT online ini bisa dipakai di Android, iPhone, dan komputer?',
+        'Bisa. DANAWARGA berbasis web/PWA sehingga berjalan lancar di HP Android, iPhone/iPad, tablet, maupun laptop.',
+      ],
+      [
+        'Apakah pembayaran transfer atau QRIS terverifikasi otomatis?',
+        'Belum. Saat ini pembayaran transfer/QRIS memakai unggah bukti foto dan approval manual oleh admin/bendahara, namun pencatatannya tetap otomatis begitu disetujui. Dengan cara ini uang masuk 100% langsung ke rekening RT tanpa potongan payment gateway.',
+      ],
+    ],
+    related: [
+      '/aplikasi-iuran-kas-rt-rw',
+      '/aplikasi-manajemen-iuran-warga',
+      '/aplikasi-iuran-bulanan-warga',
+      '/download-aplikasi-rt',
+      '/sistem-informasi-manajemen-rt',
+    ],
+  },
+  {
     path: '/aplikasi-manajemen-iuran-warga',
     group: 'Panduan',
     type: 'article',
-    title: 'Aplikasi Manajemen Iuran Warga agar Kas Komunitas Lebih Rapi',
-    shortTitle: 'Aplikasi Manajemen Iuran Warga',
+    title: 'Aplikasi Pembayaran Iuran Warga Gratis: Wajib, Sukarela & Kas',
+    shortTitle: 'Aplikasi Pembayaran Iuran Warga',
     description:
-      'Aplikasi manajemen iuran warga membantu pengurus mengelola pembayaran warga, multi iuran, tunggakan, kas, bukti QRIS/transfer, dan laporan komunitas dengan lebih tertib.',
+      'Aplikasi pembayaran iuran warga gratis (Rp 0, tanpa batas anggota & tanpa biaya transaksi/MDR). Dukung tunai, transfer/QRIS, Mode Warga & laporan PDF QR.',
     datePublished: '2026-05-24',
     dateModified: DEFAULT_DATE_MODIFIED,
-    changefreq: 'monthly',
-    priority: '0.8',
-    eyebrow: 'Manajemen Iuran Warga',
+    changefreq: 'weekly',
+    priority: '0.9',
+    eyebrow: 'Aplikasi Pembayaran Iuran Warga Gratis',
     tldr:
-      'Aplikasi manajemen iuran warga menyatukan daftar anggota, jenis iuran, pembayaran tunai/transfer/QRIS, tunggakan, dan rekap kas dalam satu sistem sehingga bendahara dapat menjawab status pembayaran warga dalam hitungan detik.',
+      'DANAWARGA adalah aplikasi pembayaran iuran warga gratis (Rp 0 tanpa biaya langganan, tanpa batas anggota/KK, tanpa batas transaksi, dan Rp 0 biaya transaksi/MDR) yang menggabungkan dashboard pengurus dan Mode Warga dalam satu aplikasi web/PWA. Mendukung pembayaran tunai, transfer bank, dan QRIS dengan unggah bukti lewat Multi Payment, iuran wajib/bulanan maupun sukarela, koordinator wilayah (Dawis), notifikasi push lintas perangkat, serta laporan PDF bertanda tangan QR.',
+    comparisonTable: HOME_COMPARISON_TABLE,
+    faqs: [
+      [
+        'Apakah aplikasi pembayaran iuran warga DANAWARGA gratis tanpa batas anggota?',
+        'Ya. DANAWARGA dapat dipakai gratis (Rp 0) tanpa biaya langganan bulanan, tanpa batas jumlah warga/KK, tanpa batas transaksi bulanan, dan Rp 0 biaya transaksi/MDR.',
+      ],
+      [
+        'Apakah tersedia dashboard pengurus sekaligus tampilan untuk warga?',
+        'Ya. Pengurus memakai Mode Admin/Bendahara untuk mengelola kas, iuran, dan approval, sedangkan warga memakai Mode Warga untuk cek status lunas, riwayat pembayaran, tabungan, dan info arisan dari HP masing-masing.',
+      ],
+      [
+        'Bisakah mencatat iuran wajib, bulanan, sukarela, dan cicilan sekaligus?',
+        'Bisa. Melalui fitur Multi Payment, warga atau bendahara dapat mencatat beberapa jenis iuran, pembayaran beberapa bulan sekaligus, simpanan, maupun angsuran dalam satu kali laporan.',
+      ],
+      [
+        'Apakah pembayaran transfer atau QRIS terverifikasi otomatis?',
+        'Belum. Saat ini pembayaran transfer/QRIS memakai unggah bukti foto dan approval manual oleh admin/bendahara, namun pencatatannya tetap otomatis: begitu disetujui, pembayaran langsung tercatat ke kas dan status warga ikut diperbarui. Dengan cara ini uang masuk 100% langsung ke rekening komunitas tanpa potongan biaya layanan/MDR maupun PPN gateway.',
+      ],
+    ],
     related: [
       '/aplikasi-iuran-bulanan-warga',
+      '/aplikasi-rt-online-gratis',
       '/aplikasi-iuran-lingkungan-digital',
       '/aplikasi-iuran-kas-rt-rw',
       '/download-aplikasi-rt',
@@ -1134,7 +1258,7 @@ export const SEO_PAGES = [
     path: '/aplikasi-android-pencatatan-kas-iuran-laporan-rt',
     group: 'Panduan',
     type: 'article',
-    title: 'Aplikasi Android Pencatatan Kas, Iuran, dan Laporan RT: Bisa Pakai DANAWARGA',
+    title: 'Aplikasi Android Kas, Iuran & Laporan RT | DANAWARGA',
     shortTitle: 'Aplikasi Android Kas & Iuran RT',
     description:
       'DANAWARGA bisa digunakan di Android, iPhone, tablet, laptop, dan komputer untuk mencatat kas RT, iuran warga, laporan keuangan, arisan, dan simpan pinjam.',
@@ -1145,6 +1269,35 @@ export const SEO_PAGES = [
     eyebrow: 'Aplikasi Kas RT di Berbagai Perangkat',
     tldr:
       'DANAWARGA dapat dipasang dan dipakai sebagai aplikasi Android untuk mencatat kas, iuran warga, dan laporan RT melalui teknologi PWA—cukup dari Chrome tanpa file APK atau Play Store, sekaligus tetap bisa dibuka di iPhone dan laptop.',
+    sections: [
+      {
+        heading: 'Keunggulan Dipakai di HP Android & Lintas Perangkat',
+        bullets: [
+          'Berbasis web/PWA: langsung buka dari Chrome Android, Safari iPhone, atau browser laptop tanpa menunggu toko aplikasi.',
+          'Ringan dan selalu mendapat pembaruan otomatis tanpa mengunduh file APK tidak resmi.',
+          'Bisa mencatat kas masuk-keluar, iuran warga, Multi Payment bukti transfer/QRIS, dan tunggakan langsung dari HP.',
+          'Mendukung notifikasi push ke semua perangkat serta ekspor laporan PDF bertanda tangan QR gratis.',
+        ],
+      },
+      {
+        heading: 'Cara Memasang di HP Android',
+        steps: [
+          'Buka https://danawarga.id di browser Google Chrome Android.',
+          'Ketuk tombol Install atau menu titik tiga Chrome lalu pilih Install app / Add to Home screen.',
+          'Ikon DANAWARGA langsung muncul di layar utama HP dan berjalan layar penuh.',
+        ],
+      },
+    ],
+    faqs: [
+      [
+        'Apakah DANAWARGA tersedia di Google Play Store?',
+        'Saat ini DANAWARGA berbasis web/PWA (belum di Play Store) sehingga tetap bisa dipasang langsung ke layar utama Android maupun iPhone gratis tanpa file APK.',
+      ],
+      [
+        'Apakah data tetap sinkron saat dibuka di HP dan laptop?',
+        'Ya. Semua data tersimpan di server sehingga pengurus dapat mencatat dari HP lalu mencetak laporan PDF dari laptop dengan data yang sama.',
+      ],
+    ],
     related: [
       '/download-aplikasi-rt',
       '/aplikasi-iuran-kas-rt-rw',
@@ -1156,7 +1309,7 @@ export const SEO_PAGES = [
     path: '/aplikasi-simpan-pinjam-warga',
     group: 'Fitur',
     type: 'article',
-    title: 'Aplikasi Simpan Pinjam Warga untuk Komunitas: Catat Simpanan, Pinjaman & Angsuran',
+    title: 'Aplikasi Simpan Pinjam Warga Gratis | DANAWARGA',
     shortTitle: 'Aplikasi Simpan Pinjam Warga',
     description:
       'Catat simpanan, penarikan, pinjaman internal, angsuran, Buku Tabungan, dan Kartu Pinjaman komunitas warga lebih rapi dan transparan dengan DANAWARGA.',
@@ -1167,6 +1320,34 @@ export const SEO_PAGES = [
     eyebrow: 'Simpan Pinjam Komunitas',
     tldr:
       'Fitur simpan pinjam DANAWARGA membantu pengurus komunitas (RT/RW atau koperasi kecil) mencatat simpanan, penarikan, pinjaman internal, jadwal cicilan, Buku Tabungan, Kartu Pinjaman, dan penanda cicilan telat secara opsional.',
+    sections: [
+      {
+        heading: 'Fitur Simpan Pinjam Internal di DANAWARGA',
+        bullets: [
+          'Buku Tabungan anggota: catat simpanan masuk, penarikan, saldo pribadi, kontribusi keluarga, dan riwayat mutasi.',
+          'Kartu Pinjaman & jadwal angsuran: lacak pokok pinjaman, jasa/biaya admin sesuai aturan komunitas, dan sisa cicilan.',
+          'Penanda tunggakan & kunci pinjaman otomatis bagi anggota yang masih memiliki cicilan telat.',
+          'Batas pencairan tunai per komunitas agar pencairan besar tercatat lewat transfer dengan bukti.',
+          'Rekap SHU sederhana dan laporan PDF bertanda tangan QR gratis.',
+        ],
+      },
+      {
+        heading: 'Bukan Aplikasi Pinjol',
+        paragraphs: [
+          'DANAWARGA tidak menyalurkan dana pinjaman kepada publik dan tidak melakukan penagihan. Fitur simpan pinjam bersifat opsional dan sepenuhnya digunakan untuk mencatat kas internal komunitas secara mandiri.',
+        ],
+      },
+    ],
+    faqs: [
+      [
+        'Apakah fitur simpan pinjam di DANAWARGA gratis?',
+        'Ya. Seluruh pencatatan simpanan, penarikan, pinjaman internal, Buku Tabungan, Kartu Pinjaman, dan laporan PDF tersedia gratis tanpa batas anggota maupun transaksi.',
+      ],
+      [
+        'Apakah warga bisa mengecek saldo tabungan dan sisa pinjamannya sendiri?',
+        'Bisa. Warga dapat masuk ke Mode Warga dari HP untuk memantau saldo tabungan, mutasi, serta status cicilan masing-masing.',
+      ],
+    ],
     related: [
       '/danawarga-bukan-aplikasi-pinjol',
       '/aplikasi-iuran-kas-rt-rw',
@@ -1189,6 +1370,28 @@ export const SEO_PAGES = [
     eyebrow: 'Arisan Komunitas',
     tldr:
       'DANAWARGA menyediakan fitur aplikasi arisan gratis yang mendukung banyak slot per peserta, pelacakan setoran per periode, kocokan pemenang transparan (termasuk mode simulasi dan kocok ulang), serta pencatatan pencairan dana.',
+    sections: [
+      {
+        heading: 'Fitur Lengkap Aplikasi Arisan Gratis DANAWARGA',
+        bullets: [
+          'Dukungan multi-slot: satu peserta dapat memegang lebih dari satu tiket arisan sekaligus dengan perhitungan kewajiban otomatis.',
+          'Status setoran per periode: terlihat jelas siapa yang sudah lunas dan siapa yang belum setor.',
+          'Animasi kocokan botol transparan di HP dengan mode simulasi dan fitur kocok ulang bila peserta wajib hadir.',
+          'Pencatatan pencairan dana pemenang yang langsung masuk ke laporan kas arisan.',
+          'Dapat digabung dengan iuran RT, simpan pinjam, dan kas komunitas dalam satu akun (multi-komunitas).',
+        ],
+      },
+    ],
+    faqs: [
+      [
+        'Apakah aplikasi arisan DANAWARGA gratis?',
+        'Ya. Fitur pencatatan peserta, setoran, kocokan pemenang, dan pencairan arisan gratis (Rp 0) tanpa biaya langganan.',
+      ],
+      [
+        'Apakah bisa digunakan untuk arisan PKK, arisan RT, dan arisan keluarga?',
+        'Bisa. Pengurus dapat membuat beberapa grup arisan terpisah dalam satu komunitas maupun antar komunitas.',
+      ],
+    ],
     related: [
       '/buku-kas-rt-excel',
       '/aplikasi-iuran-kas-rt-rw',
@@ -1210,6 +1413,33 @@ export const SEO_PAGES = [
     eyebrow: 'Pembukuan Kas RT',
     tldr:
       'Buku kas RT Excel cocok untuk skala awal, tetapi saat jenis iuran, pembayaran rapel, dan pergantian pengurus bertambah, aplikasi iuran RT gratis seperti DANAWARGA mengurangi salah rumus, memisahkan tanggal kas dan periode iuran, serta memudahkan laporan transparan ke warga.',
+    sections: [
+      {
+        heading: 'Download Template Buku Kas RT Excel Gratis (.xlsx)',
+        paragraphs: [
+          'Pengurus yang masih nyaman memakai spreadsheet dapat mengunduh template Buku Kas RT Excel gratis (file /template-buku-kas-rt-danawarga.xlsx) yang berisi 2 sheet: Buku Kas RT dengan rumus saldo berjalan otomatis dan Rekap Iuran bulanan Jan–Des.',
+        ],
+      },
+      {
+        heading: 'Kapan Sebaiknya Beralih ke Aplikasi Non-Excel Gratis?',
+        bullets: [
+          'Ketika file Excel mulai banyak versi dan rumus sering terhapus saat diedit dari HP.',
+          'Ketika jenis iuran bertambah (kas RT, keamanan, kebersihan, jimpitan, arisan) dan warga sering membayar rapel.',
+          'Ketika pengurus ingin warga mengecek status lunas sendiri tanpa menunggu kirim file PDF tiap akhir bulan.',
+          'Di DANAWARGA, alternatif non-Excel ini gratis (Rp 0), tanpa batas anggota/KK dan tanpa batas transaksi per bulan, lengkap dengan ekspor laporan PDF bertanda tangan QR.',
+        ],
+      },
+    ],
+    faqs: [
+      [
+        'Apakah template Buku Kas RT Excel DANAWARGA benar-benar gratis?',
+        'Ya. File .xlsx bisa diunduh dan dipakai gratis di Microsoft Excel maupun Google Sheets tanpa login.',
+      ],
+      [
+        'Apakah ada batas transaksi bila pindah dari Excel ke DANAWARGA?',
+        'Tidak ada. DANAWARGA gratis (Rp 0) tanpa batas jumlah anggota/KK maupun kuota transaksi kas per bulan.',
+      ],
+    ],
     related: [
       '/aplikasi-iuran-bulanan-warga',
       '/aplikasi-iuran-kas-rt-rw',
@@ -1221,21 +1451,56 @@ export const SEO_PAGES = [
     path: '/iuran-jimpitan-rt-digital',
     group: 'Fitur',
     type: 'article',
-    title: 'Iuran Jimpitan RT Digital untuk Pencatatan Kas Warga Lebih Rapi',
-    shortTitle: 'Iuran Jimpitan RT Digital',
+    title: 'Aplikasi Jimpitan Warga RT Online Gratis | DANAWARGA',
+    shortTitle: 'Aplikasi Jimpitan RT Online',
     description:
-      'Catat iuran jimpitan RT secara digital agar setoran rutin warga, kas lingkungan, tunggakan, dan laporan pengurus lebih mudah dipantau.',
+      'Aplikasi jimpitan warga RT online gratis (Rp 0, tanpa batas KK & transaksi). Catat setoran rutin lewat koordinator/Dawis, kas, tunggakan, dan laporan PDF QR.',
     datePublished: '2026-05-24',
     dateModified: DEFAULT_DATE_MODIFIED,
-    changefreq: 'monthly',
-    priority: '0.7',
-    eyebrow: 'Jimpitan Digital',
+    changefreq: 'weekly',
+    priority: '0.85',
+    eyebrow: 'Aplikasi Jimpitan Digital Gratis',
     tldr:
-      'DANAWARGA membantu RT/RW mendigitalkan pencatatan jimpitan dan setoran rutin warga (termasuk lewat koordinator wilayah/Dawis) agar rekap kas selalu rapi dan transparan.',
+      'DANAWARGA dapat digunakan sebagai aplikasi jimpitan warga RT online gratis (Rp 0 tanpa biaya langganan, tanpa masa uji coba terbatas, dan tanpa batas KK/transaksi). Pengurus dan koordinator wilayah (Dawis) dapat mencatat setoran rutin warga dari HP, memisahkan kas jimpitan dari kas RT, memantau tunggakan, serta membagikan laporan PDF bertanda tangan QR.',
+    sections: [
+      {
+        heading: 'Fitur Pencatatan Jimpitan Warga di DANAWARGA',
+        bullets: [
+          'Koordinator wilayah (Dawis) & setoran kolektif untuk pencatatan jimpitan rutin dari pintu ke pintu.',
+          'Pemisahan dompet kas jimpitan dari kas RT, keamanan, kebersihan, atau arisan.',
+          'Mendukung pencatatan tunai maupun transfer/QRIS dengan unggah bukti foto (approval manual, pencatatan otomatis).',
+          'Warga dapat memantau status setoran dan saldo kas jimpitan langsung dari Mode Warga di HP.',
+          'Laporan PDF bertanda tangan QR gratis — tidak perlu bayar per unit atau per bulan.',
+        ],
+      },
+      {
+        heading: 'Tanpa Trial Terbatas & Tanpa Biaya per KK',
+        paragraphs: [
+          'Berbeda dari aplikasi jimpitan berbayar yang memakai uji coba 7–30 hari atau tarif per rumah per bulan, DANAWARGA dapat digunakan gratis (Rp 0) tanpa batas jumlah rumah/warga dan tanpa batas transaksi kas.',
+          'Catatan jujur: saat ini DANAWARGA berfokus pada pencatatan setoran uang & rekap kolektif oleh pengurus/koordinator (belum menyediakan fitur scan QR fisik per rumah atau pencatatan beras).',
+        ],
+      },
+    ],
+    comparisonTable: HOME_COMPARISON_TABLE,
+    faqs: [
+      [
+        'Apakah aplikasi jimpitan warga RT online DANAWARGA gratis?',
+        'Ya. DANAWARGA gratis (Rp 0) tanpa batas jumlah warga/KK, tanpa biaya per rumah per bulan, dan tanpa masa uji coba terbatas.',
+      ],
+      [
+        'Siapa yang mencatat setoran jimpitan warga?',
+        'Setoran dapat dicatat oleh bendahara, admin RT, atau koordinator wilayah (Dawis) lewat HP, sementara warga dapat mengecek status dan laporan kasnya langsung dari akun masing-masing.',
+      ],
+      [
+        'Apakah kas jimpitan bisa dipisahkan dari kas RT lainnya?',
+        'Bisa. DANAWARGA mendukung multi dompet dana sehingga kas jimpitan tetap terpisah rapi dari kas RT, arisan, maupun simpan pinjam.',
+      ],
+    ],
     related: [
       '/aplikasi-iuran-bulanan-warga',
       '/aplikasi-iuran-lingkungan-digital',
       '/aplikasi-iuran-kas-rt-rw',
+      '/aplikasi-rt-online-gratis',
     ],
   },
   {
@@ -1284,7 +1549,7 @@ export const SEO_PAGES = [
     path: '/aplikasi-rt-rw-resmi-indonesia',
     group: 'Edukasi',
     type: 'article',
-    title: 'Aplikasi RT RW di Indonesia: Cara Memilih yang Aman, Rapi, dan Mudah Dipakai',
+    title: 'Aplikasi RT RW di Indonesia: Cara Memilih yang Aman & Gratis',
     shortTitle: 'Aplikasi RT/RW di Indonesia',
     description:
       'Panduan memilih aplikasi RT RW yang aman dan transparan untuk pengurus dan warga di Indonesia, termasuk opsi aplikasi iuran RT gratis berbasis web.',
@@ -1316,6 +1581,28 @@ export const SEO_PAGES = [
     eyebrow: 'Profil Platform',
     tldr:
       'DANAWARGA adalah aplikasi web (PWA) gratis untuk mencatat keuangan dan administrasi komunitas warga di Indonesia—bukan bank, bukan dompet digital penyimpan dana, dan bukan aplikasi pinjol.',
+    sections: [
+      {
+        heading: 'Apa Saja yang Bisa Dikelola di DANAWARGA?',
+        bullets: [
+          'Iuran warga & iuran bulanan multi-jenis, tunggakan otomatis, Multi Payment bukti transfer/QRIS, dan koordinator wilayah (Dawis).',
+          'Kas masuk-keluar multi-dompet, pindah dana, pengeluaran dengan nota, dan laporan keuangan PDF bertanda tangan QR gratis.',
+          'Arisan digital multi-slot, kocokan transparan, serta simpan pinjam internal opsional (Buku Tabungan & Kartu Pinjaman).',
+          'Data warga, struktur keluarga, inventaris, galeri kegiatan, arsip dokumen, pengumuman, notifikasi push, dan polling.',
+          'Multi-komunitas: satu akun dapat mengikuti atau mengelola banyak komunitas dengan data terpisah.',
+        ],
+      },
+    ],
+    faqs: [
+      [
+        'Apakah DANAWARGA gratis tanpa biaya langganan?',
+        'Ya. DANAWARGA gratis (Rp 0) tanpa biaya langganan bulanan, tanpa batas anggota/KK, dan tanpa batas transaksi kas.',
+      ],
+      [
+        'Apakah DANAWARGA menyimpan uang warga?',
+        'Tidak. DANAWARGA adalah alat bantu pencatatan digital; uang transfer/QRIS warga langsung masuk ke rekening komunitas masing-masing.',
+      ],
+    ],
     related: [
       '/danawarga-bukan-aplikasi-pinjol',
       '/download-aplikasi-rt',
@@ -1338,6 +1625,27 @@ export const SEO_PAGES = [
     eyebrow: 'Klarifikasi & Kepercayaan',
     tldr:
       'DANAWARGA bukan aplikasi pinjaman online (pinjol). DANAWARGA tidak menawarkan pinjaman ke publik, tidak menyimpan uang pengguna, dan tidak melakukan penagihan. Semua dana dan keputusan pinjaman sepenuhnya dikelola oleh masing-masing komunitas.',
+    sections: [
+      {
+        heading: 'Perbedaan DANAWARGA dengan Aplikasi Pinjol',
+        bullets: [
+          'Sumber dana: pinjol menyalurkan dana perusahaan/pihak ketiga; di DANAWARGA dana murni berasal dari kas internal komunitas sendiri.',
+          'Fungsi aplikasi: DANAWARGA hanya mencatat transaksi simpanan, pinjaman, dan angsuran agar pengurus serta anggota melihat riwayat yang transparan.',
+          'Penagihan & akses perangkat: DANAWARGA tidak melakukan penagihan dan tidak meminta akses daftar kontak/telepon HP warga.',
+          'Sifat fitur: modul simpan pinjam bersifat opsional dan dapat dimatikan bila komunitas hanya memakai fitur iuran, kas, atau arisan.',
+        ],
+      },
+    ],
+    faqs: [
+      [
+        'Apakah DANAWARGA memberikan pinjaman uang kepada masyarakat umum?',
+        'Tidak. DANAWARGA bukan aplikasi pinjol dan tidak menyalurkan pinjaman kepada publik.',
+      ],
+      [
+        'Siapa yang menentukan aturan simpan pinjam di dalam DANAWARGA?',
+        'Seluruh aturan, besaran pinjaman, jadwal angsuran, dan keputusan persetujuan sepenuhnya berada di tangan pengurus dan anggota komunitas masing-masing.',
+      ],
+    ],
     related: [
       '/apa-itu-danawarga',
       '/aplikasi-simpan-pinjam-warga',
@@ -1407,7 +1715,7 @@ export const SEO_PAGES = [
       {
         heading: 'Kenapa DANAWARGA Gratis?',
         paragraphs: [
-          'DANAWARGA dikembangkan secara independen untuk membantu pengurus RT/RW, masjid, PKK, dan paguyuban mengelola pencatatan bersama tanpa terbebani biaya langganan bulanan. Aplikasi ini bukan pinjol, tidak menyimpan dana warga, dan bila di kemudian hari ada layanan tambahan opsional, informasinya akan disampaikan terbuka terlebih dahulu.',
+          'DANAWARGA dibuat langsung oleh seorang Ketua RT untuk membantu pencatatan keuangan di lingkungannya sendiri, lalu dibagikan 100% gratis bagi pengurus RT/RW, masjid, PKK, dan paguyuban di seluruh Indonesia. Aplikasi ini bukan pinjol, tidak menyimpan dana warga, tanpa batas anggota maupun transaksi, dan tidak ada rencana untuk menjadikannya berbayar.',
         ],
       },
     ],
