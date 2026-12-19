@@ -251,6 +251,9 @@ const useAppStore = create((set, get) => ({
   loans: ls.g('loans', []),
   // Kapan data pinjaman/penarikan terakhir dimuat dari server (0 = belum/basi).
   loanDataFreshAt: 0,
+  // Komunitas yang muatan awal dari server-nya sudah selesai (berhasil/gagal). Dipakai
+  // kartu "Mulai di sini" supaya tidak muncul sesaat saat data masih kosong.
+  communityLoadedId: null,
   payments: ls.g('payments', []),
   wargaList: ls.g('warga', []),
   withdrawals: ls.g('withdrawals', []),
@@ -2752,6 +2755,7 @@ const useAppStore = create((set, get) => ({
     }).catch(err => {
       console.warn('[Supabase] Load failed, using localStorage:', err);
     }).finally(() => {
+      if (get().activeCommunityId === id) set({ communityLoadedId: id });
       if (!initialFinancialApplied && get().activeCommunityId === id) scheduleRefresh();
     });
 

@@ -343,8 +343,9 @@ export default function OnboardingCard() {
   const navigate = useNavigate();
   const user = useAuthStore(s => s.user);
   const {
-    settings, txns, loans, arisans, wargaList, activeCommunityId, setModal, setToast,
+    settings, txns, loans, arisans, wargaList, activeCommunityId, setModal, setToast, communityLoadedId,
   } = useAppStore(useShallow(s => ({
+    communityLoadedId: s.communityLoadedId,
     setToast: s.setToast,
     settings: s.settings, txns: s.txns, loans: s.loans, arisans: s.arisans, wargaList: s.wargaList,
     activeCommunityId: s.activeCommunityId, setModal: s.setModal,
@@ -357,6 +358,9 @@ export default function OnboardingCard() {
   }
 
   if (!activeCommunityId || activeCommunityId === 'default') return null;
+  // Tunggu muatan awal komunitas selesai: sebelum itu data masih kosong dan
+  // komunitas lama sempat terlihat seperti komunitas baru.
+  if (communityLoadedId !== activeCommunityId) return null;
 
   const mark = patch => setFlags(writeOnboardingFlags(activeCommunityId, patch));
 

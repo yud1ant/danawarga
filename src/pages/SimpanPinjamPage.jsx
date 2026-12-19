@@ -184,7 +184,7 @@ export default function SimpanPinjamPage() {
         borderRadius: '16px', 
         boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
         position: 'sticky',
-        top: 64,
+        top: 'calc(64px + env(safe-area-inset-top, 0px))',
         zIndex: 5,
         gap: 6
       }}>

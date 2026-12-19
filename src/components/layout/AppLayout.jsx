@@ -731,7 +731,7 @@ export default function AppLayout() {
       </aside>
 
       {/* Mobile Header: satu baris (hemat tempat). Peran tampil sebagai ikon; mode aktif ditulis kecil. */}
-      <header className="md:hidden" style={{ background: 'linear-gradient(135deg, #e11d48 0%, #be123c 100%)', boxShadow: '0 4px 20px rgba(225,29,72,0.3)', color: '#fff', padding: '8px 12px', position: 'fixed', top: 0, left: 0, right: 0, zIndex: 1000 }}>
+      <header className="md:hidden" style={{ background: 'linear-gradient(135deg, #e11d48 0%, #be123c 100%)', boxShadow: '0 4px 20px rgba(225,29,72,0.3)', color: '#fff', padding: '8px 12px', paddingTop: 'calc(8px + env(safe-area-inset-top, 0px))', position: 'fixed', top: 0, left: 0, right: 0, zIndex: 1000 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
           <div
             role="button"
@@ -808,7 +808,7 @@ export default function AppLayout() {
       </header>
 
       {/* â”€â”€ Main Content â”€â”€ */}
-      <main style={{ flex: 1, padding: '20px', paddingTop: 68, paddingBottom: 90, maxWidth: '100%' }}
+      <main style={{ flex: 1, padding: '20px', paddingTop: 'calc(68px + env(safe-area-inset-top, 0px))', paddingBottom: 90, maxWidth: '100%' }}
         className="md:ml-[260px] md:pt-8 md:pb-8 md:px-8">
         <div style={{ maxWidth: 1200, margin: '0 auto' }}>
           
