@@ -27,8 +27,19 @@ const callRpc = async (fn, params) => {
   }
 };
 
-export const verifyLogin = (username, password) =>
-  callRpc('dw_login', { p_username: username, p_password: password });
+// Fase B Tahap 1: login lewat Edge Function dw-auth-login (dw_login + kartu identitas).
+// Hanya bila function tidak bisa dihubungi, password dicek dw_login langsung seperti dulu.
+// Jawaban "password salah" dari function TIDAK diulang ke dw_login (supaya tidak terhitung dua kali).
+export const verifyLogin = async (username, password) => {
+  try {
+    const { loginViaIdentityFunction } = await import('./identitySession');
+    const viaFunction = await loginViaIdentityFunction(username, password);
+    if (viaFunction) return viaFunction;
+  } catch (err) {
+    console.warn('[PasswordAuth] Login lewat kartu identitas dilewati:', err?.message || err);
+  }
+  return callRpc('dw_login', { p_username: username, p_password: password });
+};
 
 export const changeOwnPassword = (username, oldPassword, newPassword) =>
   callRpc('dw_change_password', {

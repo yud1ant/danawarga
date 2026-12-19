@@ -32,6 +32,17 @@ const useAuthStore = create((set, get) => ({
           return { error: serverCheck.error || 'Username atau password salah.' };
         }
 
+        // Fase B Tahap 1: pasang kartu identitas (sesi Supabase Auth) bila server memberikannya.
+        // Kartu akun lain di HP ini dibuang. Gagal pasang kartu tidak menggagalkan login.
+        if (serverVerified) {
+          try {
+            const { applyIdentity } = await import('../lib/identitySession');
+            await applyIdentity(serverCheck.identity, serverCheck.account_id || null);
+          } catch (identityErr) {
+            console.warn('[Auth] Kartu identitas dilewati:', identityErr);
+          }
+        }
+
         try {
           const [
             { isSupabaseConfigured, accountsDb, membershipsDb, komunitasDb, wargaDb, supabase },
@@ -421,6 +432,10 @@ const useAuthStore = create((set, get) => ({
   logout: () => {
     ls.r('session');
     set({ user: null, tenant_id: null, roles: [], isLoggedIn: false, security: null });
+    // Buang kartu identitas di HP ini (Fase B Tahap 1).
+    import('../lib/identitySession')
+      .then(({ clearIdentity }) => clearIdentity())
+      .catch(() => {});
   },
 
   // ── Check session dari localStorage ──────────────────────────
@@ -434,6 +449,15 @@ const useAuthStore = create((set, get) => ({
     }
 
     const session = ls.g('session', null);
+
+    // Kartu identitas harus milik akun sesi ini; kartu akun lain / tanpa sesi dibuang.
+    const sessionAccountId = session?.isLoggedIn
+      ? (session.account?.id || session.user?.account_id || null)
+      : null;
+    import('../lib/identitySession')
+      .then(({ reconcileIdentity }) => reconcileIdentity(sessionAccountId))
+      .catch(() => {});
+
     if (session?.isLoggedIn) {
       set(session);
       if (session.tenant_id && session.tenant_id !== 'default' && session.tenant_id !== 'local') {

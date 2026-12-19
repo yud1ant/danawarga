@@ -11,6 +11,7 @@ import { enablePushNotifications, getPushStatus, isPushSupported } from '../../l
 import { fmtDateLong, getEffectiveDawis, isBirthdayToday, normalizeTxnMetadata, todayStr } from '../../utils';
 import { platformInfo } from '../../lib/passwordAuth';
 import PasswordReminderBanner from '../PasswordReminderBanner';
+import IdentityBanner from '../IdentityBanner';
 
 const normalizeTransferStatus = (status = '') => String(status || '').trim().toUpperCase().replace(/\s+/g, '_');
 const isReportTxn = (txn, reportId) => (
@@ -319,6 +320,9 @@ export default function AppLayout() {
     });
     return () => { cancelled = true; };
   }, []);
+
+  // Banner kartu identitas (Fase B Tahap 1); saat tampil, pengingat password ditahan dulu.
+  const [identityBannerVisible, setIdentityBannerVisible] = useState(false);
 
   const [dismissedBcs, setDismissedBcs] = useState(() => {
     try {
@@ -824,9 +828,17 @@ export default function AppLayout() {
         className="md:ml-[260px] md:pt-8 md:pb-8 md:px-8">
         <div style={{ maxWidth: 1200, margin: '0 auto' }}>
           
+          {/* Amankan akun: kartu identitas (Fase B Tahap 1, saklar di Edge Function) */}
+          <IdentityBanner
+            accountId={user?.account_id || ''}
+            username={user?.username || ''}
+            isDemo={String(effectiveUser?.hp || effectiveUser?.username || '').trim().toLowerCase() === 'demo'}
+            onVisibleChange={setIdentityBannerVisible}
+          />
+
           {/* Pengingat ganti password (saklar diatur superadmin) */}
           <PasswordReminderBanner
-            enabled={platform?.pengingat_password === true}
+            enabled={platform?.pengingat_password === true && !identityBannerVisible}
             security={security}
             userKey={effectiveUser?.account_id || effectiveUser?.hp || ''}
             isPengurus={isAdmin || isBendahara}
