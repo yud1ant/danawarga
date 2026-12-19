@@ -301,3 +301,15 @@ export function SeoRtOnlinePage() {
     />
   );
 }
+
+export function SeoIuranAnggotaPage() {
+  return (
+    <SeoPillarArticle
+      path="/aplikasi-iuran-anggota"
+      topic="Aplikasi iuran anggota gratis untuk komunitas, arisan, PKK, kelas & paguyuban"
+      audience="Pengurus & anggota komunitas, arisan, PKK, kelas, alumni & RT/RW"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/download-aplikasi-rt', label: 'Pasang di HP' }}
+    />
+  );
+}

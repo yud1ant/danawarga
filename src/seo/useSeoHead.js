@@ -42,7 +42,8 @@ export function useSeoHead(path, overrides = {}) {
   const overrideTitle = overrides.title;
   const overrideDescription = overrides.description;
   const overrideType = overrides.type;
-  const overrideRobots = overrides.robots || 'index, follow';
+  const overrideRobots =
+    overrides.robots || 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
   const skipSchema = Boolean(overrides.skipSchema);
 
   useEffect(() => {

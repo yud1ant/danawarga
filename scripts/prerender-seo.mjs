@@ -213,6 +213,11 @@ function injectPageSeo(templateHtml, page) {
   );
   html = replaceOrInsertTag(
     html,
+    /<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/i,
+    `<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />`,
+  );
+  html = replaceOrInsertTag(
+    html,
     /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i,
     `<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />`,
   );
@@ -395,7 +400,7 @@ function main() {
   let loginHtml = templateHtml;
   loginHtml = replaceOrInsertTag(loginHtml, /<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(loginTitle)}</title>`);
   loginHtml = replaceOrInsertTag(loginHtml, /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i, `<meta name="description" content="${escapeHtml(loginDesc)}" />`);
-  loginHtml = replaceOrInsertTag(loginHtml, /<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/i, `<meta name="robots" content="index, follow" />`);
+  loginHtml = replaceOrInsertTag(loginHtml, /<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/i, `<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />`);
   loginHtml = replaceOrInsertTag(loginHtml, /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i, `<link rel="canonical" href="${escapeHtml(loginUrl)}" />`);
   loginHtml = replaceOrInsertTag(loginHtml, /<meta\s+property="og:type"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:type" content="website" />`);
   loginHtml = replaceOrInsertTag(loginHtml, /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:title" content="${escapeHtml(loginTitle)}" />`);

@@ -14,7 +14,7 @@ export default function LoginPage() {
     description:
       'Masuk ke akun DANAWARGA untuk mengelola iuran warga, kas RT/RW, arisan, tabungan, dan laporan komunitas secara gratis dari HP atau laptop.',
     type: 'website',
-    robots: 'index, follow',
+    robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
     skipSchema: true,
   });
   const navigate = useNavigate();

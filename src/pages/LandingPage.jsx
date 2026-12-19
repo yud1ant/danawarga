@@ -940,6 +940,7 @@ export default function LandingPage() {
               <Link to="/aplikasi-iuran-kas-rt-rw" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi Iuran RT Gratis</Link>
               <Link to="/aplikasi-rt-online-gratis" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi RT Online</Link>
               <Link to="/aplikasi-iuran-bulanan-warga" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi Iuran Bulanan</Link>
+              <Link to="/aplikasi-iuran-anggota" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi Iuran Anggota</Link>
               <Link to="/download-aplikasi-rt" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Download Aplikasi RT</Link>
               <Link to="/aplikasi-ipl-perumahan" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi IPL Perumahan</Link>
               <Link to="/aplikasi-kas-masjid-gratis" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi Kas Masjid</Link>

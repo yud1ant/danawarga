@@ -44,6 +44,14 @@ export const LANDING_FAQS = [
     'Pengurus dapat membuat satu atau beberapa jenis iuran bulanan (misalnya keamanan, kebersihan, kas RT, atau jimpitan), menentukan bulan mulai ditagih per warga, mencatat pembayaran tunai maupun transfer/QRIS dengan bukti foto melalui Multi Payment, serta memantau status lunas dan tunggakan setiap bulan secara otomatis.',
   ],
   [
+    'Bagaimana cara mendaftarkan warga atau anggota ke dalam komunitas?',
+    'Ada 3 cara praktis yang bisa dipilih pengurus: (1) Undangan WhatsApp — bagikan tautan undangan ke grup WA atau warga langsung, lalu warga mengisi pendaftaran sendiri dan admin tinggal menyetujui; (2) Import Excel/CSV — unduh Template Import dari menu Warga, isi data di Microsoft Excel atau Google Sheets (kolom wajib: nama, username, dan no_hp), simpan sebagai CSV, lalu unggah sekaligus dengan pratinjau sebelum disimpan; (3) Input manual — tambahkan warga satu per satu lewat tombol Tambah Warga (cocok untuk komunitas kecil atau warga yang tidak memakai HP).',
+  ],
+  [
+    'Bagaimana jika ada warga atau anggota yang tidak punya HP atau kesulitan memakai aplikasi?',
+    'Tidak masalah. DANAWARGA tetap mendukung pencatatan manual untuk pembayaran tunai maupun transfer (misalnya dititipkan lewat anggota keluarga). Bendahara atau koordinator wilayah (Dawis) cukup mencatat pembayaran atas nama warga tersebut — status lunas, tunggakan, saldo kas, dan laporan bulanan tetap terupdate otomatis sehingga pengurus jadi jauh lebih mudah.',
+  ],
+  [
     'Bagaimana cara download aplikasi RT DANAWARGA di HP Android atau iPhone?',
     'DANAWARGA saat ini berbasis web app (PWA), sehingga belum perlu dicari di Play Store atau App Store dan tidak perlu file APK tidak resmi. Buka danawarga.id di Chrome (Android) lalu ketuk Install / Tambahkan ke layar utama, atau di Safari (iPhone/iPad) ketuk Bagikan lalu pilih Tambahkan ke Layar Utama.',
   ],
@@ -267,6 +275,7 @@ export const SEO_PAGES = [
     related: [
       '/aplikasi-iuran-kas-rt-rw',
       '/aplikasi-iuran-bulanan-warga',
+      '/aplikasi-iuran-anggota',
       '/download-aplikasi-rt',
       '/aplikasi-manajemen-iuran-warga',
       '/aplikasi-simpan-pinjam-warga',
@@ -1047,6 +1056,7 @@ export const SEO_PAGES = [
       ],
     ],
     related: [
+      '/aplikasi-iuran-anggota',
       '/aplikasi-arisan-gratis',
       '/aplikasi-kocok-arisan-online',
       '/aplikasi-koperasi-simpan-pinjam-gratis',
@@ -1191,6 +1201,75 @@ export const SEO_PAGES = [
     ],
   },
   {
+    path: '/aplikasi-iuran-anggota',
+    group: 'Pillar',
+    type: 'article',
+    title: 'Aplikasi Iuran Anggota Gratis: Komunitas, Arisan & Paguyuban',
+    shortTitle: 'Aplikasi Iuran Anggota Gratis',
+    description:
+      'Aplikasi iuran anggota gratis (Rp 0, tanpa biaya transaksi/MDR & tanpa batas anggota). Kelola iuran bulanan, arisan, PKK, kelas, paguyuban & PDF QR.',
+    datePublished: DEFAULT_DATE_MODIFIED,
+    dateModified: DEFAULT_DATE_MODIFIED,
+    changefreq: 'weekly',
+    priority: '0.9',
+    eyebrow: 'Aplikasi Iuran Anggota Gratis',
+    tldr:
+      'DANAWARGA adalah aplikasi iuran anggota gratis (Rp 0 tanpa biaya langganan, tanpa biaya transaksi/MDR, tanpa batas jumlah anggota, dan tanpa batas transaksi kas) yang dibuat langsung oleh seorang Ketua RT. Cocok untuk RT/RW, arisan, PKK, kas kelas, karang taruna, masjid, alumni, maupun paguyuban. Anggota dapat mengecek status bayar sendiri lewat Mode Warga/Anggota, membayar tunai maupun transfer/QRIS dengan unggah bukti (Multi Payment), dan menerima laporan kas PDF bertanda tangan QR.',
+    sections: [
+      {
+        heading: 'Cocok untuk Berbagai Jenis Iuran Anggota',
+        bullets: [
+          'Komunitas RT/RW, perumahan/cluster, dan paguyuban warga (kas rutin, keamanan, kebersihan, dana sosial).',
+          'Grup arisan PKK, arisan keluarga, atau arisan kantor lengkap dengan multi-slot dan kocokan animasi transparan.',
+          'Kas kelas, alumni, karang taruna, klub hobi/olahraga, maupun komunitas relawan lintas kota.',
+          'Takmir masjid, mushola, atau pengajian untuk mencatat infaq, donasi, dan kas operasional jamaah.',
+        ],
+      },
+      {
+        heading: 'Cara Kerja & Fitur Utama untuk Pengurus dan Anggota',
+        bullets: [
+          'Mode Pengurus & Mode Anggota: pengurus mengatur tagihan dan approval, sementara anggota memantau status lunas, riwayat bayar, dan info komunitas dari HP sendiri.',
+          '3 cara mendaftarkan anggota: bagikan tautan undangan WhatsApp, import massal dari Excel/CSV (Template Import tersedia), atau input manual satu per satu.',
+          'Ramah anggota tanpa HP: bendahara atau koordinator (Dawis) tetap bisa mencatat pembayaran tunai/transfer secara manual dan saldo otomatis diperbarui.',
+          'Multi Payment (tunai, transfer bank, atau QRIS + bukti foto): dukung bayar beberapa bulan sekaligus, iuran sukarela, tabungan, maupun cicilan.',
+          'Multi-komunitas (1 akun banyak komunitas): cukup 1 akun untuk ikut atau mengelola beberapa grup sekaligus dengan data yang terpisah penuh.',
+          'Notifikasi push lintas perangkat (Android, iPhone, dan laptop) serta ekspor laporan PDF bertanda tangan QR gratis.',
+        ],
+      },
+    ],
+    comparisonTable: HOME_COMPARISON_TABLE,
+    faqs: [
+      [
+        'Apakah aplikasi iuran anggota DANAWARGA benar-benar gratis tanpa potongan?',
+        'Ya. DANAWARGA dibuat langsung oleh seorang Ketua RT dan dibagikan 100% gratis (Rp 0): tanpa biaya langganan bulanan, tanpa batas jumlah anggota maupun transaksi, tanpa biaya transaksi/MDR, dan tanpa rencana menjadikannya berbayar.',
+      ],
+      [
+        'Apakah pembayaran transfer atau QRIS anggota terverifikasi otomatis?',
+        'Belum. Saat ini pembayaran transfer/QRIS memakai unggah bukti foto dan approval manual oleh admin atau bendahara. Namun pencatatannya tetap otomatis: begitu disetujui, pembayaran langsung tercatat ke kas dan status anggota ikut diperbarui. Dengan cara ini uang masuk 100% langsung ke rekening komunitas tanpa potongan biaya layanan/MDR.',
+      ],
+      [
+        'Apakah istilah "Warga" bisa diganti menjadi "Anggota" atau "Jamaah"?',
+        'Bisa. Pengurus dapat menyesuaikan nama komunitas, jenis komunitas, serta sebutan anggota dan koordinator langsung di menu pengaturan komunitas.',
+      ],
+      [
+        'Bagaimana jika ada anggota yang tidak punya HP atau belum terbiasa memakai aplikasi?',
+        'Tidak masalah. Pengurus atau koordinator tetap bisa mencatat pembayaran tunai maupun transfer secara manual atas nama anggota tersebut — status lunas, tunggakan, dan laporan bulanan tetap terupdate otomatis.',
+      ],
+      [
+        'Apakah anggota bisa melihat riwayat bayar sendiri tanpa harus bertanya ke bendahara?',
+        'Bisa. Setiap anggota yang memiliki akun dapat login dari browser HP Android, iPhone, atau laptop (tanpa wajib download dari Play Store) untuk melihat status iuran, riwayat pembayaran, dan laporan komunitas secara transparan.',
+      ],
+    ],
+    related: [
+      '/aplikasi-manajemen-iuran-warga',
+      '/aplikasi-iuran-bulanan-warga',
+      '/aplikasi-kas-paguyuban-gratis',
+      '/aplikasi-arisan-gratis',
+      '/aplikasi-iuran-kas-rt-rw',
+      '/download-aplikasi-rt',
+    ],
+  },
+  {
     path: '/aplikasi-manajemen-iuran-warga',
     group: 'Panduan',
     type: 'article',
@@ -1225,6 +1304,7 @@ export const SEO_PAGES = [
       ],
     ],
     related: [
+      '/aplikasi-iuran-anggota',
       '/aplikasi-iuran-bulanan-warga',
       '/aplikasi-rt-online-gratis',
       '/aplikasi-iuran-lingkungan-digital',
