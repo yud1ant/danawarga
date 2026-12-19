@@ -1,37 +1,12 @@
-import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { BRAND_NAME, LOGO_SRC } from '../constants';
+import { useSeoHead } from '../seo/useSeoHead';
 import './SeoArticlePage.css';
 
 const pageTitle = 'DANAWARGA - Aplikasi RT Pintar Terlengkap yang Gratis';
-const pageDescription = 'DANAWARGA adalah aplikasi RT pintar gratis untuk membantu pengurus mengelola iuran warga, kas RT/RW, simpan pinjam, arisan, laporan, data warga, dan administrasi komunitas.';
-const pageUrl = 'https://danawarga.id/aplikasi-rt-pintar';
-
-function setMeta(name, content, attr = 'name') {
-  let element = document.head.querySelector(`meta[${attr}="${name}"]`);
-  if (!element) {
-    element = document.createElement('meta');
-    element.setAttribute(attr, name);
-    document.head.appendChild(element);
-  }
-  element.setAttribute('content', content);
-}
 
 export default function SeoRtPintarPage() {
-  useEffect(() => {
-    const previousTitle = document.title;
-    document.title = pageTitle;
-    setMeta('description', pageDescription);
-    setMeta('og:title', pageTitle, 'property');
-    setMeta('og:description', pageDescription, 'property');
-    setMeta('og:url', pageUrl, 'property');
-    setMeta('twitter:title', pageTitle);
-    setMeta('twitter:description', pageDescription);
-
-    return () => {
-      document.title = previousTitle;
-    };
-  }, []);
+  useSeoHead('/aplikasi-rt-pintar');
 
   return (
     <main className="seo-article-page">

@@ -1,36 +1,12 @@
-import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { BRAND_NAME, LOGO_SRC } from '../constants';
+import { useSeoHead } from '../seo/useSeoHead';
 import './SeoArticlePage.css';
 
 const pageTitle = 'Aplikasi Android Pencatatan Kas, Iuran, dan Laporan RT: Bisa Pakai DANAWARGA';
-const pageDescription = 'DANAWARGA bisa digunakan di Android, iPhone, tablet, laptop, dan komputer untuk mencatat kas RT, iuran warga, laporan keuangan, arisan, dan simpan pinjam.';
-const pageUrl = 'https://danawarga.id/aplikasi-android-pencatatan-kas-iuran-laporan-rt';
-
-function setMeta(name, content, attr = 'name') {
-  let element = document.head.querySelector(`meta[${attr}="${name}"]`);
-  if (!element) {
-    element = document.createElement('meta');
-    element.setAttribute(attr, name);
-    document.head.appendChild(element);
-  }
-  element.setAttribute('content', content);
-}
 
 export default function SeoAndroidKasRtPage() {
-  useEffect(() => {
-    const previousTitle = document.title;
-    document.title = pageTitle;
-    setMeta('description', pageDescription);
-    setMeta('og:title', pageTitle, 'property');
-    setMeta('og:description', pageDescription, 'property');
-    setMeta('og:url', pageUrl, 'property');
-    setMeta('twitter:title', pageTitle);
-    setMeta('twitter:description', pageDescription);
-    return () => {
-      document.title = previousTitle;
-    };
-  }, []);
+  useSeoHead('/aplikasi-android-pencatatan-kas-iuran-laporan-rt');
 
   return (
     <main className="seo-article-page">
@@ -175,15 +151,17 @@ export default function SeoAndroidKasRtPage() {
               akun demo sebelum menggunakan aplikasi untuk komunitas warga.
             </p>
             <div>
-              <Link to="/" className="seo-button seo-button-primary">Baca Landing Page</Link>
-              <Link to="/" className="seo-button seo-button-secondary">Coba Akun Demo</Link>
+              <Link to="/download-aplikasi-rt" className="seo-button seo-button-primary">Panduan Download Aplikasi RT</Link>
+              <Link to="/login" className="seo-button seo-button-secondary">Coba Akun Demo</Link>
             </div>
           </section>
 
           <section className="seo-related-links" aria-labelledby="related-articles-android">
             <h2 id="related-articles-android">Artikel Terkait</h2>
             <div>
-              <Link to="/aplikasi-iuran-kas-rt-rw">DANAWARGA: Aplikasi Online Iuran Kas RT RW Gratis</Link>
+              <Link to="/download-aplikasi-rt">Download Aplikasi RT Gratis (Android & iPhone)</Link>
+              <Link to="/aplikasi-iuran-kas-rt-rw">Aplikasi Iuran RT Gratis & Kas RT/RW</Link>
+              <Link to="/aplikasi-iuran-bulanan-warga">Aplikasi Iuran Bulanan Warga</Link>
               <Link to="/aplikasi-rt-pintar">DANAWARGA - Aplikasi RT Pintar Terlengkap yang Gratis</Link>
               <Link to="/apa-itu-danawarga">Apa Itu DANAWARGA?</Link>
               <Link to="/danawarga-bukan-aplikasi-pinjol">DANAWARGA Bukan Aplikasi Pinjol</Link>

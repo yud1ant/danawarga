@@ -1,36 +1,12 @@
-import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { BRAND_NAME, LOGO_SRC } from '../constants';
+import { useSeoHead } from '../seo/useSeoHead';
 import './SeoArticlePage.css';
 
-const pageTitle = 'Aplikasi Simpan Pinjam Warga untuk Komunitas: Catat Simpanan, Pinjaman, dan Angsuran Lebih Rapi';
-const pageDescription = 'DANAWARGA membantu komunitas warga mencatat simpanan, pengajuan pinjaman, angsuran, sisa pinjaman, dan laporan simpan pinjam secara rapi. Bukan aplikasi pinjol, hanya alat pencatatan internal komunitas.';
-const pageUrl = 'https://danawarga.id/aplikasi-simpan-pinjam-warga';
-
-function setMeta(name, content, attr = 'name') {
-  let element = document.head.querySelector(`meta[${attr}="${name}"]`);
-  if (!element) {
-    element = document.createElement('meta');
-    element.setAttribute(attr, name);
-    document.head.appendChild(element);
-  }
-  element.setAttribute('content', content);
-}
+const pageTitle = 'Aplikasi Simpan Pinjam Warga untuk Komunitas: Catat Simpanan, Pinjaman & Angsuran';
 
 export default function SeoSimpanPinjamPage() {
-  useEffect(() => {
-    const previousTitle = document.title;
-    document.title = pageTitle;
-    setMeta('description', pageDescription);
-    setMeta('og:title', pageTitle, 'property');
-    setMeta('og:description', pageDescription, 'property');
-    setMeta('og:url', pageUrl, 'property');
-    setMeta('twitter:title', pageTitle);
-    setMeta('twitter:description', pageDescription);
-    return () => {
-      document.title = previousTitle;
-    };
-  }, []);
+  useSeoHead('/aplikasi-simpan-pinjam-warga');
 
   return (
     <main className="seo-article-page">

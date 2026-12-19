@@ -1,36 +1,12 @@
-import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { BRAND_NAME, LOGO_SRC } from '../constants';
+import { useSeoHead } from '../seo/useSeoHead';
 import './SeoArticlePage.css';
 
-const pageTitle = 'DANAWARGA Bukan Aplikasi Pinjol: Ini Peran Sebenarnya';
-const pageDescription = 'DANAWARGA bukan aplikasi pinjol. Fitur simpan pinjam hanya alat pencatatan internal komunitas untuk mencatat simpanan, pinjaman, angsuran, dan riwayat transaksi.';
-const pageUrl = 'https://danawarga.id/danawarga-bukan-aplikasi-pinjol';
-
-function setMeta(name, content, attr = 'name') {
-  let element = document.head.querySelector(`meta[${attr}="${name}"]`);
-  if (!element) {
-    element = document.createElement('meta');
-    element.setAttribute(attr, name);
-    document.head.appendChild(element);
-  }
-  element.setAttribute('content', content);
-}
+const pageTitle = 'DANAWARGA Bukan Aplikasi Pinjol: Ini Penjelasan dan Perbedaannya';
 
 export default function SeoBukanPinjolPage() {
-  useEffect(() => {
-    const previousTitle = document.title;
-    document.title = pageTitle;
-    setMeta('description', pageDescription);
-    setMeta('og:title', pageTitle, 'property');
-    setMeta('og:description', pageDescription, 'property');
-    setMeta('og:url', pageUrl, 'property');
-    setMeta('twitter:title', pageTitle);
-    setMeta('twitter:description', pageDescription);
-    return () => {
-      document.title = previousTitle;
-    };
-  }, []);
+  useSeoHead('/danawarga-bukan-aplikasi-pinjol');
 
   return (
     <main className="seo-article-page">

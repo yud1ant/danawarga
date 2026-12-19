@@ -1,36 +1,12 @@
-import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { BRAND_NAME, LOGO_SRC } from '../constants';
+import { useSeoHead } from '../seo/useSeoHead';
 import './SeoArticlePage.css';
 
 const pageTitle = 'Apa Itu DANAWARGA? Platform Pencatatan Keuangan Komunitas untuk Warga';
-const pageDescription = 'DANAWARGA adalah platform pencatatan keuangan komunitas untuk membantu RT/RW, arisan, paguyuban, dan komunitas warga mengelola iuran, kas, laporan, dan administrasi.';
-const pageUrl = 'https://danawarga.id/apa-itu-danawarga';
-
-function setMeta(name, content, attr = 'name') {
-  let element = document.head.querySelector(`meta[${attr}="${name}"]`);
-  if (!element) {
-    element = document.createElement('meta');
-    element.setAttribute(attr, name);
-    document.head.appendChild(element);
-  }
-  element.setAttribute('content', content);
-}
 
 export default function SeoApaItuDanawargaPage() {
-  useEffect(() => {
-    const previousTitle = document.title;
-    document.title = pageTitle;
-    setMeta('description', pageDescription);
-    setMeta('og:title', pageTitle, 'property');
-    setMeta('og:description', pageDescription, 'property');
-    setMeta('og:url', pageUrl, 'property');
-    setMeta('twitter:title', pageTitle);
-    setMeta('twitter:description', pageDescription);
-    return () => {
-      document.title = previousTitle;
-    };
-  }, []);
+  useSeoHead('/apa-itu-danawarga');
 
   return (
     <main className="seo-article-page">

@@ -30,6 +30,13 @@ const SeoIuranLingkunganPage = lazy(() => import('./pages/SeoKeywordArticlePages
 const SeoManajemenIuranPage = lazy(() => import('./pages/SeoKeywordArticlePages').then(m => ({ default: m.SeoManajemenIuranPage })));
 const SeoDataWargaPage = lazy(() => import('./pages/SeoKeywordArticlePages').then(m => ({ default: m.SeoDataWargaPage })));
 const SeoSistemInformasiRtPage = lazy(() => import('./pages/SeoKeywordArticlePages').then(m => ({ default: m.SeoSistemInformasiRtPage })));
+const SeoIuranBulananPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoIuranBulananPage })));
+const SeoDownloadAplikasiRtPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoDownloadAplikasiRtPage })));
+const SeoIplPerumahanPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoIplPerumahanPage })));
+const SeoKasMasjidPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoKasMasjidPage })));
+const SeoContohLaporanKasPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoContohLaporanKasPage })));
+const SeoKocokArisanPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoKocokArisanPage })));
+const SeoContohPesanWaPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoContohPesanWaPage })));
 
 // Protected pages
 const HubPage = lazy(() => import('./pages/HubPage'));
@@ -225,6 +232,13 @@ export default function App() {
         {/* Public */}
         <Route path="/" element={<RootRoute />} />
         <Route path="/aplikasi-iuran-kas-rt-rw" element={<SeoArticlePage />} />
+        <Route path="/aplikasi-iuran-bulanan-warga" element={<SeoIuranBulananPage />} />
+        <Route path="/download-aplikasi-rt" element={<SeoDownloadAplikasiRtPage />} />
+        <Route path="/aplikasi-ipl-perumahan" element={<SeoIplPerumahanPage />} />
+        <Route path="/aplikasi-kas-masjid-gratis" element={<SeoKasMasjidPage />} />
+        <Route path="/contoh-laporan-kas-rt-bulanan" element={<SeoContohLaporanKasPage />} />
+        <Route path="/aplikasi-kocok-arisan-online" element={<SeoKocokArisanPage />} />
+        <Route path="/contoh-pesan-tagih-iuran-rt-wa" element={<SeoContohPesanWaPage />} />
         <Route path="/aplikasi-rt-pintar" element={<SeoRtPintarPage />} />
         <Route path="/aplikasi-rt-rw-resmi-indonesia" element={<SeoRtRwResmiPage />} />
         <Route path="/apa-itu-danawarga" element={<SeoApaItuDanawargaPage />} />

@@ -1,17 +1,9 @@
-import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { BRAND_NAME, LOGO_SRC } from '../constants';
+import { getSeoPage } from '../seo/seoCatalog';
+import { useSeoHead } from '../seo/useSeoHead';
+import { SeoTldr } from '../seo/SeoBlocks';
 import './SeoArticlePage.css';
-
-function setMeta(name, content, attr = 'name') {
-  let element = document.head.querySelector(`meta[${attr}="${name}"]`);
-  if (!element) {
-    element = document.createElement('meta');
-    element.setAttribute(attr, name);
-    document.head.appendChild(element);
-  }
-  element.setAttribute('content', content);
-}
 
 const articles = {
   iuranLingkungan: {
@@ -205,19 +197,12 @@ const articles = {
 };
 
 function SeoKeywordArticle({ article }) {
-  useEffect(() => {
-    const previousTitle = document.title;
-    document.title = article.title;
-    setMeta('description', article.description);
-    setMeta('og:title', article.title, 'property');
-    setMeta('og:description', article.description, 'property');
-    setMeta('og:url', article.url, 'property');
-    setMeta('twitter:title', article.title);
-    setMeta('twitter:description', article.description);
-    return () => {
-      document.title = previousTitle;
-    };
-  }, [article]);
+  const path = new URL(article.url).pathname;
+  const catalogEntry = getSeoPage(path);
+  useSeoHead(path, {
+    title: article.title,
+    description: article.description,
+  });
 
   return (
     <main className="seo-article-page">
@@ -234,8 +219,8 @@ function SeoKeywordArticle({ article }) {
           <h1>{article.title}</h1>
           <p className="seo-lead">{article.lead}</p>
           <div className="seo-hero-cta">
-            <Link to="/" className="seo-button seo-button-primary">Lihat DANAWARGA</Link>
-            <Link to="/" className="seo-button seo-button-secondary">Coba Akun Demo</Link>
+            <Link to="/download-aplikasi-rt" className="seo-button seo-button-primary">Download Aplikasi RT</Link>
+            <Link to="/login" className="seo-button seo-button-secondary">Coba Akun Demo</Link>
           </div>
         </section>
       </header>
@@ -252,11 +237,12 @@ function SeoKeywordArticle({ article }) {
           </div>
           <div>
             <span>Terakhir diperbarui</span>
-            <strong>Mei 2026</strong>
+            <strong>Desember 2026</strong>
           </div>
         </aside>
 
         <div className="seo-article-content">
+          <SeoTldr text={catalogEntry?.tldr} />
           {article.sections.map((section) => (
             <section key={section.heading}>
               <h2>{section.heading}</h2>
@@ -278,8 +264,8 @@ function SeoKeywordArticle({ article }) {
               akun demo sebelum digunakan untuk RT/RW atau komunitas warga.
             </p>
             <div>
-              <Link to="/" className="seo-button seo-button-primary">Baca Landing Page</Link>
-              <Link to="/" className="seo-button seo-button-secondary">Coba Akun Demo</Link>
+              <Link to="/login" className="seo-button seo-button-primary">Coba Akun Demo</Link>
+              <Link to="/download-aplikasi-rt" className="seo-button seo-button-secondary">Download Aplikasi RT</Link>
             </div>
           </section>
 

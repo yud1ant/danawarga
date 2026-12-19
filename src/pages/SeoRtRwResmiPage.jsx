@@ -1,37 +1,12 @@
-import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { BRAND_NAME, LOGO_SRC } from '../constants';
+import { useSeoHead } from '../seo/useSeoHead';
 import './SeoArticlePage.css';
 
-const pageTitle = 'DANAWARGA: Aplikasi RT RW Resmi di Indonesia';
-const pageDescription = 'DANAWARGA adalah aplikasi RT RW resmi di Indonesia untuk membantu pengurus mencatat iuran warga, kas RT/RW, laporan keuangan, data warga, arisan, dan simpan pinjam.';
-const pageUrl = 'https://danawarga.id/aplikasi-rt-rw-resmi-indonesia';
-
-function setMeta(name, content, attr = 'name') {
-  let element = document.head.querySelector(`meta[${attr}="${name}"]`);
-  if (!element) {
-    element = document.createElement('meta');
-    element.setAttribute(attr, name);
-    document.head.appendChild(element);
-  }
-  element.setAttribute('content', content);
-}
+const pageTitle = 'Aplikasi RT RW di Indonesia: Cara Memilih yang Aman, Rapi, dan Mudah Dipakai';
 
 export default function SeoRtRwResmiPage() {
-  useEffect(() => {
-    const previousTitle = document.title;
-    document.title = pageTitle;
-    setMeta('description', pageDescription);
-    setMeta('og:title', pageTitle, 'property');
-    setMeta('og:description', pageDescription, 'property');
-    setMeta('og:url', pageUrl, 'property');
-    setMeta('twitter:title', pageTitle);
-    setMeta('twitter:description', pageDescription);
-
-    return () => {
-      document.title = previousTitle;
-    };
-  }, []);
+  useSeoHead('/aplikasi-rt-rw-resmi-indonesia');
 
   return (
     <main className="seo-article-page">

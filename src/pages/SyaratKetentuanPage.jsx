@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useSeoHead } from '../seo/useSeoHead';
 
 const sectionTitleStyle = {
   color: '#0f172a',
@@ -27,6 +28,7 @@ const listItemStyle = {
 };
 
 export default function SyaratKetentuanPage() {
+  useSeoHead('/syarat-ketentuan');
   const audioRef = useRef(null);
   const [needsPlayTap, setNeedsPlayTap] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);

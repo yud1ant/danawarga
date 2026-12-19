@@ -1,37 +1,15 @@
-import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { BRAND_NAME, LOGO_SRC } from '../constants';
+import { getSeoPage } from '../seo/seoCatalog';
+import { useSeoHead } from '../seo/useSeoHead';
+import { SeoFaqSection, SeoTldr } from '../seo/SeoBlocks';
 import './SeoArticlePage.css';
 
-const pageTitle = 'DANAWARGA: Aplikasi Online Iuran Kas RT RW untuk Mengelola Keuangan Warga Gratis';
-const pageDescription = 'DANAWARGA adalah aplikasi online iuran kas RT RW gratis untuk membantu pengurus mengelola iuran warga, kas komunitas, simpan pinjam, arisan, laporan, dan administrasi warga.';
-const pageUrl = 'https://danawarga.id/aplikasi-iuran-kas-rt-rw';
-
-function setMeta(name, content, attr = 'name') {
-  let element = document.head.querySelector(`meta[${attr}="${name}"]`);
-  if (!element) {
-    element = document.createElement('meta');
-    element.setAttribute(attr, name);
-    document.head.appendChild(element);
-  }
-  element.setAttribute('content', content);
-}
+const seoEntry = getSeoPage('/aplikasi-iuran-kas-rt-rw');
+const pageTitle = seoEntry.title;
 
 export default function SeoArticlePage() {
-  useEffect(() => {
-    const previousTitle = document.title;
-    document.title = pageTitle;
-    setMeta('description', pageDescription);
-    setMeta('og:title', pageTitle, 'property');
-    setMeta('og:description', pageDescription, 'property');
-    setMeta('og:url', pageUrl, 'property');
-    setMeta('twitter:title', pageTitle);
-    setMeta('twitter:description', pageDescription);
-
-    return () => {
-      document.title = previousTitle;
-    };
-  }, []);
+  useSeoHead('/aplikasi-iuran-kas-rt-rw');
 
   return (
     <main className="seo-article-page">
@@ -51,8 +29,8 @@ export default function SeoArticlePage() {
             administrasi komunitas dalam satu aplikasi yang rapi, transparan, dan mudah dipakai.
           </p>
           <div className="seo-hero-cta">
-            <Link to="/" className="seo-button seo-button-primary">Lihat DANAWARGA</Link>
-            <Link to="/" className="seo-button seo-button-secondary">Coba Akun Demo</Link>
+            <Link to="/download-aplikasi-rt" className="seo-button seo-button-primary">Download Aplikasi RT</Link>
+            <Link to="/login" className="seo-button seo-button-secondary">Coba Akun Demo</Link>
           </div>
         </section>
       </header>
@@ -69,11 +47,12 @@ export default function SeoArticlePage() {
           </div>
           <div>
             <span>Terakhir diperbarui</span>
-            <strong>Mei 2026</strong>
+            <strong>Desember 2026</strong>
           </div>
         </aside>
 
         <div className="seo-article-content">
+          <SeoTldr text={seoEntry.tldr} />
           <p>
             Mengelola keuangan RT/RW bukan pekerjaan kecil. Ada iuran bulanan, kas masuk,
             pengeluaran kegiatan, tunggakan warga, laporan keuangan, simpan pinjam, arisan,
@@ -202,6 +181,8 @@ export default function SeoArticlePage() {
             <li>Berbasis web sehingga mudah diakses.</li>
           </ul>
 
+          <SeoFaqSection faqs={seoEntry.faqs} id="iuran-kas-rt-faq" />
+
           <section className="seo-cta-panel">
             <h2>Mulai Rapikan Keuangan Warga dengan DANAWARGA</h2>
             <p>
@@ -210,19 +191,20 @@ export default function SeoArticlePage() {
               lebih rapi dan transparan.
             </p>
             <div>
-              <Link to="/" className="seo-button seo-button-primary">Baca Landing Page</Link>
-              <Link to="/" className="seo-button seo-button-secondary">Lihat Akun Demo</Link>
+              <Link to="/login" className="seo-button seo-button-primary">Coba Akun Demo</Link>
+              <Link to="/download-aplikasi-rt" className="seo-button seo-button-secondary">Download Aplikasi RT</Link>
             </div>
           </section>
 
           <section className="seo-related-links" aria-labelledby="related-articles">
             <h2 id="related-articles">Artikel Terkait</h2>
             <div>
+              <Link to="/aplikasi-iuran-bulanan-warga">Aplikasi Iuran Bulanan Warga untuk RT/RW</Link>
+              <Link to="/download-aplikasi-rt">Download Aplikasi RT Gratis (Android & iPhone)</Link>
+              <Link to="/aplikasi-manajemen-iuran-warga">Aplikasi Manajemen Iuran Warga</Link>
+              <Link to="/buku-kas-rt-excel">Buku Kas RT Excel dan Alternatifnya</Link>
               <Link to="/apa-itu-danawarga">Apa Itu DANAWARGA?</Link>
               <Link to="/danawarga-bukan-aplikasi-pinjol">DANAWARGA Bukan Aplikasi Pinjol</Link>
-              <Link to="/aplikasi-android-pencatatan-kas-iuran-laporan-rt">Aplikasi Android Pencatatan Kas, Iuran, dan Laporan RT</Link>
-              <Link to="/aplikasi-rt-pintar">DANAWARGA - Aplikasi RT Pintar Terlengkap yang Gratis</Link>
-              <Link to="/aplikasi-rt-rw-resmi-indonesia">DANAWARGA: Aplikasi RT RW Resmi di Indonesia</Link>
             </div>
           </section>
         </div>

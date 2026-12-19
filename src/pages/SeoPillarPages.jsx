@@ -1,0 +1,238 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { BRAND_NAME, LOGO_SRC } from '../constants';
+import { getSeoPage } from '../seo/seoCatalog';
+import { useSeoHead } from '../seo/useSeoHead';
+import { SeoComparisonTable, SeoFaqSection, SeoTldr } from '../seo/SeoBlocks';
+import './SeoArticlePage.css';
+
+function SeoQuoteBoxes({ boxes = [] }) {
+  const [copiedTitle, setCopiedTitle] = useState('');
+  if (!boxes.length) return null;
+
+  const handleCopy = async (title, text) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedTitle(title);
+      setTimeout(() => setCopiedTitle((prev) => (prev === title ? '' : prev)), 2000);
+    } catch {
+      // Fallback tidak memutus halaman bila clipboard ditolak browser.
+    }
+  };
+
+  return (
+    <div className="seo-quote-list">
+      {boxes.map((box) => (
+        <div className="seo-quote-card" key={box.title}>
+          <div className="seo-quote-head">
+            <strong>{box.title}</strong>
+            <button
+              type="button"
+              className="seo-copy-btn"
+              onClick={() => handleCopy(box.title, box.text)}
+            >
+              {copiedTitle === box.title ? 'Tersalin!' : 'Salin Pesan'}
+            </button>
+          </div>
+          <pre>{box.text}</pre>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function SeoPillarArticle({ path, primaryCta, secondaryCta, audience, topic }) {
+  const page = getSeoPage(path);
+  useSeoHead(path);
+
+  if (!page) return null;
+
+  return (
+    <main className="seo-article-page">
+      <header className="seo-article-hero">
+        <nav className="seo-article-nav" aria-label="Navigasi artikel">
+          <Link to="/" className="seo-brand">
+            <img src={LOGO_SRC} alt="Logo DANAWARGA" />
+            <span>{BRAND_NAME}</span>
+          </Link>
+          <div className="seo-nav-actions">
+            <Link to="/download-aplikasi-rt">Download App</Link>
+            <Link to="/login" className="seo-nav-primary">Masuk</Link>
+          </div>
+        </nav>
+
+        <section className="seo-hero-content">
+          <p className="seo-eyebrow">{page.eyebrow}</p>
+          <h1>{page.title}</h1>
+          <p className="seo-lead">{page.description}</p>
+          <div className="seo-hero-cta">
+            <Link to={primaryCta.to} className="seo-button seo-button-primary">
+              {primaryCta.label}
+            </Link>
+            <Link to={secondaryCta.to} className="seo-button seo-button-secondary">
+              {secondaryCta.label}
+            </Link>
+          </div>
+        </section>
+      </header>
+
+      <article className="seo-article-shell">
+        <aside className="seo-article-aside" aria-label="Ringkasan artikel">
+          <div>
+            <span>Topik</span>
+            <strong>{topic}</strong>
+          </div>
+          <div>
+            <span>Untuk</span>
+            <strong>{audience}</strong>
+          </div>
+          <div>
+            <span>Diperbarui</span>
+            <strong>Desember 2026</strong>
+          </div>
+          <div>
+            <span>Ditulis oleh</span>
+            <strong><Link to="/about">Tim DANAWARGA</Link></strong>
+          </div>
+        </aside>
+
+        <div className="seo-article-content">
+          <SeoTldr text={page.tldr} />
+
+          {page.sections?.map((section) => (
+            <section key={section.heading}>
+              <h2>{section.heading}</h2>
+              {section.paragraphs?.map((p) => <p key={p}>{p}</p>)}
+              {section.bullets && (
+                <ul>
+                  {section.bullets.map((item) => <li key={item}>{item}</li>)}
+                </ul>
+              )}
+              {section.steps && (
+                <ol>
+                  {section.steps.map((item) => <li key={item}>{item}</li>)}
+                </ol>
+              )}
+              {section.quoteBoxes && <SeoQuoteBoxes boxes={section.quoteBoxes} />}
+            </section>
+          ))}
+
+          <SeoComparisonTable table={page.comparisonTable} />
+
+          <SeoFaqSection faqs={page.faqs} id={`${path.slice(1)}-faq`} />
+
+          <section className="seo-cta-panel">
+            <h2>Siap Mencoba Aplikasi Iuran RT Gratis?</h2>
+            <p>
+              Masuk dengan akun demo untuk mencoba pencatatan iuran warga, iuran bulanan,
+              kas RT/RW, arisan, dan simpan pinjam dari HP Android, iPhone, maupun laptop.
+            </p>
+            <div>
+              <Link to="/login" className="seo-button seo-button-primary">Coba Akun Demo</Link>
+              <Link to="/#install-app" className="seo-button seo-button-secondary">Pasang di HP</Link>
+            </div>
+          </section>
+
+          <section className="seo-related-links" aria-labelledby={`${path.slice(1)}-related`}>
+            <h2 id={`${path.slice(1)}-related`}>Artikel Terkait</h2>
+            <div>
+              {page.related?.map((relPath) => {
+                const rel = getSeoPage(relPath);
+                if (!rel) return null;
+                return (
+                  <Link key={relPath} to={relPath}>
+                    {rel.shortTitle || rel.title}
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        </div>
+      </article>
+    </main>
+  );
+}
+
+export function SeoIuranBulananPage() {
+  return (
+    <SeoPillarArticle
+      path="/aplikasi-iuran-bulanan-warga"
+      topic="Aplikasi iuran bulanan warga, Multi Payment & tunggakan"
+      audience="Pengurus RT/RW, bendahara, koordinator wilayah (Dawis)"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/download-aplikasi-rt', label: 'Download Aplikasi RT' }}
+    />
+  );
+}
+
+export function SeoDownloadAplikasiRtPage() {
+  return (
+    <SeoPillarArticle
+      path="/download-aplikasi-rt"
+      topic="Download aplikasi RT (PWA Android, iPhone & laptop)"
+      audience="Pengurus RT/RW dan warga yang ingin pasang di HP"
+      primaryCta={{ to: '/#install-app', label: 'Pasang Sekarang (Gratis)' }}
+      secondaryCta={{ to: '/login', label: 'Coba Akun Demo' }}
+    />
+  );
+}
+
+export function SeoIplPerumahanPage() {
+  return (
+    <SeoPillarArticle
+      path="/aplikasi-ipl-perumahan"
+      topic="Aplikasi IPL perumahan, iuran cluster & bukti QRIS"
+      audience="Pengurus perumahan, cluster, kompleks & paguyuban"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/download-aplikasi-rt', label: 'Download Aplikasi' }}
+    />
+  );
+}
+
+export function SeoKasMasjidPage() {
+  return (
+    <SeoPillarArticle
+      path="/aplikasi-kas-masjid-gratis"
+      topic="Kas masjid, infaq, donasi & laporan PDF jamaah"
+      audience="Takmir & bendahara masjid atau mushola"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/download-aplikasi-rt', label: 'Pasang di HP' }}
+    />
+  );
+}
+
+export function SeoContohLaporanKasPage() {
+  return (
+    <SeoPillarArticle
+      path="/contoh-laporan-kas-rt-bulanan"
+      topic="Contoh laporan kas RT bulanan & aplikasi bendahara RT"
+      audience="Bendahara & ketua RT/RW"
+      primaryCta={{ to: '/login', label: 'Buat Laporan Otomatis' }}
+      secondaryCta={{ to: '/buku-kas-rt-excel', label: 'Excel vs Aplikasi' }}
+    />
+  );
+}
+
+export function SeoKocokArisanPage() {
+  return (
+    <SeoPillarArticle
+      path="/aplikasi-kocok-arisan-online"
+      topic="Kocok arisan online di HP, multi-slot & arisan PKK"
+      audience="Pengurus arisan PKK, RT/RW, keluarga & paguyuban"
+      primaryCta={{ to: '/login', label: 'Coba Kocokan Demo' }}
+      secondaryCta={{ to: '/aplikasi-arisan-gratis', label: 'Fitur Arisan Lengkap' }}
+    />
+  );
+}
+
+export function SeoContohPesanWaPage() {
+  return (
+    <SeoPillarArticle
+      path="/contoh-pesan-tagih-iuran-rt-wa"
+      topic="Template pesan tagih iuran RT sopan di WhatsApp"
+      audience="Pengurus RT/RW, bendahara & pengelola IPL"
+      primaryCta={{ to: '/login', label: 'Coba Pengingat Otomatis' }}
+      secondaryCta={{ to: '/aplikasi-iuran-bulanan-warga', label: 'Aplikasi Iuran Bulanan' }}
+    />
+  );
+}

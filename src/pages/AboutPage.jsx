@@ -1,44 +1,10 @@
-import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { BRAND_NAME, LOGO_SRC } from '../constants';
+import { useSeoHead } from '../seo/useSeoHead';
 import './SeoArticlePage.css';
 
-const pageTitle = 'Tentang DANAWARGA | Kontak Pengembang';
-const pageDescription = 'Kenali DANAWARGA, aplikasi pencatatan keuangan komunitas untuk pengurus dan warga. Hubungi pengembang melalui dev@danawarga.id.';
-const pageUrl = 'https://danawarga.id/about';
-
 export default function AboutPage() {
-  useEffect(() => {
-    const previousTitle = document.title;
-    document.title = pageTitle;
-    const tags = [
-      ['name', 'description', pageDescription],
-      ['property', 'og:title', pageTitle],
-      ['property', 'og:description', pageDescription],
-      ['property', 'og:url', pageUrl],
-      ['name', 'twitter:title', pageTitle],
-      ['name', 'twitter:description', pageDescription],
-    ];
-    const restoreTags = tags.map(([attribute, name, content]) => {
-      const existing = document.head.querySelector(`meta[${attribute}="${name}"]`);
-      const element = existing || document.createElement('meta');
-      const previousContent = element.getAttribute('content');
-      if (!existing) {
-        element.setAttribute(attribute, name);
-        document.head.appendChild(element);
-      }
-      element.setAttribute('content', content);
-      return () => {
-        if (!existing) element.remove();
-        else if (previousContent === null) element.removeAttribute('content');
-        else element.setAttribute('content', previousContent);
-      };
-    });
-    return () => {
-      document.title = previousTitle;
-      restoreTags.forEach(restore => restore());
-    };
-  }, []);
+  useSeoHead('/about');
 
   return (
     <main className="seo-article-page">
@@ -109,12 +75,29 @@ export default function AboutPage() {
             </div>
           </section>
 
+          <h2>Komitmen Transparansi, Privasi &amp; Bukan Pinjol</h2>
+          <p>
+            Banyak pengurus bertanya: <strong>kenapa DANAWARGA gratis?</strong> Aplikasi ini
+            dikembangkan secara independen untuk membantu pengurus RT/RW, masjid, PKK, dan
+            paguyuban mengelola pencatatan bersama tanpa terbebani biaya langganan bulanan.
+            Bila di kemudian hari ada kebutuhan layanan tambahan opsional, semuanya akan
+            diinformasikan secara terbuka terlebih dahulu—tanpa jebakan biaya pada fitur inti.
+          </p>
+          <ul>
+            <li><strong>Gratis untuk fitur inti:</strong> pencatatan iuran warga, iuran bulanan, kas RT/RW, arisan, simpan pinjam internal, dan laporan PDF dapat dimulai tanpa biaya langganan.</li>
+            <li><strong>Data terpisah antar komunitas:</strong> DANAWARGA menggunakan arsitektur multi-komunitas sehingga catatan setiap RT, RW, atau paguyuban tersimpan terpisah sesuai komunitasnya.</li>
+            <li><strong>Bukan aplikasi pinjol:</strong> DANAWARGA tidak menyalurkan pinjaman publik, tidak menyimpan dana pengguna, dan tidak melakukan penagihan. Semua transaksi dan keputusan dana sepenuhnya di tangan komunitas.</li>
+            <li><strong>Akses aman lewat web (PWA):</strong> selalu gunakan domain resmi <strong>danawarga.id</strong>; DANAWARGA tidak mendistribusikan file APK tidak resmi.</li>
+          </ul>
           <section className="seo-related-links" aria-labelledby="about-related">
             <h2 id="about-related">Kenali DANAWARGA Lebih Dekat</h2>
             <div>
               <Link to="/apa-itu-danawarga">Apa Itu DANAWARGA?</Link>
-              <Link to="/aplikasi-iuran-kas-rt-rw">Aplikasi Iuran Kas RT RW</Link>
+              <Link to="/aplikasi-iuran-kas-rt-rw">Aplikasi Iuran RT Gratis &amp; Kas RT/RW</Link>
+              <Link to="/aplikasi-iuran-bulanan-warga">Aplikasi Iuran Bulanan Warga</Link>
+              <Link to="/download-aplikasi-rt">Download Aplikasi RT Gratis</Link>
               <Link to="/aplikasi-simpan-pinjam-warga">Simpan Pinjam Warga</Link>
+              <Link to="/danawarga-bukan-aplikasi-pinjol">Bukan Aplikasi Pinjol</Link>
             </div>
           </section>
         </div>

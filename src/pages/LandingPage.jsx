@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useRef } from 'react';
 import { LOGO_SRC, BRAND_NAME, BRAND_TAGLINE, BRAND_COPYRIGHT } from '../constants';
 import { COMMUNITY_REGISTRATION_ENABLED } from '../config/featureFlags';
+import { LANDING_FAQS } from '../seo/seoCatalog';
+import { useSeoHead } from '../seo/useSeoHead';
 import RegisterTermsModal from '../components/RegisterTermsModal';
 import './LandingPage.css';
 
@@ -224,6 +226,7 @@ const iconSet = {
 };
 
 export default function LandingPage() {
+  useSeoHead('/');
   const navigate = useNavigate();
   const [installPrompt, setInstallPrompt] = useState(() => Boolean(window.__danawargaPwaPrompt));
   const [installNotice, setInstallNotice] = useState(null);
@@ -444,21 +447,24 @@ export default function LandingPage() {
     <div className="dw-landing-page" style={{ fontFamily: "'Inter', sans-serif", color: '#1e293b', background: '#fff' }}>
       <nav className="dw-nav-enter" style={{ background: '#fff', borderBottom: '1px solid #e2e8f0', padding: '0 16px', height: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'sticky', top: 0, zIndex: 50, boxShadow: '0 1px 4px rgba(0,0,0,.06)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <img src={LOGO_SRC} style={{ height: 32, width: 'auto', borderRadius: 6 }} alt="Logo" />
+          <img src={LOGO_SRC} style={{ height: 32, width: 'auto', borderRadius: 6 }} alt="Logo DANAWARGA" />
           <span style={{ fontWeight: 900, fontSize: 20, color: '#0f172a', letterSpacing: '-0.5px' }}>{BRAND_NAME}</span>
         </div>
-        <button className="dw-hover-lift" type="button" onClick={scrollToInstall} style={{ padding: '8px 14px', borderRadius: 10, background: '#dc2626', color: '#fff', fontSize: 12, fontWeight: 800, textDecoration: 'none', whiteSpace: 'nowrap', border: 'none', cursor: 'pointer', boxShadow: '0 8px 18px rgba(220, 38, 38, 0.18)' }}>Install</button>
+        <button className="dw-hover-lift" type="button" onClick={scrollToInstall} style={{ padding: '8px 14px', borderRadius: 10, background: '#dc2626', color: '#fff', fontSize: 12, fontWeight: 800, textDecoration: 'none', whiteSpace: 'nowrap', border: 'none', cursor: 'pointer', boxShadow: '0 8px 18px rgba(220, 38, 38, 0.18)' }}>Download / Install</button>
       </nav>
 
       <section className="dw-hero2">
         <div className="dw-hero2-inner">
           <div>
+            <p className="dw-hero-item" style={{ margin: '0 0 10px', fontSize: 12, fontWeight: 900, letterSpacing: '0.8px', textTransform: 'uppercase', color: '#dc2626' }}>
+              Aplikasi Iuran RT Gratis &amp; Keuangan Warga
+            </p>
             <h1 className="dw-hero-item dw-hero2-title">
               Kas komunitas rapi,<br />
               <em>warga ikut tenang.</em>
             </h1>
             <p className="dw-hero-item dw-hero2-lead">
-              Catat iuran, kas masuk-keluar, arisan, sampai simpan pinjam RT/RW, masjid, dan paguyuban — transparan dan bisa dipantau semua anggota dari HP.
+              Aplikasi iuran warga dan aplikasi iuran bulanan untuk mencatat kas masuk-keluar, tunggakan, Multi Payment QRIS/transfer, arisan, sampai simpan pinjam RT/RW — transparan dan bisa dipasang gratis di Android &amp; iPhone.
             </p>
             <div className="dw-hero-item dw-hero2-cta">
               <button type="button" className="dw-hero2-btn dw-hero2-btn-primary" onClick={handleRegisterIntent}>
@@ -682,6 +688,39 @@ export default function LandingPage() {
         </div>
       </section>
 
+      <section className="dw-reveal" id="faq" style={{ padding: '56px 24px 36px', background: '#fff' }}>
+        <div style={{ maxWidth: 820, margin: '0 auto' }}>
+          <div style={{ textAlign: 'center', marginBottom: 24 }}>
+            <h2 style={{ fontSize: 'clamp(22px, 5vw, 28px)', fontWeight: 900, color: '#0f172a', margin: '0 0 8px' }}>
+              Pertanyaan yang Sering Diajukan
+            </h2>
+            <p style={{ color: '#64748b', fontSize: 14, margin: 0 }}>
+              Informasi singkat soal aplikasi iuran RT gratis, iuran bulanan, dan cara download aplikasi RT di HP.
+            </p>
+          </div>
+          <div style={{ display: 'grid', gap: 12 }}>
+            {LANDING_FAQS.map(([question, answer]) => (
+              <details
+                key={question}
+                style={{
+                  border: '1px solid #e2e8f0',
+                  borderRadius: 14,
+                  padding: '14px 18px',
+                  background: '#f8fafc',
+                }}
+              >
+                <summary style={{ fontWeight: 800, fontSize: 14, color: '#0f172a', cursor: 'pointer', lineHeight: 1.5 }}>
+                  {question}
+                </summary>
+                <p style={{ margin: '10px 0 0', fontSize: 13.5, lineHeight: 1.7, color: '#475569' }}>
+                  {answer}
+                </p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
       <section className="dw-reveal" id="install-app" style={{ padding: '0 24px 28px', background: '#fff', scrollMarginTop: 84 }}>
         <div
           style={{
@@ -700,10 +739,13 @@ export default function LandingPage() {
         >
           <div style={{ minWidth: 220, flex: '1 1 280px' }}>
             <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: '1px', textTransform: 'uppercase', color: '#dc2626', marginBottom: 6 }}>
-              Install App
+              Download &amp; Pasang Aplikasi RT (PWA)
             </div>
             <p style={{ fontSize: 13, lineHeight: 1.6, color: '#64748b', margin: 0 }}>
-              Saat ini belum ada di App Store atau Play Store. Tapi tenang, DANAWARGA tetap bisa dipasang ke layar utama HP anda dan dipakai seperti aplikasi biasa. Silahkan pilih tombol dibawah ini.
+              Saat ini belum ada di App Store atau Play Store. Anda tetap bisa download/pasang DANAWARGA ke layar utama Android &amp; iPhone gratis tanpa file APK tidak resmi.{' '}
+              <Link to="/download-aplikasi-rt" style={{ color: '#dc2626', fontWeight: 700, textDecoration: 'none' }}>
+                Lihat panduan lengkap →
+              </Link>
             </p>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, minWidth: 220, flex: '0 1 320px' }}>
@@ -802,7 +844,7 @@ export default function LandingPage() {
       <footer style={{ background: '#f8fafc', color: '#475569', padding: '28px 24px', borderTop: '1px solid #e2e8f0' }}>
         <div style={{ maxWidth: 980, margin: '0 auto', display: 'grid', justifyItems: 'center', gap: 18, textAlign: 'center' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-            <img src={LOGO_SRC} style={{ height: 32, width: 'auto', borderRadius: 6, flexShrink: 0 }} alt="Logo" />
+            <img src={LOGO_SRC} style={{ height: 32, width: 'auto', borderRadius: 6, flexShrink: 0 }} alt="Logo DANAWARGA" />
             <div style={{ fontWeight: 900, color: '#0f172a', fontSize: 20, letterSpacing: '-0.5px' }}>{BRAND_NAME}</div>
           </div>
 
@@ -810,27 +852,33 @@ export default function LandingPage() {
             <div style={{ fontSize: 13, color: '#475569', lineHeight: 1.6, textAlign: 'center' }}>
               Kalau Danawarga membantu, bantu aku mengabarkan agar makin banyak yang terbantu.
             </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '6px 12px', fontSize: 12, lineHeight: 1.6 }}>
-              <Link to="/aplikasi-iuran-kas-rt-rw" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>
-                Aplikasi Iuran Kas RT RW
-              </Link>
-              <span style={{ color: '#cbd5e1' }}>|</span>
-              <Link to="/aplikasi-simpan-pinjam-warga" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>
-                Simpan Pinjam
-              </Link>
-              <span style={{ color: '#cbd5e1' }}>|</span>
-              <Link to="/about" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>
-                Tentang Danawarga
-              </Link>
-              <span style={{ color: '#cbd5e1' }}>|</span>
-              <Link to="/aplikasi-arisan-gratis" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>
-                Aplikasi Arisan
-              </Link>
-              <span style={{ color: '#cbd5e1' }}>|</span>
-              <Link to="/buku-kas-rt-excel" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>
-                Buku Kas RT Excel
-              </Link>
-            </div>
+            <nav aria-label="Panduan dan artikel DANAWARGA" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '8px 14px', fontSize: 12, lineHeight: 1.6, maxWidth: 860 }}>
+              <Link to="/aplikasi-iuran-kas-rt-rw" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi Iuran RT Gratis</Link>
+              <Link to="/aplikasi-iuran-bulanan-warga" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi Iuran Bulanan</Link>
+              <Link to="/download-aplikasi-rt" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Download Aplikasi RT</Link>
+              <Link to="/aplikasi-ipl-perumahan" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi IPL Perumahan</Link>
+              <Link to="/aplikasi-kas-masjid-gratis" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi Kas Masjid</Link>
+              <Link to="/contoh-laporan-kas-rt-bulanan" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Contoh Laporan Kas RT</Link>
+              <Link to="/aplikasi-kocok-arisan-online" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Kocok Arisan Online</Link>
+              <Link to="/contoh-pesan-tagih-iuran-rt-wa" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Contoh Pesan Tagih Iuran</Link>
+              <Link to="/aplikasi-manajemen-iuran-warga" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Manajemen Iuran Warga</Link>
+              <Link to="/aplikasi-iuran-lingkungan-digital" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Iuran Lingkungan Digital</Link>
+              <Link to="/iuran-jimpitan-rt-digital" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Jimpitan RT Digital</Link>
+              <Link to="/aplikasi-simpan-pinjam-warga" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Simpan Pinjam Warga</Link>
+              <Link to="/aplikasi-arisan-gratis" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Aplikasi Arisan Gratis</Link>
+              <Link to="/buku-kas-rt-excel" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Buku Kas RT Excel</Link>
+              <Link to="/aplikasi-android-pencatatan-kas-iuran-laporan-rt" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Aplikasi Android Kas RT</Link>
+              <Link to="/aplikasi-rt-pintar" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Aplikasi RT Pintar</Link>
+              <Link to="/aplikasi-data-warga-rt-digital" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Data Warga RT</Link>
+              <Link to="/sistem-informasi-manajemen-rt" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Sistem Informasi RT</Link>
+              <Link to="/aplikasi-rt-rw-resmi-indonesia" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Aplikasi RT/RW Indonesia</Link>
+              <Link to="/aplikasi-sapa-warga-rt-digital" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Komunikasi RT Digital</Link>
+              <Link to="/aplikasi-sayang-warga-rt-digital" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Pendataan RT Digital</Link>
+              <Link to="/apa-itu-danawarga" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Apa Itu DANAWARGA?</Link>
+              <Link to="/danawarga-bukan-aplikasi-pinjol" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Bukan Aplikasi Pinjol</Link>
+              <Link to="/about" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Tentang Kami</Link>
+              <Link to="/syarat-ketentuan" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Syarat &amp; Ketentuan</Link>
+            </nav>
             <div style={{ fontSize: 12, color: '#64748b', textAlign: 'center', lineHeight: 1.6 }}>
               <div>{BRAND_COPYRIGHT}</div>
               <div>danawarga.id</div>

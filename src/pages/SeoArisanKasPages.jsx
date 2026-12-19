@@ -1,6 +1,6 @@
-import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { BRAND_NAME, LOGO_SRC } from '../constants';
+import { useSeoHead } from '../seo/useSeoHead';
 import './SeoArticlePage.css';
 
 const articles = {
@@ -139,71 +139,21 @@ const articles = {
     ctaTitle: 'Rekap Kas Lebih Terarah, Pengurus Lebih Terbantu',
     ctaText: 'Lihat DANAWARGA untuk mengenal pencatatan iuran, pengeluaran, tunggakan, dan laporan komunitas. Coba alurnya melalui akun demo di halaman utama sebelum mulai mencatat data komunitas Anda.',
     related: [
-      ['/aplikasi-iuran-kas-rt-rw', 'Aplikasi Iuran dan Kas RT RW'],
+      ['/aplikasi-iuran-bulanan-warga', 'Aplikasi Iuran Bulanan Warga'],
+      ['/aplikasi-iuran-kas-rt-rw', 'Aplikasi Iuran dan Kas RT RW Gratis'],
       ['/aplikasi-manajemen-iuran-warga', 'Mengelola Iuran Warga'],
+      ['/download-aplikasi-rt', 'Download Aplikasi RT Gratis'],
       ['/aplikasi-arisan-gratis', 'Aplikasi Arisan Gratis'],
     ],
   },
 };
 
 function SeoGuide({ article }) {
-  useEffect(() => {
-    const url = `https://danawarga.id/${article.slug}`;
-    const previousTitle = document.title;
-    document.title = `${article.title} | DANAWARGA`;
-    const restore = [];
-    const setHeadAttribute = (selector, tag, attributes) => {
-      const existing = document.head.querySelector(selector);
-      const element = existing || document.createElement(tag);
-      const previous = Object.fromEntries(Object.keys(attributes).map(key => [key, element.getAttribute(key)]));
-      Object.entries(attributes).forEach(([key, value]) => element.setAttribute(key, value));
-      if (!existing) document.head.appendChild(element);
-      restore.push(() => {
-        if (!existing) element.remove();
-        else Object.entries(previous).forEach(([key, value]) => {
-          if (value === null) element.removeAttribute(key);
-          else element.setAttribute(key, value);
-        });
-      });
-    };
-    [
-      ['name', 'description', article.description],
-      ['property', 'og:title', document.title],
-      ['property', 'og:description', article.description],
-      ['property', 'og:url', url],
-      ['property', 'og:type', 'article'],
-      ['name', 'twitter:title', document.title],
-      ['name', 'twitter:description', article.description],
-    ].forEach(([attribute, name, content]) => {
-      setHeadAttribute(`meta[${attribute}="${name}"]`, 'meta', { [attribute]: name, content });
-    });
-    setHeadAttribute('link[rel="canonical"]', 'link', { rel: 'canonical', href: url });
-    const structuredData = document.createElement('script');
-    structuredData.type = 'application/ld+json';
-    structuredData.textContent = JSON.stringify({
-      '@context': 'https://schema.org',
-      '@graph': [
-        {
-          '@type': 'Article', headline: article.title, description: article.description,
-          mainEntityOfPage: url, inLanguage: 'id-ID',
-          author: { '@type': 'Organization', name: BRAND_NAME, url: 'https://danawarga.id/about' },
-          publisher: { '@type': 'Organization', name: BRAND_NAME, url: 'https://danawarga.id/' },
-        },
-        {
-          '@type': 'BreadcrumbList', itemListElement: [
-            { '@type': 'ListItem', position: 1, name: 'Beranda', item: 'https://danawarga.id/' },
-            { '@type': 'ListItem', position: 2, name: article.title, item: url },
-          ],
-        },
-      ],
-    });
-    document.head.appendChild(structuredData);
-    return () => {
-      document.title = previousTitle;
-      restore.forEach(fn => fn());
-      structuredData.remove();
-    };
-  }, [article]);
+  useSeoHead(`/${article.slug}`, {
+    title: `${article.title} | DANAWARGA`,
+    description: article.description,
+    type: 'article',
+  });
 
   return (
     <main className="seo-article-page">

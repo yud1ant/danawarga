@@ -1,37 +1,12 @@
-import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { BRAND_NAME, LOGO_SRC } from '../constants';
+import { useSeoHead } from '../seo/useSeoHead';
 import './SeoArticlePage.css';
 
-const pageTitle = 'Iuran Jimpitan RT Digital: Cara Modern Mencatat Dana Warga';
-const pageDescription = 'Iuran jimpitan RT digital membantu pengurus mencatat setoran warga, kas lingkungan, tunggakan, dan laporan secara lebih rapi dengan aplikasi seperti DANAWARGA.';
-const pageUrl = 'https://danawarga.id/iuran-jimpitan-rt-digital';
-
-function setMeta(name, content, attr = 'name') {
-  let element = document.head.querySelector(`meta[${attr}="${name}"]`);
-  if (!element) {
-    element = document.createElement('meta');
-    element.setAttribute(attr, name);
-    document.head.appendChild(element);
-  }
-  element.setAttribute('content', content);
-}
+const pageTitle = 'Iuran Jimpitan RT Digital untuk Pencatatan Kas Warga Lebih Rapi';
 
 export default function SeoJimpitanRtPage() {
-  useEffect(() => {
-    const previousTitle = document.title;
-    document.title = pageTitle;
-    setMeta('description', pageDescription);
-    setMeta('og:title', pageTitle, 'property');
-    setMeta('og:description', pageDescription, 'property');
-    setMeta('og:url', pageUrl, 'property');
-    setMeta('twitter:title', pageTitle);
-    setMeta('twitter:description', pageDescription);
-
-    return () => {
-      document.title = previousTitle;
-    };
-  }, []);
+  useSeoHead('/iuran-jimpitan-rt-digital');
 
   return (
     <main className="seo-article-page">
