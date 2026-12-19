@@ -11,28 +11,30 @@ export function SeoTldr({ text }) {
 export function SeoComparisonTable({ table }) {
   if (!table?.headers?.length || !table?.rows?.length) return null;
   return (
-    <div className="seo-table-wrap">
-      <table className="seo-comparison-table">
-        {table.caption && <caption>{table.caption}</caption>}
-        <thead>
-          <tr>
-            {table.headers.map((header) => (
-              <th key={header} scope="col">{header}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {table.rows.map((row) => (
-            <tr key={row[0]}>
-              {row.map((cell, idx) => (
-                idx === 0
-                  ? <th key={`${row[0]}-${idx}`} scope="row">{cell}</th>
-                  : <td key={`${row[0]}-${idx}`}>{cell}</td>
+    <div className="seo-table-card">
+      {table.caption && <div className="seo-table-caption">{table.caption}</div>}
+      <div className="seo-table-wrap">
+        <table className="seo-comparison-table">
+          <thead>
+            <tr>
+              {table.headers.map((header) => (
+                <th key={header} scope="col">{header}</th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {table.rows.map((row) => (
+              <tr key={row[0]}>
+                {row.map((cell, idx) => (
+                  idx === 0
+                    ? <th key={`${row[0]}-${idx}`} scope="row">{cell}</th>
+                    : <td key={`${row[0]}-${idx}`}>{cell}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

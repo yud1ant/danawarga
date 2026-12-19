@@ -233,6 +233,7 @@ export default function LandingPage() {
   const [showRegisterInfo, setShowRegisterInfo] = useState(false);
   const [showRegisterTerms, setShowRegisterTerms] = useState(false);
   const [selectedAudience, setSelectedAudience] = useState(null);
+  const [selectedShot, setSelectedShot] = useState(null);
   const [activeFeatureIndex, setActiveFeatureIndex] = useState(1);
   const featureScrollerRef = useRef(null);
   const isStandalone = useMemo(
@@ -432,6 +433,33 @@ export default function LandingPage() {
     { role: 'Akun Demo', username: 'demo', password: '123456', desc: 'Satu akun untuk mencoba tampilan admin dan warga di beberapa komunitas demo.' },
   ];
 
+  const appScreenshots = [
+    {
+      src: '/screenshots/dashboard-admin-kas-rt.png',
+      title: 'Dashboard Admin',
+      desc: 'Pantau saldo tercatat, tersedia, piutang, cadangan, dan statistik warga.',
+      alt: 'Tampilan Dashboard Admin DANAWARGA untuk ringkasan kas RT dan statistik warga',
+    },
+    {
+      src: '/screenshots/beranda-iuran-warga.png',
+      title: 'Beranda Warga',
+      desc: 'Cek status iuran lunas, Bayar/Setor QRIS, pemenang arisan, dan info RT.',
+      alt: 'Tampilan Beranda Warga DANAWARGA menampilkan status iuran bulanan lunas dan menu Bayar/Setor',
+    },
+    {
+      src: '/screenshots/kocokan-arisan-online-hp.png',
+      title: 'Kocokan Arisan Online',
+      desc: 'Animasi botol transparan, multi-tiket peserta, dan mode simulasi.',
+      alt: 'Tampilan kocokan arisan online PKK di HP memakai aplikasi DANAWARGA',
+    },
+    {
+      src: '/screenshots/simpanan-tabungan-keluarga.png',
+      title: 'Simpanan & Tabungan',
+      desc: 'Pisah saldo pribadi dan kontribusi keluarga lengkap dengan mutasi.',
+      alt: 'Tampilan Buku Tabungan dan Simpanan Warga dengan saldo pribadi serta kontribusi keluarga',
+    },
+  ];
+
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       const scroller = featureScrollerRef.current;
@@ -496,33 +524,30 @@ export default function LandingPage() {
             </div>
           </div>
 
-          <div className="dw-hero-item dw-hero2-phone-wrap" aria-hidden="true">
-            <div className="dw-hero2-phone">
-              <div className="dw-hero2-screen">
-                <div className="dw-hero2-screen-top">
-                  <small>Saldo Kas RT 08</small>
-                  <div className="dw-hero2-saldo">Rp 12.450.000</div>
-                  <div className="dw-hero2-mini">
-                    <div>Pemasukan<b>+Rp 2,1 jt</b></div>
-                    <div>Pengeluaran<b>−Rp 650 rb</b></div>
-                  </div>
-                </div>
-                <div className="dw-hero2-menu">
-                  <div><span style={{ background: '#fee2e2' }}>🧾</span>Iuran</div>
-                  <div><span style={{ background: '#dcfce7' }}>💰</span>Kas</div>
-                  <div><span style={{ background: '#ede9fe' }}>🎲</span>Arisan</div>
-                  <div><span style={{ background: '#fef3c7' }}>🤝</span>Simpan Pinjam</div>
-                </div>
-                <div className="dw-hero2-list">
-                  <h4>Iuran bulan ini</h4>
-                  <div className="dw-hero2-row">Pak Budi <span className="dw-hero2-ok">Lunas</span></div>
-                  <div className="dw-hero2-row">Bu Sari <span className="dw-hero2-ok">Lunas</span></div>
-                  <div className="dw-hero2-row">Pak Anton <span className="dw-hero2-wait">Belum</span></div>
-                </div>
+          <div className="dw-hero-item dw-hero-dual-wrap">
+            <div className="dw-hero-dual-stage">
+              <div className="dw-hero-dual-phone dw-hero-dual-back">
+                <img
+                  src="/screenshots/dashboard-admin-kas-rt.png"
+                  alt="Tampilan Dashboard Admin DANAWARGA"
+                  width="390"
+                  height="820"
+                />
+              </div>
+              <div className="dw-hero-dual-phone dw-hero-dual-front">
+                <img
+                  src="/screenshots/beranda-iuran-warga.png"
+                  alt="Tampilan Beranda Warga DANAWARGA"
+                  width="390"
+                  height="820"
+                  fetchPriority="high"
+                />
+              </div>
+              <div className="dw-hero2-float dw-hero-dual-badge">
+                <span style={{ background: '#fef3c7' }}>⭐</span>
+                Mode Admin &amp; Warga
               </div>
             </div>
-            <div className="dw-hero2-float dw-hero2-float-1"><span style={{ background: '#ede9fe' }}>🎉</span>Arisan: Bu Sari dapat giliran</div>
-            <div className="dw-hero2-float dw-hero2-float-2"><span style={{ background: '#fef3c7' }}>🤝</span>Angsuran pinjaman masuk</div>
           </div>
         </div>
       </section>
@@ -622,6 +647,37 @@ export default function LandingPage() {
           >
             ›
           </button>
+        </div>
+      </section>
+
+      <section id="tampilan-aplikasi" className="dw-shots-section dw-reveal">
+        <div className="dw-shots-head">
+          <div style={{ fontSize: 12, fontWeight: 900, letterSpacing: '0.8px', textTransform: 'uppercase', color: '#dc2626', marginBottom: 8 }}>
+            Tampilan Aplikasi
+          </div>
+          <h2 style={{ fontSize: 'clamp(22px, 5vw, 28px)', fontWeight: 900, color: '#0f172a', margin: '0 0 8px' }}>
+            Intip Tampilan Asli Aplikasi
+          </h2>
+          <p style={{ color: '#64748b', fontSize: 14.5, lineHeight: 1.6, margin: 0 }}>
+            Dirancang ringan dan mudah dibaca di layar HP Android maupun iPhone. Ketuk layar untuk memperbesar. (Data pada contoh bersifat fiktif.)
+          </p>
+        </div>
+        <div className="dw-shots-grid">
+          {appScreenshots.map((shot) => (
+            <button
+              type="button"
+              key={shot.src}
+              className="dw-shot-card"
+              onClick={() => setSelectedShot(shot)}
+              aria-label={`Perbesar tampilan ${shot.title}`}
+            >
+              <div className="dw-shot-frame">
+                <img src={shot.src} alt={shot.alt} width="390" height="820" loading="lazy" />
+              </div>
+              <div className="dw-shot-title">{shot.title}</div>
+              <div className="dw-shot-desc">{shot.desc}</div>
+            </button>
+          ))}
         </div>
       </section>
 
@@ -939,6 +995,45 @@ export default function LandingPage() {
         </div>
       )}
 
+      {selectedShot && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Pratinjau ${selectedShot.title}`}
+          onClick={() => setSelectedShot(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.85)',
+            backdropFilter: 'blur(4px)',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 18,
+            gap: 12,
+            zIndex: 140,
+          }}
+        >
+          <div onClick={(e) => e.stopPropagation()} style={{ maxWidth: 'min(360px, 92vw)', width: '100%', textAlign: 'center' }}>
+            <img
+              src={selectedShot.src}
+              alt={selectedShot.alt}
+              style={{ width: '100%', maxHeight: '78vh', objectFit: 'contain', borderRadius: 20, border: '4px solid #fff', boxShadow: '0 24px 60px rgba(0,0,0,0.45)', background: '#fff' }}
+            />
+            <div style={{ color: '#fff', fontWeight: 800, fontSize: 15, marginTop: 10 }}>{selectedShot.title}</div>
+            <div style={{ color: '#cbd5e1', fontSize: 12.5, marginTop: 2 }}>{selectedShot.desc}</div>
+            <button
+              type="button"
+              onClick={() => setSelectedShot(null)}
+              style={{ marginTop: 12, padding: '10px 24px', borderRadius: 999, border: 'none', background: '#fff', color: '#0f172a', fontWeight: 800, fontSize: 13, cursor: 'pointer' }}
+            >
+              Tutup
+            </button>
+          </div>
+        </div>
+      )}
+
       {selectedAudience && (
         <div
           role="dialog"
@@ -1052,7 +1147,15 @@ export default function LandingPage() {
               Jika anda ingin bergabung dengan komunitas yang sudah ada, silahkan hubungi Admin komunitas anda untuk mendapatkan undangan.
             </div>
             <div style={{ color: '#475569', fontSize: 14, lineHeight: 1.7, marginTop: 10 }}>
-              Jika Anda sudah terdaftar di komunitas, silakan langsung login menggunakan username dan password Anda.
+              Jika Anda sudah terdaftar di komunitas, silakan langsung{' '}
+              <Link
+                to="/login"
+                onClick={() => setShowRegisterInfo(false)}
+                style={{ color: '#dc2626', fontWeight: 800, textDecoration: 'underline' }}
+              >
+                login
+              </Link>{' '}
+              menggunakan username dan password Anda.
             </div>
 
             <div style={{ display: 'flex', gap: 10, marginTop: 22 }}>

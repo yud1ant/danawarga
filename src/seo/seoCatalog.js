@@ -63,6 +63,33 @@ export const ORGANIZATION_SCHEMA = {
   },
 };
 
+export const APP_SCREENSHOTS = [
+  {
+    path: '/screenshots/dashboard-admin-kas-rt.png',
+    title: 'Dashboard Admin DANAWARGA — Ringkasan Kas RT & Statistik Warga',
+    caption: 'Pantau saldo tercatat, tersedia, piutang, cadangan, dan statistik warga.',
+    alt: 'Tampilan Dashboard Admin DANAWARGA untuk ringkasan kas RT dan statistik warga',
+  },
+  {
+    path: '/screenshots/beranda-iuran-warga.png',
+    title: 'Beranda Warga DANAWARGA — Status Iuran Bulanan & Bayar/Setor',
+    caption: 'Cek status iuran lunas, Bayar/Setor QRIS, pemenang arisan, dan info RT.',
+    alt: 'Tampilan Beranda Warga DANAWARGA menampilkan status iuran bulanan lunas dan menu Bayar/Setor',
+  },
+  {
+    path: '/screenshots/kocokan-arisan-online-hp.png',
+    title: 'Kocokan Arisan Online PKK di HP — Multi-Tiket & Mode Simulasi',
+    caption: 'Animasi botol transparan, multi-tiket peserta, dan mode simulasi.',
+    alt: 'Tampilan kocokan arisan online PKK di HP memakai aplikasi DANAWARGA',
+  },
+  {
+    path: '/screenshots/simpanan-tabungan-keluarga.png',
+    title: 'Simpanan & Tabungan Keluarga — Saldo Pribadi & Aset Bersama',
+    caption: 'Pisah saldo pribadi dan kontribusi keluarga lengkap dengan mutasi.',
+    alt: 'Tampilan Buku Tabungan dan Simpanan Warga dengan saldo pribadi serta kontribusi keluarga',
+  },
+];
+
 export const SOFTWARE_APP_SCHEMA = {
   '@type': 'SoftwareApplication',
   '@id': `${SITE_URL}/#software`,
@@ -73,7 +100,7 @@ export const SOFTWARE_APP_SCHEMA = {
   operatingSystem: 'Web, Android, iOS',
   url: `${SITE_URL}/`,
   image: OG_IMAGE_URL,
-  screenshot: OG_IMAGE_URL,
+  screenshot: APP_SCREENSHOTS.map((shot) => `${SITE_URL}${shot.path}`),
   inLanguage: 'id-ID',
   description:
     'Aplikasi iuran RT gratis dan aplikasi iuran warga untuk mengelola iuran bulanan, kas RT/RW, tunggakan, Multi Payment transfer/QRIS, arisan, simpan pinjam internal, dan laporan keuangan PDF komunitas.',

@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import {
+  APP_SCREENSHOTS,
   BRAND_NAME,
   CONTACT_EMAIL,
   DEFAULT_DATE_MODIFIED,
@@ -111,6 +112,19 @@ function renderSemanticBody(page) {
         .join('')}</tbody>`,
     );
     parts.push(`</table></section>`);
+  }
+
+  if (isHome && APP_SCREENSHOTS.length) {
+    parts.push(`<section><h2>Intip Tampilan Asli Aplikasi</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px">`);
+    for (const shot of APP_SCREENSHOTS) {
+      parts.push(
+        `<figure style="margin:0;border:1px solid #e2e8f0;border-radius:12px;padding:8px;background:#fff">` +
+          `<img src="${escapeHtml(shot.path)}" alt="${escapeHtml(shot.alt)}" width="390" height="820" loading="lazy" style="width:100%;height:auto;border-radius:8px;display:block" />` +
+          `<figcaption style="font-size:12px;color:#475569;margin-top:6px"><strong>${escapeHtml(shot.title)}</strong><br />${escapeHtml(shot.caption)}</figcaption>` +
+          `</figure>`,
+      );
+    }
+    parts.push(`</div></section>`);
   }
 
   if (Array.isArray(page.faqs) && page.faqs.length) {
@@ -239,16 +253,30 @@ function injectPageSeo(templateHtml, page) {
 function buildSitemapXml() {
   const urls = SEO_PAGES.map((page) => {
     const loc = `${SITE_URL}${page.path === '/' ? '/' : page.path}`;
-    return [
+    const lines = [
       '  <url>',
       `    <loc>${escapeXml(loc)}</loc>`,
       `    <lastmod>${escapeXml(page.dateModified || DEFAULT_DATE_MODIFIED)}</lastmod>`,
       `    <changefreq>${escapeXml(page.changefreq || 'monthly')}</changefreq>`,
       `    <priority>${escapeXml(page.priority || '0.7')}</priority>`,
-      '  </url>',
-    ].join('\n');
+    ];
+    if (page.path === '/') {
+      for (const shot of APP_SCREENSHOTS) {
+        lines.push('    <image:image>');
+        lines.push(`      <image:loc>${escapeXml(`${SITE_URL}${shot.path}`)}</image:loc>`);
+        lines.push(`      <image:title>${escapeXml(shot.title)}</image:title>`);
+        lines.push(`      <image:caption>${escapeXml(shot.caption)}</image:caption>`);
+        lines.push('    </image:image>');
+      }
+    }
+    lines.push('  </url>');
+    return lines.join('\n');
   });
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`;
+  return (
+    '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n' +
+    `${urls.join('\n')}\n</urlset>\n`
+  );
 }
 
 function buildLlmsTxt() {

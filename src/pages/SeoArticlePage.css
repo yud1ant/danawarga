@@ -189,6 +189,10 @@
   border-radius: 8px;
   box-shadow: 0 18px 46px rgba(15, 23, 42, 0.08);
   padding: clamp(24px, 5vw, 52px);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-wrap: break-word;
 }
 
 .seo-article-content p,
@@ -246,11 +250,32 @@
   line-height: 1.75;
 }
 
-.seo-table-wrap {
+.seo-table-card {
   margin: 22px 0 28px;
-  overflow-x: auto;
+  max-width: 100%;
+  min-width: 0;
   border: 1px solid #e2e8f0;
   border-radius: 10px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.seo-table-caption {
+  padding: 12px 14px;
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 1.4;
+  color: #0f172a;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.seo-table-wrap {
+  margin: 0;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   background: #fff;
 }
 
@@ -335,6 +360,8 @@
   border-radius: 10px;
   background: #f8fafc;
   overflow: hidden;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .seo-quote-head {
@@ -387,6 +414,9 @@
   border: 1px solid #fecaca;
   background: linear-gradient(180deg, #fffafa 0%, #fff 100%);
   box-shadow: 0 10px 26px rgba(15, 23, 42, 0.05);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .seo-download-card {
@@ -651,14 +681,26 @@
   }
 
   .seo-article-shell {
-    grid-template-columns: 1fr;
-    padding: 0 16px 52px;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0 14px 52px;
     gap: 18px;
+    box-sizing: border-box;
   }
 
   .seo-article-aside {
     position: static;
     grid-template-columns: 1fr;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .seo-article-content {
+    padding: 20px 16px;
+  }
+
+  .seo-tool-card {
+    padding: 16px 14px;
   }
 
   .seo-feature-grid {

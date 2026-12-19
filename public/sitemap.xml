@@ -1,10 +1,30 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://danawarga.id/</loc>
     <lastmod>2026-12-19</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://danawarga.id/screenshots/dashboard-admin-kas-rt.png</image:loc>
+      <image:title>Dashboard Admin DANAWARGA — Ringkasan Kas RT &amp; Statistik Warga</image:title>
+      <image:caption>Pantau saldo tercatat, tersedia, piutang, cadangan, dan statistik warga.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://danawarga.id/screenshots/beranda-iuran-warga.png</image:loc>
+      <image:title>Beranda Warga DANAWARGA — Status Iuran Bulanan &amp; Bayar/Setor</image:title>
+      <image:caption>Cek status iuran lunas, Bayar/Setor QRIS, pemenang arisan, dan info RT.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://danawarga.id/screenshots/kocokan-arisan-online-hp.png</image:loc>
+      <image:title>Kocokan Arisan Online PKK di HP — Multi-Tiket &amp; Mode Simulasi</image:title>
+      <image:caption>Animasi botol transparan, multi-tiket peserta, dan mode simulasi.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://danawarga.id/screenshots/simpanan-tabungan-keluarga.png</image:loc>
+      <image:title>Simpanan &amp; Tabungan Keluarga — Saldo Pribadi &amp; Aset Bersama</image:title>
+      <image:caption>Pisah saldo pribadi dan kontribusi keluarga lengkap dengan mutasi.</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://danawarga.id/aplikasi-iuran-bulanan-warga</loc>
