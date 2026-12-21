@@ -284,10 +284,10 @@ export const SEO_PAGES = [
     path: '/',
     group: 'Utama',
     type: 'website',
-    title: 'Aplikasi Iuran RT Online Gratis, Iuran Warga & Kas | DANAWARGA',
+    title: 'Aplikasi Iuran RT Online Gratis, Bendahara Kas & Keuangan Warga',
     shortTitle: 'Beranda',
     description:
-      'Aplikasi iuran RT online gratis tanpa langganan bulanan. Catat iuran warga, kas RT/RW, tunggakan, arisan & laporan PDF dari Android, iPhone, atau laptop.',
+      'Catat iuran bulanan & pembayaran warga via QRIS/transfer, kas RT/RW, arisan dan simpan pinjam dari HP. Laporan PDF, gratis tanpa langganan, Android & iPhone.',
     datePublished: '2026-05-01',
     dateModified: DEFAULT_DATE_MODIFIED,
     changefreq: 'weekly',
