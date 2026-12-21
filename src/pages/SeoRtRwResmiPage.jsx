@@ -191,7 +191,7 @@ export default function SeoRtRwResmiPage() {
               <Link to="/apa-itu-danawarga">Apa Itu DANAWARGA?</Link>
               <Link to="/danawarga-bukan-aplikasi-pinjol">DANAWARGA Bukan Aplikasi Pinjol</Link>
               <Link to="/aplikasi-android-pencatatan-kas-iuran-laporan-rt">Aplikasi Android Pencatatan Kas, Iuran, dan Laporan RT</Link>
-              <Link to="/aplikasi-iuran-kas-rt-rw">DANAWARGA: Aplikasi Online Iuran Kas RT RW Gratis</Link>
+              <Link to="/aplikasi-iuran-kas-rt-rw">DANAWARGA: Aplikasi Iuran RT Online Gratis & Kas RT/RW</Link>
               <Link to="/aplikasi-rt-pintar">DANAWARGA - Aplikasi RT Pintar Terlengkap yang Gratis</Link>
             </div>
           </section>

@@ -302,6 +302,18 @@ export function SeoRtOnlinePage() {
   );
 }
 
+export function SeoIuranOnlinePage() {
+  return (
+    <SeoPillarArticle
+      path="/aplikasi-iuran-online"
+      topic="Aplikasi iuran online gratis: bayar transfer/QRIS dengan bukti foto, tanpa MDR"
+      audience="Pengurus & anggota RT/RW, arisan, PKK, kelas, masjid & paguyuban"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/download-aplikasi-rt', label: 'Pasang di HP' }}
+    />
+  );
+}
+
 export function SeoIuranAnggotaPage() {
   return (
     <SeoPillarArticle

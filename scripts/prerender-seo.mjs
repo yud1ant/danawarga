@@ -15,6 +15,8 @@ import {
   buildArticleGraph,
   buildHomeGraph,
   getSeoPage,
+  pageHref,
+  pageUrl,
 } from '../src/seo/seoCatalog.js';
 
 const ROOT_DIR = process.cwd();
@@ -55,10 +57,10 @@ function renderSemanticBody(page) {
                 `${escapeHtml(BRAND_NAME)}` +
               `</a>` +
               `<div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">` +
-                `<a href="/aplikasi-iuran-kas-rt-rw" style="color:rgba(255,255,255,.9);text-decoration:none;font-weight:600">Iuran RT Gratis</a>` +
-                `<a href="/aplikasi-iuran-bulanan-warga" style="color:rgba(255,255,255,.9);text-decoration:none;font-weight:600">Iuran Bulanan</a>` +
-                `<a href="/download-aplikasi-rt" style="color:rgba(255,255,255,.9);text-decoration:none;font-weight:600">Download</a>` +
-                `<a href="/login" style="background:#fff;color:#b91c1c;padding:7px 14px;border-radius:999px;font-weight:800;text-decoration:none">Masuk</a>` +
+                `<a href="/aplikasi-iuran-kas-rt-rw/" style="color:rgba(255,255,255,.9);text-decoration:none;font-weight:600">Iuran RT Gratis</a>` +
+                `<a href="/aplikasi-iuran-bulanan-warga/" style="color:rgba(255,255,255,.9);text-decoration:none;font-weight:600">Iuran Bulanan</a>` +
+                `<a href="/download-aplikasi-rt/" style="color:rgba(255,255,255,.9);text-decoration:none;font-weight:600">Download</a>` +
+                `<a href="/login/" style="background:#fff;color:#b91c1c;padding:7px 14px;border-radius:999px;font-weight:800;text-decoration:none">Masuk</a>` +
               `</div>` +
             `</nav>` +
             `<div style="max-width:680px;padding:12px 0">` +
@@ -66,8 +68,8 @@ function renderSemanticBody(page) {
               `<h1 style="font-size:clamp(30px,5.2vw,48px);font-weight:900;line-height:1.12;margin:0 0 16px;color:#fff">${escapeHtml(heading)}</h1>` +
               `<p style="font-size:17px;line-height:1.65;color:rgba(255,255,255,.92);margin:0 0 24px">${escapeHtml(page.description)}</p>` +
               `<div style="display:flex;gap:12px;flex-wrap:wrap">` +
-                `<a href="/login" style="display:inline-block;background:#fff;color:#b91c1c;font-weight:900;font-size:15px;padding:12px 24px;border-radius:12px;text-decoration:none">Daftar</a>` +
-                `<a href="/login" style="display:inline-block;background:rgba(255,255,255,.1);color:#fff;font-weight:800;font-size:15px;padding:12px 24px;border-radius:12px;border:1.5px solid rgba(255,255,255,.4);text-decoration:none">Login/Demo</a>` +
+                `<a href="/login/" style="display:inline-block;background:#fff;color:#b91c1c;font-weight:900;font-size:15px;padding:12px 24px;border-radius:12px;text-decoration:none">Daftar</a>` +
+                `<a href="/login/" style="display:inline-block;background:rgba(255,255,255,.1);color:#fff;font-weight:800;font-size:15px;padding:12px 24px;border-radius:12px;border:1.5px solid rgba(255,255,255,.4);text-decoration:none">Login/Demo</a>` +
               `</div>` +
             `</div>` +
           `</div>` +
@@ -82,10 +84,10 @@ function renderSemanticBody(page) {
     parts.push(
       `<nav aria-label="Navigasi utama" style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:24px;font-size:14px">` +
         `<a href="/" style="font-weight:800;color:#dc2626;text-decoration:none">${escapeHtml(BRAND_NAME)}</a>` +
-        `<a href="/aplikasi-iuran-kas-rt-rw" style="color:#334155">Iuran RT Gratis</a>` +
-        `<a href="/aplikasi-iuran-bulanan-warga" style="color:#334155">Iuran Bulanan</a>` +
-        `<a href="/download-aplikasi-rt" style="color:#334155">Download Aplikasi RT</a>` +
-        `<a href="/login" style="color:#334155">Masuk</a>` +
+        `<a href="/aplikasi-iuran-kas-rt-rw/" style="color:#334155">Iuran RT Gratis</a>` +
+        `<a href="/aplikasi-iuran-bulanan-warga/" style="color:#334155">Iuran Bulanan</a>` +
+        `<a href="/download-aplikasi-rt/" style="color:#334155">Download Aplikasi RT</a>` +
+        `<a href="/login/" style="color:#334155">Masuk</a>` +
         `</nav>`,
     );
     if (page.eyebrow) {
@@ -182,7 +184,7 @@ function renderSemanticBody(page) {
   if (related.length) {
     parts.push(`<section><h2>${isHome ? 'Panduan & Artikel DANAWARGA' : 'Artikel Terkait'}</h2><ul>`);
     for (const rel of related) {
-      parts.push(`<li><a href="${escapeHtml(rel.path)}">${escapeHtml(rel.shortTitle || rel.title)}</a></li>`);
+      parts.push(`<li><a href="${escapeHtml(pageHref(rel.path))}">${escapeHtml(rel.shortTitle || rel.title)}</a></li>`);
     }
     parts.push(`</ul></section>`);
   }
@@ -204,7 +206,7 @@ function replaceOrInsertTag(html, regex, replacement) {
 }
 
 function injectPageSeo(templateHtml, page) {
-  const canonicalUrl = `${SITE_URL}${page.path === '/' ? '/' : page.path}`;
+  const canonicalUrl = pageUrl(page.path);
   const ogType = page.type || 'article';
   const jsonLd = JSON.stringify(page.path === '/' ? buildHomeGraph() : buildArticleGraph(page));
   const semanticHtml = renderSemanticBody(page);
@@ -298,7 +300,7 @@ function injectPageSeo(templateHtml, page) {
 
 function buildSitemapXml() {
   const urls = SEO_PAGES.map((page) => {
-    const loc = `${SITE_URL}${page.path === '/' ? '/' : page.path}`;
+    const loc = pageUrl(page.path);
     const lines = [
       '  <url>',
       `    <loc>${escapeXml(loc)}</loc>`,
@@ -320,7 +322,7 @@ function buildSitemapXml() {
   });
   urls.push([
     '  <url>',
-    `    <loc>${escapeXml(`${SITE_URL}/login`)}</loc>`,
+    `    <loc>${escapeXml(pageUrl('/login'))}</loc>`,
     `    <lastmod>${escapeXml(DEFAULT_DATE_MODIFIED)}</lastmod>`,
     '    <changefreq>monthly</changefreq>',
     '    <priority>0.4</priority>',
@@ -355,7 +357,7 @@ function buildLlmsTxt() {
   ];
 
   for (const page of SEO_PAGES) {
-    const url = `${SITE_URL}${page.path === '/' ? '/' : page.path}`;
+    const url = pageUrl(page.path);
     lines.push(`- [${page.shortTitle || page.title}](${url}): ${page.description}`);
   }
   lines.push('');
@@ -385,7 +387,7 @@ function main() {
   const loginTitle = 'Login Aplikasi Iuran RT & Kas Warga | DANAWARGA';
   const loginDesc =
     'Masuk ke akun DANAWARGA untuk mengelola iuran warga, kas RT/RW, arisan, tabungan, dan laporan komunitas secara gratis dari HP atau laptop.';
-  const loginUrl = `${SITE_URL}/login`;
+  const loginUrl = pageUrl('/login');
   const loginJsonLd = JSON.stringify({
     '@context': 'https://schema.org',
     '@graph': [
@@ -435,8 +437,8 @@ function main() {
         `<nav aria-label="Tautan bantuan login" style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px 14px;font-size:12px;font-weight:700">` +
           `<a href="/" style="color:#fff">Beranda</a>` +
           `<a href="/#demo-akun" style="color:#fff">Lihat Akun Demo</a>` +
-          `<a href="/download-aplikasi-rt" style="color:#fff">Cara Pasang di HP</a>` +
-          `<a href="/about" style="color:#fff">Tentang DANAWARGA</a>` +
+          `<a href="/download-aplikasi-rt/" style="color:#fff">Cara Pasang di HP</a>` +
+          `<a href="/about/" style="color:#fff">Tentang DANAWARGA</a>` +
         `</nav>` +
       `</div>` +
     `</main></div>`,

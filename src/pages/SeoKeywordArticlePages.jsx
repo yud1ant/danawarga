@@ -48,7 +48,7 @@ const articles = {
     related: [
       ['/aplikasi-manajemen-iuran-warga', 'Aplikasi Manajemen Iuran Warga'],
       ['/iuran-jimpitan-rt-digital', 'Iuran Jimpitan RT Digital'],
-      ['/aplikasi-iuran-kas-rt-rw', 'Aplikasi Online Iuran Kas RT RW Gratis'],
+      ['/aplikasi-iuran-kas-rt-rw', 'Aplikasi Iuran RT Online Gratis & Kas RT/RW'],
       ['/aplikasi-rt-pintar', 'Aplikasi RT Pintar Terlengkap yang Gratis'],
       ['/apa-itu-danawarga', 'Apa Itu DANAWARGA?'],
     ],
@@ -94,7 +94,7 @@ const articles = {
     ],
     related: [
       ['/aplikasi-iuran-lingkungan-digital', 'Aplikasi Iuran Lingkungan Digital'],
-      ['/aplikasi-iuran-kas-rt-rw', 'Aplikasi Online Iuran Kas RT RW Gratis'],
+      ['/aplikasi-iuran-kas-rt-rw', 'Aplikasi Iuran RT Online Gratis & Kas RT/RW'],
       ['/aplikasi-simpan-pinjam-warga', 'Aplikasi Simpan Pinjam Warga'],
       ['/danawarga-bukan-aplikasi-pinjol', 'DANAWARGA Bukan Aplikasi Pinjol'],
       ['/apa-itu-danawarga', 'Apa Itu DANAWARGA?'],

@@ -186,7 +186,7 @@ export default function SeoSimpanPinjamPage() {
               <Link to="/aplikasi-arisan-gratis">Aplikasi Arisan Gratis</Link>
               <Link to="/buku-kas-rt-excel">Buku Kas RT Excel dan Alternatifnya</Link>
               <Link to="/apa-itu-danawarga">Apa Itu DANAWARGA?</Link>
-              <Link to="/aplikasi-iuran-kas-rt-rw">DANAWARGA: Aplikasi Online Iuran Kas RT RW Gratis</Link>
+              <Link to="/aplikasi-iuran-kas-rt-rw">DANAWARGA: Aplikasi Iuran RT Online Gratis & Kas RT/RW</Link>
               <Link to="/aplikasi-rt-pintar">DANAWARGA - Aplikasi RT Pintar Terlengkap yang Gratis</Link>
             </div>
           </section>

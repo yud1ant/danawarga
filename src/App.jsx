@@ -42,6 +42,7 @@ const SeoMigrasiExcelPage = lazy(() => import('./pages/SeoPillarPages').then(m =
 const SeoKoperasiPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoKoperasiPage })));
 const SeoPaguyubanPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoPaguyubanPage })));
 const SeoRtOnlinePage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoRtOnlinePage })));
+const SeoIuranOnlinePage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoIuranOnlinePage })));
 const SeoIuranAnggotaPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoIuranAnggotaPage })));
 
 // Protected pages
@@ -250,6 +251,7 @@ export default function App() {
         <Route path="/aplikasi-koperasi-simpan-pinjam-gratis" element={<SeoKoperasiPage />} />
         <Route path="/aplikasi-kas-paguyuban-gratis" element={<SeoPaguyubanPage />} />
         <Route path="/aplikasi-rt-online-gratis" element={<SeoRtOnlinePage />} />
+        <Route path="/aplikasi-iuran-online" element={<SeoIuranOnlinePage />} />
         <Route path="/aplikasi-iuran-anggota" element={<SeoIuranAnggotaPage />} />
         <Route path="/aplikasi-rt-pintar" element={<SeoRtPintarPage />} />
         <Route path="/aplikasi-rt-rw-resmi-indonesia" element={<SeoRtRwResmiPage />} />

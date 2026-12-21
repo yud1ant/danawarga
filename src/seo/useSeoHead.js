@@ -3,10 +3,10 @@ import {
   OG_IMAGE_HEIGHT,
   OG_IMAGE_URL,
   OG_IMAGE_WIDTH,
-  SITE_URL,
   buildArticleGraph,
   buildHomeGraph,
   getSeoPage,
+  pageUrl,
 } from './seoCatalog';
 
 function setHeadTag(selector, tagName, attrs) {
@@ -51,7 +51,7 @@ export function useSeoHead(path, overrides = {}) {
     const title = overrideTitle || base.title || document.title;
     const description = overrideDescription || base.description || '';
     const type = overrideType || base.type || 'article';
-    const canonicalUrl = `${SITE_URL}${entryKey === '/' ? '/' : entryKey}`;
+    const canonicalUrl = pageUrl(entryKey);
     const entry = { ...base, title, description, type };
 
     const previousTitle = document.title;

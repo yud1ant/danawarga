@@ -12,6 +12,19 @@ export const CONTACT_EMAIL = 'dev@danawarga.id';
 export const DEFAULT_DATE_MODIFIED = '2026-12-20';
 export const YOUTUBE_CHANNEL_URL = 'https://www.youtube.com/@dana-warga';
 
+// Halaman publik di-prerender ke dist/<slug>/index.html, sehingga Netlify melayani
+// versi bergaris miring (/slug/) dan mengalihkan /slug ke sana. Canonical, sitemap,
+// schema, dan link HTML statis harus menunjuk ke alamat final itu agar tidak redirect.
+export function pageHref(path = '/') {
+  const clean = String(path || '/').split(/[?#]/)[0];
+  if (clean === '/' || clean === '') return '/';
+  return `${clean.replace(/\/+$/, '')}/`;
+}
+
+export function pageUrl(path = '/') {
+  return `${SITE_URL}${pageHref(path)}`;
+}
+
 export const INTRO_VIDEO = {
   id: '0OvplMPviiE',
   title: 'DANAWARGA — Aplikasi Kas RT/RW, Iuran Warga, Arisan & Simpan Pinjam (Gratis!)',
@@ -190,7 +203,7 @@ export function buildFaqSchema(faqs = []) {
 }
 
 export function buildArticleGraph(entry) {
-  const url = `${SITE_URL}${entry.path}`;
+  const url = pageUrl(entry.path);
   const graph = [
     {
       '@type': entry.schemaType || 'Article',
@@ -206,7 +219,7 @@ export function buildArticleGraph(entry) {
       author: {
         '@type': 'Organization',
         name: BRAND_NAME,
-        url: `${SITE_URL}/about`,
+        url: pageUrl('/about'),
       },
       publisher: {
         '@id': `${SITE_URL}/#organization`,
@@ -274,12 +287,12 @@ export const SEO_PAGES = [
     title: 'Aplikasi Iuran RT Gratis, Iuran Warga & Kas | DANAWARGA',
     shortTitle: 'Beranda',
     description:
-      'Aplikasi iuran RT gratis tanpa langganan bulanan. Catat iuran warga, kas RT/RW, tunggakan, arisan & laporan PDF langsung dari Android dan iPhone.',
+      'Aplikasi iuran RT online gratis tanpa langganan bulanan. Catat iuran warga, kas RT/RW, tunggakan, arisan & laporan PDF dari Android, iPhone, atau laptop.',
     datePublished: '2026-05-01',
     dateModified: DEFAULT_DATE_MODIFIED,
     changefreq: 'weekly',
     priority: '1.0',
-    eyebrow: 'Aplikasi Iuran RT Gratis & Keuangan Warga',
+    eyebrow: 'Aplikasi Iuran Online Gratis untuk RT & Komunitas',
     h1: 'Kelola dana warga tanpa ribet, tanpa biaya.',
     tldr:
       'DANAWARGA adalah aplikasi iuran RT gratis berbasis web (PWA) untuk membantu pengurus RT/RW, arisan, koperasi kecil, masjid, dan paguyuban mencatat iuran bulanan warga, kas masuk-keluar, tunggakan, Multi Payment transfer/QRIS, arisan, dan simpan pinjam internal secara transparan dari HP Android, iPhone, maupun laptop.',
@@ -307,6 +320,7 @@ export const SEO_PAGES = [
     faqs: LANDING_FAQS,
     related: [
       '/aplikasi-iuran-kas-rt-rw',
+      '/aplikasi-iuran-online',
       '/aplikasi-iuran-bulanan-warga',
       '/aplikasi-iuran-anggota',
       '/download-aplikasi-rt',
@@ -1227,10 +1241,93 @@ export const SEO_PAGES = [
     ],
     related: [
       '/aplikasi-iuran-kas-rt-rw',
+      '/aplikasi-iuran-online',
       '/aplikasi-manajemen-iuran-warga',
       '/aplikasi-iuran-bulanan-warga',
       '/download-aplikasi-rt',
       '/sistem-informasi-manajemen-rt',
+    ],
+  },
+  {
+    path: '/aplikasi-iuran-online',
+    group: 'Pillar',
+    type: 'article',
+    title: 'Aplikasi Iuran Online Gratis: Bayar & Catat Iuran Warga dari HP',
+    shortTitle: 'Aplikasi Iuran Online Gratis',
+    description:
+      'Aplikasi iuran online gratis (Rp 0, tanpa MDR). Anggota bayar iuran online lewat transfer/QRIS dengan bukti foto, cek tunggakan sendiri, laporan kas PDF.',
+    datePublished: '2026-12-21',
+    dateModified: '2026-12-21',
+    changefreq: 'weekly',
+    priority: '0.9',
+    eyebrow: 'Aplikasi Iuran Online Gratis',
+    tldr:
+      'DANAWARGA adalah aplikasi iuran online gratis berbasis web (PWA) untuk RT/RW, arisan, PKK, kelas, masjid, dan paguyuban. Pengurus mencatat iuran dan kas online dari HP atau laptop, anggota bisa bayar iuran online lewat transfer/QRIS ke rekening komunitas dengan unggah bukti foto, lalu bendahara menyetujuinya. Tanpa biaya langganan, tanpa potongan transaksi/MDR, tanpa batas anggota.',
+    sections: [
+      {
+        heading: 'Apa Itu Aplikasi Iuran Online?',
+        paragraphs: [
+          'Aplikasi iuran online adalah tempat pengurus dan anggota melihat tagihan, status bayar, dan saldo kas dari internet, bukan dari buku tulis atau file Excel di satu laptop. Semua orang yang berhak bisa membuka data yang sama kapan saja.',
+          'Di DANAWARGA, iuran online tidak berarti uang ditahan aplikasi. Uang transfer atau QRIS langsung masuk ke rekening RT/komunitas, aplikasi hanya mencatat dan merapikannya.',
+        ],
+      },
+      {
+        heading: 'Cara Anggota Bayar Iuran Online di DANAWARGA',
+        steps: [
+          'Anggota masuk ke DANAWARGA dari browser HP dan membuka tagihan iuran miliknya.',
+          'Pilih bulan atau beberapa jenis iuran sekaligus (Multi Payment), lalu transfer atau scan QRIS rekening komunitas.',
+          'Unggah foto bukti bayar langsung dari HP.',
+          'Bendahara/admin memeriksa dan menyetujui; status iuran otomatis berubah lunas dan masuk ke kas.',
+        ],
+      },
+      {
+        heading: 'Fitur Aplikasi Iuran Online untuk Pengurus',
+        bullets: [
+          'Iuran bulanan multi-jenis, bulan mulai ditagih per warga, dan daftar tunggakan otomatis.',
+          'Pembayaran tunai tetap bisa dicatat manual berdampingan dengan pembayaran online.',
+          'Kas online multi-dompet, pengeluaran dengan bukti, dan laporan PDF bertanda tangan QR.',
+          'Notifikasi push dan pengumuman ke HP anggota.',
+          'Mode Warga/Anggota: anggota cek sendiri status bayar dan riwayatnya tanpa bertanya ke bendahara.',
+          'Satu akun bisa dipakai di banyak komunitas (RT, arisan, PKK, paguyuban).',
+        ],
+      },
+      {
+        heading: 'Iuran Online Tanpa Potongan Biaya',
+        paragraphs: [
+          'Banyak layanan iuran online memakai payment gateway yang memotong biaya per transaksi atau biaya penarikan dana. DANAWARGA memilih alur transfer/QRIS langsung ke rekening komunitas, sehingga nominal iuran yang dibayar warga utuh diterima kas.',
+          'Catatan jujur: karena tanpa payment gateway, pembayaran online perlu dikonfirmasi bendahara (belum terverifikasi otomatis oleh bank).',
+        ],
+      },
+    ],
+    comparisonTable: HOME_COMPARISON_TABLE,
+    faqs: [
+      [
+        'Apakah aplikasi iuran online DANAWARGA gratis?',
+        'Ya. Rp 0 tanpa biaya langganan, tanpa batas jumlah anggota, dan tanpa potongan biaya transaksi/MDR dari DANAWARGA.',
+      ],
+      [
+        'Bagaimana cara bayar iuran online di DANAWARGA?',
+        'Anggota memilih tagihan, transfer atau scan QRIS ke rekening komunitas, lalu unggah bukti foto. Setelah bendahara menyetujui, iuran tercatat lunas dan masuk kas.',
+      ],
+      [
+        'Apakah uang iuran online ditahan oleh aplikasi?',
+        'Tidak. Uang langsung masuk ke rekening RT/komunitas. DANAWARGA hanya mencatat pembayaran dan laporan kas.',
+      ],
+      [
+        'Apakah perlu download dari Play Store?',
+        'Tidak wajib. DANAWARGA berbasis web (PWA), cukup buka danawarga.id di Chrome atau Safari lalu pasang ke layar utama HP.',
+      ],
+      [
+        'Apakah pembayaran tunai masih bisa dicatat?',
+        'Bisa. Bendahara tetap bisa mencatat iuran tunai, sehingga pembayaran online dan tunai ada di satu laporan.',
+      ],
+    ],
+    related: [
+      '/aplikasi-iuran-kas-rt-rw',
+      '/aplikasi-iuran-anggota',
+      '/aplikasi-rt-online-gratis',
+      '/aplikasi-iuran-bulanan-warga',
+      '/download-aplikasi-rt',
     ],
   },
   {
@@ -1240,7 +1337,7 @@ export const SEO_PAGES = [
     title: 'Aplikasi Iuran Anggota Gratis: Komunitas, Arisan & Paguyuban',
     shortTitle: 'Aplikasi Iuran Anggota Gratis',
     description:
-      'Aplikasi iuran anggota gratis (Rp 0, tanpa biaya transaksi/MDR & tanpa batas anggota). Kelola iuran bulanan, arisan, PKK, kelas, paguyuban & PDF QR.',
+      'Aplikasi iuran anggota online gratis (Rp 0, tanpa MDR & tanpa batas anggota). Kelola iuran bulanan, arisan, PKK, kelas, paguyuban & laporan PDF QR.',
     datePublished: DEFAULT_DATE_MODIFIED,
     dateModified: DEFAULT_DATE_MODIFIED,
     changefreq: 'weekly',

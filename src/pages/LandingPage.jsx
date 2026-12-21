@@ -1093,6 +1093,7 @@ export default function LandingPage() {
             <nav aria-label="Panduan dan artikel DANAWARGA" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '8px 14px', fontSize: 12, lineHeight: 1.6, maxWidth: 860 }}>
               <Link to="/aplikasi-iuran-kas-rt-rw" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi Iuran RT Gratis</Link>
               <Link to="/aplikasi-rt-online-gratis" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi RT Online</Link>
+              <Link to="/aplikasi-iuran-online" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi Iuran Online</Link>
               <Link to="/aplikasi-iuran-bulanan-warga" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi Iuran Bulanan</Link>
               <Link to="/aplikasi-iuran-anggota" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi Iuran Anggota</Link>
               <Link to="/download-aplikasi-rt" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Download Aplikasi RT</Link>

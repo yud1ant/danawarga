@@ -135,7 +135,7 @@ export default function SeoSapaWargaPage() {
             <div>
               <Link to="/aplikasi-sayang-warga-rt-digital">Aplikasi Sayang Warga dan Pendataan RT Digital</Link>
               <Link to="/aplikasi-rt-pintar">Aplikasi RT Pintar Terlengkap yang Gratis</Link>
-              <Link to="/aplikasi-iuran-kas-rt-rw">Aplikasi Online Iuran Kas RT RW Gratis</Link>
+              <Link to="/aplikasi-iuran-kas-rt-rw">Aplikasi Iuran RT Online Gratis & Kas RT/RW</Link>
               <Link to="/iuran-jimpitan-rt-digital">Iuran Jimpitan RT Digital</Link>
               <Link to="/apa-itu-danawarga">Apa Itu DANAWARGA?</Link>
             </div>
