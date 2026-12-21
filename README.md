@@ -2,6 +2,8 @@
 
 Aplikasi keuangan komunitas untuk RT/RW: iuran warga, simpan pinjam, arisan, donasi, dan laporan kas. Bisa dipasang di HP sebagai aplikasi (PWA).
 
+**Coba langsung di [danawarga.id](https://danawarga.id)**: aplikasi iuran RT online gratis, tanpa biaya langganan.
+
 ## Fitur utama
 
 - **Iuran warga**: bayar iuran per bulan, daftar tunggakan, dan pengingat iuran. Bulan mulai ditagih bisa diatur per warga.
