@@ -382,11 +382,24 @@ export const normalizeTxnMetadata = (metadata) => {
 };
 
 // ── LocalStorage helper ────────────────────────────────────────
+// Data milik satu komunitas disimpan per komunitas: dw_<komunitas>_<kunci>.
+// Kunci di luar daftar ini dipakai bersama semua komunitas (preferensi HP, dll.).
+export const LS_ISOLATED_KEYS = ['settings', 'funds', 'txns', 'loans', 'payments', 'warga', 'arisans', 'withdrawals', 'transfer_reports', 'dawis_collections', 'kataWarga', 'kataSaya', 'nomorPenting', 'adminNotifs', 'broadcasts', 'pollingList', 'familyGroups', 'inventaris', 'galleryAlbums', 'archives', 'barangWarga', 'broadcast_dismissals', 'loan_unlocks'];
+
+// Dulu dua kunci ini tersimpan bersama untuk semua komunitas (dw_broadcast_dismissals,
+// dw_loan_unlocks), jadi bisa berisi data komunitas lain. Salinan bersama itu dibuang.
+export const dropLegacySharedCacheKeys = () => {
+  try {
+    localStorage.removeItem('dw_broadcast_dismissals');
+    localStorage.removeItem('dw_loan_unlocks');
+  } catch { /* abaikan */ }
+};
+
 export const ls = {
   g: (k, d) => { 
     try { 
       const activeId = localStorage.getItem('dw_active_comm_id') || 'default';
-      const isolated = ['settings', 'funds', 'txns', 'loans', 'payments', 'warga', 'arisans', 'withdrawals', 'transfer_reports', 'dawis_collections', 'kataWarga', 'kataSaya', 'nomorPenting', 'adminNotifs', 'broadcasts', 'pollingList', 'familyGroups', 'inventaris', 'galleryAlbums', 'archives', 'barangWarga'];
+      const isolated = LS_ISOLATED_KEYS;
       const key = isolated.includes(k) ? `dw_${activeId}_${k}` : `dw_${k}`;
       const v = localStorage.getItem(key); 
       return v ? JSON.parse(v) : d; 
@@ -396,7 +409,7 @@ export const ls = {
     let key = '';
     try {
       const activeId = localStorage.getItem('dw_active_comm_id') || 'default';
-      const isolated = ['settings', 'funds', 'txns', 'loans', 'payments', 'warga', 'arisans', 'withdrawals', 'transfer_reports', 'dawis_collections', 'kataWarga', 'kataSaya', 'nomorPenting', 'adminNotifs', 'broadcasts', 'pollingList', 'familyGroups', 'inventaris', 'galleryAlbums', 'archives', 'barangWarga'];
+      const isolated = LS_ISOLATED_KEYS;
       key = isolated.includes(k) ? `dw_${activeId}_${k}` : `dw_${k}`;
       localStorage.setItem(key, JSON.stringify(v));
     } catch (error) {
@@ -413,7 +426,7 @@ export const ls = {
   r: (k) => { 
     try { 
       const activeId = localStorage.getItem('dw_active_comm_id') || 'default';
-      const isolated = ['settings', 'funds', 'txns', 'loans', 'payments', 'warga', 'arisans', 'withdrawals', 'transfer_reports', 'dawis_collections', 'kataWarga', 'kataSaya', 'nomorPenting', 'adminNotifs', 'broadcasts', 'pollingList', 'familyGroups', 'inventaris', 'galleryAlbums', 'archives', 'barangWarga'];
+      const isolated = LS_ISOLATED_KEYS;
       const key = isolated.includes(k) ? `dw_${activeId}_${k}` : `dw_${k}`;
       localStorage.removeItem(key); 
     } catch {

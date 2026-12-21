@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { sync, loadFromSupabase, loadLoanDataFromSupabase, loadLightTablesFromSupabase, loadFinancialRows, subscribeToChanges, mapDawisCollectionRow, mapBroadcastDismissalRow, isGuardedTenant } from '../lib/supabaseSync';
 import {
   ls,
+  dropLegacySharedCacheKeys,
   buildFundsFromSettings,
   uid,
   todayStr,
@@ -3173,49 +3174,6 @@ const useAppStore = create((set, get) => ({
     localStorage.setItem('dw_communities', JSON.stringify(newComms));
   },
 
-  registerAndJoin: async (data) => {
-    const { nama, password, communityId } = data;
-    const hp = get().normalizeUsername(data.hp);
-    const cleanId = communityId.trim().toLowerCase();
-
-    // 1. Cari komunitas
-    const rawComms = localStorage.getItem('dw_communities');
-    const communities = rawComms ? JSON.parse(rawComms) : [];
-    const targetComm = communities.find(c => c.id.toLowerCase() === cleanId);
-
-    if (!targetComm) throw new Error('Kode komunitas tidak ditemukan.');
-
-    // 2. Cek apakah username sudah ada di sistem (Global Check)
-    if (get().isUsernameTakenGlobal(hp)) {
-      throw new Error('Username sudah terdaftar di sistem. Silakan Masuk saja.');
-    }
-
-    const wargaKey = `dw_${targetComm.id}_warga`;
-    const rawWarga = localStorage.getItem(wargaKey);
-    const wargaList = rawWarga ? JSON.parse(rawWarga) : [];
-
-    // 3. Buat user baru
-    const newUser = {
-      id: Date.now().toString(36),
-      nama,
-      hp,
-      password, // In real app, hash this!
-      role: 'warga',
-      roles: ['warga'],
-      tenant_id: targetComm.id,
-      created_at: new Date().toISOString(),
-      aktif: true
-    };
-
-    wargaList.push(newUser);
-    localStorage.setItem(wargaKey, JSON.stringify(wargaList));
-    
-    // Trigger re-sync
-    set({ communities: [...communities] });
-
-    return { id: targetComm.id, user: newUser };
-  },
-
   // ── Reset all (untuk logout) ──────────────────────────────────
   reset: () => {
     // Unsubscribe realtime
@@ -3718,6 +3676,7 @@ const isolated = ['settings', 'funds', 'txns', 'loans', 'payments', 'warga', 'ar
     }
   });
 };
+dropLegacySharedCacheKeys();
 migrateToDefault();
 
 export default useAppStore;
