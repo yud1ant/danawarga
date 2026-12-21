@@ -27,7 +27,7 @@ export default function SeoSimpanPinjamPage() {
           </p>
           <div className="seo-hero-cta">
             <Link to="/" className="seo-button seo-button-primary">Lihat DANAWARGA</Link>
-            <Link to="/danawarga-bukan-aplikasi-pinjol" className="seo-button seo-button-secondary">Bukan Aplikasi Pinjol</Link>
+            <Link to="/danawarga-bukan-aplikasi-pinjol/" className="seo-button seo-button-secondary">Bukan Aplikasi Pinjol</Link>
           </div>
         </section>
       </header>
@@ -182,12 +182,12 @@ export default function SeoSimpanPinjamPage() {
           <section className="seo-related-links" aria-labelledby="related-articles-simpan-pinjam">
             <h2 id="related-articles-simpan-pinjam">Artikel Terkait</h2>
             <div>
-              <Link to="/danawarga-bukan-aplikasi-pinjol">DANAWARGA Bukan Aplikasi Pinjol</Link>
-              <Link to="/aplikasi-arisan-gratis">Aplikasi Arisan Gratis</Link>
-              <Link to="/buku-kas-rt-excel">Buku Kas RT Excel dan Alternatifnya</Link>
-              <Link to="/apa-itu-danawarga">Apa Itu DANAWARGA?</Link>
-              <Link to="/aplikasi-iuran-kas-rt-rw">DANAWARGA: Aplikasi Iuran RT Online Gratis & Kas RT/RW</Link>
-              <Link to="/aplikasi-rt-pintar">DANAWARGA - Aplikasi RT Pintar Terlengkap yang Gratis</Link>
+              <Link to="/danawarga-bukan-aplikasi-pinjol/">DANAWARGA Bukan Aplikasi Pinjol</Link>
+              <Link to="/aplikasi-arisan-gratis/">Aplikasi Arisan Gratis</Link>
+              <Link to="/buku-kas-rt-excel/">Buku Kas RT Excel dan Alternatifnya</Link>
+              <Link to="/apa-itu-danawarga/">Apa Itu DANAWARGA?</Link>
+              <Link to="/aplikasi-iuran-kas-rt-rw/">DANAWARGA: Aplikasi Iuran RT Online Gratis & Kas RT/RW</Link>
+              <Link to="/aplikasi-rt-pintar/">DANAWARGA - Aplikasi RT Pintar Terlengkap yang Gratis</Link>
             </div>
           </section>
         </div>

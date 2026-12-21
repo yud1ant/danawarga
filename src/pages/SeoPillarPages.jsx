@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BRAND_NAME, LOGO_SRC } from '../constants';
-import { getSeoPage } from '../seo/seoCatalog';
+import { getSeoPage, pageHref } from '../seo/seoCatalog';
 import { useSeoHead } from '../seo/useSeoHead';
 import { SeoComparisonTable, SeoFaqSection, SeoTldr } from '../seo/SeoBlocks';
 import { ArisanCalculator, ExcelTemplateDownload, WaMessageGenerator } from '../seo/SeoTools';
@@ -57,7 +57,7 @@ function SeoPillarArticle({ path, primaryCta, secondaryCta, audience, topic }) {
             <span>{BRAND_NAME}</span>
           </Link>
           <div className="seo-nav-actions">
-            <Link to="/download-aplikasi-rt">Download App</Link>
+            <Link to="/download-aplikasi-rt/">Download App</Link>
             <Link to="/login" className="seo-nav-primary">Masuk</Link>
           </div>
         </nav>
@@ -93,7 +93,7 @@ function SeoPillarArticle({ path, primaryCta, secondaryCta, audience, topic }) {
           </div>
           <div>
             <span>Ditulis oleh</span>
-            <strong><Link to="/about">Tim DANAWARGA</Link></strong>
+            <strong><Link to="/about/">Tim DANAWARGA</Link></strong>
           </div>
         </aside>
 
@@ -145,7 +145,7 @@ function SeoPillarArticle({ path, primaryCta, secondaryCta, audience, topic }) {
                 const rel = getSeoPage(relPath);
                 if (!rel) return null;
                 return (
-                  <Link key={relPath} to={relPath}>
+                  <Link key={relPath} to={pageHref(relPath)}>
                     {rel.shortTitle || rel.title}
                   </Link>
                 );
@@ -165,7 +165,7 @@ export function SeoIuranBulananPage() {
       topic="Aplikasi iuran bulanan warga, Multi Payment & tunggakan"
       audience="Pengurus RT/RW, bendahara, koordinator wilayah (Dawis)"
       primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
-      secondaryCta={{ to: '/download-aplikasi-rt', label: 'Download Aplikasi RT' }}
+      secondaryCta={{ to: '/download-aplikasi-rt/', label: 'Download Aplikasi RT' }}
     />
   );
 }
@@ -189,7 +189,7 @@ export function SeoIplPerumahanPage() {
       topic="Aplikasi iuran IPL, iuran perumahan, cluster & bukti QRIS"
       audience="Pengurus perumahan, cluster, kompleks & paguyuban"
       primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
-      secondaryCta={{ to: '/download-aplikasi-rt', label: 'Download Aplikasi' }}
+      secondaryCta={{ to: '/download-aplikasi-rt/', label: 'Download Aplikasi' }}
     />
   );
 }
@@ -201,7 +201,7 @@ export function SeoKasMasjidPage() {
       topic="Kas masjid, infaq, donasi & laporan PDF jamaah"
       audience="Takmir & bendahara masjid atau mushola"
       primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
-      secondaryCta={{ to: '/download-aplikasi-rt', label: 'Pasang di HP' }}
+      secondaryCta={{ to: '/download-aplikasi-rt/', label: 'Pasang di HP' }}
     />
   );
 }
@@ -213,7 +213,7 @@ export function SeoContohLaporanKasPage() {
       topic="Contoh laporan kas RT bulanan & aplikasi bendahara RT"
       audience="Bendahara & ketua RT/RW"
       primaryCta={{ to: '/login', label: 'Buat Laporan Otomatis' }}
-      secondaryCta={{ to: '/buku-kas-rt-excel', label: 'Excel vs Aplikasi' }}
+      secondaryCta={{ to: '/buku-kas-rt-excel/', label: 'Excel vs Aplikasi' }}
     />
   );
 }
@@ -225,7 +225,7 @@ export function SeoKocokArisanPage() {
       topic="Kocok arisan online di HP, multi-slot & arisan PKK"
       audience="Pengurus arisan PKK, RT/RW, keluarga & paguyuban"
       primaryCta={{ to: '/login', label: 'Coba Kocokan Demo' }}
-      secondaryCta={{ to: '/aplikasi-arisan-gratis', label: 'Fitur Arisan Lengkap' }}
+      secondaryCta={{ to: '/aplikasi-arisan-gratis/', label: 'Fitur Arisan Lengkap' }}
     />
   );
 }
@@ -237,7 +237,7 @@ export function SeoContohPesanWaPage() {
       topic="Template pesan tagih iuran RT sopan di WhatsApp"
       audience="Pengurus RT/RW, bendahara & pengelola IPL"
       primaryCta={{ to: '/login', label: 'Coba Pengingat Otomatis' }}
-      secondaryCta={{ to: '/aplikasi-iuran-bulanan-warga', label: 'Aplikasi Iuran Bulanan' }}
+      secondaryCta={{ to: '/aplikasi-iuran-bulanan-warga/', label: 'Aplikasi Iuran Bulanan' }}
     />
   );
 }
@@ -249,7 +249,7 @@ export function SeoKasRtVsExcelPage() {
       topic="Perbandingan aplikasi kas RT gratis vs Excel"
       audience="Ketua & bendahara RT/RW yang sedang mengevaluasi alat catat"
       primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
-      secondaryCta={{ to: '/buku-kas-rt-excel', label: 'Download Template Excel' }}
+      secondaryCta={{ to: '/buku-kas-rt-excel/', label: 'Download Template Excel' }}
     />
   );
 }
@@ -261,7 +261,7 @@ export function SeoMigrasiExcelPage() {
       topic="Migrasi data warga & saldo dari Excel ke DANAWARGA"
       audience="Bendahara RT/RW yang sudah punya buku kas Excel"
       primaryCta={{ to: '/login', label: 'Mulai Migrasi Gratis' }}
-      secondaryCta={{ to: '/download-aplikasi-rt', label: 'Download Aplikasi RT' }}
+      secondaryCta={{ to: '/download-aplikasi-rt/', label: 'Download Aplikasi RT' }}
     />
   );
 }
@@ -273,7 +273,7 @@ export function SeoKoperasiPage() {
       topic="Aplikasi koperasi simpan pinjam kecil, Buku Tabungan & Kartu Pinjaman"
       audience="Pengurus koperasi kecil, kelompok simpan pinjam & komunitas"
       primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
-      secondaryCta={{ to: '/danawarga-bukan-aplikasi-pinjol', label: 'Bukan Aplikasi Pinjol' }}
+      secondaryCta={{ to: '/danawarga-bukan-aplikasi-pinjol/', label: 'Bukan Aplikasi Pinjol' }}
     />
   );
 }
@@ -285,7 +285,7 @@ export function SeoPaguyubanPage() {
       topic="Kas paguyuban, PKK, karang taruna, alumni & grup keluarga"
       audience="Pengurus paguyuban, organisasi kecil, PKK & komunitas"
       primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
-      secondaryCta={{ to: '/download-aplikasi-rt', label: 'Pasang di HP' }}
+      secondaryCta={{ to: '/download-aplikasi-rt/', label: 'Pasang di HP' }}
     />
   );
 }
@@ -297,7 +297,7 @@ export function SeoRtOnlinePage() {
       topic="Aplikasi RT online gratis berbasis web/PWA, kas tanpa batas & TTD QR"
       audience="Pengurus RT/RW, bendahara, sekretaris & warga"
       primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
-      secondaryCta={{ to: '/download-aplikasi-rt', label: 'Download Aplikasi RT' }}
+      secondaryCta={{ to: '/download-aplikasi-rt/', label: 'Download Aplikasi RT' }}
     />
   );
 }
@@ -309,7 +309,7 @@ export function SeoIuranOnlinePage() {
       topic="Aplikasi iuran online gratis: bayar transfer/QRIS dengan bukti foto, tanpa MDR"
       audience="Pengurus & anggota RT/RW, arisan, PKK, kelas, masjid & paguyuban"
       primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
-      secondaryCta={{ to: '/download-aplikasi-rt', label: 'Pasang di HP' }}
+      secondaryCta={{ to: '/download-aplikasi-rt/', label: 'Pasang di HP' }}
     />
   );
 }
@@ -321,7 +321,7 @@ export function SeoIuranAnggotaPage() {
       topic="Aplikasi iuran anggota gratis untuk komunitas, arisan, PKK, kelas & paguyuban"
       audience="Pengurus & anggota komunitas, arisan, PKK, kelas, alumni & RT/RW"
       primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
-      secondaryCta={{ to: '/download-aplikasi-rt', label: 'Pasang di HP' }}
+      secondaryCta={{ to: '/download-aplikasi-rt/', label: 'Pasang di HP' }}
     />
   );
 }

@@ -29,7 +29,7 @@ export default function SeoArticlePage() {
             administrasi komunitas dalam satu aplikasi yang rapi, transparan, dan mudah dipakai.
           </p>
           <div className="seo-hero-cta">
-            <Link to="/download-aplikasi-rt" className="seo-button seo-button-primary">Download Aplikasi RT</Link>
+            <Link to="/download-aplikasi-rt/" className="seo-button seo-button-primary">Download Aplikasi RT</Link>
             <Link to="/login" className="seo-button seo-button-secondary">Coba Akun Demo</Link>
           </div>
         </section>
@@ -194,19 +194,19 @@ export default function SeoArticlePage() {
             </p>
             <div>
               <Link to="/login" className="seo-button seo-button-primary">Coba Akun Demo</Link>
-              <Link to="/download-aplikasi-rt" className="seo-button seo-button-secondary">Download Aplikasi RT</Link>
+              <Link to="/download-aplikasi-rt/" className="seo-button seo-button-secondary">Download Aplikasi RT</Link>
             </div>
           </section>
 
           <section className="seo-related-links" aria-labelledby="related-articles">
             <h2 id="related-articles">Artikel Terkait</h2>
             <div>
-              <Link to="/aplikasi-iuran-bulanan-warga">Aplikasi Iuran Bulanan Warga untuk RT/RW</Link>
-              <Link to="/download-aplikasi-rt">Download Aplikasi RT Gratis (Android & iPhone)</Link>
-              <Link to="/aplikasi-manajemen-iuran-warga">Aplikasi Manajemen Iuran Warga</Link>
-              <Link to="/buku-kas-rt-excel">Buku Kas RT Excel dan Alternatifnya</Link>
-              <Link to="/apa-itu-danawarga">Apa Itu DANAWARGA?</Link>
-              <Link to="/danawarga-bukan-aplikasi-pinjol">DANAWARGA Bukan Aplikasi Pinjol</Link>
+              <Link to="/aplikasi-iuran-bulanan-warga/">Aplikasi Iuran Bulanan Warga untuk RT/RW</Link>
+              <Link to="/download-aplikasi-rt/">Download Aplikasi RT Gratis (Android & iPhone)</Link>
+              <Link to="/aplikasi-manajemen-iuran-warga/">Aplikasi Manajemen Iuran Warga</Link>
+              <Link to="/buku-kas-rt-excel/">Buku Kas RT Excel dan Alternatifnya</Link>
+              <Link to="/apa-itu-danawarga/">Apa Itu DANAWARGA?</Link>
+              <Link to="/danawarga-bukan-aplikasi-pinjol/">DANAWARGA Bukan Aplikasi Pinjol</Link>
             </div>
           </section>
         </div>

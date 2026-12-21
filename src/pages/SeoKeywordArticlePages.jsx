@@ -46,11 +46,11 @@ const articles = {
       },
     ],
     related: [
-      ['/aplikasi-manajemen-iuran-warga', 'Aplikasi Manajemen Iuran Warga'],
-      ['/iuran-jimpitan-rt-digital', 'Iuran Jimpitan RT Digital'],
-      ['/aplikasi-iuran-kas-rt-rw', 'Aplikasi Iuran RT Online Gratis & Kas RT/RW'],
-      ['/aplikasi-rt-pintar', 'Aplikasi RT Pintar Terlengkap yang Gratis'],
-      ['/apa-itu-danawarga', 'Apa Itu DANAWARGA?'],
+      ['/aplikasi-manajemen-iuran-warga/', 'Aplikasi Manajemen Iuran Warga'],
+      ['/iuran-jimpitan-rt-digital/', 'Iuran Jimpitan RT Digital'],
+      ['/aplikasi-iuran-kas-rt-rw/', 'Aplikasi Iuran RT Online Gratis & Kas RT/RW'],
+      ['/aplikasi-rt-pintar/', 'Aplikasi RT Pintar Terlengkap yang Gratis'],
+      ['/apa-itu-danawarga/', 'Apa Itu DANAWARGA?'],
     ],
   },
   manajemenIuran: {
@@ -93,11 +93,11 @@ const articles = {
       },
     ],
     related: [
-      ['/aplikasi-iuran-lingkungan-digital', 'Aplikasi Iuran Lingkungan Digital'],
-      ['/aplikasi-iuran-kas-rt-rw', 'Aplikasi Iuran RT Online Gratis & Kas RT/RW'],
-      ['/aplikasi-simpan-pinjam-warga', 'Aplikasi Simpan Pinjam Warga'],
-      ['/danawarga-bukan-aplikasi-pinjol', 'DANAWARGA Bukan Aplikasi Pinjol'],
-      ['/apa-itu-danawarga', 'Apa Itu DANAWARGA?'],
+      ['/aplikasi-iuran-lingkungan-digital/', 'Aplikasi Iuran Lingkungan Digital'],
+      ['/aplikasi-iuran-kas-rt-rw/', 'Aplikasi Iuran RT Online Gratis & Kas RT/RW'],
+      ['/aplikasi-simpan-pinjam-warga/', 'Aplikasi Simpan Pinjam Warga'],
+      ['/danawarga-bukan-aplikasi-pinjol/', 'DANAWARGA Bukan Aplikasi Pinjol'],
+      ['/apa-itu-danawarga/', 'Apa Itu DANAWARGA?'],
     ],
   },
   dataWarga: {
@@ -140,11 +140,11 @@ const articles = {
       },
     ],
     related: [
-      ['/aplikasi-sapa-warga-rt-digital', 'Aplikasi Sapa Warga dan Komunikasi RT Digital'],
-      ['/aplikasi-sayang-warga-rt-digital', 'Aplikasi Sayang Warga dan Pendataan RT Digital'],
-      ['/sistem-informasi-manajemen-rt', 'Sistem Informasi Manajemen RT'],
-      ['/aplikasi-rt-pintar', 'Aplikasi RT Pintar Terlengkap yang Gratis'],
-      ['/apa-itu-danawarga', 'Apa Itu DANAWARGA?'],
+      ['/aplikasi-sapa-warga-rt-digital/', 'Aplikasi Sapa Warga dan Komunikasi RT Digital'],
+      ['/aplikasi-sayang-warga-rt-digital/', 'Aplikasi Sayang Warga dan Pendataan RT Digital'],
+      ['/sistem-informasi-manajemen-rt/', 'Sistem Informasi Manajemen RT'],
+      ['/aplikasi-rt-pintar/', 'Aplikasi RT Pintar Terlengkap yang Gratis'],
+      ['/apa-itu-danawarga/', 'Apa Itu DANAWARGA?'],
     ],
   },
   simRt: {
@@ -187,11 +187,11 @@ const articles = {
       },
     ],
     related: [
-      ['/aplikasi-rt-pintar', 'Aplikasi RT Pintar Terlengkap yang Gratis'],
-      ['/aplikasi-data-warga-rt-digital', 'Aplikasi Data Warga untuk RT Digital'],
-      ['/aplikasi-iuran-lingkungan-digital', 'Aplikasi Iuran Lingkungan Digital'],
-      ['/aplikasi-android-pencatatan-kas-iuran-laporan-rt', 'Aplikasi Android Pencatatan Kas, Iuran, dan Laporan RT'],
-      ['/apa-itu-danawarga', 'Apa Itu DANAWARGA?'],
+      ['/aplikasi-rt-pintar/', 'Aplikasi RT Pintar Terlengkap yang Gratis'],
+      ['/aplikasi-data-warga-rt-digital/', 'Aplikasi Data Warga untuk RT Digital'],
+      ['/aplikasi-iuran-lingkungan-digital/', 'Aplikasi Iuran Lingkungan Digital'],
+      ['/aplikasi-android-pencatatan-kas-iuran-laporan-rt/', 'Aplikasi Android Pencatatan Kas, Iuran, dan Laporan RT'],
+      ['/apa-itu-danawarga/', 'Apa Itu DANAWARGA?'],
     ],
   },
 };
@@ -219,7 +219,7 @@ function SeoKeywordArticle({ article }) {
           <h1>{article.title}</h1>
           <p className="seo-lead">{article.lead}</p>
           <div className="seo-hero-cta">
-            <Link to="/download-aplikasi-rt" className="seo-button seo-button-primary">Download Aplikasi RT</Link>
+            <Link to="/download-aplikasi-rt/" className="seo-button seo-button-primary">Download Aplikasi RT</Link>
             <Link to="/login" className="seo-button seo-button-secondary">Coba Akun Demo</Link>
           </div>
         </section>
@@ -271,7 +271,7 @@ function SeoKeywordArticle({ article }) {
             </p>
             <div>
               <Link to="/login" className="seo-button seo-button-primary">Coba Akun Demo</Link>
-              <Link to="/download-aplikasi-rt" className="seo-button seo-button-secondary">Download Aplikasi RT</Link>
+              <Link to="/download-aplikasi-rt/" className="seo-button seo-button-secondary">Download Aplikasi RT</Link>
             </div>
           </section>
 

@@ -69,9 +69,9 @@ const articles = {
     ctaTitle: 'Biar Pengurus Tidak Sibuk Mencari Catatan',
     ctaText: 'Kenali fitur arisan DANAWARGA dan lihat bagaimana pencatatan peserta, setoran, kocokan, serta pencairan dapat dikelola bersama fitur keuangan komunitas lainnya.',
     related: [
-      ['/buku-kas-rt-excel', 'Masih Pakai Buku Kas RT Excel?'],
-      ['/aplikasi-iuran-kas-rt-rw', 'Aplikasi Iuran dan Kas RT RW'],
-      ['/aplikasi-simpan-pinjam-warga', 'Pencatatan Simpan Pinjam Warga'],
+      ['/buku-kas-rt-excel/', 'Masih Pakai Buku Kas RT Excel?'],
+      ['/aplikasi-iuran-kas-rt-rw/', 'Aplikasi Iuran dan Kas RT RW'],
+      ['/aplikasi-simpan-pinjam-warga/', 'Pencatatan Simpan Pinjam Warga'],
     ],
   },
   excel: {
@@ -140,11 +140,11 @@ const articles = {
     ctaTitle: 'Rekap Kas Lebih Terarah, Pengurus Lebih Terbantu',
     ctaText: 'Lihat DANAWARGA untuk mengenal pencatatan iuran, pengeluaran, tunggakan, dan laporan komunitas. Coba alurnya melalui akun demo di halaman utama sebelum mulai mencatat data komunitas Anda.',
     related: [
-      ['/aplikasi-iuran-bulanan-warga', 'Aplikasi Iuran Bulanan Warga'],
-      ['/aplikasi-iuran-kas-rt-rw', 'Aplikasi Iuran dan Kas RT RW Gratis'],
-      ['/aplikasi-manajemen-iuran-warga', 'Mengelola Iuran Warga'],
-      ['/download-aplikasi-rt', 'Download Aplikasi RT Gratis'],
-      ['/aplikasi-arisan-gratis', 'Aplikasi Arisan Gratis'],
+      ['/aplikasi-iuran-bulanan-warga/', 'Aplikasi Iuran Bulanan Warga'],
+      ['/aplikasi-iuran-kas-rt-rw/', 'Aplikasi Iuran dan Kas RT RW Gratis'],
+      ['/aplikasi-manajemen-iuran-warga/', 'Mengelola Iuran Warga'],
+      ['/download-aplikasi-rt/', 'Download Aplikasi RT Gratis'],
+      ['/aplikasi-arisan-gratis/', 'Aplikasi Arisan Gratis'],
     ],
   },
 };
@@ -179,7 +179,7 @@ function SeoGuide({ article }) {
         <aside className="seo-article-aside" aria-label="Ringkasan artikel">
           <div><span>Topik</span><strong>{article.topic}</strong></div>
           <div><span>Untuk</span><strong>{article.audience}</strong></div>
-          <div><span>Ditulis oleh</span><strong><Link to="/about">DANAWARGA</Link></strong></div>
+          <div><span>Ditulis oleh</span><strong><Link to="/about/">DANAWARGA</Link></strong></div>
         </aside>
         <div className="seo-article-content">
           <p>{article.intro}</p>

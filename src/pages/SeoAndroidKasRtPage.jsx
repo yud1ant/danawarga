@@ -151,7 +151,7 @@ export default function SeoAndroidKasRtPage() {
               akun demo sebelum menggunakan aplikasi untuk komunitas warga.
             </p>
             <div>
-              <Link to="/download-aplikasi-rt" className="seo-button seo-button-primary">Panduan Download Aplikasi RT</Link>
+              <Link to="/download-aplikasi-rt/" className="seo-button seo-button-primary">Panduan Download Aplikasi RT</Link>
               <Link to="/login" className="seo-button seo-button-secondary">Coba Akun Demo</Link>
             </div>
           </section>
@@ -159,12 +159,12 @@ export default function SeoAndroidKasRtPage() {
           <section className="seo-related-links" aria-labelledby="related-articles-android">
             <h2 id="related-articles-android">Artikel Terkait</h2>
             <div>
-              <Link to="/download-aplikasi-rt">Download Aplikasi RT Gratis (Android & iPhone)</Link>
-              <Link to="/aplikasi-iuran-kas-rt-rw">Aplikasi Iuran RT Gratis & Kas RT/RW</Link>
-              <Link to="/aplikasi-iuran-bulanan-warga">Aplikasi Iuran Bulanan Warga</Link>
-              <Link to="/aplikasi-rt-pintar">DANAWARGA - Aplikasi RT Pintar Terlengkap yang Gratis</Link>
-              <Link to="/apa-itu-danawarga">Apa Itu DANAWARGA?</Link>
-              <Link to="/danawarga-bukan-aplikasi-pinjol">DANAWARGA Bukan Aplikasi Pinjol</Link>
+              <Link to="/download-aplikasi-rt/">Download Aplikasi RT Gratis (Android & iPhone)</Link>
+              <Link to="/aplikasi-iuran-kas-rt-rw/">Aplikasi Iuran RT Gratis & Kas RT/RW</Link>
+              <Link to="/aplikasi-iuran-bulanan-warga/">Aplikasi Iuran Bulanan Warga</Link>
+              <Link to="/aplikasi-rt-pintar/">DANAWARGA - Aplikasi RT Pintar Terlengkap yang Gratis</Link>
+              <Link to="/apa-itu-danawarga/">Apa Itu DANAWARGA?</Link>
+              <Link to="/danawarga-bukan-aplikasi-pinjol/">DANAWARGA Bukan Aplikasi Pinjol</Link>
             </div>
           </section>
         </div>

@@ -93,12 +93,12 @@ export default function AboutPage() {
           <section className="seo-related-links" aria-labelledby="about-related">
             <h2 id="about-related">Kenali DANAWARGA Lebih Dekat</h2>
             <div>
-              <Link to="/apa-itu-danawarga">Apa Itu DANAWARGA?</Link>
-              <Link to="/aplikasi-iuran-kas-rt-rw">Aplikasi Iuran RT Gratis &amp; Kas RT/RW</Link>
-              <Link to="/aplikasi-iuran-bulanan-warga">Aplikasi Iuran Bulanan Warga</Link>
-              <Link to="/download-aplikasi-rt">Download Aplikasi RT Gratis</Link>
-              <Link to="/aplikasi-simpan-pinjam-warga">Simpan Pinjam Warga</Link>
-              <Link to="/danawarga-bukan-aplikasi-pinjol">Bukan Aplikasi Pinjol</Link>
+              <Link to="/apa-itu-danawarga/">Apa Itu DANAWARGA?</Link>
+              <Link to="/aplikasi-iuran-kas-rt-rw/">Aplikasi Iuran RT Gratis &amp; Kas RT/RW</Link>
+              <Link to="/aplikasi-iuran-bulanan-warga/">Aplikasi Iuran Bulanan Warga</Link>
+              <Link to="/download-aplikasi-rt/">Download Aplikasi RT Gratis</Link>
+              <Link to="/aplikasi-simpan-pinjam-warga/">Simpan Pinjam Warga</Link>
+              <Link to="/danawarga-bukan-aplikasi-pinjol/">Bukan Aplikasi Pinjol</Link>
             </div>
           </section>
         </div>

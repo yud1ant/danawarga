@@ -186,10 +186,10 @@ export default function LoginPage() {
             <Link to="/#demo-akun" style={{ color: '#fff', textDecoration: 'underline', textUnderlineOffset: 3 }}>
               Lihat Akun Demo
             </Link>
-            <Link to="/download-aplikasi-rt" style={{ color: '#fff', textDecoration: 'underline', textUnderlineOffset: 3 }}>
+            <Link to="/download-aplikasi-rt/" style={{ color: '#fff', textDecoration: 'underline', textUnderlineOffset: 3 }}>
               Cara Pasang di HP
             </Link>
-            <Link to="/about" style={{ color: '#fff', textDecoration: 'underline', textUnderlineOffset: 3 }}>
+            <Link to="/about/" style={{ color: '#fff', textDecoration: 'underline', textUnderlineOffset: 3 }}>
               Tentang DANAWARGA
             </Link>
           </div>

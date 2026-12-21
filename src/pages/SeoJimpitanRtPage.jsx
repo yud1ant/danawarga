@@ -165,18 +165,18 @@ export default function SeoJimpitanRtPage() {
             </p>
             <div>
               <Link to="/login" className="seo-button seo-button-primary">Coba Akun Demo</Link>
-              <Link to="/download-aplikasi-rt" className="seo-button seo-button-secondary">Download Aplikasi RT</Link>
+              <Link to="/download-aplikasi-rt/" className="seo-button seo-button-secondary">Download Aplikasi RT</Link>
             </div>
           </section>
 
           <section className="seo-related-links" aria-labelledby="related-articles">
             <h2 id="related-articles">Artikel Terkait</h2>
             <div>
-              <Link to="/aplikasi-rt-online-gratis">Aplikasi RT Online Gratis (Web/PWA)</Link>
-              <Link to="/aplikasi-iuran-kas-rt-rw">Aplikasi Iuran RT Gratis &amp; Kas RT/RW</Link>
-              <Link to="/aplikasi-iuran-bulanan-warga">Aplikasi Iuran Bulanan Warga</Link>
-              <Link to="/aplikasi-manajemen-iuran-warga">Aplikasi Iuran Warga Gratis</Link>
-              <Link to="/apa-itu-danawarga">Apa Itu DANAWARGA?</Link>
+              <Link to="/aplikasi-rt-online-gratis/">Aplikasi RT Online Gratis (Web/PWA)</Link>
+              <Link to="/aplikasi-iuran-kas-rt-rw/">Aplikasi Iuran RT Gratis &amp; Kas RT/RW</Link>
+              <Link to="/aplikasi-iuran-bulanan-warga/">Aplikasi Iuran Bulanan Warga</Link>
+              <Link to="/aplikasi-manajemen-iuran-warga/">Aplikasi Iuran Warga Gratis</Link>
+              <Link to="/apa-itu-danawarga/">Apa Itu DANAWARGA?</Link>
             </div>
           </section>
         </div>

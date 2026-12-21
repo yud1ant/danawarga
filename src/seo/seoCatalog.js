@@ -284,7 +284,7 @@ export const SEO_PAGES = [
     path: '/',
     group: 'Utama',
     type: 'website',
-    title: 'Aplikasi Iuran RT Gratis, Iuran Warga & Kas | DANAWARGA',
+    title: 'Aplikasi Iuran RT Online Gratis, Iuran Warga & Kas | DANAWARGA',
     shortTitle: 'Beranda',
     description:
       'Aplikasi iuran RT online gratis tanpa langganan bulanan. Catat iuran warga, kas RT/RW, tunggakan, arisan & laporan PDF dari Android, iPhone, atau laptop.',

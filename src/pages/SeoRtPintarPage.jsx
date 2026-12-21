@@ -177,11 +177,11 @@ export default function SeoRtPintarPage() {
           <section className="seo-related-links" aria-labelledby="related-articles">
             <h2 id="related-articles">Artikel Terkait</h2>
             <div>
-              <Link to="/apa-itu-danawarga">Apa Itu DANAWARGA?</Link>
-              <Link to="/danawarga-bukan-aplikasi-pinjol">DANAWARGA Bukan Aplikasi Pinjol</Link>
-              <Link to="/aplikasi-android-pencatatan-kas-iuran-laporan-rt">Aplikasi Android Pencatatan Kas, Iuran, dan Laporan RT</Link>
-              <Link to="/aplikasi-iuran-kas-rt-rw">DANAWARGA: Aplikasi Iuran RT Online Gratis & Kas RT/RW</Link>
-              <Link to="/aplikasi-rt-rw-resmi-indonesia">DANAWARGA: Aplikasi RT RW Resmi di Indonesia</Link>
+              <Link to="/apa-itu-danawarga/">Apa Itu DANAWARGA?</Link>
+              <Link to="/danawarga-bukan-aplikasi-pinjol/">DANAWARGA Bukan Aplikasi Pinjol</Link>
+              <Link to="/aplikasi-android-pencatatan-kas-iuran-laporan-rt/">Aplikasi Android Pencatatan Kas, Iuran, dan Laporan RT</Link>
+              <Link to="/aplikasi-iuran-kas-rt-rw/">DANAWARGA: Aplikasi Iuran RT Online Gratis & Kas RT/RW</Link>
+              <Link to="/aplikasi-rt-rw-resmi-indonesia/">DANAWARGA: Aplikasi RT RW Resmi di Indonesia</Link>
             </div>
           </section>
         </div>

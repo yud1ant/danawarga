@@ -266,7 +266,7 @@ export function ExcelTemplateDownload() {
         >
           Download Template Excel (.xlsx)
         </a>
-        <Link to="/panduan-migrasi-excel-ke-danawarga" className="seo-button seo-button-secondary">
+        <Link to="/panduan-migrasi-excel-ke-danawarga/" className="seo-button seo-button-secondary">
           Cara Pindah ke Aplikasi →
         </Link>
       </div>
