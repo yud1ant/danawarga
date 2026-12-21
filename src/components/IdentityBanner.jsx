@@ -1,10 +1,6 @@
 import { useEffect, useState } from 'react';
-import {
-  applyIdentity,
-  identityAccountId,
-  identityFeatureEnabled,
-  loginViaIdentityFunction,
-} from '../lib/identitySession';
+import { identityAccountId, identityFeatureEnabled } from '../lib/identitySession';
+import useIdentityConfirm from './useIdentityConfirm';
 
 // Fase B Tahap 1 (lihat ANALISIS-FASE-B-TAHAP1-IDENTITAS-2026-12-19.md).
 // Pengguna yang sudah login sebelum kartu identitas ada diminta mengetik password sekali,
@@ -20,17 +16,19 @@ const writeValue = (key, value) => {
   try { localStorage.setItem(key, String(value)); } catch { /* best effort */ }
 };
 
-export default function IdentityBanner({ accountId, username, isDemo, onVisibleChange }) {
+export default function IdentityBanner({ accountId, username, isDemo, suppressed = false, onVisibleChange }) {
   const snoozeKey = `dw_identity_snooze_${accountId}`;
   // Waktu dibaca sekali saat komponen dibuat (render harus murni).
   const [openedAt] = useState(() => Date.now());
   const [needed, setNeeded] = useState(false);
   const [hiddenNow, setHiddenNow] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
-  const [password, setPassword] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState(null);
-  const [done, setDone] = useState(false);
+  const { password, setPassword, busy, message, done, submit } = useIdentityConfirm({
+    accountId,
+    username,
+    onSuccess: () => setTimeout(() => setHiddenNow(true), 2500),
+    onFeatureOff: () => writeValue(snoozeKey, Date.now() + DAY_MS),
+  });
 
   const eligible = !!accountId && !!username && !isDemo && readNumber(snoozeKey) <= openedAt;
 
@@ -43,7 +41,8 @@ export default function IdentityBanner({ accountId, username, isDemo, onVisibleC
     return () => { cancelled = true; };
   }, [eligible, accountId]);
 
-  const visible = eligible && needed && !hiddenNow;
+  // Saat layar wajib (IdentityGate) tampil, banner mengalah.
+  const visible = eligible && needed && !hiddenNow && !suppressed;
 
   useEffect(() => {
     if (typeof onVisibleChange === 'function') onVisibleChange(visible);
@@ -54,39 +53,6 @@ export default function IdentityBanner({ accountId, username, isDemo, onVisibleC
   const snooze = () => {
     writeValue(snoozeKey, Date.now() + DAY_MS);
     setHiddenNow(true);
-  };
-
-  const submit = async (event) => {
-    event.preventDefault();
-    if (!password || busy) return;
-    setBusy(true);
-    setMessage(null);
-    try {
-      const result = await loginViaIdentityFunction(username, password);
-      if (!result) {
-        setMessage({ type: 'error', text: 'Tidak dapat terhubung ke server. Coba lagi beberapa saat lagi.' });
-        return;
-      }
-      if (!result.ok) {
-        setMessage({ type: 'error', text: result.error || 'Password salah.' });
-        return;
-      }
-      if (!result.identity) {
-        setMessage({ type: 'error', text: 'Password benar, tetapi fitur keamanan sedang dinonaktifkan. Coba lagi besok.' });
-        writeValue(snoozeKey, Date.now() + DAY_MS);
-        return;
-      }
-      const ok = await applyIdentity(result.identity, accountId);
-      if (!ok) {
-        setMessage({ type: 'error', text: 'Password benar, tetapi pengamanan belum berhasil. Coba lagi beberapa saat lagi.' });
-        return;
-      }
-      setPassword('');
-      setDone(true);
-      setTimeout(() => setHiddenNow(true), 2500);
-    } finally {
-      setBusy(false);
-    }
   };
 
   return (

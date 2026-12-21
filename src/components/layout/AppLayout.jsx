@@ -13,6 +13,7 @@ import { isFamilySavingsEnabled } from '../../lib/familySavings';
 import { platformInfo } from '../../lib/passwordAuth';
 import PasswordReminderBanner from '../PasswordReminderBanner';
 import IdentityBanner from '../IdentityBanner';
+import IdentityGate from '../IdentityGate';
 
 const normalizeTransferStatus = (status = '') => String(status || '').trim().toUpperCase().replace(/\s+/g, '_');
 const isReportTxn = (txn, reportId) => (
@@ -321,6 +322,7 @@ export default function AppLayout() {
 
   // Banner kartu identitas (Fase B Tahap 1); saat tampil, pengingat password ditahan dulu.
   const [identityBannerVisible, setIdentityBannerVisible] = useState(false);
+  const [identityGateVisible, setIdentityGateVisible] = useState(false);
 
   const [dismissedBcs, setDismissedBcs] = useState(() => {
     try {
@@ -813,10 +815,21 @@ export default function AppLayout() {
         <div style={{ maxWidth: 1200, margin: '0 auto' }}>
           
           {/* Amankan akun: kartu identitas (Fase B Tahap 1, saklar di Edge Function) */}
+          {/* Wajib kartu (saklar wajib_kartu, SQL 29): layar penuh, tanpa tombol "Nanti" */}
+          <IdentityGate
+            key={user?.account_id || 'tanpa-akun'}
+            accountId={user?.account_id || ''}
+            username={user?.username || ''}
+            isDemo={String(effectiveUser?.hp || effectiveUser?.username || '').trim().toLowerCase() === 'demo'}
+            onVisibleChange={setIdentityGateVisible}
+            onConfirmed={() => { Promise.resolve(useAppStore.getState().refreshCommunityFromCloud?.()).catch(() => {}); }}
+            onLogout={handleLogout}
+          />
           <IdentityBanner
             accountId={user?.account_id || ''}
             username={user?.username || ''}
             isDemo={String(effectiveUser?.hp || effectiveUser?.username || '').trim().toLowerCase() === 'demo'}
+            suppressed={identityGateVisible}
             onVisibleChange={setIdentityBannerVisible}
           />
 

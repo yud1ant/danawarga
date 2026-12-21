@@ -116,6 +116,23 @@ export async function loginViaIdentityFunction(username, password) {
   }
 }
 
+// Saklar "wajib kartu" (SQL 29: public.app_min_version.wajib_kartu). Dibaca ulang tiap
+// dipanggil supaya bos bisa menyalakan/mematikan tanpa deploy. Kolom belum ada, gagal
+// baca, atau timeout = false (tidak pernah memblokir karena gangguan).
+export async function identityRequired() {
+  if (!isSupabaseConfigured()) return false;
+  try {
+    const result = await withTimeout(
+      supabase.from('app_min_version').select('wajib_kartu').eq('id', 1).maybeSingle(),
+      FEATURE_TIMEOUT_MS,
+    );
+    if (result === TIMED_OUT || result?.error) return false;
+    return result?.data?.wajib_kartu === true;
+  } catch {
+    return false;
+  }
+}
+
 // Saklar IDENTITY_ENABLED di Edge Function (dicek sekali per buka aplikasi).
 let featurePromise = null;
 export function identityFeatureEnabled() {
