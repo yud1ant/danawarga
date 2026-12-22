@@ -9,11 +9,15 @@ import { LOGO_SRC, BRAND_NAME } from '../../constants';
 const Modal = lazy(() => import('../Modal'));
 import { enablePushNotifications, getPushStatus, isPushSupported } from '../../lib/pushNotifications';
 import { getEffectiveDawis, normalizeTxnMetadata, resolveImageUrl } from '../../utils';
-import { isFamilySavingsEnabled } from '../../lib/familySavings';
+import { showFamilyMenu } from '../../lib/familySavings';
 import { platformInfo } from '../../lib/passwordAuth';
 import PasswordReminderBanner from '../PasswordReminderBanner';
 import IdentityBanner from '../IdentityBanner';
 import IdentityGate from '../IdentityGate';
+import { hiddenTabIds } from '../../lib/fiturKomunitas';
+import CatatFab from '../CatatFab';
+import { readFabPref, readPfActive } from '../../lib/keuanganPribadi';
+import { getPersonalFinanceOwnerKey } from '../../lib/personalFinanceDb';
 
 const normalizeTransferStatus = (status = '') => String(status || '').trim().toUpperCase().replace(/\s+/g, '_');
 const isReportTxn = (txn, reportId) => (
@@ -109,7 +113,7 @@ const ADMIN_TABS = [
   { id: 'transaksi', icon: ICONS.transaksi, label: 'Transaksi', path: '/transaksi' },
   { id: 'simpan_pinjam', icon: ICONS.simpanPinjam, label: 'SIMPIN', path: '/simpan-pinjam' },
   { id: 'keluarga', icon: ICONS.keluarga, label: 'Keluargaku', path: '/keluarga' },
-  { id: 'keuangan_pribadi', icon: ICONS.keuanganPribadi, label: 'Keuangan Pribadi', path: '/keuangan-pribadi' },
+  { id: 'keuangan_pribadi', icon: ICONS.keuanganPribadi, label: 'Danaku', path: '/keuangan-pribadi' },
   { id: 'arisan', icon: ICONS.arisan, label: 'Arisan', path: '/arisan' },
   { id: 'warga', icon: ICONS.warga, label: 'Warga', path: '/warga' },
   { id: 'tunggakan', icon: ICONS.tunggakan, label: 'Tunggakan', path: '/tunggakan' },
@@ -135,7 +139,7 @@ const BENDAHARA_TABS = [
   { id: 'transaksi', icon: ICONS.transaksi, label: 'Transaksi', path: '/transaksi' },
   { id: 'simpan_pinjam', icon: ICONS.simpanPinjam, label: 'SIMPIN', path: '/simpan-pinjam' },
   { id: 'keluarga', icon: ICONS.keluarga, label: 'Keluargaku', path: '/keluarga' },
-  { id: 'keuangan_pribadi', icon: ICONS.keuanganPribadi, label: 'Keuangan Pribadi', path: '/keuangan-pribadi' },
+  { id: 'keuangan_pribadi', icon: ICONS.keuanganPribadi, label: 'Danaku', path: '/keuangan-pribadi' },
   { id: 'arisan', icon: ICONS.arisan, label: 'Arisan', path: '/arisan' },
   { id: 'laporan', icon: ICONS.laporan, label: 'Laporan', path: '/laporan' },
   { id: 'backup', icon: ICONS.backup, label: 'Backup', path: '/backup' },
@@ -161,10 +165,11 @@ const KOORDINATOR_TABS = [
   { id: 'transaksi', icon: ICONS.transaksi, label: 'Transaksi', path: '/transaksi' },
   { id: 'simpan_pinjam', icon: ICONS.simpanPinjam, label: 'SIMPIN', path: '/simpan-pinjam' },
   { id: 'keluarga', icon: ICONS.keluarga, label: 'Keluargaku', path: '/keluarga' },
-  { id: 'keuangan_pribadi', icon: ICONS.keuanganPribadi, label: 'Keuangan Pribadi', path: '/keuangan-pribadi' },
+  { id: 'keuangan_pribadi', icon: ICONS.keuanganPribadi, label: 'Danaku', path: '/keuangan-pribadi' },
   { id: 'arisan', icon: ICONS.arisan, label: 'Arisan', path: '/arisan' },
   { id: 'warga', icon: ICONS.warga, label: 'Warga', path: '/warga' },
   { id: 'tunggakan', icon: ICONS.tunggakan, label: 'Tunggakan', path: '/tunggakan' },
+  { id: 'laporan', icon: ICONS.laporan, label: 'Laporan', path: '/laporan' },
   { id: 'donasi_warga', icon: ICONS.donasi, label: 'Donasi', path: '/donasi-warga' },
   { id: 'inventaris', icon: ICONS.inventaris, label: 'Inventaris', path: '/inventaris' },
   { id: 'nomor_penting', icon: ICONS.nomorPenting, label: 'No Penting', path: '/nomor-penting' },
@@ -184,12 +189,13 @@ const WARGA_TABS = [
   { id: 'simpan_pinjam', icon: ICONS.simpanPinjam, label: 'SIMPIN', path: '/simpan-pinjam' },
   { id: 'transaksi', icon: ICONS.transaksi, label: 'Transaksi', path: '/transaksi' },
   { id: 'keluarga', icon: ICONS.keluarga, label: 'Keluargaku', path: '/keluarga' },
-  { id: 'keuangan_pribadi', icon: ICONS.keuanganPribadi, label: 'Keuangan Pribadi', path: '/keuangan-pribadi' },
+  { id: 'keuangan_pribadi', icon: ICONS.keuanganPribadi, label: 'Danaku', path: '/keuangan-pribadi' },
   { id: 'shu', icon: ICONS.shu, label: 'Bagi Hasil', path: '/shu' },
   { id: 'inventaris', icon: ICONS.inventaris, label: 'Inventaris', path: '/inventaris' },
   { id: 'arisan', icon: ICONS.arisan, label: 'Arisan', path: '/arisan' },
   { id: 'galeri', icon: ICONS.galeri, label: 'Galeri', path: '/galeri' },
   { id: 'kearsipan', icon: ICONS.kearsipan, label: 'Kearsipan', path: '/kearsipan' },
+  { id: 'laporan', icon: ICONS.laporan, label: 'Laporan', path: '/laporan' },
   { id: 'donasi_warga', icon: ICONS.donasi, label: 'Donasi', path: '/donasi-warga' },
   { id: 'direktori', icon: ICONS.warga, label: 'Warga', path: '/direktori' },
   { id: 'kata_warga', icon: ICONS.kataWarga, label: 'Kata Warga', path: '/kata-warga' },
@@ -208,7 +214,7 @@ const PENABUNG_TABS = [
   { id: 'transaksi', icon: ICONS.transaksi, label: 'Transaksi', path: '/transaksi' },
   { id: 'arisan', icon: ICONS.arisan, label: 'Arisan', path: '/arisan' },
   { id: 'keluarga', icon: ICONS.keluarga, label: 'Keluargaku', path: '/keluarga' },
-  { id: 'keuangan_pribadi', icon: ICONS.keuanganPribadi, label: 'Keuangan Pribadi', path: '/keuangan-pribadi' },
+  { id: 'keuangan_pribadi', icon: ICONS.keuanganPribadi, label: 'Danaku', path: '/keuangan-pribadi' },
   { id: 'donasi_warga', icon: ICONS.donasi, label: 'Donasi', path: '/donasi-warga' },
   { id: 'inventaris', icon: ICONS.inventaris, label: 'Inventaris', path: '/inventaris' },
   { id: 'direktori', icon: ICONS.warga, label: 'Warga', path: '/direktori' },
@@ -228,7 +234,7 @@ const PENABUNG_EXTERNAL_TABS = [
   { id: 'home', icon: ICONS.home, label: 'Home', path: '/home' },
   { id: 'simpanan', icon: ICONS.simpanPinjam, label: 'Simpanan', path: '/simpanan' },
   { id: 'transaksi', icon: ICONS.transaksi, label: 'Transaksi', path: '/transaksi' },
-  { id: 'keuangan_pribadi', icon: ICONS.keuanganPribadi, label: 'Keuangan Pribadi', path: '/keuangan-pribadi' },
+  { id: 'keuangan_pribadi', icon: ICONS.keuanganPribadi, label: 'Danaku', path: '/keuangan-pribadi' },
   { id: 'donasi_warga', icon: ICONS.donasi, label: 'Donasi', path: '/donasi-warga' },
   { id: 'direktori', icon: ICONS.warga, label: 'Warga', path: '/direktori' },
   { id: 'nomor_penting', icon: ICONS.nomorPenting, label: 'No Penting', path: '/nomor-penting' },
@@ -410,10 +416,18 @@ export default function AppLayout() {
 
   const defaultMode = availableModes[0]?.id || 'warga';
   const effectiveMode = activeMode && availableModes.find(m => m.id === activeMode) ? activeMode : defaultMode;
+  const danakuOwnerKey = getPersonalFinanceOwnerKey(user || {});
+  const showDanakuFab = effectiveMode === 'warga' && location.pathname === '/home'
+    && !identityGateVisible && readFabPref(danakuOwnerKey);
   const currentModeObj = availableModes.find(m => m.id === effectiveMode) || availableModes[0];
   let tabs = [...(currentModeObj?.tabs || WARGA_TABS)];
-  if (!isFamilySavingsEnabled(settings)) tabs = tabs.filter(t => t.id !== 'keluarga');
-  const isWargaLaporanDisabled = (tab) => effectiveMode === 'warga' && tab?.id === 'laporan';
+  // Menu Keluargaku hanya untuk komunitas yang punya data keluarga (ANALISIS-MODE-KELUARGA).
+  if (!showFamilyMenu(settings, familyGroups)) tabs = tabs.filter(t => t.id !== 'keluarga');
+  // Menu fitur yang dimatikan ikut hilang (iuran, simpan pinjam, arisan).
+  const hiddenFeatureTabs = hiddenTabIds(settings);
+  tabs = tabs.filter(t => !hiddenFeatureTabs.has(t.id));
+  // Laporan warga aktif lagi setelah redesign 4 jenis laporan (21 Des 2026).
+  const isWargaLaporanDisabled = () => false;
   const showLaporanRedesignToast = () => {
     useAppStore.getState().setToast('Menu Laporan untuk warga sedang didesain ulang.', 'info');
   };
@@ -571,7 +585,8 @@ export default function AppLayout() {
     }
   };
 
-  const setBadge = (tabId) => {
+  const activeModeId = effectiveMode;
+  const setBadge = (tabId, effectiveMode = activeModeId) => {
     if (tabId === 'simpan_pinjam' && settings?.sp_aktif === false) return 0;
     if (tabId === 'simpan_pinjam' && (effectiveMode === 'admin') && pendingLoans > 0) return pendingLoans;
     if (tabId === 'simpan_pinjam' && effectiveMode === 'bendahara' && pendingLoanForBendahara > 0) return pendingLoanForBendahara;
@@ -584,6 +599,17 @@ export default function AppLayout() {
     if (tabId === 'iuran' && (effectiveMode === 'warga' || effectiveMode === 'penabung') && unreadIuranReminders > 0) return unreadIuranReminders;
     return 0;
   };
+
+  // Tugas yang menunggu di mode LAIN (mis. admin yang sedang di mode warga). Tab bersama
+  // (arisan, kata warga) tidak dihitung karena sudah tampil di mode yang aktif.
+  const modeTaskCount = (m) => {
+    if (!m || m.id === effectiveMode) return 0;
+    return (m.tabs || [])
+      .filter(t => t.id !== 'arisan' && t.id !== 'kata_warga')
+      .reduce((sum, t) => sum + setBadge(t.id, m.id), 0);
+  };
+  const adminModeObj = availableModes.find(m => m.id === 'admin');
+  const adminTaskCount = modeTaskCount(adminModeObj);
 
   const namaKomunitas = settings?.nama_komunitas || activeComm?.nama || BRAND_NAME;
   const namaRt = settings?.nama_rt || '';
@@ -712,6 +738,9 @@ export default function AppLayout() {
                 <button key={m.id} onClick={() => { setActiveMode(m.id); navigate('/home'); }}
                   style={{ fontSize: 11, padding: '6px 12px', borderRadius: 100, border: 'none', cursor: 'pointer', fontWeight: 800, background: effectiveMode === m.id ? 'linear-gradient(135deg, #e11d48 0%, #be123c 100%)' : 'rgba(255,255,255,.1)', color: '#fff', transition: 'all 0.3s' }}>
                   {m.label}
+                  {modeTaskCount(m) > 0 && (
+                    <span style={{ marginLeft: 6, background: '#f59e0b', color: '#fff', borderRadius: 999, padding: '1px 6px', fontSize: 10, fontWeight: 900 }}>{modeTaskCount(m)}</span>
+                  )}
                 </button>
               ))}
             </div>
@@ -760,8 +789,8 @@ export default function AppLayout() {
             {availableModes.map(m => {
               const active = effectiveMode === m.id;
               return (
+                <span key={m.id} style={{ position: 'relative', display: 'inline-flex' }}>
                 <button
-                  key={m.id}
                   onClick={() => { setActiveMode(m.id); navigate('/home'); }}
                   aria-label={`Mode ${modeName(m)}`}
                   aria-pressed={active}
@@ -777,7 +806,13 @@ export default function AppLayout() {
                       style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 999 }}
                     />
                   ) : modeIcon(m)}
-                </button>
+                  </button>
+                  {modeTaskCount(m) > 0 && (
+                    <span aria-label={`${modeTaskCount(m)} tugas menunggu`} style={{ position: 'absolute', top: -4, right: -4, minWidth: 16, height: 16, padding: '0 4px', borderRadius: 999, background: '#f59e0b', color: '#fff', fontSize: 10, fontWeight: 900, lineHeight: '16px', textAlign: 'center', border: '1.5px solid #be123c', pointerEvents: 'none' }}>
+                      {modeTaskCount(m) > 9 ? '9+' : modeTaskCount(m)}
+                    </span>
+                  )}
+                </span>
               );
             })}
             {roleBadges.map(badge => (
@@ -810,10 +845,23 @@ export default function AppLayout() {
       </header>
 
       {/* â”€â”€ Main Content â”€â”€ */}
-      <main style={{ flex: 1, padding: '20px', paddingTop: 'calc(68px + env(safe-area-inset-top, 0px))', paddingBottom: 90, maxWidth: '100%' }}
+      <main style={{ flex: 1, padding: '20px', paddingTop: 'calc(68px + env(safe-area-inset-top, 0px))', paddingBottom: showDanakuFab ? 150 : 90, maxWidth: '100%' }}
         className="md:ml-[260px] md:pt-8 md:pb-8 md:px-8">
         <div style={{ maxWidth: 1200, margin: '0 auto' }}>
-          
+
+          {/* Admin yang sedang di mode lain tetap tahu ada tugas admin. */}
+          {adminTaskCount > 0 && currentPath === '/home' && !identityGateVisible && (
+            <button
+              type="button"
+              onClick={() => { setActiveMode('admin'); navigate('/home'); }}
+              style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', marginBottom: 14, borderRadius: 14, border: '1px solid #fde68a', background: '#fffbeb', color: '#92400e', fontSize: 13, fontWeight: 700, cursor: 'pointer', textAlign: 'left' }}
+            >
+              <span>🔑</span>
+              <span style={{ flex: 1 }}>Ada {adminTaskCount} tugas admin menunggu</span>
+              <span style={{ fontWeight: 900, color: '#b45309' }}>Buka ›</span>
+            </button>
+          )}
+
           {/* Amankan akun: kartu identitas (Fase B Tahap 1, saklar di Edge Function) */}
           {/* Wajib kartu (saklar wajib_kartu, SQL 29): layar penuh, tanpa tombol "Nanti" */}
           <IdentityGate
@@ -880,6 +928,19 @@ export default function AppLayout() {
           )}
         </div>
       </main>
+
+      {/* Tombol Danaku di Home: hanya mode warga (supaya pengurus tidak mengira untuk kas komunitas).
+          Belum aktif → ke halaman Danaku (perkenalan); sudah aktif → lembar Catat lalu kembali ke Home. */}
+      {showDanakuFab && (
+        <CatatFab
+          label="Danaku"
+          ariaLabel="Catat keuangan pribadi (Danaku)"
+          onClick={() => {
+            if (readPfActive(danakuOwnerKey)) navigate('/keuangan-pribadi?catat=1', { state: { from: 'home' } });
+            else navigate('/keuangan-pribadi');
+          }}
+        />
+      )}
 
       {/* â”€â”€ Mobile Bottom Nav â”€â”€ */}
       <nav className="md:hidden flex" style={{ position: 'fixed', bottom: 0, left: 0, right: 0, background: 'rgba(255,255,255,0.9)', backdropFilter: 'blur(20px)', borderTop: '1px solid rgba(15,23,42,0.05)', zIndex: 1000 }}>

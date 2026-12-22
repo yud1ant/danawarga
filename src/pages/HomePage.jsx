@@ -1,6 +1,8 @@
+import { isKasSaja } from '../lib/fiturKomunitas';
 import { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useOutletContext } from 'react-router-dom';
+import useAdminMode from '../lib/useAdminMode';
 import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
@@ -205,7 +207,9 @@ export default function HomePage() {
     familyGroups,
     arisans,
     activeCommunityId,
-    cleanupErrorTransactions
+    cleanupErrorTransactions,
+    funds,
+    setModal,
   } = useAppStore(useShallow(s => ({
     settings: s.settings,
     txns: s.txns,
@@ -216,6 +220,8 @@ export default function HomePage() {
     arisans: s.arisans,
     activeCommunityId: s.activeCommunityId,
     cleanupErrorTransactions: s.cleanupErrorTransactions,
+    funds: s.funds,
+    setModal: s.setModal,
   })));
   const user = useAuthStore(s => s.user);
   const navigate = useNavigate();
@@ -228,7 +234,13 @@ export default function HomePage() {
   const showLegacyPengumuman = settings?.show_legacy_home_pengumuman === true;
   const namaKomunitas = settings?.nama_komunitas || BRAND_NAME;
   const roles = user?.roles || [];
-  const showPaymentQuickAction = roles.includes('warga') && !roles.some(r => ['admin', 'bendahara', 'koordinator'].includes(r));
+  const outletMode = useOutletContext()?.effectiveMode;
+  const isAdminMode = useAdminMode(roles);
+  // Ikut mode aktif: pengurus yang juga warga (SQL 31) dapat tombol bayar saat di mode warga.
+  const kasSaja = isKasSaja(settings);
+  const showPaymentQuickAction = kasSaja ? false : outletMode
+    ? outletMode === 'warga' && roles.includes('warga')
+    : roles.includes('warga') && !roles.some(r => ['admin', 'bendahara', 'koordinator'].includes(r));
   const now = new Date();
   const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   const homeFinanceSummary = useMemo(() => {
@@ -399,7 +411,24 @@ export default function HomePage() {
         </div>
       </div>
 
-      {roles.includes('admin') && <OnboardingCard />}
+      {isAdminMode && <OnboardingCard />}
+
+      {/* Kas saja (mis. infaq masjid): catat masuk/keluar langsung dari beranda. */}
+      {kasSaja && isAdminMode && (
+        <div style={{ background: '#fff', border: '1px solid #f1f5f9', borderRadius: 20, padding: 16, boxShadow: '0 1px 2px rgba(15,23,42,.04)' }}>
+          <div style={{ fontSize: 12, fontWeight: 800, color: '#64748b' }}>Saldo kas</div>
+          <div style={{ fontSize: 26, fontWeight: 900, color: '#0f172a', margin: '2px 0 12px' }}>
+            {fmt((funds || []).reduce((sum, f) => sum + Number(f.saldo || 0), 0))}
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            <button type="button" className="btn-success btn-block" style={{ margin: 0, padding: '13px 8px', fontSize: 14 }} onClick={() => setModal({ type: 'lainlain' })}>+ Pemasukan</button>
+            <button type="button" className="btn-danger btn-block" style={{ margin: 0, padding: '13px 8px', fontSize: 14 }} onClick={() => setModal({ type: 'pengeluaran' })}>− Pengeluaran</button>
+          </div>
+          <button type="button" onClick={() => navigate('/laporan')} style={{ marginTop: 10, width: '100%', padding: 10, borderRadius: 12, border: '1px solid #e2e8f0', background: '#f8fafc', color: '#334155', fontSize: 13, fontWeight: 800, cursor: 'pointer' }}>
+            Lihat laporan kas ›
+          </button>
+        </div>
+      )}
 
       {/* Slideshow */}
       {slides.length > 0 && (
@@ -693,7 +722,7 @@ export default function HomePage() {
           <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 6 }}>Selamat Datang di {namaKomunitas}</div>
           <div style={{ fontSize: 13, color: '#64748b', lineHeight: 1.7 }}>
             Kelola keuangan komunitas Anda dengan mudah dan transparan.
-            {user?.roles?.includes('admin') && <><br/><span style={{color:'#dc2626',fontWeight:600}}>Tip: Buka Settings untuk mengatur slideshow dan pengumuman.</span></>}
+            {isAdminMode && <><br/><span style={{color:'#dc2626',fontWeight:600}}>Tip: Buka Settings untuk mengatur slideshow dan pengumuman.</span></>}
           </div>
          </div>
        )}

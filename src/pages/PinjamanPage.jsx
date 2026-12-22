@@ -10,6 +10,7 @@ import { getKartuPinjaman, getRekapPinjamanPerWarga } from '../lib/kartuPinjaman
 import { getSaldoTabunganGabungan } from '../lib/bukuTabungan';
 import { KunciBadge, KunciPinjamanPopup } from '../components/KunciPinjaman';
 import { getStatusKunci, getWargaTerkunci } from '../lib/kunciPinjaman';
+import { bungaJatuhTempo, sisaBunga } from '../lib/bungaPinjaman';
 
 const PILL_CLS = {
   PENDING: 'pill pill-yellow', MENUNGGU_BENDAHARA: 'pill pill-blue',
@@ -225,7 +226,7 @@ export default function PinjamanPage() {
             </div>
           </div>
         ) : (
-          <button className="btn-primary btn-block" onClick={() => (kunciSaya?.terkunci ? setKunciPopup(true) : setModal({ type: 'pinjaman_baru' }))}>+ Ajukan Pinjaman</button>
+          <button className="btn-primary btn-block" onClick={() => (kunciSaya?.terkunci ? setKunciPopup(true) : setModal({ type: 'pinjaman_baru', saldoTabungan: mySaldo }))}>+ Ajukan Pinjaman</button>
         )
       )}
 
@@ -401,7 +402,7 @@ export default function PinjamanPage() {
                   <div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: '#94a3b8', marginBottom: 3 }}>
                       <span>Terbayar {pct}%</span>
-                      <span>{l.status === 'LUNAS' ? 'Lunas ✓' : 'Sisa ' + fmt(l.sisa)}</span>
+                      <span>{l.status === 'LUNAS' ? 'Lunas ✓' : 'Sisa ' + fmt(l.sisa) + (sisaBunga(l) > 0 ? ` + bunga ${fmt(sisaBunga(l))}` : '')}</span>
                     </div>
                     <div className="progress-bar">
                       <div style={{ height: '100%', width: pct + '%', background: l.status === 'TERLAMBAT' ? '#dc2626' : l.status === 'LUNAS' ? '#16a34a' : '#2563eb', borderRadius: 2 }} />
@@ -475,14 +476,18 @@ export default function PinjamanPage() {
                                }
                              ];
                             
+                             const bungaBayar = bungaJatuhTempo(l, pokokBayar);
+                             if (bungaBayar > 0) {
+                               paymentItems.push({ jenis: 'bunga', label: `Bunga: ${l.tujuan || 'Pinjaman'}`, nominal: bungaBayar, meta: { loan_id: l.id } });
+                             }
                              if (adminFee > 0) {
-                               paymentItems.push({ jenis: 'biaya_admin', label: `Biaya Admin/Bunga (${feePersen}%)`, nominal: adminFee, meta: { loan_id: l.id } });
+                               paymentItems.push({ jenis: 'biaya_admin', label: `Biaya Admin (${feePersen}%)`, nominal: adminFee, meta: { loan_id: l.id } });
                              }
  
                              setModal({ 
                                type: 'bayar_transfer', 
                                items: paymentItems,
-                               total: pokokBayar + adminFee,
+                               total: pokokBayar + adminFee + bungaBayar,
                                min: 1,
                                max: l.sisa
                              }); 

@@ -4,6 +4,7 @@ import PinjamanPage from './PinjamanPage';
 import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
+import useAdminMode from '../lib/useAdminMode';
 
 export default function SimpanPinjamPage() {
   const [activeTab, setActiveTab] = useState('simpanan');
@@ -11,13 +12,14 @@ export default function SimpanPinjamPage() {
   const [previewData, setPreviewData] = useState(null);
   const { wargaList, importSPData, settings } = useAppStore(useShallow(s => ({ wargaList: s.wargaList, importSPData: s.importSPData, settings: s.settings })));
   const { user } = useAuthStore();
-  const isAdmin = user?.roles?.includes('admin');
+  const isAdmin = useAdminMode(user?.roles);
   const spAktif = settings?.sp_aktif !== false;
   const showAdminImportTools = settings?.show_sp_import_tools === true;
   const fileInputRef = useRef(null);
 
   const handleDownloadTemplate = () => {
-    const listWarga = wargaList.filter(w => !w.roles?.includes('admin'));
+    // Admin yang juga warga (SQL 31) ikut; admin yang bukan warga tetap tidak.
+    const listWarga = wargaList.filter(w => !w.roles?.includes('admin') || w.roles?.includes('warga'));
     if (listWarga.length === 0) {
       alert(`Warga tidak ditemukan! Pastikan warga sudah disetujui.`);
       return;

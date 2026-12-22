@@ -6,6 +6,7 @@ export const MULTI_PAYMENT_ITEM_TYPES = new Set([
   'simpanan_goal',
   'angsuran',
   'biaya_admin',
+  'bunga',
   'donasi',
 ]);
 
@@ -29,6 +30,7 @@ export const validateMultiPaymentReport = (report = {}) => {
     if (!Number.isFinite(Number(item?.nominal)) || Number(item.nominal) <= 0) errors.push(`Nominal item ke-${index + 1} tidak valid.`);
     if (item?.jenis === 'angsuran' && !item?.meta?.loan_id) errors.push(`Pinjaman item ke-${index + 1} tidak valid.`);
     if (item?.jenis === 'biaya_admin' && !item?.meta?.loan_id) errors.push(`Referensi biaya admin item ke-${index + 1} tidak valid.`);
+    if (item?.jenis === 'bunga' && !item?.meta?.loan_id) errors.push(`Referensi bunga item ke-${index + 1} tidak valid.`);
     if (item?.jenis === 'iuran' && !item?.meta?.dana) errors.push(`Dompet iuran item ke-${index + 1} tidak valid.`);
   });
 

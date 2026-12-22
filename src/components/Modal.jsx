@@ -1,3 +1,4 @@
+import { isIuranAktif } from '../lib/fiturKomunitas';
 import { useMemo, useState } from 'react';
 import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
@@ -45,6 +46,7 @@ import { postFinancialTransaction } from '../lib/financialTransactionRpc';
 import { getFundEffectiveCash } from '../lib/fundTransfer';
 import { postFundTransfer } from '../lib/fundTransferRpc';
 import RupiahInput from './RupiahInput';
+import { hasFamilyData } from '../lib/familySavings';
 
 // IuranWargaModal — admin view iuran satu warga
 function IuranWargaModal({ warga, txns, settings, onClose }) {
@@ -167,7 +169,8 @@ function WargaDetailModal({ warga, settings, wargaList, familyGroups, setModal, 
           </div>
         )}
 
-        {isAdmin && (
+        {/* Hanya bila komunitas punya data keluarga (ANALISIS-MODE-KELUARGA). */}
+        {isAdmin && hasFamilyData(familyGroups) && (
           <div className="card" style={{ padding: 14 }}>
             <div style={{ fontSize: 10, color: '#94a3b8', fontWeight: 800, textTransform: 'uppercase', marginBottom: 8 }}>Manajemen Keluarga</div>
             <div style={{ fontSize: 12, color: '#64748b', lineHeight: 1.6 }}>
@@ -539,13 +542,17 @@ function MultiPaymentCard({ title, subtitle, points = [], note = '', onClick }) 
 function MasukPilihForm({ setModal, closeModal, isKolektor, isAdmin, isBendahara, settings }) {
   const canManageBalances = isAdmin || isBendahara;
   // Admin/Bendahara memakai Multi Payment untuk semua setoran warga; form lama tetap untuk koordinator.
-  const useMultiPayment = ADMIN_MULTI_PAYMENT_ENABLED && canManageBalances;
+  const iuranOn = isIuranAktif(settings);
+  // Tanpa iuran, simpan pinjam, dan arisan tidak ada setoran warga: Multi Payment tidak perlu.
+  const useMultiPayment = ADMIN_MULTI_PAYMENT_ENABLED && canManageBalances
+    && (iuranOn || settings?.sp_aktif === true || settings?.arisan_aktif === true);
   // Koordinator: tampilan sama, tapi hanya iuran dan masuk Kas Dawis.
-  const useDawisPage = ADMIN_MULTI_PAYMENT_ENABLED && isKolektor && !canManageBalances;
+  const useDawisPage = ADMIN_MULTI_PAYMENT_ENABLED && isKolektor && !canManageBalances && iuranOn;
   const spOn = settings?.sp_aktif !== false;
   // Daftar isi kartu mengikuti fitur komunitas, sama persis dengan bagian yang muncul di halaman Multi Payment.
   const mpSpOn = settings?.sp_aktif === true;
-  const llOn = settings?.ll_aktif !== false;
+  // Kas saja: pemasukan (infaq, sumbangan) dicatat lewat form Lain-lain.
+  const llOn = settings?.ll_aktif !== false || !iuranOn;
   const multiPoints = [
     ['🏘', 'Iuran & arisan', 'Pilih bulan per triwulan, bulan lunas terkunci'],
     ...(mpSpOn ? [['💰', 'Tabungan', 'Pribadi, kas keluarga, kantong impian'], ['💳', 'Angsuran', 'Muncul bila warga punya pinjaman aktif']] : []),
@@ -578,7 +585,7 @@ function MasukPilihForm({ setModal, closeModal, isKolektor, isAdmin, isBendahara
             onClick={() => setModal({ type: 'multi_dawis' })}
           />
         )}
-        {!useMultiPayment && !useDawisPage && (
+        {!useMultiPayment && !useDawisPage && iuranOn && (
           <button className="btn-primary btn-block" onClick={() => setModal({ type: 'iuran' })}>🏘 Catat Iuran Warga</button>
         )}
         {!useMultiPayment && spOn && !isKolektor && (
@@ -587,13 +594,13 @@ function MasukPilihForm({ setModal, closeModal, isKolektor, isAdmin, isBendahara
         {!useMultiPayment && spOn && !isKolektor && (
           <button style={{ background: '#2563eb', color: '#fff', padding: '10px 16px', display: 'block', width: '100%', borderRadius: 8, fontWeight: 700, border: 'none', cursor: 'pointer' }} onClick={() => setModal({ type: 'angsuran_pilih' })}>💳 Pembayaran Angsuran</button>
         )}
-        {useMultiPayment && settings?.ll_aktif !== false && (
+        {useMultiPayment && llOn && (
           <div style={{ fontSize: 11, fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: 0.4, marginTop: 6 }}>Penerimaan lain</div>
         )}
         {/* Sumbangan/hibah hanya dicatat admin/bendahara; koordinator cukup iuran. */}
-        {settings?.ll_aktif !== false && !(isKolektor && !canManageBalances) && (
+        {llOn && !(isKolektor && !canManageBalances) && (
           <button style={{ background: '#7c3aed', color: '#fff', padding: '10px 16px', display: 'block', width: '100%', borderRadius: 8, fontWeight: 500, border: 'none', cursor: 'pointer', textAlign: useMultiPayment ? 'left' : 'center' }} onClick={() => setModal({ type: 'lainlain' })}>
-            📋 {useMultiPayment ? 'Lain-Lain (Non Warga)' : 'Lain-Lain (Sumbangan, Hibah, dll)'}
+            📋 {!iuranOn ? 'Pemasukan kas (infaq, sumbangan, hibah)' : useMultiPayment ? 'Lain-Lain (Non Warga)' : 'Lain-Lain (Sumbangan, Hibah, dll)'}
             {useMultiPayment && <span style={{ display: 'block', fontSize: 11, opacity: 0.85, marginTop: 2 }}>Sumbangan, hibah, atau penerimaan dari luar warga</span>}
           </button>
         )}
@@ -1379,6 +1386,8 @@ export default function Modal() {
         {modal.type === 'pinjaman_baru' && (
           <PinjamanForm
             user={user} settings={settings} fin={store.getFin()}
+            terapkanAturan
+            saldoTabungan={Number(modal.saldoTabungan) || 0}
             onSubmit={(d) => requestTransactionConfirm('Apakah Anda sudah yakin data pengajuan pinjaman ini benar dan siap disimpan?', () => {
               const res = store.submitLoan(d, user);
               if (res?.success === false) return;
@@ -1451,7 +1460,7 @@ export default function Modal() {
             onApprove={() => { store.approveLoan(modal.id, false); closeModal(); }}
             onApproveBendahara={() => { store.approveLoan(modal.id, true); closeModal(); }}
             onReject={(alasan) => { store.rejectLoan(modal.id, alasan); closeModal(); }}
-            onPayment={(d) => requestTransactionConfirm('Apakah Anda sudah yakin data pembayaran angsuran ini benar dan siap disimpan?', () => { store.addPayment(modal.id, d.jumlah, d.admin || 0, d.tgl, d.metode, d.bukti || '', { entry_source: 'ADMIN_MANUAL' }); closeModal(); })}
+            onPayment={(d) => requestTransactionConfirm('Apakah Anda sudah yakin data pembayaran angsuran ini benar dan siap disimpan?', () => { store.addPayment(modal.id, d.jumlah, d.admin || 0, d.tgl, d.metode, d.bukti || '', { entry_source: 'ADMIN_MANUAL', ...(d.bunga !== undefined ? { bunga: d.bunga } : {}) }); closeModal(); })}
             onOpenMultiPayment={ADMIN_MULTI_PAYMENT_ENABLED && (isAdmin || isBendahara)
               ? () => setModal({ type: 'multi_admin', wargaId: loans.find(l => l.id === modal.id)?.warga_id || '' })
               : undefined}
@@ -1575,6 +1584,11 @@ export default function Modal() {
           <WargaForm
             data={modal.data} settings={settings}
             isAdmin={isAdmin}
+            isSelf={!!modal.data?.id && (
+              modal.data.id === user?.warga_id
+              || modal.data.id === user?.id
+              || (!!user?.account_id && modal.data.account_id === user.account_id)
+            )}
             editScope={modal.scope || 'community'}
             familyGroups={familyGroups}
             wargaList={wargaList}
@@ -1722,15 +1736,26 @@ export default function Modal() {
                     aktif: payload.aktif !== false,
                   };
                   updateCachedMembershipByAccountTenant(modal.data.account_id, store.activeCommunityId, membershipUpdates);
-                  (async () => {
+                  // Peran/status dipakai aturan keamanan server (memberships). Bila berubah, simpanan ke server
+                  // DITUNGGU; gagal → form tetap terbuka supaya bisa disimpan ulang (ANALISIS-ADMIN-JUGA-WARGA A).
+                  const sameRoles = [...(modal.data.roles || ['warga'])].sort().join(',') === [...membershipUpdates.roles].sort().join(',');
+                  const accessChanged = !sameRoles || (modal.data.aktif !== false) !== membershipUpdates.aktif;
+                  const pushMembership = async () => {
+                    const { isSupabaseConfigured, membershipsDb } = await import('../lib/supabase');
+                    if (!isSupabaseConfigured()) return;
+                    await membershipsDb.updateByAccountTenant(modal.data.account_id, store.activeCommunityId, membershipUpdates);
+                  };
+                  if (accessChanged) {
                     try {
-                      const { isSupabaseConfigured, membershipsDb } = await import('../lib/supabase');
-                      if (!isSupabaseConfigured()) return;
-                      await membershipsDb.updateByAccountTenant(modal.data.account_id, store.activeCommunityId, membershipUpdates);
+                      await pushMembership();
                     } catch (err) {
-                      console.warn('[WargaForm] Membership edit sync skipped:', err);
+                      console.warn('[WargaForm] Membership edit sync failed:', err);
+                      alert('Peran atau status belum tersimpan di server (koneksi bermasalah). Periksa sinyal, lalu tekan Simpan lagi.');
+                      return;
                     }
-                  })();
+                  } else {
+                    pushMembership().catch(err => console.warn('[WargaForm] Membership edit sync skipped:', err));
+                  }
                 }
               } else {
                 const newWargaId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);

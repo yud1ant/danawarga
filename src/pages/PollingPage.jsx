@@ -3,6 +3,7 @@ import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { fmtDate } from '../utils';
+import useAdminMode from '../lib/useAdminMode';
 
 export default function PollingPage() {
   const { pollingList, addPolling, votePolling, closePolling, deletePolling } = useAppStore(useShallow(s => ({ pollingList: s.pollingList, addPolling: s.addPolling, votePolling: s.votePolling, closePolling: s.closePolling, deletePolling: s.deletePolling })));
@@ -13,7 +14,7 @@ export default function PollingPage() {
   const [opsi, setOpsi] = useState(['', '']);
 
   const realWargaId = user?.warga_id || user?.id;
-  const isAdmin = (roles || [user?.role || 'warga']).includes('admin');
+  const isAdmin = useAdminMode(roles || [user?.role || 'warga']);
 
   const handleAddOpsi = () => setOpsi([...opsi, '']);
   const handleRemoveOpsi = (index) => setOpsi(opsi.filter((_, i) => i !== index));

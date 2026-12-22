@@ -5,6 +5,7 @@ import useAuthStore from '../store/authStore';
 import { todayStr, resolveImageUrl } from '../utils';
 import { uploadImage } from '../lib/mediaUpload';
 import RupiahInput from '../components/RupiahInput';
+import useAdminMode from '../lib/useAdminMode';
 
 const KONDISI_OPTS = ['Bagus', 'Perlu Perbaikan', 'Rusak', 'Hilang'];
 const KATEGORI_OPTS = ['Umum', 'Elektronik', 'Perabot', 'Kebersihan', 'Keamanan', 'Olahraga', 'Dapur', 'Lainnya'];
@@ -246,27 +247,6 @@ function BarangWargaForm({ data, onSubmit, onClose }) {
   );
 }
 
-function TabButton({ active, children, onClick }) {
-  return (
-    <button
-      onClick={onClick}
-      style={{
-        flex: 1,
-        padding: '10px 12px',
-        borderRadius: 8,
-        border: `1px solid ${active ? '#bfdbfe' : '#e2e8f0'}`,
-        background: active ? '#eff6ff' : '#fff',
-        color: active ? '#1d4ed8' : '#64748b',
-        fontWeight: 800,
-        cursor: 'pointer',
-        fontSize: 13,
-      }}
-    >
-      {children}
-    </button>
-  );
-}
-
 function Badge({ children, style }) {
   return (
     <span style={{ fontSize: 10, padding: '3px 8px', borderRadius: 20, border: `1px solid ${style.border}`, background: style.bg, color: style.color, fontWeight: 700, whiteSpace: 'nowrap' }}>
@@ -290,7 +270,7 @@ export default function InventarisPage() {
   const { user } = useAuthStore();
 
   const userRoles = user?.roles || [user?.role || 'warga'];
-  const isAdmin = userRoles.includes('admin');
+  const isAdmin = useAdminMode(userRoles);
   const userId = user?.id || user?.warga_id || '';
 
   const [activeTab, setActiveTab] = useState('inventaris');
@@ -299,6 +279,7 @@ export default function InventarisPage() {
   const [pendingDelete, setPendingDelete] = useState(null);
   const [showBorrowRules, setShowBorrowRules] = useState(false);
   const [search, setSearch] = useState('');
+  const [kategori, setKategori] = useState('Semua');
 
   const closeForm = () => {
     setShowForm(false);
@@ -309,6 +290,7 @@ export default function InventarisPage() {
     setActiveTab(tab);
     closeForm();
     setSearch('');
+    setKategori('Semua');
   };
 
   const filteredInventaris = useMemo(() => {
@@ -407,63 +389,66 @@ export default function InventarisPage() {
     setPendingDelete(null);
   };
 
-  const pageInfo = activeTab === 'inventaris'
-    ? { title: 'Inventaris', subtitle: 'Daftar aset dan barang milik komunitas', addText: '+ Tambah', empty: 'Inventaris masih kosong' }
-    : { title: 'Barang Warga', subtitle: 'Barang pribadi warga yang bisa dipinjam warga lain', addText: '+ Listing', empty: 'Belum ada barang warga yang dilisting' };
+  const isInv = activeTab === 'inventaris';
+  const sourceItems = isInv ? (inventaris || []) : (barangWarga || []);
+  const categories = isInv
+    ? [...new Set((inventaris || []).map(i => i.kategori || 'Umum'))].sort((a, b) => a.localeCompare(b, 'id'))
+    : [];
+  const visibleInventaris = kategori === 'Semua' ? filteredInventaris : filteredInventaris.filter(i => (i.kategori || 'Umum') === kategori);
+  const perluServis = (inventaris || []).filter(i => i.kondisi && i.kondisi !== 'Bagus').length;
+  const myListingCount = (barangWarga || []).filter(i => canManageBarangWarga(i, user, false)).length;
 
-  const canShowAdd = activeTab === 'inventaris' ? isAdmin : !!userId;
+  const subtitle = isInv
+    ? (isAdmin
+      ? `${stats.totalInv} barang${perluServis ? ` · ${perluServis} perlu perhatian` : ''}`
+      : 'Barang milik bersama komunitas')
+    : 'Barang pribadi warga yang boleh dipinjam';
+  const canShowAdd = isInv ? isAdmin : !!userId;
+  const addText = isInv ? 'Tambah' : 'Listing';
+
+  const setKondisi = (item, kondisi) => { if (isAdmin) updateInventaris(item.id, { kondisi }); };
+  const setStatus = (item, status) => { if (canManageBarangWarga(item, user, isAdmin)) updateBarangWarga(item.id, { status }); };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-        <div>
-          <h2 style={{ fontSize: 18, fontWeight: 800, margin: 0, color: '#1e293b' }}>{pageInfo.title}</h2>
-          <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>{pageInfo.subtitle}</div>
+        <div style={{ minWidth: 0 }}>
+          <h2 style={{ fontSize: 20, fontWeight: 900, margin: 0, color: '#0f172a' }}>Inventaris</h2>
+          <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>{subtitle}</div>
         </div>
-        {canShowAdd && (
+        {canShowAdd && !showForm && (
           <button
-            onClick={() => { if (showForm) closeForm(); else setShowForm(true); }}
-            style={{ padding: '8px 14px', borderRadius: 8, border: 'none', background: showForm ? '#f1f5f9' : '#1d4ed8', color: showForm ? '#64748b' : '#fff', fontWeight: 700, fontSize: 13, cursor: 'pointer', whiteSpace: 'nowrap' }}
+            onClick={() => setShowForm(true)}
+            style={{ padding: '9px 14px', borderRadius: 12, border: 'none', background: '#e11d48', color: '#fff', fontWeight: 800, fontSize: 13, cursor: 'pointer', whiteSpace: 'nowrap' }}
           >
-            {showForm ? 'Batal' : pageInfo.addText}
+            + {addText}
           </button>
         )}
       </div>
 
-      <div style={{ display: 'flex', gap: 8 }}>
-        <TabButton active={activeTab === 'inventaris'} onClick={() => switchTab('inventaris')}>Inventaris</TabButton>
-        <TabButton active={activeTab === 'barangWarga'} onClick={() => switchTab('barangWarga')}>Barang Warga</TabButton>
+      <div role="tablist" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', background: '#f1f5f9', borderRadius: 12, padding: 3 }}>
+        {[
+          { id: 'inventaris', label: 'Inventaris', count: stats.totalInv },
+          { id: 'barangWarga', label: 'Pinjam warga', count: stats.totalBarangWarga },
+        ].map(t => (
+          <button
+            key={t.id}
+            role="tab"
+            aria-selected={activeTab === t.id}
+            onClick={() => switchTab(t.id)}
+            style={{ padding: '9px 8px', borderRadius: 10, border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 800, background: activeTab === t.id ? '#fff' : 'transparent', color: activeTab === t.id ? '#0f172a' : '#64748b', boxShadow: activeTab === t.id ? '0 1px 3px rgba(15,23,42,.12)' : 'none' }}
+          >
+            {t.label} · {t.count}
+          </button>
+        ))}
       </div>
 
-      {activeTab === 'inventaris' ? (
-        <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 10, padding: '12px 16px' }}>
-          <div style={{ fontWeight: 800, fontSize: 13, color: '#1e3a8a', marginBottom: 4 }}>Milik Bersama Komunitas</div>
-          <div style={{ fontSize: 12, color: '#1e40af', lineHeight: 1.5 }}>
-            Barang inventaris adalah aset komunitas. Hanya admin yang bisa menambah, mengubah, dan menghapus data.
-          </div>
-        </div>
-      ) : (
-        <>
-          <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 10, padding: '16px 18px', textAlign: 'center' }}>
-            <div style={{ maxWidth: 520, margin: '0 auto', fontSize: 12, color: '#15803d', lineHeight: 1.65 }}>
-              Dalam hidup, kadang butuh barang mendadak hanya sekali dua kali, sayang jika harus membeli. Disini, warga bisa saling membantu dengan meminjamkan barang yang sedang tidak dipakai, supaya yang ada di sekitar bisa jadi manfaat untuk bersama.
-            </div>
-          </div>
-          <button
-            onClick={() => setShowBorrowRules(true)}
-            style={{ alignSelf: 'center', padding: '8px 12px', borderRadius: 8, border: '1px solid #bbf7d0', background: '#fff', color: '#15803d', fontSize: 12, fontWeight: 800, cursor: 'pointer' }}
-          >
-            Aturan Pinjam Antar Warga
-          </button>
-        </>
-      )}
-
       {showForm && (
-        <div style={{ background: '#f8fafc', border: '2px dashed #cbd5e1', borderRadius: 12, padding: 20 }}>
-          <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 16, color: '#1e293b' }}>
-            {editingItem ? 'Edit Barang' : activeTab === 'inventaris' ? 'Tambah Barang Inventaris' : 'Tambah Listing Barang Warga'}
+        <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 16, padding: 18 }}>
+          <div style={{ fontWeight: 900, fontSize: 15, marginBottom: 14, color: '#0f172a' }}>
+            {editingItem ? 'Ubah barang' : isInv ? 'Tambah inventaris' : 'Listing barang pinjaman'}
           </div>
-          {activeTab === 'inventaris' ? (
+          {isInv ? (
             <InventarisForm data={editingItem} wargaList={wargaList} onSubmit={editingItem ? handleUpdateInventaris : handleAddInventaris} onClose={closeForm} />
           ) : (
             <BarangWargaForm data={editingItem} onSubmit={editingItem ? handleUpdateBarangWarga : handleAddBarangWarga} onClose={closeForm} />
@@ -471,95 +456,115 @@ export default function InventarisPage() {
         </div>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
-        {activeTab === 'inventaris' ? [
-          { label: 'Total Item', val: stats.totalInv, color: '#1d4ed8', bg: '#eff6ff' },
-          { label: 'Kondisi Bagus', val: stats.bagus, color: '#16a34a', bg: '#f0fdf4' },
-          { label: 'Dari Donasi', val: stats.donasi, color: '#7c3aed', bg: '#f5f3ff' },
-          { label: 'Admin Kelola', val: isAdmin ? 'Ya' : 'Tidak', color: '#64748b', bg: '#f8fafc' },
-        ].map(s => (
-          <div key={s.label} style={{ background: s.bg, borderRadius: 10, padding: '10px 8px', textAlign: 'center' }}>
-            <div style={{ fontSize: 20, fontWeight: 900, color: s.color }}>{s.val}</div>
-            <div style={{ fontSize: 9, fontWeight: 700, color: s.color, textTransform: 'uppercase', opacity: 0.8, lineHeight: 1.3 }}>{s.label}</div>
+      {isInv && isAdmin && stats.totalInv > 0 && (
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+          <StatTile label="Kondisi bagus" value={`${stats.bagus} / ${stats.totalInv}`} />
+          <StatTile label="Dari donasi" value={stats.donasi} />
+        </div>
+      )}
+      {!isInv && (
+        <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 14, padding: '12px 14px', display: 'flex', gap: 10, alignItems: 'center' }}>
+          <div style={{ flex: 1, fontSize: 12, color: '#166534', lineHeight: 1.5 }}>
+            Barang tetangga yang jarang dipakai bisa dipinjam, daripada beli sendiri. {stats.tersedia} tersedia{myListingCount ? ` · ${myListingCount} milik Anda` : ''}.
           </div>
-        )) : [
-          { label: 'Total Listing', val: stats.totalBarangWarga, color: '#1d4ed8', bg: '#eff6ff' },
-          { label: 'Tersedia', val: stats.tersedia, color: '#16a34a', bg: '#f0fdf4' },
-          { label: 'Listing Saya', val: (barangWarga || []).filter(i => i.owner_id === userId).length, color: '#7c3aed', bg: '#f5f3ff' },
-          { label: 'Bisa Listing', val: userId ? 'Ya' : 'Tidak', color: '#64748b', bg: '#f8fafc' },
-        ].map(s => (
-          <div key={s.label} style={{ background: s.bg, borderRadius: 10, padding: '10px 8px', textAlign: 'center' }}>
-            <div style={{ fontSize: 20, fontWeight: 900, color: s.color }}>{s.val}</div>
-            <div style={{ fontSize: 9, fontWeight: 700, color: s.color, textTransform: 'uppercase', opacity: 0.8, lineHeight: 1.3 }}>{s.label}</div>
-          </div>
-        ))}
-      </div>
+          <button onClick={() => setShowBorrowRules(true)} style={{ padding: '7px 10px', borderRadius: 10, border: '1px solid #bbf7d0', background: '#fff', color: '#15803d', fontSize: 12, fontWeight: 800, cursor: 'pointer', whiteSpace: 'nowrap' }}>
+            Aturan
+          </button>
+        </div>
+      )}
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      {isInv && categories.length > 1 && (
+        <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2 }}>
+          {['Semua', ...categories].map(c => (
+            <button
+              key={c}
+              onClick={() => setKategori(c)}
+              style={{ flexShrink: 0, padding: '6px 12px', borderRadius: 999, fontSize: 12, fontWeight: 700, cursor: 'pointer', border: kategori === c ? '1px solid #0f172a' : '1px solid #e2e8f0', background: kategori === c ? '#0f172a' : '#fff', color: kategori === c ? '#fff' : '#475569' }}
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {sourceItems.length > 3 && (
         <input
           value={search}
           onChange={e => setSearch(e.target.value)}
-          placeholder={activeTab === 'inventaris' ? 'Cari nama barang, penyumbang, lokasi...' : 'Cari nama barang, pemilik, lokasi...'}
-          style={{ width: '100%', padding: '10px 14px', borderRadius: 10, border: '1px solid #e2e8f0', fontSize: 13, boxSizing: 'border-box', background: '#f8fafc' }}
+          placeholder={isInv ? 'Cari barang, lokasi, penyumbang' : 'Cari barang atau pemilik'}
+          style={{ width: '100%', padding: '10px 14px', borderRadius: 12, border: '1px solid #e2e8f0', fontSize: 13, boxSizing: 'border-box', background: '#f8fafc' }}
         />
-      </div>
+      )}
 
-      {activeTab === 'inventaris' ? (
-        filteredInventaris.length === 0 ? (
-          <EmptyState text={(inventaris || []).length === 0 ? pageInfo.empty : 'Tidak ada barang yang cocok'} hint={(inventaris || []).length === 0 && isAdmin ? 'Klik "+ Tambah" untuk mencatat barang pertama' : ''} />
+      {isInv ? (
+        visibleInventaris.length === 0 ? (
+          <EmptyState
+            text={(inventaris || []).length === 0 ? 'Belum ada inventaris yang dicatat' : 'Tidak ada barang yang cocok'}
+            hint={(inventaris || []).length === 0 && isAdmin ? 'Tekan "+ Tambah" untuk mencatat barang pertama.' : ''}
+          />
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {filteredInventaris.map(item => {
+          <ItemList>
+            {visibleInventaris.map(item => {
               const k = KONDISI_STYLE[item.kondisi] || KONDISI_STYLE.Bagus;
               const warga = item.penyumbang_warga_id ? wargaList.find(w => w.id === item.penyumbang_warga_id) : null;
               const penyumbang = warga?.nama || item.nama_penyumbang;
+              const meta = [
+                `${item.jumlah || 0} ${String(item.satuan || 'unit').toLowerCase()}`,
+                item.lokasi_penyimpanan,
+                item.asal === 'Donasi' && penyumbang ? `Donasi ${penyumbang}` : null,
+              ].filter(Boolean).join(' · ');
               return (
-                <ItemCard key={item.id} item={item} photoFallback="BOX">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-                    <div style={{ fontWeight: 800, fontSize: 14, color: '#1e293b', lineHeight: 1.3 }}>{item.nama}</div>
-                    <Badge style={k}>{item.kondisi}</Badge>
-                  </div>
-                  <div style={{ fontSize: 11, color: '#64748b', marginTop: 4, display: 'flex', flexWrap: 'wrap', gap: '3px 10px' }}>
-                    <span>{item.kategori}</span>
-                    <span>{item.jumlah} {item.satuan}</span>
-                    {item.lokasi_penyimpanan && <span>{item.lokasi_penyimpanan}</span>}
-                  </div>
-                  {item.asal === 'Donasi' && penyumbang && <Pill>Donasi dari {penyumbang}</Pill>}
-                  {item.catatan && <div style={{ marginTop: 6, fontSize: 11, color: '#64748b', fontStyle: 'italic' }}>"{item.catatan}"</div>}
-                  {isAdmin && <ActionRow onEdit={() => handleEdit(item)} onDelete={() => handleDeleteInventaris(item)} />}
-                </ItemCard>
+                <ItemRow
+                  key={item.id}
+                  item={item}
+                  meta={meta}
+                  note={item.catatan}
+                  badge={<Badge style={k}>{item.kondisi || 'Bagus'}</Badge>}
+                  menu={isAdmin ? [
+                    { label: 'Ubah data', onClick: () => handleEdit(item) },
+                    ...KONDISI_OPTS.filter(o => o !== (item.kondisi || 'Bagus')).map(o => ({ label: `Tandai: ${o}`, onClick: () => setKondisi(item, o) })),
+                    { label: 'Hapus', danger: true, onClick: () => handleDeleteInventaris(item) },
+                  ] : null}
+                />
               );
             })}
-          </div>
+          </ItemList>
         )
       ) : (
         filteredBarangWarga.length === 0 ? (
-          <EmptyState text={(barangWarga || []).length === 0 ? pageInfo.empty : 'Tidak ada barang yang cocok'} hint={(barangWarga || []).length === 0 && userId ? 'Klik "+ Listing" untuk menambahkan barang pertama' : ''} />
+          <EmptyState
+            text={(barangWarga || []).length === 0 ? 'Belum ada barang yang bisa dipinjam' : 'Tidak ada barang yang cocok'}
+            hint={(barangWarga || []).length === 0 && userId ? 'Punya barang yang jarang dipakai? Tekan "+ Listing".' : ''}
+          />
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <ItemList>
             {filteredBarangWarga.map(item => {
               const status = STATUS_STYLE[item.status] || STATUS_STYLE.tersedia;
               const ownerName = item.owner_name || wargaList.find(w => w.id === item.owner_id)?.nama || 'Warga';
               const canEdit = canManageBarangWarga(item, user, isAdmin);
+              const next = item.status === 'dipinjam' ? 'tersedia' : 'dipinjam';
               return (
-                <ItemCard key={item.id} item={item} photoFallback="ITEM">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-                    <div style={{ fontWeight: 800, fontSize: 14, color: '#1e293b', lineHeight: 1.3 }}>{item.nama}</div>
-                    <Badge style={status}>{status.label}</Badge>
-                  </div>
-                  <Pill>Owner: {ownerName}</Pill>
-                  {item.deskripsi && <div style={{ marginTop: 6, fontSize: 12, color: '#475569', lineHeight: 1.45 }}>{item.deskripsi}</div>}
-                  {canEdit && <ActionRow onEdit={() => handleEdit(item)} onDelete={() => handleDeleteBarangWarga(item)} />}
-                </ItemCard>
+                <ItemRow
+                  key={item.id}
+                  item={item}
+                  meta={`Milik ${ownerName}`}
+                  note={item.deskripsi}
+                  badge={<Badge style={status}>{status.label}</Badge>}
+                  menu={canEdit ? [
+                    { label: next === 'dipinjam' ? 'Tandai sedang dipinjam' : 'Tandai sudah kembali', onClick: () => setStatus(item, next) },
+                    { label: 'Ubah data', onClick: () => handleEdit(item) },
+                    { label: 'Hapus', danger: true, onClick: () => handleDeleteBarangWarga(item) },
+                  ] : null}
+                />
               );
             })}
-          </div>
+          </ItemList>
         )
       )}
 
       {pendingDelete && (
         <ConfirmDialog
-          title={pendingDelete.type === 'inventaris' ? 'Hapus Inventaris?' : 'Hapus Listing?'}
+          title={pendingDelete.type === 'inventaris' ? 'Hapus inventaris?' : 'Hapus listing?'}
           message={`Barang "${pendingDelete.item.nama}" akan dihapus dari daftar.`}
           confirmText="Hapus"
           onCancel={() => setPendingDelete(null)}
@@ -583,46 +588,86 @@ function canManageBarangWarga(item, user, isAdmin) {
 
 function EmptyState({ text, hint }) {
   return (
-    <div style={{ textAlign: 'center', padding: '40px 20px', color: '#94a3b8' }}>
-      <div style={{ fontSize: 32, fontWeight: 900, marginBottom: 8 }}>BOX</div>
-      <div style={{ fontWeight: 700, fontSize: 14 }}>{text}</div>
+    <div style={{ textAlign: 'center', padding: '36px 20px', color: '#94a3b8', background: '#fff', border: '1px dashed #e2e8f0', borderRadius: 16 }}>
+      <div style={{ fontSize: 30, marginBottom: 6 }} aria-hidden="true">📦</div>
+      <div style={{ fontWeight: 800, fontSize: 14, color: '#475569' }}>{text}</div>
       {hint && <div style={{ fontSize: 12, marginTop: 4 }}>{hint}</div>}
     </div>
   );
 }
 
-function ItemCard({ item, children, photoFallback }) {
+function StatTile({ label, value }) {
   return (
-    <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-      <div style={{ display: 'flex', gap: 0 }}>
-        <div style={{ width: 90, minHeight: 90, flexShrink: 0, background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', color: '#94a3b8', fontSize: 12, fontWeight: 900 }}>
-          {item.foto ? <img src={resolveImageUrl(item.foto, 'thumb')} alt={item.nama} style={{ width: '100%', height: '100%', minHeight: 90, objectFit: 'cover' }} /> : photoFallback}
+    <div style={{ background: '#f8fafc', border: '1px solid #f1f5f9', borderRadius: 12, padding: '10px 12px' }}>
+      <div style={{ fontSize: 11, fontWeight: 700, color: '#64748b' }}>{label}</div>
+      <div style={{ fontSize: 20, fontWeight: 900, color: '#0f172a', marginTop: 2 }}>{value}</div>
+    </div>
+  );
+}
+
+function ItemList({ children }) {
+  return (
+    <div style={{ background: '#fff', border: '1px solid #f1f5f9', borderRadius: 16, padding: '2px 14px', boxShadow: '0 1px 2px rgba(15,23,42,.04)' }}>
+      {children}
+    </div>
+  );
+}
+
+function ItemRow({ item, meta, note, badge, menu }) {
+  const [open, setOpen] = useState(false);
+  const [zoom, setZoom] = useState(false);
+  return (
+    <div style={{ borderBottom: '1px solid #f1f5f9', padding: '12px 0', position: 'relative' }}>
+      <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+        <button
+          type="button"
+          onClick={() => item.foto && setZoom(true)}
+          aria-label={item.foto ? `Lihat foto ${item.nama}` : undefined}
+          style={{ width: 56, height: 56, borderRadius: 12, flexShrink: 0, overflow: 'hidden', border: 'none', padding: 0, background: '#f1f5f9', cursor: item.foto ? 'zoom-in' : 'default', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22 }}
+        >
+          {item.foto
+            ? <img src={resolveImageUrl(item.foto, 'thumb')} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            : <span aria-hidden="true">📦</span>}
+        </button>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            <span style={{ fontWeight: 800, fontSize: 15, color: '#0f172a', lineHeight: 1.3 }}>{item.nama}</span>
+            {badge}
+          </div>
+          {meta && <div style={{ fontSize: 12, color: '#64748b', marginTop: 3, lineHeight: 1.4 }}>{meta}</div>}
         </div>
-        <div style={{ flex: 1, padding: '12px 14px', minWidth: 0 }}>
-          {children}
-        </div>
+        {menu && (
+          <button
+            type="button"
+            onClick={() => setOpen(o => !o)}
+            aria-label={`Kelola ${item.nama}`}
+            aria-expanded={open}
+            style={{ width: 36, height: 36, borderRadius: 10, border: '1px solid #e2e8f0', background: open ? '#f1f5f9' : '#fff', color: '#475569', fontSize: 18, fontWeight: 900, cursor: 'pointer', flexShrink: 0, lineHeight: 1 }}
+          >
+            ⋯
+          </button>
+        )}
       </div>
-    </div>
-  );
-}
-
-function Pill({ children }) {
-  return (
-    <div style={{ marginTop: 6, display: 'inline-flex', alignItems: 'center', gap: 4, background: '#f5f3ff', border: '1px solid #ede9fe', borderRadius: 6, padding: '3px 8px' }}>
-      <span style={{ fontSize: 11, fontWeight: 700, color: '#7c3aed' }}>{children}</span>
-    </div>
-  );
-}
-
-function ActionRow({ onEdit, onDelete }) {
-  return (
-    <div style={{ display: 'flex', gap: 6, marginTop: 10 }}>
-      <button onClick={onEdit} style={{ padding: '5px 10px', borderRadius: 6, border: '1px solid #e2e8f0', background: '#f8fafc', fontSize: 11, fontWeight: 600, cursor: 'pointer', color: '#475569' }}>
-        Edit
-      </button>
-      <button onClick={onDelete} style={{ padding: '5px 10px', borderRadius: 6, border: '1px solid #fee2e2', background: '#fff1f2', fontSize: 11, fontWeight: 600, cursor: 'pointer', color: '#be123c' }}>
-        Hapus
-      </button>
+      {note && <div style={{ fontSize: 12, color: '#64748b', marginTop: 8, lineHeight: 1.5, paddingLeft: 68 }}>{note}</div>}
+      {open && menu && (
+        <div style={{ marginTop: 8, marginLeft: 68, border: '1px solid #e2e8f0', borderRadius: 12, overflow: 'hidden', background: '#fff' }}>
+          {menu.map(m => (
+            <button
+              key={m.label}
+              type="button"
+              onClick={() => { setOpen(false); m.onClick(); }}
+              style={{ display: 'block', width: '100%', textAlign: 'left', padding: '10px 12px', border: 'none', borderBottom: '1px solid #f8fafc', background: '#fff', fontSize: 13, fontWeight: 700, color: m.danger ? '#be123c' : '#334155', cursor: 'pointer' }}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+      )}
+      {zoom && (
+        <div onClick={() => setZoom(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,.8)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+          <img src={resolveImageUrl(item.foto)} alt={item.nama} style={{ maxWidth: '100%', maxHeight: '85vh', borderRadius: 12 }} />
+        </div>
+      )}
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
+import useAdminMode from '../lib/useAdminMode';
 
 export default function NomorPentingPage() {
   const { nomorPenting, addNomorPenting, deleteNomorPenting, updateNomorPenting } = useAppStore(useShallow(s => ({ nomorPenting: s.nomorPenting, addNomorPenting: s.addNomorPenting, deleteNomorPenting: s.deleteNomorPenting, updateNomorPenting: s.updateNomorPenting })));
@@ -13,7 +14,7 @@ export default function NomorPentingPage() {
   const [nomor, setNomor] = useState('');
   const [keterangan, setKeterangan] = useState('');
 
-  const isAdmin = (roles || [user?.role || 'warga']).includes('admin');
+  const isAdmin = useAdminMode(roles || [user?.role || 'warga']);
   const realWargaId = user?.warga_id || user?.id;
 
   const handleAdd = (e) => {

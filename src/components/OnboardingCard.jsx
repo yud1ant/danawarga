@@ -6,6 +6,7 @@
 // - pinjaman     -> pakai aturan bawaan (penanda lokal) atau buka Setting tab pinjaman
 // - arisan       -> halaman Arisan
 // - ajak warga   -> halaman Undang (paling akhir)
+import { isIuranAktif } from '../lib/fiturKomunitas';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAppStore from '../store/appStore';
@@ -92,6 +93,7 @@ function FiturSheet({ onDone }) {
   })));
   const [sp, setSp] = useState(settings?.sp_aktif === true);
   const [ar, setAr] = useState(settings?.arisan_aktif === true);
+  const [iu, setIu] = useState(isIuranAktif(settings));
 
   const save = () => {
     const hasLoans = (loans || []).length > 0;
@@ -104,7 +106,7 @@ function FiturSheet({ onDone }) {
       setToast('Arisan sudah dipakai. Untuk mematikannya, buka Setting.', 'error');
       return;
     }
-    setSettings(prev => ({ ...prev, sp_aktif: sp, arisan_aktif: ar }));
+    setSettings(prev => ({ ...prev, iuran_aktif: iu, sp_aktif: sp, arisan_aktif: ar, ...(iu ? {} : { ll_aktif: true }) }));
     onDone({ fitur: true });
     closeModal();
     setToast('Pilihan fitur disimpan');
@@ -114,7 +116,10 @@ function FiturSheet({ onDone }) {
     <div>
       <SheetHeader title="Apa saja yang mau dicatat?" onClose={closeModal} />
       <p style={{ ...hintStyle, margin: '0 0 12px' }}>Ketuk untuk memilih. Bisa diubah lagi nanti.</p>
-      <FiturOption on locked icon="📅" title="Iuran bulanan" desc="Warga bayar iuran tiap bulan, tercatat rapi" />
+      <FiturOption on={iu} onClick={() => setIu(v => !v)} icon="📅" title="Iuran bulanan" desc="Warga bayar iuran tiap bulan, tercatat rapi" />
+      {!iu && !sp && !ar && (
+        <p style={{ ...hintStyle, margin: '0 0 10px' }}>Tanpa ketiganya, aplikasi dipakai untuk kas saja: catat pemasukan, pengeluaran, dan laporan.</p>
+      )}
       <FiturOption on={sp} onClick={() => setSp(v => !v)} icon="🐷" title="Simpan Pinjam" desc="Warga bisa menabung dan meminjam dari kas" />
       <FiturOption on={ar} onClick={() => setAr(v => !v)} icon="🔄" title="Arisan" desc="Kocok atau giliran, setoran tercatat" />
       <button type="button" className="btn-primary btn-block" style={{ marginTop: 6 }} onClick={save}>Simpan</button>
@@ -368,6 +373,7 @@ export default function OnboardingCard() {
   const activeWarga = (wargaList || []).filter(w => w && w.aktif !== false && w.status !== 'pending_join');
   const pendingWarga = (wargaList || []).filter(w => w?.status === 'pending_join' && (w.roles || ['warga']).includes('warga')).length;
   const liveArisans = (arisans || []).filter(a => a && a.status !== 'DELETED');
+  const iuranOn = isIuranAktif(settings);
   const jenisIuran = settings?.jenis_iuran || [];
   const iuranSet = jenisIuran.filter(j => Number(j?.nominal_default) > 0);
   const spOn = settings?.sp_aktif === true;
@@ -405,7 +411,7 @@ export default function OnboardingCard() {
     content: <Component onDone={mark} />,
   });
 
-  const fiturLabel = ['Iuran', spOn && 'Simpan Pinjam', arOn && 'Arisan'].filter(Boolean).join(' · ');
+  const fiturLabel = [iuranOn && 'Iuran', spOn && 'Simpan Pinjam', arOn && 'Arisan'].filter(Boolean).join(' · ');
   const iuranLabel = !iuranDone
     ? 'Iuran apa saja dan berapa?'
     : iuranSet.length === 1
@@ -416,13 +422,13 @@ export default function OnboardingCard() {
   const steps = [
     {
       key: 'fitur', title: 'Pilih yang mau dicatat', done: fiturDone,
-      desc: fiturDone ? fiturLabel : 'Iuran, simpan pinjam, arisan',
+      desc: fiturDone ? (fiturLabel || 'Kas saja') : 'Iuran, simpan pinjam, arisan',
       action: fiturDone ? 'Ubah' : 'Pilih', onClick: () => openSheet(FiturSheet, 'onboarding_fitur'),
     },
-    {
+    ...(iuranOn ? [{
       key: 'iuran', title: 'Atur iuran bulanan', done: iuranDone, desc: iuranLabel,
       action: iuranDone ? 'Ubah' : 'Atur', onClick: () => openSheet(IuranSheet, 'onboarding_iuran'),
-    },
+    }] : []),
     {
       key: 'kas', title: 'Catat uang kas saat ini', done: kasDone,
       desc: openingCount > 0 ? `Saldo awal dicatat di ${openingCount} dompet` : kasDone ? 'Mulai dari nol' : 'Isi kas tiap dompet sekarang',

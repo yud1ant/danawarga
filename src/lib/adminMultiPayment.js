@@ -12,9 +12,10 @@ import {
   isLoanAdminFeePaid,
   resolveIuranNominal,
 } from '../utils.js';
+import { bungaJatuhTempo } from './bungaPinjaman.js';
 
 export const ADMIN_MULTI_PAYMENT_ITEM_TYPES = new Set([
-  'iuran', 'simpanan', 'tabungan_keluarga', 'simpanan_goal', 'angsuran', 'biaya_admin', 'lain_lain',
+  'iuran', 'simpanan', 'tabungan_keluarga', 'simpanan_goal', 'angsuran', 'biaya_admin', 'bunga', 'lain_lain',
 ]);
 
 export const parseNominal = value => parseInt(String(value ?? '').replace(/\D/g, ''), 10) || 0;
@@ -254,6 +255,9 @@ export const buildAdminMultiItems = ({
     const nominal = Math.min(parseNominal(loanPayments[loan.id]), sisa);
     if (nominal <= 0) return;
     items.push({ jenis: 'angsuran', label: `Angsuran: ${loan.tujuan || 'Pinjaman'}`, nominal, meta: { loan_id: loan.id } });
+    // Bunga jatuh tempo ikut ditagih bersama pokok (0 untuk pinjaman tanpa bunga).
+    const bunga = bungaJatuhTempo(loan, nominal);
+    if (bunga > 0) items.push({ jenis: 'bunga', label: `Bunga: ${loan.tujuan || 'Pinjaman'}`, nominal: bunga, meta: { loan_id: loan.id } });
     const fee = Number(loanFees[loan.id]) || 0;
     if (nominal >= sisa && fee > 0) {
       items.push({ jenis: 'biaya_admin', label: 'Biaya Admin Pelunasan', nominal: fee, meta: { loan_id: loan.id } });
@@ -279,7 +283,7 @@ export const validateAdminMultiItems = (items = [], { wargaId, date, method } = 
     if (!ADMIN_MULTI_PAYMENT_ITEM_TYPES.has(item?.jenis)) errors.push(`Jenis item ke-${n} tidak didukung.`);
     if (!Number.isFinite(Number(item?.nominal)) || Number(item?.nominal) <= 0) errors.push(`Nominal item ke-${n} tidak valid.`);
     if (item?.jenis === 'iuran' && (!item.meta?.dana || !(item.meta?.bulan || []).length)) errors.push(`Iuran item ke-${n} belum lengkap.`);
-    if (['angsuran', 'biaya_admin'].includes(item?.jenis) && !item.meta?.loan_id) errors.push(`Pinjaman item ke-${n} tidak valid.`);
+    if (['angsuran', 'biaya_admin', 'bunga'].includes(item?.jenis) && !item.meta?.loan_id) errors.push(`Pinjaman item ke-${n} tidak valid.`);
     if (item?.jenis === 'biaya_admin' && !(items || []).some(p => p?.jenis === 'angsuran' && p.meta?.loan_id === item.meta?.loan_id)) {
       errors.push('Biaya admin harus bersama angsuran pelunasan.');
     }

@@ -11,14 +11,16 @@ export const LOAN_COLS = [
   'proporsi', 'keterangan', 'rek_bank', 'rek_nomor', 'rek_nama',
   'tanggal_disetujui', 'tanggal_disetujui_admin', 'tanggal_dicairkan',
   'bukti_pencairan', 'bukti_cair_url', 'alasan_tolak', 'tanggal_ditolak',
-  'created_at', 'updated_at'
+  'created_at', 'updated_at',
+  // Bunga flat (SQL 34). Hanya ada di pinjaman berbunga; kunci kosong tidak pernah dikirim.
+  'bunga_persen', 'bunga_per_bulan', 'bunga_total', 'bunga_terbayar',
 ];
 export const LOAN_DATE_COLS = ['tanggal', 'tgl_lunas', 'tanggal_disetujui', 'tanggal_disetujui_admin', 'tanggal_dicairkan', 'tanggal_ditolak'];
 
 // Kolom yang tidak pernah dikirim lewat patch (identitas baris).
 const IDENTITY_COLS = ['id', 'tenant_id', 'created_at'];
 // Kolom milik server begitu pinjaman sudah cair.
-export const LOAN_SERVER_OWNED_COLS = ['sisa', 'admin_fee_lunas'];
+export const LOAN_SERVER_OWNED_COLS = ['sisa', 'admin_fee_lunas', 'bunga_terbayar'];
 // Status sebelum dana cair: sisa masih boleh diatur dari HP (pengajuan/edit/setujui).
 export const LOAN_PRE_DISBURSEMENT_STATUSES = ['PENDING', 'MENUNGGU_BENDAHARA', 'DISETUJUI'];
 
@@ -90,10 +92,17 @@ export function diffWithdrawals(prevRows = [], nextRows = []) {
 }
 
 // Hitung pinjaman setelah angsuran, dari data TERBARU di server (bukan salinan HP).
-export function loanAfterPayment(row = {}, pokok = 0, adminPaid = 0) {
+// Bunga (bungaPaid) menambah bunga_terbayar; pinjaman berbunga baru LUNAS bila pokok DAN
+// bunga sudah lunas. Tanpa bunga hasilnya sama persis dengan sebelumnya.
+export function loanAfterPayment(row = {}, pokok = 0, adminPaid = 0, bungaPaid = 0) {
   const sisaNow = Number(row.sisa) || 0;
   const sisa = Math.max(0, sisaNow - (Number(pokok) || 0));
-  const status = sisa <= 0 ? 'LUNAS' : row.status;
+  const bunga = Math.max(0, Number(bungaPaid) || 0);
+  const bungaTotal = Number(row.bunga_total) || 0;
+  const bungaTerbayar = (Number(row.bunga_terbayar) || 0) + bunga;
+  const status = sisa <= 0 && bungaTerbayar >= bungaTotal ? 'LUNAS' : row.status;
   const admin_fee_lunas = (Number(adminPaid) || 0) > 0 ? true : !!row.admin_fee_lunas;
-  return { sisa, status, admin_fee_lunas };
+  return bunga > 0
+    ? { sisa, status, admin_fee_lunas, bunga_terbayar: bungaTerbayar }
+    : { sisa, status, admin_fee_lunas };
 }

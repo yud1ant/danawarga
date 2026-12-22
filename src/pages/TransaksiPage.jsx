@@ -336,6 +336,7 @@ function TransferDetailModal({ report, loans = [], onApprove, onReject, onClose 
     if (item.jenis === 'iuran') return 'Iuran';
     if (item.jenis === 'angsuran') return 'Angsuran';
     if (item.jenis === 'biaya_admin') return 'Biaya Admin';
+    if (item.jenis === 'bunga') return 'Bunga Pinjaman';
     if (item.jenis === 'simpanan') return 'Tabungan Pribadi';
     if (item.jenis === 'tabungan_keluarga') return 'Kas Keluarga';
     if (item.jenis === 'simpanan_goal') return 'Kantong Impian';
@@ -356,7 +357,7 @@ function TransferDetailModal({ report, loans = [], onApprove, onReject, onClose 
       }
       if (item.meta?.max) details.push(`Maks bayar: ${fmt(item.meta.max)}`);
     }
-    if (item.jenis === 'biaya_admin') {
+    if (item.jenis === 'biaya_admin' || item.jenis === 'bunga') {
       const loan = loanById.get(item.meta?.loan_id);
       if (loan) details.push(`Terkait: ${loan.tujuan || 'Pinjaman'}`);
     }
@@ -880,7 +881,7 @@ export default function TransaksiPage() {
       markDawisCollectionRead(batch.id);
     }
   };
-  const reportHasSpItem = report => (report?.items || []).some(it => ['simpanan', 'tabungan_keluarga', 'simpanan_goal', 'angsuran', 'biaya_admin'].includes(it.jenis));
+  const reportHasSpItem = report => (report?.items || []).some(it => ['simpanan', 'tabungan_keluarga', 'simpanan_goal', 'angsuran', 'biaya_admin', 'bunga'].includes(it.jenis));
   const userWargaId = user?.warga_id || user?.id;
   const myFamily = (familyGroups || []).find(f =>
     f.admin_id === userWargaId || (f.anggota || []).some(a => a.id === userWargaId)
@@ -1010,6 +1011,7 @@ export default function TransaksiPage() {
     // ── Bagian 1: Proses Pinjaman (Pokok + Admin) ──
     const angsurItems = (r.items || []).filter(it => it.jenis === 'angsuran');
     const adminItems = (r.items || []).filter(it => it.jenis === 'biaya_admin');
+    const bungaItems = (r.items || []).filter(it => it.jenis === 'bunga');
 
     angsurItems.forEach(angsurItem => {
       const loanId = angsurItem.meta?.loan_id;
@@ -1017,13 +1019,14 @@ export default function TransaksiPage() {
       if (loan) {
         const adminItem = adminItems.find(it => it.meta?.loan_id === loanId)
           || (angsurItems.length === 1 && adminItems.length === 1 ? adminItems[0] : null);
-        store.addPayment(loan.id, angsurItem.nominal, adminItem?.nominal || 0, now, 'transfer', r.bukti, { tenant_id: reportTenantId });
+        const bungaItem = bungaItems.find(it => it.meta?.loan_id === loanId);
+        store.addPayment(loan.id, angsurItem.nominal, adminItem?.nominal || 0, now, 'transfer', r.bukti, { tenant_id: reportTenantId, bunga: Number(bungaItem?.nominal) || 0 });
       }
     });
 
     // ── Bagian 2: Proses Item Lainnya via addTxn (agar saldo fund terupdate) ──
     (r.items || []).forEach(it => {
-      if (it.jenis === 'angsuran' || it.jenis === 'biaya_admin') return;
+      if (it.jenis === 'angsuran' || it.jenis === 'biaya_admin' || it.jenis === 'bunga') return;
       
       if (it.jenis === 'iuran') {
         const bulanList = it.meta?.bulan || [];

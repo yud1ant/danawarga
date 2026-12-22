@@ -7,6 +7,7 @@ import { getPaymentAmount } from '../lib/kartuPinjaman';
 import { getStatusKunci } from '../lib/kunciPinjaman';
 import { RincianTelat } from './KunciPinjaman';
 import RupiahInput from './RupiahInput';
+import { bungaJatuhTempo, ringkasBunga } from '../lib/bungaPinjaman';
 
 const PILL_CLS = {
   PENDING: 'pill pill-yellow', MENUNGGU_BENDAHARA: 'pill pill-blue',
@@ -154,7 +155,10 @@ export default function PinjamanDetail({ loan, payments, isAdmin, isBendahara, s
   const isLunas = nomInput >= loan.sisa && loan.sisa > 0;
   const adminFeeNominal = getAdminFeeDue(loan, settings, payments, useAppStore.getState().txns || []);
   const adminFeeTagih = isLunas ? adminFeeNominal : 0;
-  const totalTagih = Math.min(nomInput, loan.sisa) + adminFeeTagih;
+  // Bunga flat (pinjaman berbunga saja): bunga jatuh tempo ikut ditagih bersama pokok.
+  const bungaInfo = ringkasBunga(loan);
+  const bungaTagih = nomInput > 0 ? bungaJatuhTempo(loan, Math.min(nomInput, loan.sisa)) : 0;
+  const totalTagih = Math.min(nomInput, loan.sisa) + adminFeeTagih + bungaTagih;
   const daysLate = loan.status === 'TERLAMBAT' ? Math.floor((new Date(todayStr()) - new Date(loan.tgl_lunas)) / (1000 * 60 * 60 * 24)) : 0;
   const canApproveInitial = loan.status === 'PENDING' && (isAdmin || (!settings?.approval_2tahap && isBendahara));
   const canApproveSecond = settings?.approval_2tahap && loan.status === 'MENUNGGU_BENDAHARA' && isBendahara && onApproveBendahara;
@@ -214,6 +218,17 @@ export default function PinjamanDetail({ loan, payments, isAdmin, isBendahara, s
           <div style={{ fontSize: 10, fontWeight: 800, opacity: 0.8, textTransform: 'uppercase', letterSpacing: '1.5px', marginBottom: 4 }}>NILAI PENGAJUAN</div>
           <div style={{ fontSize: 28, fontWeight: 900, letterSpacing: '-0.5px' }}>{fmt(loan.jumlah)}</div>
         </div>
+
+        {bungaInfo && (
+          <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 12, padding: '10px 12px', marginBottom: 14, fontSize: 12 }}>
+            <div style={{ fontSize: 10, fontWeight: 800, color: '#b45309', textTransform: 'uppercase', marginBottom: 6 }}>Bunga flat {bungaInfo.persen}% / bulan</div>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Bunga per bulan</span><b>{fmt(bungaInfo.perBulan)}</b></div>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Total bunga</span><b>{fmt(bungaInfo.total)}</b></div>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Bunga terbayar</span><b style={{ color: '#16a34a' }}>{fmt(bungaInfo.terbayar)}</b></div>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Sisa bunga</span><b style={{ color: bungaInfo.sisa > 0 ? '#b45309' : '#16a34a' }}>{fmt(bungaInfo.sisa)}</b></div>
+            <div style={{ fontSize: 11, color: '#92400e', marginTop: 6, lineHeight: 1.4 }}>Bunga ikut ditagih setiap bayar angsuran. Jika dilunasi lebih cepat, sisa bunga tetap dibayar penuh.</div>
+          </div>
+        )}
 
         <div style={{ fontSize: 10, color: '#94a3b8', fontWeight: 800, textTransform: 'uppercase', marginBottom: 10 }}>Rincian Pelunasan & Penjamin</div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
@@ -386,12 +401,14 @@ export default function PinjamanDetail({ loan, payments, isAdmin, isBendahara, s
           {nomInput > loan.sisa && loan.sisa > 0 && <div className="alert-d" style={{ marginTop: 6, fontSize: 12 }}>⚠️ Nominal ({fmt(nomInput)}) melebihi sisa ({fmt(loan.sisa)}). Sesuaikan nominal.</div>}
           <TransactionProofUpload value={payForm.bukti} onChange={bukti => setPayForm(p => ({ ...p, bukti }))} onUploadingChange={setUploadingPaymentProof} folder="danawarga/angsuran" />
           {nomInput > 0 && (
-            <div style={{ background: isLunas && adminFeeTagih > 0 ? '#fefce8' : '#f0fdf4', border: '1px solid ' + (isLunas && adminFeeTagih > 0 ? '#fde047' : '#86efac'), borderRadius: 8, padding: '10px 12px', marginTop: 8 }}>
-              {isLunas && adminFeeTagih > 0 ? (
+            <div style={{ background: (isLunas && adminFeeTagih > 0) || bungaTagih > 0 ? '#fefce8' : '#f0fdf4', border: '1px solid ' + ((isLunas && adminFeeTagih > 0) || bungaTagih > 0 ? '#fde047' : '#86efac'), borderRadius: 8, padding: '10px 12px', marginTop: 8 }}>
+              {(isLunas && adminFeeTagih > 0) || bungaTagih > 0 ? (
                 <div>
-                  <div style={{ fontSize: 11, fontWeight: 700, color: '#713f12', marginBottom: 6 }}>💰 PELUNASAN — Rincian Tagihan</div>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: '#713f12', marginBottom: 6 }}>💰 {isLunas ? 'PELUNASAN — ' : ''}Rincian Tagihan</div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 3 }}><span>Pokok pinjaman</span><span>{fmt(Math.min(nomInput, loan.sisa))}</span></div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#b45309', marginBottom: 6, paddingBottom: 6, borderBottom: '1px solid #fde047' }}><span>Biaya admin</span><span style={{ fontWeight: 700 }}>+{fmt(adminFeeTagih)}</span></div>
+                  {bungaTagih > 0 && <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#b45309', marginBottom: 3 }}><span>Bunga{isLunas ? ' (sisa bunga)' : ''}</span><span style={{ fontWeight: 700 }}>+{fmt(bungaTagih)}</span></div>}
+                  {isLunas && adminFeeTagih > 0 && <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#b45309', marginBottom: 3 }}><span>Biaya admin</span><span style={{ fontWeight: 700 }}>+{fmt(adminFeeTagih)}</span></div>}
+                  <div style={{ borderBottom: '1px solid #fde047', marginBottom: 6, paddingBottom: 3 }} />
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, fontWeight: 800, color: '#713f12' }}><span>Total diterima</span><span>{fmt(totalTagih)}</span></div>
                 </div>
               ) : (
@@ -406,9 +423,9 @@ export default function PinjamanDetail({ loan, payments, isAdmin, isBendahara, s
               if (uploadingPaymentProof) return alert('Tunggu upload bukti selesai');
               if (!payForm.jumlah || nomInput <= 0) return alert('Masukkan nominal');
               if (nomInput > loan.sisa && loan.sisa > 0) return alert('Nominal melebihi sisa pokok pinjaman (' + fmt(loan.sisa) + ').');
-              onPayment({ jumlah: nomInput, admin: adminFeeTagih, tgl: payForm.tgl, metode: payForm.metode, bukti: payForm.bukti });
+              onPayment({ jumlah: nomInput, admin: adminFeeTagih, bunga: bungaTagih, tgl: payForm.tgl, metode: payForm.metode, bukti: payForm.bukti });
             }}>
-            {uploadingPaymentProof ? 'Tunggu Upload Selesai' : isLunas && adminFeeTagih > 0 ? '✓ Catat Pelunasan — Terima ' + fmt(totalTagih) : isLunas ? '✓ Catat Pelunasan' : 'Catat Pembayaran'}
+            {uploadingPaymentProof ? 'Tunggu Upload Selesai' : isLunas && (adminFeeTagih > 0 || bungaTagih > 0) ? '✓ Catat Pelunasan — Terima ' + fmt(totalTagih) : isLunas ? '✓ Catat Pelunasan' : bungaTagih > 0 ? 'Catat Pembayaran — Terima ' + fmt(totalTagih) : 'Catat Pembayaran'}
           </button>
         </div>
       )}
@@ -422,7 +439,10 @@ export default function PinjamanDetail({ loan, payments, isAdmin, isBendahara, s
                 {fmtDate(p.tanggal)}
                 {stripBatchMarker(p.keterangan) && <span style={{ color: '#94a3b8' }}> - {stripBatchMarker(p.keterangan)}</span>}
               </span>
-              <span style={{ fontWeight: 700, color: '#16a34a' }}>{fmt(getPaymentAmount(p))}</span>
+              <span style={{ fontWeight: 700, color: '#16a34a', textAlign: 'right' }}>
+                {fmt(getPaymentAmount(p))}
+                {Number(p.bunga_bayar) > 0 && <span style={{ display: 'block', fontSize: 10, fontWeight: 600, color: '#b45309' }}>+ bunga {fmt(p.bunga_bayar)}</span>}
+              </span>
             </div>
           ))}
         </div>

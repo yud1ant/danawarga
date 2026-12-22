@@ -34,6 +34,7 @@ import { canApplyFinancialSnapshot, financialSyncToken, observeFinancialChange, 
 import { disburseLoan } from '../lib/loanDisbursementRpc';
 import { getBatasCashPinjaman, wajibTransferPinjaman } from '../lib/batasCashPinjaman';
 import { diffLoans, diffWithdrawals, loanAfterPayment } from '../lib/loanSyncDiff';
+import { BUNGA_FUND_ID, BUNGA_FUND_NAMA, bungaJatuhTempo, bungaUntukEdit, bungaUntukPengajuan, isBungaAktif, punyaBunga } from '../lib/bungaPinjaman';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { pickChangedRows } from '../lib/changedRows';
 
@@ -396,6 +397,27 @@ const useAppStore = create((set, get) => ({
     alert(`Terima kasih! Dukungan sebesar ${fmt(nominalNum)} telah tercatat.`);
   },
 
+  // Dompet sistem yang wajib ada di server agar transaksinya bisa dicatat:
+  // Jasa Admin (biaya jasa aktif) dan Pendapatan Bunga (bunga aktif). Hanya MENAMBAH dompet
+  // yang belum ada (saldo 0); dompet yang sudah ada tidak dikirim ulang.
+  ensureSystemFunds: (settingsArg) => {
+    const settings = settingsArg || get().settings || {};
+    const tenantId = get().activeCommunityId;
+    if (!isValidTenantId(tenantId)) return;
+    const wajib = [];
+    if (settings.admin_fee_aktif) wajib.push({ id: 'JASA_ADMIN', nama: 'Jasa Admin' });
+    if (isBungaAktif(settings)) wajib.push({ id: BUNGA_FUND_ID, nama: BUNGA_FUND_NAMA });
+    if (!wajib.length) return;
+    const local = get().funds || [];
+    const missingLocal = wajib.filter(f => !local.some(x => x.id === f.id));
+    if (missingLocal.length) {
+      const nextFunds = [...local, ...missingLocal.map(f => ({ ...f, saldo: 0 }))];
+      ls.s('funds', nextFunds);
+      set({ funds: nextFunds });
+    }
+    wajib.forEach(f => { Promise.resolve(sync.ensureFund(f, tenantId)).catch(() => {}); });
+  },
+
   // ── Funds ────────────────────────────────────────────────────
   setFunds: (f) => {
     const previousFunds = get().funds;
@@ -518,7 +540,7 @@ const useAppStore = create((set, get) => ({
           return p.map(f => f.id === dana ? { ...f, saldo: f.saldo + (t.jenis === 'MASUK' ? amount : -amount) } : f);
         } else {
           // Fallback jika dana belum ada di list funds
-          const fundName = dana === 'LL' ? 'Dana Lain-Lain' : dana === 'SP' ? 'Dana Simpan Pinjam' : 'Dana ' + dana;
+          const fundName = dana === 'LL' ? 'Dana Lain-Lain' : dana === 'SP' ? 'Dana Simpan Pinjam' : dana === BUNGA_FUND_ID ? BUNGA_FUND_NAMA : dana === 'JASA_ADMIN' ? 'Jasa Admin' : 'Dana ' + dana;
           return [...p, { id: dana, nama: fundName, saldo: (t.jenis === 'MASUK' ? amount : -amount) }];
         }
       });
@@ -834,6 +856,8 @@ const useAppStore = create((set, get) => ({
       keterangan: data.keterangan || '',
       rek_bank: data.rek_bank || '', rek_nomor: data.rek_nomor || '', rek_nama: data.rek_nama || '',
       tanggal_disetujui: null, created_at: new Date().toISOString(),
+      // Bunga flat dikunci saat pengajuan (kosong bila fitur bunga mati).
+      ...bungaUntukPengajuan({ ...data, jumlah_cicilan: jumlahCicilan }, settings),
     };
     get().setLoans(p => [loan, ...p]);
     return { success: true, loan };
@@ -947,6 +971,10 @@ const useAppStore = create((set, get) => ({
       metode: data.metode || 'cash',
       keterangan: data.keterangan || '',
       rek_bank: data.rek_bank || '', rek_nomor: data.rek_nomor || '', rek_nama: data.rek_nama || '',
+      // Bunga dihitung ulang dengan % yang sudah terkunci di pinjaman (hanya sebelum cair).
+      ...(['PENDING', 'MENUNGGU_BENDAHARA', 'DISETUJUI'].includes(l.status)
+        ? bungaUntukEdit(l, { ...data, jumlah_cicilan: jumlahCicilan })
+        : {}),
     } : l));
   },
 
@@ -1148,7 +1176,11 @@ const useAppStore = create((set, get) => ({
     // Pastikan angka benar-benar angka (cegah NaN dari typo kiriman data)
     const pokokBayar = Number(pokok) || 0;
     const adminBayar = Number(admin) || 0;
-    const totalBayar = pokokBayar + adminBayar;
+    // Bunga jatuh tempo ikut ditagih bersama pokok (0 untuk pinjaman tanpa bunga).
+    const bungaBayar = punyaBunga(loan)
+      ? Math.max(0, Number(options.bunga ?? bungaJatuhTempo(loan, pokokBayar)) || 0)
+      : 0;
+    const totalBayar = pokokBayar + adminBayar + bungaBayar;
     const tglFix = (tgl && tgl.includes('-')) ? tgl : todayStr();
     const metodeFix = String(metode || 'cash').toLowerCase() === 'transfer' ? 'transfer' : 'cash';
     const metodeLabel = metodeFix === 'transfer' ? 'Transfer' : 'Cash';
@@ -1165,6 +1197,11 @@ const useAppStore = create((set, get) => ({
       });
     }
     
+    // 1b. Catat Pendapatan Bunga ke dompet BUNGA
+    if (bungaBayar > 0) {
+      get().addTxn('LAIN_LAIN', BUNGA_FUND_ID, bungaBayar, `Pendapatan Bunga: ${loan.tujuan || 'Pinjaman'} (${loan.nama_peminjam}) - ${metodeLabel}`, tglFix, loan.warga_id, 'reguler', null, bukti, { tenant_id: tenantId, metode: metodeFix, metadata: paymentMeta, loan_id: loanId });
+    }
+
     // 2. Catat Transaksi Jasa Admin ke Buku Besar
     if (adminBayar > 0) {
       get().addTxn('LAIN_LAIN', 'JASA_ADMIN', adminBayar, `Pendapatan Jasa Admin: ${loan.tujuan || 'Pinjaman'} (${loan.nama_peminjam}) - ${metodeLabel}`, tglFix, loan.warga_id, 'reguler', null, bukti, { tenant_id: tenantId, metode: metodeFix, metadata: paymentMeta, loan_id: loanId });
@@ -1178,6 +1215,7 @@ const useAppStore = create((set, get) => ({
       tanggal: tglFix, 
       jumlah_bayar: pokokBayar, 
       admin_fee_bayar: adminBayar, 
+      ...(bungaBayar > 0 ? { bunga_bayar: bungaBayar } : {}),
       total_bayar: totalBayar, 
       metode: metodeFix, 
       bukti,
@@ -1188,7 +1226,7 @@ const useAppStore = create((set, get) => ({
       payments: [pay, ...state.payments],
       loans: state.loans.map(l => l.id === loanId ? { 
         ...l, 
-        ...loanAfterPayment(l, pokokBayar, adminBayar),
+        ...loanAfterPayment(l, pokokBayar, adminBayar, bungaBayar),
       } : l)
     }));
 
@@ -1199,7 +1237,7 @@ const useAppStore = create((set, get) => ({
     // Sync to Supabase
     sync.payments([pay], tenantId);
     // Sisa dihitung ulang dari data server terbaru, bukan dari salinan pinjaman di HP.
-    Promise.resolve(sync.loanPayment(loanId, tenantId, pokokBayar, adminBayar)).then(result => {
+    Promise.resolve(sync.loanPayment(loanId, tenantId, pokokBayar, adminBayar, bungaBayar)).then(result => {
       if (result?.success && result.loan && get().activeCommunityId === tenantId) {
         const nextLoans = get().loans.map(l => l.id === loanId ? { ...l, ...result.loan } : l);
         ls.s('loans', nextLoans);

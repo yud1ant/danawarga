@@ -5,9 +5,10 @@ import useAuthStore from '../store/authStore';
 import { fmt, uid, resolveImageUrl } from '../utils';
 import { uploadImage } from '../lib/mediaUpload';
 import { notifyApprovers } from '../lib/pushNotifications';
+import { bungaJatuhTempo } from '../lib/bungaPinjaman';
 
 export default function BayarTransferForm({ items, total, onClose }) {
-  const { settings, setTransferReports, activeCommunityId } = useAppStore(useShallow(s => ({ settings: s.settings, setTransferReports: s.setTransferReports, activeCommunityId: s.activeCommunityId })));
+  const { settings, setTransferReports, activeCommunityId, loans } = useAppStore(useShallow(s => ({ settings: s.settings, setTransferReports: s.setTransferReports, activeCommunityId: s.activeCommunityId, loans: s.loans })));
   const { user, tenant_id: authTenantId } = useAuthStore();
   const [step, setStep] = useState('qris'); // qris -> upload
   const [bukti, setBukti] = useState('');
@@ -26,7 +27,10 @@ export default function BayarTransferForm({ items, total, onClose }) {
   
   // Jika pelunasan, tambahkan biaya admin ke total bayar
   const currentAdminFee = isPayingFull ? adminFeeFull : 0;
-  const totalToPay = nominalInput + currentAdminFee;
+  // Bunga jatuh tempo ikut dibayar bersama pokok (0 untuk pinjaman tanpa bunga).
+  const loanForBunga = isAngsuran ? (loans || []).find(l => l.id === items[0]?.meta?.loan_id) : null;
+  const currentBunga = loanForBunga && nominalInput > 0 ? bungaJatuhTempo(loanForBunga, Math.min(nominalInput, principalMax || nominalInput)) : 0;
+  const totalToPay = nominalInput + currentAdminFee + currentBunga;
 
   const minNominal = isAngsuran ? 1 : (items[0]?.meta?.min || total); 
   const maxNominal = principalMax;
@@ -50,12 +54,15 @@ export default function BayarTransferForm({ items, total, onClose }) {
     const id = uid();
     
     // Siapkan item untuk laporan
-    const finalItems = [...items.filter(it => it.jenis !== 'biaya_admin')]; // Bersihkan biaya admin lama
+    const finalItems = [...items.filter(it => it.jenis !== 'biaya_admin' && it.jenis !== 'bunga')]; // Bersihkan biaya admin & bunga lama
     // Update nominal pokok sesuai input user
     finalItems[0] = { ...finalItems[0], nominal: nominalInput };
+    if (currentBunga > 0) {
+      finalItems.push({ jenis: 'bunga', label: `Bunga: ${loanForBunga?.tujuan || 'Pinjaman'}`, nominal: currentBunga, meta: { loan_id: items[0]?.meta?.loan_id } });
+    }
     // Jika pelunasan, tambahkan biaya admin asli
     if (isPayingFull && adminFeeFull > 0) {
-      finalItems.push({ jenis: 'biaya_admin', label: 'Biaya Admin/Bunga (Pelunasan)', nominal: adminFeeFull, meta: { loan_id: items[0]?.meta?.loan_id } });
+      finalItems.push({ jenis: 'biaya_admin', label: 'Biaya Admin (Pelunasan)', nominal: adminFeeFull, meta: { loan_id: items[0]?.meta?.loan_id } });
     }
 
     const rec = {
@@ -134,6 +141,11 @@ export default function BayarTransferForm({ items, total, onClose }) {
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, padding: '3px 0' }}>
             <span>{items[0].label}</span><span style={{ fontWeight: 600 }}>{fmt(nominalInput)}</span>
           </div>
+          {currentBunga > 0 && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, padding: '3px 0', color: '#b45309' }}>
+              <span>Bunga pinjaman{isPayingFull ? ' (sisa bunga)' : ''}</span><span style={{ fontWeight: 600 }}>{fmt(currentBunga)}</span>
+            </div>
+          )}
           {isPayingFull && adminFeeFull > 0 && (
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, padding: '3px 0', color: '#16a34a' }}>
               <span>Biaya Admin (Pelunasan)</span><span style={{ fontWeight: 600 }}>{fmt(adminFeeFull)}</span>

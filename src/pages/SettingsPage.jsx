@@ -15,6 +15,9 @@ import { getTalanganOutstanding } from '../lib/withdrawalLiquidity';
 import { MASA_TENGGANG_HARI } from '../lib/tunggakanPinjaman';
 import { DEFAULT_BATAS_CASH_PINJAMAN, getBatasCashPinjaman } from '../lib/batasCashPinjaman';
 import RupiahInput from '../components/RupiahInput';
+import PengurusSection from '../components/PengurusSection';
+import { showIuranFamilyScope } from '../lib/familySavings';
+import { BUNGA_FUND_NAMA, hitungBunga, normalisasiPersen, setaraSisaPinjaman } from '../lib/bungaPinjaman';
 
 const SHOW_HIDDEN_SETTINGS_SECTIONS = false;
 
@@ -196,6 +199,7 @@ const SECTION_TITLES = {
   ultah: 'Ucapan ulang tahun',
   info: 'Tentang, FAQ, dan syarat',
   password: 'Ganti password',
+  pengurus: 'Pengurus',
   bahaya: 'Zona berbahaya',
   panduan: 'Panduan pengaturan',
 };
@@ -283,7 +287,7 @@ function ToggleRow({ title, desc, checked, onChange, disabled, note }) {
 }
 
 export default function SettingsPage() {
-  const { settings, setSettings, activeCommunityId, funds, setFunds, setToast, setModal, closeModal, getFin, txns } = useAppStore(useShallow(s => ({ settings: s.settings, setSettings: s.setSettings, activeCommunityId: s.activeCommunityId, funds: s.funds, setFunds: s.setFunds, setToast: s.setToast, setModal: s.setModal, closeModal: s.closeModal, getFin: s.getFin, txns: s.txns, loans: s.loans, withdrawals: s.withdrawals, arisans: s.arisans })));
+  const { settings, setSettings, activeCommunityId, funds, setFunds, setToast, setModal, closeModal, getFin, txns, familyGroups } = useAppStore(useShallow(s => ({ settings: s.settings, setSettings: s.setSettings, activeCommunityId: s.activeCommunityId, funds: s.funds, setFunds: s.setFunds, setToast: s.setToast, setModal: s.setModal, closeModal: s.closeModal, getFin: s.getFin, txns: s.txns, familyGroups: s.familyGroups, loans: s.loans, withdrawals: s.withdrawals, arisans: s.arisans })));
   
   const [f, setF] = useState({
     // ... (existing state)
@@ -302,6 +306,9 @@ export default function SettingsPage() {
     admin_fee_aktif: settings?.admin_fee_aktif || false,
     admin_fee_persen: settings?.admin_fee_persen || 2,
     admin_fee_minimal: settings?.admin_fee_minimal || 0,
+    bunga_aktif: settings?.bunga_aktif === true,
+    bunga_persen: settings?.bunga_persen || '',
+    iuran_aktif: settings?.iuran_aktif !== false,
     sp_aktif: settings?.sp_aktif === true,
     ll_aktif: settings?.ll_aktif === true,
     approval_2tahap: settings?.approval_2tahap || false,
@@ -322,6 +329,11 @@ export default function SettingsPage() {
     pinjaman_min_saldo: settings?.pinjaman_min_saldo || 0,
     pinjaman_max_cicilan: settings?.pinjaman_max_cicilan || 12,
     pinjaman_batas_cash: getBatasCashPinjaman(settings),
+    pinjaman_minimal: settings?.pinjaman_minimal || '',
+    pinjaman_kelipatan: settings?.pinjaman_kelipatan || '',
+    pinjaman_plafon: settings?.pinjaman_plafon || '',
+    pinjaman_plafon_kali_tabungan: settings?.pinjaman_plafon_kali_tabungan || '',
+    pinjaman_wajib_penjamin: settings?.pinjaman_wajib_penjamin !== false,
     pinjaman_boleh_aktif_ganda: settings?.pinjaman_boleh_aktif_ganda !== false,
     kunci_pinjaman_telat: settings?.kunci_pinjaman_telat === true,
     kunci_pinjaman_telat_batas: settings?.kunci_pinjaman_telat_batas || 2,
@@ -363,6 +375,17 @@ export default function SettingsPage() {
   const [section, setSection] = useState(() => sectionFromParam(searchParams.get('tab')));
   const activeTab = section;
   const [backingUp, setBackingUp] = useState(false);
+  // Bunga pinjaman: layar penjelasan wajib sebelum dinyalakan + cek kolom SQL 34.
+  const [bungaInfo, setBungaInfo] = useState(false);
+  const [bungaSiap, setBungaSiap] = useState(isSupabaseConfigured ? null : true); // null=cek, true=SQL 34 ada, false=belum
+  useEffect(() => {
+    if (!isSupabaseConfigured) return undefined;
+    let alive = true;
+    supabase.from('loans').select('bunga_total').limit(1)
+      .then(({ error }) => { if (alive) setBungaSiap(!error); })
+      .catch(() => { if (alive) setBungaSiap(false); });
+    return () => { alive = false; };
+  }, []);
 
   const saveSettings = () => {
     const fin = getFin();
@@ -415,9 +438,18 @@ export default function SettingsPage() {
       ...f,
       admin_fee_persen: Number(f.admin_fee_persen),
       admin_fee_minimal: Number(f.admin_fee_minimal),
+      // Bunga flat: berlaku untuk pengajuan berikutnya saja (pinjaman berjalan tetap).
+      bunga_aktif: f.bunga_aktif === true && normalisasiPersen(f.bunga_persen) > 0,
+      bunga_persen: normalisasiPersen(f.bunga_persen) || null,
       pinjaman_min_saldo: Number(f.pinjaman_min_saldo),
       pinjaman_max_cicilan: Math.max(1, Number(f.pinjaman_max_cicilan) || 12),
       pinjaman_batas_cash: getBatasCashPinjaman({ pinjaman_batas_cash: Math.floor(Number(f.pinjaman_batas_cash)) }),
+      // Kosong / 0 = tidak dibatasi.
+      pinjaman_minimal: Math.max(0, Math.floor(Number(f.pinjaman_minimal) || 0)),
+      pinjaman_kelipatan: Math.max(0, Math.floor(Number(f.pinjaman_kelipatan) || 0)),
+      pinjaman_plafon: Math.max(0, Math.floor(Number(f.pinjaman_plafon) || 0)),
+      pinjaman_plafon_kali_tabungan: Math.min(100, Math.max(0, Number(f.pinjaman_plafon_kali_tabungan) || 0)),
+      pinjaman_wajib_penjamin: f.pinjaman_wajib_penjamin !== false,
       kunci_pinjaman_telat: f.kunci_pinjaman_telat === true,
       kunci_pinjaman_telat_batas: Math.min(99, Math.max(1, Math.floor(Number(f.kunci_pinjaman_telat_batas)) || 2)),
       pinjaman_boleh_aktif_ganda: f.pinjaman_boleh_aktif_ganda !== false,
@@ -436,6 +468,8 @@ export default function SettingsPage() {
     
     // 2. Save Funds (Wallet)
     setFunds(mergeFundSettingsWithoutSaldo(myFunds, funds));
+    // Dompet Jasa Admin / Pendapatan Bunga dibuat (saldo 0) bila belum ada di server.
+    useAppStore.getState().ensureSystemFunds?.();
 
     // 3. Show Toast Notification
     setToast('Pengaturan berhasil disimpan!');
@@ -526,13 +560,13 @@ export default function SettingsPage() {
           </SettingsMenuGroup>
 
           <SettingsMenuGroup title="Uang dan iuran">
-            <SettingsMenuRow icon="📅" tint="red" title="Iuran bulanan" desc="Jenis iuran, nominal, mulai ditagih" status={`${jenisIuran.length} iuran`} onClick={() => openSection('iuran')} />
+            <SettingsMenuRow icon="📅" tint="red" title="Iuran bulanan" desc="Jenis iuran, nominal, mulai ditagih" status={f.iuran_aktif === false ? 'Mati' : `${jenisIuran.length} iuran`} onClick={() => openSection('iuran')} />
             <SettingsMenuRow icon="👛" tint="red" title="Dompet kas" desc="Ganti nama dompet, dana cadangan, bisa dipinjam" status={`${(myFunds || []).filter(fd => !String(fd.nama || '').toLowerCase().startsWith('arsip -')).length} dompet`} onClick={() => openSection('dompet')} />
             <SettingsMenuRow icon="🏦" tint="red" title="Cara bayar" desc="Rekening bank dan QRIS untuk transfer" status={f.rek_aktif ? 'Aktif' : 'Mati'} onClick={() => openSection('bayar')} />
           </SettingsMenuGroup>
 
           <SettingsMenuGroup title="Fitur">
-            <SettingsMenuRow icon="🎛️" tint="green" title="Fitur aktif" desc="Simpan pinjam, arisan, tabungan keluarga, koordinator" status={`${[f.sp_aktif, f.arisan_aktif, f.sp_aktif && f.tabungan_keluarga_aktif !== false, f.gunakan_koordinator].filter(Boolean).length} aktif`} onClick={() => openSection('fitur')} />
+            <SettingsMenuRow icon="🎛️" tint="green" title="Fitur aktif" desc="Iuran, simpan pinjam, arisan, tabungan keluarga, koordinator" status={`${[f.iuran_aktif !== false, f.sp_aktif, f.arisan_aktif, f.sp_aktif && f.tabungan_keluarga_aktif !== false, f.gunakan_koordinator].filter(Boolean).length} aktif`} onClick={() => openSection('fitur')} />
             {f.sp_aktif && (
               <SettingsMenuRow icon="🐷" tint="green" title="Aturan pinjaman" desc="Batas, cicilan, biaya jasa, syarat" onClick={() => openSection('pinjaman')} />
             )}
@@ -554,6 +588,7 @@ export default function SettingsPage() {
           </SettingsMenuGroup>
 
           <SettingsMenuGroup title="Akun dan data">
+            <SettingsMenuRow icon="🔑" tint="gray" title="Pengurus" desc="Tambah, serahkan, atau cabut admin" onClick={() => openSection('pengurus')} />
             <SettingsMenuRow icon="🔐" tint="gray" title="Ganti password" desc="Password untuk masuk DANAWARGA" onClick={() => openSection('password')} />
             <SettingsMenuRow icon="💾" tint="gray" title="Backup data" desc="Unduh salinan data komunitas" onClick={() => navigate('/backup')} />
             <SettingsMenuRow icon="⚠️" tint="red" title="Zona berbahaya" desc="Reset seluruh transaksi" danger onClick={() => openSection('bahaya')} />
@@ -569,8 +604,23 @@ export default function SettingsPage() {
       {/* ── Fitur aktif ── */}
       {section === 'fitur' && (
         <div>
-          <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 12px', lineHeight: 1.6 }}>Iuran bulanan selalu aktif. Fitur lain bisa dinyalakan atau dimatikan kapan saja.</p>
+          <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 12px', lineHeight: 1.6 }}>Fitur bisa dinyalakan atau dimatikan kapan saja. Data yang sudah tercatat tidak terhapus; menunya saja yang disembunyikan.</p>
           <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 18, overflow: 'hidden' }} className="settings-menu-group">
+            <ToggleRow
+              title="Iuran bulanan"
+              desc={`${f.sebutan_anggota || 'Anggota'} membayar iuran rutin tiap bulan, lengkap dengan tunggakan. Matikan bila hanya mencatat kas masuk dan keluar (misalnya infaq).`}
+              checked={f.iuran_aktif !== false}
+              onChange={value => {
+                if (!value) {
+                  const iuranTxnCount = (txns || []).filter(t => t.jenis_txn === 'IURAN').length;
+                  const pesan = iuranTxnCount > 0
+                    ? `Sudah ada ${iuranTxnCount} transaksi iuran. Riwayat dan saldonya tetap aman, hanya menu Iuran dan Tunggakan yang disembunyikan. Matikan iuran?`
+                    : 'Menu Iuran dan Tunggakan akan disembunyikan. Matikan iuran?';
+                  if (!window.confirm(pesan)) return;
+                }
+                setF({ ...f, iuran_aktif: value });
+              }}
+            />
             <ToggleRow
               title="Simpan pinjam"
               desc={`${f.sebutan_anggota || 'Anggota'} bisa menabung dan meminjam dari kas. Jika dimatikan, proses simpan pinjam dibekukan.`}
@@ -976,6 +1026,8 @@ export default function SettingsPage() {
                     <button className="btn-sm" style={{ background: '#fee2e2', color: '#b91c1c', height: 44, padding: '0 16px', fontWeight: 700 }} onClick={() => removeItem(setJenisIuran, i)}>Hapus Iuran</button>
                   </div>
 
+                  {/* Hanya bila ada data keluarga atau setelannya bukan bawaan (ANALISIS-MODE-KELUARGA). */}
+                  {showIuranFamilyScope(j, familyGroups) && (
                   <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
                     <div style={{ fontSize: 12, fontWeight: 800, color: '#334155', textTransform: 'uppercase' }}>Berlaku Untuk</div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px 18px' }}>
@@ -999,6 +1051,7 @@ export default function SettingsPage() {
                       </label>
                     </div>
                   </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -1169,8 +1222,41 @@ export default function SettingsPage() {
                      </div>
                   </div>
                   <div style={{ fontSize: 11, color: '#64748b', marginTop: 8 }}>
-                    Fee ini akan dipotong di awal (saat pencairan) dan masuk ke saldo Kas (Jasa Admin).
+                    Pinjaman dicairkan utuh tanpa potongan. Biaya jasa dibayar peminjam saat pelunasan dan dicatat sebagai pendapatan Jasa Admin.
                   </div>
+                </div>
+
+                <div className="field" style={{ marginBottom: 24 }}>
+                  <label className="lbl">Bunga pinjaman (flat, per bulan)</label>
+                  <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                    <CustomSelect
+                      options={[
+                        { id: 'no', nama: 'NONAKTIF' },
+                        { id: 'yes', nama: 'AKTIF' }
+                      ]}
+                      value={f.bunga_aktif ? 'yes' : 'no'}
+                      onChange={val => {
+                        if (val !== 'yes') { setF({ ...f, bunga_aktif: false }); return; }
+                        if (bungaSiap === false) { setToast('Fitur bunga belum siap: jalankan SQL 34 dulu.', 'error'); return; }
+                        setBungaInfo(true);
+                      }}
+                    />
+                    <div style={{ position: 'relative', flex: 1, minWidth: '80px' }}>
+                      <input type="number" inputMode="decimal" min="0" max="20" step="0.1" value={f.bunga_persen} onChange={e => setF({ ...f, bunga_persen: e.target.value })} disabled={!f.bunga_aktif} placeholder="1" style={{ width: '100%', height: 48, paddingRight: 24 }} />
+                      <span style={{ position: 'absolute', right: 10, top: 14, fontSize: 13, color: '#64748b', fontWeight: 800 }}>%</span>
+                    </div>
+                  </div>
+                  <div style={{ fontSize: 11, color: '#64748b', marginTop: 8, lineHeight: 1.5 }}>
+                    {f.bunga_aktif && normalisasiPersen(f.bunga_persen) > 0
+                      ? <>Contoh: pinjam Rp 1.000.000 selama 5 bulan → bunga {fmt(hitungBunga(1000000, f.bunga_persen, 1).bunga_per_bulan)}/bulan, total {fmt(hitungBunga(1000000, f.bunga_persen, 5).bunga_total)}. </>
+                      : 'Mati: pinjaman tanpa bunga (seperti sekarang). '}
+                    Hanya berlaku untuk pinjaman baru; pendapatan masuk dompet {BUNGA_FUND_NAMA}.{' '}
+                    <button type="button" onClick={() => setBungaInfo(true)} style={{ border: 'none', background: 'none', padding: 0, color: '#2563eb', fontWeight: 700, fontSize: 11, cursor: 'pointer' }}>Baca penjelasan</button>
+                    {bungaSiap === false && <div style={{ color: '#b91c1c', fontWeight: 700, marginTop: 4 }}>Belum bisa dinyalakan: SQL 34 belum dijalankan.</div>}
+                  </div>
+                  {f.bunga_aktif && f.bunga_persen !== '' && normalisasiPersen(f.bunga_persen) <= 0 && (
+                    <div style={{ fontSize: 11, color: '#b91c1c', fontWeight: 700, marginTop: 4 }}>Isi persen bunga (lebih dari 0) agar bunga berlaku.</div>
+                  )}
                 </div>
 
                 <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 16, padding: 20 }}>
@@ -1229,6 +1315,36 @@ export default function SettingsPage() {
                         Pinjaman di atas {fmt(getBatasCashPinjaman({ pinjaman_batas_cash: Number(f.pinjaman_batas_cash) }))} wajib dicairkan lewat Transfer. Kosongkan untuk kembali ke {fmt(DEFAULT_BATAS_CASH_PINJAMAN)}.
                       </div>
                     </div>
+
+                    <div style={{ marginLeft: 30, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
+                      <div>
+                        <label className="lbl" style={{ fontSize: 11 }}>Minimal Pinjaman (Rp)</label>
+                        <RupiahInput inputMode="numeric" value={f.pinjaman_minimal} onChange={e => setF({...f, pinjaman_minimal: e.target.value})} placeholder="Tidak dibatasi" style={{ padding: '8px 12px', fontSize: 13 }} />
+                      </div>
+                      <div>
+                        <label className="lbl" style={{ fontSize: 11 }}>Kelipatan (Rp)</label>
+                        <RupiahInput inputMode="numeric" value={f.pinjaman_kelipatan} onChange={e => setF({...f, pinjaman_kelipatan: e.target.value})} placeholder="Bebas" style={{ padding: '8px 12px', fontSize: 13 }} />
+                      </div>
+                      <div>
+                        <label className="lbl" style={{ fontSize: 11 }}>Plafon per Orang (Rp)</label>
+                        <RupiahInput inputMode="numeric" value={f.pinjaman_plafon} onChange={e => setF({...f, pinjaman_plafon: e.target.value})} placeholder="Tidak dibatasi" style={{ padding: '8px 12px', fontSize: 13 }} />
+                      </div>
+                      <div>
+                        <label className="lbl" style={{ fontSize: 11 }}>Maks. × Saldo Tabungan</label>
+                        <input type="number" inputMode="decimal" min="0" step="0.5" value={f.pinjaman_plafon_kali_tabungan} onChange={e => setF({...f, pinjaman_plafon_kali_tabungan: e.target.value})} placeholder="Tidak dibatasi" style={{ padding: '8px 12px', fontSize: 13 }} />
+                      </div>
+                    </div>
+                    <div style={{ marginLeft: 30, fontSize: 11, color: '#64748b', marginTop: -6, lineHeight: 1.5 }}>
+                      Kosongkan bila tidak dibatasi. Bila plafon dan "× saldo tabungan" sama-sama diisi, yang dipakai batas yang lebih kecil. Hanya berlaku untuk pengajuan baru; pinjaman yang sudah berjalan tidak berubah. Batas dana yang boleh dipinjamkan diatur lewat dana cadangan di Setting → Dompet kas.
+                    </div>
+
+                    <label style={{ display: 'flex', alignItems: 'flex-start', gap: 12, cursor: 'pointer', color: '#0f172a' }}>
+                      <input type="checkbox" checked={f.pinjaman_wajib_penjamin !== false} onChange={e => setF({...f, pinjaman_wajib_penjamin: e.target.checked})} style={{ marginTop: 2 }} />
+                      <div>
+                        <div style={{ fontWeight: 700, fontSize: 13 }}>Wajib Isi Penjamin</div>
+                        <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>Nama dan nomor HP penjamin wajib diisi saat mengajukan. Jika dimatikan, penjamin boleh dikosongkan.</div>
+                      </div>
+                    </label>
 
                     <label style={{ display: 'flex', alignItems: 'flex-start', gap: 12, cursor: 'pointer', color: '#0f172a' }}>
                       <input type="checkbox" checked={f.pinjaman_boleh_aktif_ganda} onChange={e => setF({...f, pinjaman_boleh_aktif_ganda: e.target.checked})} style={{ marginTop: 2 }} /> 
@@ -1473,6 +1589,9 @@ export default function SettingsPage() {
         <CloudSyncTab activeCommunityId={activeCommunityId} />
       )}
 
+      {/* ── Pengurus (SQL 31) ── */}
+      {activeTab === 'pengurus' && <PengurusSection />}
+
       {/* ── TAB SISTEM ── */}
       {['password', 'bahaya'].includes(activeTab) && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -1587,6 +1706,50 @@ export default function SettingsPage() {
           </div>
         </>
       )}
+
+      {bungaInfo && (() => {
+        const persen = normalisasiPersen(f.bunga_persen) || 1;
+        const contoh = hitungBunga(1000000, persen, 5);
+        const sudahAktif = f.bunga_aktif;
+        return (
+          <div className="modal-bg" onClick={() => setBungaInfo(false)}>
+            <div className="modal" onClick={e => e.stopPropagation()} style={{ maxWidth: 460, maxHeight: '88vh', overflowY: 'auto', fontSize: 13, color: '#334155', lineHeight: 1.6 }}>
+              <h3 style={{ fontSize: 17, fontWeight: 900, color: '#0f172a', margin: '0 0 8px' }}>Tentang bunga pinjaman</h3>
+              <p style={{ margin: '0 0 10px' }}>
+                Aplikasi memakai <b>bunga flat</b>, metode yang umum dipakai koperasi dan simpan pinjam warga. Bunga dihitung dari <b>pokok awal</b>, bukan dari sisa pinjaman, jadi angsuran sama setiap bulan.
+              </p>
+              <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 10, padding: '10px 12px', margin: '0 0 10px' }}>
+                <b>Contoh:</b> pinjam Rp 1.000.000, bunga {persen}%/bulan, 5× angsuran
+                <div>• Bunga per bulan: {fmt(contoh.bunga_per_bulan)}</div>
+                <div>• Angsuran per bulan: {fmt(200000 + contoh.bunga_per_bulan)} (pokok {fmt(200000)} + bunga {fmt(contoh.bunga_per_bulan)})</div>
+                <div>• Total bunga: {fmt(contoh.bunga_total)}</div>
+              </div>
+              <b>Aturan:</b>
+              <ul style={{ margin: '4px 0 10px', paddingLeft: 18 }}>
+                <li>Hanya berlaku untuk <b>pinjaman baru</b>. Pinjaman yang sudah berjalan tidak berubah.</li>
+                <li>Bunga per bulan <b>dibulatkan ke atas ke Rp 100</b>.</li>
+                <li>Bunga <b>tetap dibayar penuh</b> walaupun pinjaman dilunasi lebih cepat.</li>
+                <li>Setiap pembayaran melunasi <b>bunga dulu</b>, sisanya untuk pokok. Bunga ikut ditagih otomatis saat bayar angsuran.</li>
+                <li>Bunga terpisah dari Jasa Admin; keduanya bisa dipakai bersamaan.</li>
+                <li>Mematikan bunga hanya berlaku untuk pengajuan berikutnya.</li>
+                <li>Bunga flat {persen}%/bulan untuk 12 bulan setara sekitar {setaraSisaPinjaman(persen, 12)}%/bulan bila dihitung dari sisa pinjaman. Sebaiknya dicantumkan di Syarat &amp; Ketentuan agar transparan.</li>
+              </ul>
+              <p style={{ margin: '0 0 14px' }}>
+                <b>Pendapatan bunga</b> dicatat di dompet <b>{BUNGA_FUND_NAMA}</b>. Pemanfaatannya diserahkan ke <b>kebijakan masing-masing komunitas</b>. Bila ingin dijadikan kas komunitas atau dana lain, pindahkan lewat <b>Transfer Dompet</b>.
+              </p>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button type="button" className="btn-ghost" style={{ flex: 1, margin: 0 }} onClick={() => setBungaInfo(false)}>{sudahAktif ? 'Tutup' : 'Batal'}</button>
+                {!sudahAktif && (
+                  <button type="button" className="btn-primary" style={{ flex: 1, margin: 0 }} onClick={() => {
+                    setF({ ...f, bunga_aktif: true, bunga_persen: f.bunga_persen === '' ? '1' : f.bunga_persen });
+                    setBungaInfo(false);
+                  }}>Saya mengerti, aktifkan</button>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {leaveConfirm && (
         <div className="modal-bg" onClick={() => setLeaveConfirm(false)}>

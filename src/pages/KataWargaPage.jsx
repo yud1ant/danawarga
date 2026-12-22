@@ -70,10 +70,12 @@ export default function KataWargaPage() {
     outlet.isAdmin ||
     outlet.isBendahara ||
     outlet.isKoordinator ||
-    userRoles.includes('admin') ||
-    userRoles.includes('bendahara') ||
-    userRoles.includes('koordinator') ||
-    userRoles.includes('kolektor');
+    // Tanpa mode (di luar AppLayout): pakai peran seperti dulu.
+    (!outlet.effectiveMode && (
+      userRoles.includes('admin') ||
+      userRoles.includes('bendahara') ||
+      userRoles.includes('koordinator') ||
+      userRoles.includes('kolektor')));
 
   const myKataSaya = useMemo(() => (
     (kataSaya || []).filter(item =>

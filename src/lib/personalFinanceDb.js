@@ -1,6 +1,10 @@
 import { supabase, isSupabaseConfigured } from './supabase';
+import { identityAccountId } from './identitySession';
 
-const canSync = () => isSupabaseConfigured();
+// SQL 30 (ANALISIS-PRIVASI-KEUANGAN-PRIBADI-2026-12-21.md): catatan pribadi di cloud hanya bisa
+// dibaca/ditulis pemiliknya yang memegang kartu identitas. HP tanpa kartu tidak mencoba
+// sinkron (pasti ditolak); catatannya tetap tersimpan di HP itu.
+const canSync = async () => isSupabaseConfigured() && !!(await identityAccountId());
 
 export const getPersonalFinanceOwnerKey = (user = {}) => (
   user?.hp || user?.id || user?.warga_id || 'guest'
@@ -44,7 +48,7 @@ const fromTransactionRow = (row) => ({
 });
 
 export async function loadPersonalFinanceData({ tenantId, ownerKey }) {
-  if (!canSync() || !tenantId || !ownerKey) return null;
+  if (!(await canSync()) || !tenantId || !ownerKey) return null;
 
   const [setupRes, targetsRes, txnsRes] = await Promise.all([
     supabase
@@ -80,7 +84,7 @@ export async function loadPersonalFinanceData({ tenantId, ownerKey }) {
 }
 
 export async function savePersonalFinanceSetup({ tenantId, ownerKey, wargaId, setup }) {
-  if (!canSync() || !tenantId || !ownerKey || !setup) return;
+  if (!(await canSync()) || !tenantId || !ownerKey || !setup) return;
 
   const { error } = await supabase.from('personal_finance_setups').upsert({
     id: setupId(tenantId, ownerKey),
@@ -103,7 +107,7 @@ export async function savePersonalFinanceSetup({ tenantId, ownerKey, wargaId, se
 }
 
 export async function savePersonalFinanceTarget({ tenantId, ownerKey, wargaId, month, target }) {
-  if (!canSync() || !tenantId || !ownerKey || !month || !target) return;
+  if (!(await canSync()) || !tenantId || !ownerKey || !month || !target) return;
 
   const { error } = await supabase.from('personal_finance_monthly_targets').upsert({
     id: targetId(tenantId, ownerKey, month),
@@ -123,7 +127,7 @@ export async function savePersonalFinanceTarget({ tenantId, ownerKey, wargaId, m
 }
 
 export async function savePersonalFinanceTransaction({ tenantId, ownerKey, wargaId, transaction }) {
-  if (!canSync() || !tenantId || !ownerKey || !transaction) return;
+  if (!(await canSync()) || !tenantId || !ownerKey || !transaction) return;
 
   const { error } = await supabase.from('personal_finance_transactions').upsert({
     id: transaction.id,
@@ -143,7 +147,7 @@ export async function savePersonalFinanceTransaction({ tenantId, ownerKey, warga
 }
 
 export async function deletePersonalFinanceTransaction(id) {
-  if (!canSync() || !id) return;
+  if (!(await canSync()) || !id) return;
   const { error } = await supabase.from('personal_finance_transactions').delete().eq('id', id);
   if (error) throw error;
 }

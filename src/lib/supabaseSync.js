@@ -407,6 +407,29 @@ export const sync = {
     }
   },
 
+  // Buat dompet sistem (Jasa Admin / Pendapatan Bunga) HANYA bila belum ada di server.
+  // Dompet yang sudah ada tidak pernah dikirim ulang, jadi saldonya tidak bisa tertimpa.
+  async ensureFund(fund, tenant_id) {
+    if (!canSync() || !fund?.id) return { success: false };
+    try {
+      const targetTenantId = resolveTenantId(fund?.tenant_id, tenant_id, 'EnsureFund', fund);
+      if (!targetTenantId) return { success: false };
+      const { data: existing, error: readError } = await supabase.from('funds')
+        .select('id').eq('tenant_id', targetTenantId).eq('id', fund.id).maybeSingle();
+      if (readError) throw readError;
+      if (existing) return { success: true, existed: true };
+      const guarded = await checkBalanceGuard(targetTenantId);
+      const { error } = guarded
+        ? await supabase.rpc('save_fund_metadata', { p_tenant_id: targetTenantId, p_fund: { id: fund.id, nama: fund.nama } })
+        : await supabase.from('funds').upsert({ id: fund.id, nama: fund.nama, saldo: 0, tenant_id: targetTenantId }, { onConflict: 'tenant_id,id', ignoreDuplicates: true });
+      if (error) throw error;
+      return { success: true, created: true };
+    } catch (err) {
+      console.error('[Sync] Ensure fund error:', err);
+      return { success: false, error: err };
+    }
+  },
+
   async txn(txn, tenant_id) {
     if (!canSync()) return;
     try {
@@ -478,21 +501,23 @@ export const sync = {
 
   // Kurangi sisa pinjaman setelah angsuran, dihitung dari data TERBARU di server.
   // Update bersyarat (sisa & status belum berubah); dicoba ulang bila bentrok.
-  async loanPayment(loanId, tenant_id, pokok = 0, adminPaid = 0) {
+  async loanPayment(loanId, tenant_id, pokok = 0, adminPaid = 0, bungaPaid = 0) {
     if (!canSync()) return;
     try {
       const targetTenantId = resolveTenantId(tenant_id, tenant_id, 'LoanPayment', { id: loanId });
       if (!targetTenantId || !loanId) return { success: false };
       for (let attempt = 0; attempt < 3; attempt++) {
+        // Kolom bunga hanya dibaca untuk pinjaman berbunga (kolom ada sejak SQL 34).
+        const cols = bungaPaid > 0 ? 'id, sisa, status, admin_fee_lunas, bunga_total, bunga_terbayar' : 'id, sisa, status, admin_fee_lunas';
         const { data: current, error: readError } = await supabase.from('loans')
-          .select('id, sisa, status, admin_fee_lunas').eq('id', loanId).eq('tenant_id', targetTenantId).maybeSingle();
+          .select(cols).eq('id', loanId).eq('tenant_id', targetTenantId).maybeSingle();
         if (readError) throw readError;
         if (!current) return { success: false, missing: true };
-        const next = loanAfterPayment(current, pokok, adminPaid);
+        const next = loanAfterPayment(current, pokok, adminPaid, bungaPaid);
         let query = supabase.from('loans').update(next).eq('id', loanId).eq('tenant_id', targetTenantId);
         query = current.sisa === null ? query.is('sisa', null) : query.eq('sisa', current.sisa);
         query = current.status === null ? query.is('status', null) : query.eq('status', current.status);
-        const { data, error } = await query.select('id, sisa, status, admin_fee_lunas');
+        const { data, error } = await query.select(cols);
         if (error) throw error;
         if (data?.length) return { success: true, loan: data[0] };
       }

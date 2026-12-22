@@ -109,5 +109,5 @@ export const TUJUAN_PINJAMAN = [
 
 // ── Jenis komunitas options ────────────────────────────────────
 export const JENIS_KOMUNITAS_OPTS = ['RT/RW', 'Arisan', 'Koperasi', 'Masjid', 'Lainnya'];
-export const SEBUTAN_ANGGOTA_OPTS = ['Warga', 'Anggota', 'Nasabah'];
+export const SEBUTAN_ANGGOTA_OPTS = ['Warga', 'Anggota', 'Jamaah', 'Nasabah'];
 export const SEBUTAN_KOORDINATOR_OPTS = ['Koordinator', 'Ketua Blok', 'PIC Wilayah'];

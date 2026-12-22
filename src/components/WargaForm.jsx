@@ -5,7 +5,7 @@ import { IURAN_MULAI_KEY, fmt, fmtMonth, getBirthdayValue, getWargaIuranMulai, g
 import { uploadImage } from '../lib/mediaUpload';
 import RupiahInput from './RupiahInput';
 
-export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin = false, editScope = 'community', familyGroups = [], wargaList = [] }) {
+export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin = false, isSelf = false, editScope = 'community', familyGroups = [], wargaList = [] }) {
   const ji = settings?.jenis_iuran || DEFAULT_JENIS_IURAN;
   const gunakan_dawis = settings?. koordinator_list?.length > 0;
   const koordList = settings?.koordinator_list || [];
@@ -117,6 +117,8 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
     if (!isPenabung && canManageCommunityFields && !f.hp2.trim()) return alert('Masukkan No HP');
     onSubmit({
       ...f,
+      // Data diri sendiri: peran & status aktif tidak ikut berubah dari form ini.
+      ...(isSelf && data?.id ? { roles: data.roles || f.roles, aktif: data.aktif } : {}),
       iuran: (() => {
         const next = {};
         Object.entries(f.iuran || {}).forEach(([key, value]) => {
@@ -287,8 +289,16 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
           ))}
 
 
-          {/* Roles */}
-          {canManageCommunityFields && (
+          {/* Roles: tidak untuk data diri sendiri (supaya admin tidak mencabut/mengunci dirinya sendiri) */}
+          {canManageCommunityFields && isSelf && (
+            <div className="field">
+              <label className="lbl">Peran</label>
+              <div style={{ fontSize: 12, color: '#64748b', lineHeight: 1.5, padding: 12, border: '1px solid #e2e8f0', borderRadius: 14, background: '#f8fafc' }}>
+                Ini data Anda sendiri. Peran dan status aktif Anda tidak bisa diubah dari sini. Untuk melepas peran admin, pakai <strong>Pengaturan → Pengurus → Serahkan admin</strong>.
+              </div>
+            </div>
+          )}
+          {canManageCommunityFields && !isSelf && (
             <div className="field">
               <label className="lbl">Role Tambahan</label>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 12 }}>
@@ -442,7 +452,7 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
         </div>
       )}
 
-      {canManageCommunityFields && (
+      {canManageCommunityFields && !isSelf && (
         <div style={{ marginBottom: 20 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <input type="checkbox" id="aktif-cb" checked={f.aktif !== false} onChange={e => setF(p => ({ ...p, aktif: e.target.checked }))} />

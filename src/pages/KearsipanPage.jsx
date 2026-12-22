@@ -5,6 +5,7 @@ import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { todayStr } from '../utils';
 import { uploadArchiveFile } from '../lib/mediaUpload';
+import useAdminMode from '../lib/useAdminMode';
 
 const CATEGORIES = ['Surat', 'Keuangan', 'Rapat', 'Legalitas', 'Kegiatan', 'Laporan', 'Proposal', 'Lainnya'];
 const ALLOWED_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
@@ -169,7 +170,7 @@ export default function KearsipanPage() {
   const { user, roles } = useAuthStore();
   const ctx = useOutletContext() || {};
   const userRoles = roles || user?.roles || [user?.role || 'warga'];
-  const isAdmin = ctx.isAdmin || userRoles.includes('admin');
+  const isAdmin = useAdminMode(userRoles);
   const isPengurus = isAdmin || ctx.isBendahara || ctx.isKoordinator || userRoles.some(role => ['bendahara', 'koordinator', 'kolektor'].includes(role));
 
   const [search, setSearch] = useState('');

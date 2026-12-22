@@ -117,7 +117,9 @@ Deno.serve(async (req: Request) => {
       if (roles.length === 0) return json({ error: 'roles kosong.' }, 400);
       query = query.in('role', roles);
     } else if (targetMode === 'all_warga') {
-      query = query.eq('role', 'warga');
+      // Langganan HP menyimpan SATU peran (prioritas admin > bendahara > ...). Pengurus juga warga,
+      // jadi pengumuman ke semua warga ikut dikirim ke HP pengurus. Penabung tetap tidak.
+      query = query.in('role', ['warga', 'admin', 'bendahara', 'koordinator', 'kolektor']);
     }
 
     const { data: subscriptions, error: subError } = await query;

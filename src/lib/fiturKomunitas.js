@@ -1,0 +1,28 @@
+// Fitur komunitas yang dinyalakan/dimatikan admin (Pengaturan → Fitur aktif).
+// iuran_aktif kosong (komunitas lama) = aktif, supaya tidak ada yang berubah.
+export const isIuranAktif = settings => settings?.iuran_aktif !== false;
+
+// "Kas saja": tanpa iuran, simpan pinjam, dan arisan. Contoh: kas infaq masjid.
+export const isKasSaja = settings =>
+  !isIuranAktif(settings) && settings?.sp_aktif !== true && settings?.arisan_aktif !== true;
+
+// Menu yang disembunyikan karena fiturnya dimatikan. Hanya mati yang tegas (false) yang
+// menyembunyikan menu SP/arisan, sama seperti badge selama ini.
+export function hiddenTabIds(settings) {
+  const hidden = new Set();
+  if (!isIuranAktif(settings)) ['iuran', 'tunggakan'].forEach(id => hidden.add(id));
+  if (settings?.sp_aktif === false) ['simpan_pinjam', 'simpanan', 'shu'].forEach(id => hidden.add(id));
+  if (settings?.arisan_aktif === false) hidden.add('arisan');
+  return hidden;
+}
+
+// Setelan pendaftaran komunitas "kas saja": tanpa jenis iuran, fitur lain mati, Lain-lain hidup
+// (form pemasukan kas memakai Dana Lain-Lain).
+export const KAS_SAJA_SETTINGS = {
+  iuran_aktif: false,
+  sp_aktif: false,
+  arisan_aktif: false,
+  ll_aktif: true,
+  gunakan_koordinator: false,
+  jenis_iuran: [],
+};

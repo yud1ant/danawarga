@@ -4,6 +4,7 @@ import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { getEffectiveDawis, getUserEffectiveDawis, resolveImageUrl, uid } from '../utils';
 import { cacheMemberships, isApprovedActiveMembership, membershipCache, updateCachedMembershipByAccountTenant } from '../lib/accountMembership';
+import useAdminMode from '../lib/useAdminMode';
 
 const PER_PAGE = 10;
 
@@ -105,7 +106,7 @@ export default function WargaPage() {
   const wargaFileInputRef = useRef(null);
   
   const userRoles = roles || [user?.role || 'warga'];
-  const isAdmin = userRoles.includes('admin');
+  const isAdmin = useAdminMode(userRoles);
   const isKolektor = userRoles.includes('koordinator');
   const coordinatorDawis = getUserEffectiveDawis(user, wargaList, familyGroups, activeCommunityId);
   const [filter, setFilter] = useState('aktif');

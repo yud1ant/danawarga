@@ -444,6 +444,8 @@ export const buildFundsFromSettings = (settings, savedFunds = null) => {
     { id: 'DONASI', nama: 'Dana Donasi Warga', saldo: 0 },
   ];
   if (settings?.admin_fee_aktif) base.push({ id: 'JASA_ADMIN', nama: 'Jasa Admin', saldo: 0 });
+  // Bunga pinjaman (SQL 34): dompet pendapatan bunga hanya bila fitur bunga dinyalakan.
+  if (settings?.bunga_aktif === true && Number(settings?.bunga_persen) > 0) base.push({ id: 'BUNGA', nama: 'Pendapatan Bunga', saldo: 0 });
   ji.forEach(j => { if (!base.find(f => f.id === j.fund_id)) base.push({ id: j.fund_id, nama: 'Dana ' + j.nama, saldo: 0 }); });
 
   if (!savedFunds) return base;

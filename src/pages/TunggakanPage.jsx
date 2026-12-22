@@ -3,7 +3,8 @@ import { useOutletContext } from 'react-router-dom';
 import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
-import { fmt, fmtMonth, genMonths, getIuranStartMonth, getWargaIuranMulai, IURAN_MULAI_KEY, resolveIuranNominal, isIuranActiveForWarga, getEffectiveDawis, getUserEffectiveDawis } from '../utils';
+import { computeTunggakanIuran } from '../lib/tunggakanIuran';
+import { fmt, fmtMonth, genMonths, IURAN_MULAI_KEY, getEffectiveDawis, getUserEffectiveDawis } from '../utils';
 import { DEFAULT_JENIS_IURAN } from '../constants';
 import { sendPushBroadcast } from '../lib/pushNotifications';
 
@@ -63,8 +64,6 @@ export default function TunggakanPage() {
 
   const months = genMonths(settings?.iuran_mulai || '2025-01');
   const ji = settings?.jenis_iuran || DEFAULT_JENIS_IURAN;
-  const arisanById = new Map((arisans || []).map(a => [a.id, a]));
-  const arisanByFund = new Map((arisans || []).map(a => [a.fund_id || `FUND-${a.id}`, a]));
   const now = new Date();
   const curMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   const pastMonths = months.filter(m => m <= curMonth);
@@ -78,10 +77,6 @@ export default function TunggakanPage() {
     ? 'Semua Wilayah'
     : ((settings?.koordinator_list || []).find(k => k.id === coordinatorDawis)?.nama || ('Koordinator ' + (coordinatorDawis || '-')));
 
-  const komunitasMulai = settings?.iuran_mulai || '2025-01';
-  const iuranFundIds = new Set(ji
-    .filter(j => !(arisanById.get(j.arisan_id) || arisanByFund.get(j.fund_id)))
-    .map(j => j.fund_id));
 
   // Simpan bulan mulai ditagih warga (hanya data iuran warga, tidak menyentuh transaksi/saldo).
   async function setMulaiIuran(w, month) {
@@ -103,41 +98,17 @@ export default function TunggakanPage() {
     }
   }
 
-  const rekap = scopedWarga
-    .map(w => {
-      const tPerJenis = ji.map(j => {
-        const linkedArisan = arisanById.get(j.arisan_id) || arisanByFund.get(j.fund_id);
-        if (linkedArisan?.status === 'CLOSED') return { ...j, tunggakan: [], total: 0 };
-        const arisanBillingStart = linkedArisan?.round_started_at ? String(linkedArisan.round_started_at).slice(0, 7) : '';
-
-        const aktif = isIuranActiveForWarga(w, j, familyGroups);
-        if (!aktif) return { ...j, tunggakan: [], total: 0 };
-
-        const paid = new Set(
-          txns
-            .filter(t => t.jenis_txn === 'IURAN' && t.dana === j.fund_id && t.warga_id === w.id && t.bulan)
-            .map(t => t.bulan)
-        );
-
-        const nom = resolveIuranNominal(w, j);
-        // Arisan mengikuti putaran; iuran biasa mulai dari bulan mulai warga.
-        const startMonth = arisanBillingStart || getIuranStartMonth(w, settings, j);
-        const billingMonths = pastMonths.filter(m => m >= startMonth);
-        const tunggakan = billingMonths.filter(m => !paid.has(m));
-        return { ...j, tunggakan, total: tunggakan.length * nom };
-      });
-
-      const total = tPerJenis.reduce((sum, jenis) => sum + jenis.total, 0);
-      // Usulan bulan mulai: bayar iuran pertama warga lebih lambat dari mulai komunitas.
-      const bayarPertama = txns
-        .filter(t => t.jenis_txn === 'IURAN' && t.warga_id === w.id && t.bulan && iuranFundIds.has(t.dana))
-        .reduce((min, t) => (!min || t.bulan < min ? t.bulan : min), '');
-      const usulanMulai = (isAdmin || isBendahara) && !getWargaIuranMulai(w) && bayarPertama && bayarPertama > komunitasMulai
-        ? bayarPertama : '';
-      return { ...w, tPerJenis, total, usulanMulai };
-    })
-    .filter(w => w.total > 0)
-    .sort((a, b) => b.total - a.total);
+  // Rumus tunggakan bersama (sama dengan laporan Tunggakan), dipindah apa adanya.
+  const rekap = computeTunggakanIuran({
+    warga: scopedWarga,
+    txns,
+    settings,
+    jenisIuran: ji,
+    arisans,
+    familyGroups,
+    months: pastMonths,
+    suggestStart: !!(isAdmin || isBendahara),
+  });
 
   const grandTotal = rekap.reduce((sum, w) => sum + w.total, 0);
   const totalBulan = rekap.reduce((sum, w) => sum + w.tPerJenis.reduce((inner, jenis) => inner + jenis.tunggakan.length, 0), 0);

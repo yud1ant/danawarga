@@ -1,3 +1,4 @@
+import { KAS_SAJA_SETTINGS } from '../lib/fiturKomunitas';
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import useAppStore from '../store/appStore';
@@ -35,6 +36,7 @@ export default function RegisterPage() {
   const [form, setForm] = useState({
     nama_komunitas: '', nama_rt: '', jenis_komunitas: 'RT/RW',
     sebutan_anggota: 'Warga', sebutan_koordinator: 'Koordinator',
+    pakai_iuran: true,
     nama_admin: '', hp: '', password: '', konfirmasi: '',
   });
 
@@ -97,6 +99,8 @@ export default function RegisterPage() {
       iuran_mulai: new Date().toISOString().slice(0, 7),
       tabungan_keluarga_aktif: false,
       jenis_iuran: [{ id: 'IURAN1', nama: 'Iuran ' + form.nama_komunitas, fund_id: 'DANA_IURAN1', warna: '#dc2626', nominal_default: 0, masuk_cadangan: true, bisa_dipinjam: true }],
+      // Tanpa iuran bulanan: cukup kas masuk, keluar, dan laporan (mis. infaq masjid).
+      ...(form.pakai_iuran ? {} : KAS_SAJA_SETTINGS),
     };
 
     setLoading(true);
@@ -128,7 +132,9 @@ export default function RegisterPage() {
       const adminUser = {
         id: result.warga_id, tenant_id: tenantId, account_id: accountId,
         nama: result.nama_admin || adminName, hp: result.username || adminUsername,
-        roles: ['admin'], aktif: true, status: 'approved',
+        // SQL 31: pendaftar juga warga; iuran mulai bulan daftar (sama dengan yang disimpan server).
+        roles: ['admin', 'warga'], aktif: true, status: 'approved',
+        iuran: { _mulai: now.slice(0, 7) },
         created_at: now,
       };
       const membership = {
@@ -136,7 +142,7 @@ export default function RegisterPage() {
         account_id: accountId,
         tenant_id: tenantId,
         warga_id: adminUser.id,
-        roles: ['admin'],
+        roles: ['admin', 'warga'],
         status: 'approved',
         aktif: true,
         joined_at: now,
@@ -326,8 +332,42 @@ export default function RegisterPage() {
               label="Jenis Komunitas"
               options={JENIS_KOMUNITAS_OPTS.map(o => ({ id: o, nama: o }))}
               value={form.jenis_komunitas}
-              onChange={val => set('jenis_komunitas', val)}
+              onChange={val => setForm(p => ({
+                ...p,
+                jenis_komunitas: val,
+                // Masjid biasanya hanya mencatat kas (infaq), anggotanya disebut jamaah.
+                ...(val === 'Masjid' ? { pakai_iuran: false, sebutan_anggota: 'Jamaah' } : {}),
+                ...(p.jenis_komunitas === 'Masjid' && val !== 'Masjid' ? { pakai_iuran: true, sebutan_anggota: 'Warga' } : {}),
+              }))}
             />
+            <div className="field">
+              <label className="lbl">Pakai iuran bulanan?</label>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                {[
+                  { v: true, t: 'Ya, pakai iuran', d: 'Anggota bayar rutin tiap bulan' },
+                  { v: false, t: 'Tidak, kas saja', d: 'Catat masuk, keluar, laporan' },
+                ].map(o => (
+                  <button
+                    key={String(o.v)}
+                    type="button"
+                    onClick={() => set('pakai_iuran', o.v)}
+                    style={{
+                      textAlign: 'left', padding: '10px 12px', borderRadius: 12, cursor: 'pointer',
+                      border: form.pakai_iuran === o.v ? '2px solid #e11d48' : '1px solid #e2e8f0',
+                      background: form.pakai_iuran === o.v ? '#fff1f2' : '#fff',
+                    }}
+                  >
+                    <span style={{ display: 'block', fontSize: 13, fontWeight: 800, color: '#0f172a' }}>{o.t}</span>
+                    <span style={{ display: 'block', fontSize: 11, color: '#64748b', marginTop: 2 }}>{o.d}</span>
+                  </button>
+                ))}
+              </div>
+              {!form.pakai_iuran && (
+                <div style={{ fontSize: 11, color: '#64748b', marginTop: 6, lineHeight: 1.5 }}>
+                  Cocok untuk kas infaq, sumbangan, atau kegiatan. Iuran bisa dinyalakan nanti di Setting → Fitur aktif.
+                </div>
+              )}
+            </div>
             <div className="g2">
               <CustomSelect 
                 label="Sebutan Anggota"

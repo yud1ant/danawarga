@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { bungaJatuhTempo, ringkasBunga } from '../lib/bungaPinjaman';
 import { fmt, fmtDate, fmtMonth, getEffectiveDawis, todayStr } from '../utils';
 import IuranMonthPicker from './IuranMonthPicker';
 import TransactionProofUpload from './TransactionProofUpload';
@@ -36,6 +37,7 @@ const JENIS_LABEL = {
   simpanan_goal: 'Kantong',
   angsuran: 'Angsuran',
   biaya_admin: 'Biaya admin',
+  bunga: 'Bunga pinjaman',
   lain_lain: 'Lain-lain',
 };
 
@@ -342,20 +344,22 @@ export default function AdminMultiPaymentPage({
             )}
 
             {activeLoans.length > 0 && (
-              <Section title="Angsuran" subtotal={subtotal(['angsuran', 'biaya_admin'])}>
+              <Section title="Angsuran" subtotal={subtotal(['angsuran', 'biaya_admin', 'bunga'])}>
                 {activeLoans.map(loan => {
                   const sisa = Number(loan.sisa) || 0;
                   const n = loan.jenis_pelunasan === 'angsur' ? Math.max(1, Number(loan.jumlah_cicilan) || 1) : 1;
                   const cicilan = Math.min(sisa, Math.ceil((Number(loan.jumlah) || sisa) / n));
                   const nominal = Math.min(parseNominal(form.loanPayments[loan.id]), sisa);
                   const fee = loanFees[loan.id] || 0;
+                  const bunga = nominal > 0 ? bungaJatuhTempo(loan, nominal) : 0;
+                  const bungaInfo = ringkasBunga(loan);
                   return (
                     <div className="amp-loan" key={loan.id}>
                       <div className="amp-loan-head">
                         <strong>{loan.tujuan || 'Pinjaman'}</strong>
                         <span className={loan.status === 'TERLAMBAT' ? 'amp-tag late' : 'amp-tag ok'}>{loan.status === 'TERLAMBAT' ? 'Telat' : 'Aktif'}</span>
                       </div>
-                      <small>Sisa {fmt(sisa)}{n > 1 ? ` · cicilan ${fmt(cicilan)}` : ''}</small>
+                      <small>Sisa {fmt(sisa)}{n > 1 ? ` · cicilan ${fmt(cicilan)}` : ''}{bungaInfo ? ` · bunga ${bungaInfo.persen}%/bln, sisa bunga ${fmt(bungaInfo.sisa)}` : ''}</small>
                       {loan.pendingTransfer ? (
                         <div className="amp-warn">Ada pembayaran transfer pinjaman ini yang menunggu verifikasi. Proses laporan itu dulu.</div>
                       ) : (
@@ -366,6 +370,7 @@ export default function AdminMultiPaymentPage({
                             <MoneyInput value={form.loanPayments[loan.id]} onChange={v => setNested('loanPayments', loan.id, v)} ariaLabel={`Angsuran ${loan.tujuan || 'pinjaman'}`} />
                           </div>
                           {parseNominal(form.loanPayments[loan.id]) > sisa && <div className="amp-warn">Nominal dibatasi sisa pinjaman {fmt(sisa)}.</div>}
+                          {bunga > 0 && <div className="amp-note">+ Bunga {fmt(bunga)} otomatis ikut{nominal >= sisa ? ' (sisa bunga dilunasi)' : ''}.</div>}
                           {nominal >= sisa && fee > 0 && <div className="amp-note">+ Biaya admin pelunasan {fmt(fee)} otomatis ikut.</div>}
                         </>
                       )}

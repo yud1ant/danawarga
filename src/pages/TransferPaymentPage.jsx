@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
+import { bungaJatuhTempo } from '../lib/bungaPinjaman';
 import { useOutletContext, useLocation } from 'react-router-dom';
 import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
@@ -422,10 +423,19 @@ export default function TransferPaymentPage() {
             adminFeeFull: calcAdminFee(loan)
           }
         });
+        const bunga = bungaJatuhTempo(loan, nom);
+        if (bunga > 0) {
+          its.push({
+            jenis: 'bunga',
+            label: `Bunga: ${loan.tujuan || 'Pinjaman'}`,
+            nominal: bunga,
+            meta: { loan_id: loan.id }
+          });
+        }
         if (adminFee > 0) {
           its.push({
             jenis: 'biaya_admin',
-            label: 'Biaya Admin/Bunga (Pelunasan)',
+            label: 'Biaya Admin (Pelunasan)',
             nominal: adminFee,
             meta: { loan_id: loan.id }
           });
@@ -799,6 +809,7 @@ export default function TransferPaymentPage() {
                         const nominal = parseNominal(value);
                         const pending = pendingLoanPaymentIds.has(loan.id);
                         const adminFee = nominal >= sisa ? calcAdminFee(loan) : 0;
+                        const bungaTagih = nominal > 0 ? bungaJatuhTempo(loan, Math.min(nominal, sisa)) : 0;
                         return (
                           <div key={loan.id} style={{ background: '#fff', border: pending ? '2px solid #fcd34d' : '2px solid #f59e0b', borderRadius: 16, padding: 14 }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, marginBottom: 10 }}>
@@ -834,9 +845,14 @@ export default function TransferPaymentPage() {
                                   />
                                 </div>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8, fontSize: 10, color: '#64748b', fontWeight: 800 }}>
-                                  <span>Isi nominal angsuran</span>
+                                  <span>Isi nominal pokok angsuran</span>
                                   <span>Maks {fmt(sisa)}</span>
                                 </div>
+                                {bungaTagih > 0 && (
+                                  <div style={{ marginTop: 8, padding: '8px 10px', borderRadius: 10, background: '#fffbeb', color: '#b45309', fontSize: 11, fontWeight: 800 }}>
+                                    + Bunga {fmt(bungaTagih)}{nominal >= sisa ? ' (sisa bunga dilunasi)' : ''} ikut dibayar.
+                                  </div>
+                                )}
                                 {adminFee > 0 && (
                                   <div style={{ marginTop: 8, padding: '8px 10px', borderRadius: 10, background: '#f0fdf4', color: '#15803d', fontSize: 11, fontWeight: 800 }}>
                                     Pelunasan ikut menambahkan biaya admin {fmt(adminFee)}.
