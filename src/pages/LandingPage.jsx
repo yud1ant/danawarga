@@ -428,7 +428,7 @@ export default function LandingPage() {
     { icon: <IconWrap>{iconSet.dice}</IconWrap>, title: 'Arisan Digital', label: 'Arisan', accent: '#7c3aed', chips: ['Setoran', 'Kocok pemenang'], desc: 'Kelola grup arisan, setoran peserta, dan pengocokan pemenang dengan alur yang transparan untuk semua anggota.' },
     { icon: <IconWrap>{iconSet.chart}</IconWrap>, title: 'Laporan Transparan', label: 'Laporan', accent: '#0891b2', chips: ['Rekap', 'PDF'], desc: 'Pantau saldo, mutasi kas, rekap pembayaran, hingga laporan PDF supaya keuangan komunitas mudah dipertanggungjawabkan.' },
     { icon: <IconWrap>{iconSet.smartphone}</IconWrap>, title: 'Akses di Semua Perangkat', label: 'Akses', accent: '#0f766e', chips: ['HP', 'Laptop'], desc: 'Gunakan DANAWARGA dari smartphone, tablet, hingga laptop tanpa instalasi rumit, sehingga pengurus dan warga tetap mudah terhubung.' },
-    { icon: <IconWrap>{iconSet.sparkles}</IconWrap>, title: 'Fitur Lainnya yang Bermanfaat', label: 'Tambahan', accent: '#f97316', chips: ['Galeri', 'Arsip'], desc: 'Termasuk pencatatan keuangan pribadi, galeri foto, buku inventaris, notifikasi, pengingat, arsip digital, polling, migrasi Excel, dan berbagai fitur praktis lain untuk pengurus dan anggota.' },
+    { icon: <IconWrap>{iconSet.sparkles}</IconWrap>, title: 'Fitur Lainnya yang Bermanfaat', label: 'Tambahan', accent: '#f97316', chips: ['Inventaris', 'Arsip'], desc: 'Termasuk pencatatan keuangan pribadi, buku inventaris, notifikasi, pengingat, arsip digital, polling, migrasi Excel, dan berbagai fitur praktis lain untuk pengurus dan anggota.' },
   ];
 
   const demoAccounts = [

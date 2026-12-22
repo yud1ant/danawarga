@@ -1,20 +1,75 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { fmtDate } from '../utils';
 import useAdminMode from '../lib/useAdminMode';
+import { fetchPollingResults, sendPollingVote, legacyResults, isPollingClosed } from '../lib/pollingRpc';
+import { sendPushBroadcast } from '../lib/pushNotifications';
+
+const fmtDeadline = (iso) => {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+};
 
 export default function PollingPage() {
-  const { pollingList, addPolling, votePolling, closePolling, deletePolling } = useAppStore(useShallow(s => ({ pollingList: s.pollingList, addPolling: s.addPolling, votePolling: s.votePolling, closePolling: s.closePolling, deletePolling: s.deletePolling })));
+  const { pollingList, addPolling, votePolling, closePolling, deletePolling, activeCommunityId, settings, setSettings, setToast } = useAppStore(useShallow(s => ({
+    pollingList: s.pollingList, addPolling: s.addPolling, votePolling: s.votePolling, closePolling: s.closePolling, deletePolling: s.deletePolling,
+    activeCommunityId: s.activeCommunityId, settings: s.settings, setSettings: s.setSettings, setToast: s.setToast,
+  })));
   const { user, roles } = useAuthStore();
   
   const [showForm, setShowForm] = useState(false);
   const [pertanyaan, setPertanyaan] = useState('');
   const [opsi, setOpsi] = useState(['', '']);
+  const [berakhir, setBerakhir] = useState('');
+  const [kirimNotif, setKirimNotif] = useState(true);
+  // null = belum dicek, true = SQL 36 terpasang (suara di server), false = cara lama
+  const [serverSiap, setServerSiap] = useState(null);
+  const [hasil, setHasil] = useState({});
+  const [gantiPilihan, setGantiPilihan] = useState(null);
+  const [busyPoll, setBusyPoll] = useState(null);
 
   const realWargaId = user?.warga_id || user?.id;
   const isAdmin = useAdminMode(roles || [user?.role || 'warga']);
+  const hanyaAdmin = settings?.polling_hanya_admin === true;
+  const bolehBuat = isAdmin || !hanyaAdmin;
+
+  const muatHasil = useCallback(async () => {
+    if (!activeCommunityId) return;
+    const r = await fetchPollingResults(activeCommunityId, realWargaId);
+    if (r?.missingRpc) { setServerSiap(false); return; }
+    if (r?.ok) { setServerSiap(true); setHasil(r.results || {}); }
+  }, [activeCommunityId, realWargaId]);
+
+  useEffect(() => {
+    let alive = true;
+    const run = () => { if (alive) muatHasil(); };
+    run();
+    const t = setInterval(run, 20000);
+    return () => { alive = false; clearInterval(t); };
+  }, [muatHasil, pollingList.length]);
+
+  const hasilPoll = (poll) => (serverSiap ? (hasil[poll.id] || { opsi: {}, total: 0, pilihan_saya: null }) : legacyResults(poll, realWargaId));
+
+  const pilih = async (poll, opsiId) => {
+    if (busyPoll) return;
+    if (!serverSiap) {
+      votePolling(poll.id, opsiId, realWargaId);
+      setGantiPilihan(null);
+      return;
+    }
+    setBusyPoll(poll.id);
+    const r = await sendPollingVote(activeCommunityId, poll.id, opsiId, realWargaId);
+    setBusyPoll(null);
+    if (r?.ok) {
+      setGantiPilihan(null);
+      await muatHasil();
+    } else {
+      setToast?.(r?.error || 'Gagal mengirim pilihan.', 'error');
+    }
+  };
 
   const handleAddOpsi = () => setOpsi([...opsi, '']);
   const handleRemoveOpsi = (index) => setOpsi(opsi.filter((_, i) => i !== index));
@@ -30,14 +85,37 @@ export default function PollingPage() {
     const validOpsi = opsi.map(o => o.trim()).filter(Boolean);
     if (validOpsi.length < 2) return alert('Minimal harus ada 2 opsi jawaban yang diisi');
     
-    addPolling(pertanyaan, validOpsi, realWargaId);
+    let berakhirIso = null;
+    if (berakhir) {
+      const d = new Date(berakhir);
+      if (Number.isNaN(d.getTime()) || d.getTime() <= Date.now()) return alert('Batas waktu harus setelah sekarang.');
+      berakhirIso = d.toISOString();
+    }
+
+    const judul = pertanyaan.trim();
+    addPolling(judul, validOpsi, realWargaId, serverSiap ? berakhirIso : null);
+    if (isAdmin && kirimNotif && activeCommunityId) {
+      sendPushBroadcast({
+        tenant_id: activeCommunityId,
+        sender_id: user?.id,
+        sender_role: 'admin',
+        type: 'polling',
+        target_mode: 'all_warga',
+        title: '📊 Polling baru',
+        body: judul.length > 120 ? `${judul.slice(0, 117)}...` : judul,
+        url: '/polling',
+      }).catch(err => console.warn('[Polling] Notifikasi tidak terkirim:', err?.message || err));
+    }
     setPertanyaan('');
     setOpsi(['', '']);
+    setBerakhir('');
     setShowForm(false);
   };
 
-  const getTotalVotes = (poll) => poll.opsi.reduce((sum, o) => sum + o.votes.length, 0);
-  const hasVoted = (poll) => poll.opsi.some(o => o.votes.includes(realWargaId));
+  const ubahHanyaAdmin = (val) => {
+    setSettings(s => ({ ...s, polling_hanya_admin: val }));
+    setToast?.(val ? 'Sekarang hanya admin yang bisa membuat polling.' : 'Semua warga bisa membuat polling.', 'success');
+  };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -47,10 +125,19 @@ export default function PollingPage() {
           <h2 style={{ fontSize: 18, fontWeight: 800, margin: 0, color: '#1e293b' }}>📊 Jajak Pendapat</h2>
           <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>Ikuti polling untuk mengambil keputusan bersama</div>
         </div>
-        <button className="btn-primary btn-sm" onClick={() => setShowForm(!showForm)}>
-          {showForm ? 'Batal' : '+ Buat Polling'}
-        </button>
+        {bolehBuat && (
+          <button className="btn-primary btn-sm" onClick={() => setShowForm(!showForm)}>
+            {showForm ? 'Batal' : '+ Buat Polling'}
+          </button>
+        )}
       </div>
+
+      {isAdmin && serverSiap && (
+        <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 12, color: '#334155', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: '10px 12px', cursor: 'pointer' }}>
+          <input type="checkbox" checked={hanyaAdmin} onChange={e => ubahHanyaAdmin(e.target.checked)} />
+          <span><b>Hanya admin yang boleh membuat polling</b><br /><span style={{ color: '#64748b' }}>Warga tetap bisa memilih.</span></span>
+        </label>
+      )}
 
       {/* Form Buat Polling */}
       {showForm && (
@@ -73,6 +160,19 @@ export default function PollingPage() {
               ))}
               <button type="button" onClick={handleAddOpsi} style={{ background: 'transparent', border: '1px solid #1d4ed8', color: '#1d4ed8', padding: '6px 12px', borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: 'pointer', marginTop: 4 }}>+ Tambah Pilihan</button>
             </div>
+            {serverSiap && (
+              <div>
+                <label style={{ fontSize: 12, fontWeight: 600, color: '#475569', display: 'block', marginBottom: 4 }}>Batas waktu (opsional)</label>
+                <input type="datetime-local" value={berakhir} onChange={e => setBerakhir(e.target.value)} style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', boxSizing: 'border-box' }} />
+                <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>Kosongkan bila polling ditutup manual. Setelah lewat batas waktu, polling otomatis ditutup.</div>
+              </div>
+            )}
+            {isAdmin && (
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: '#334155' }}>
+                <input type="checkbox" checked={kirimNotif} onChange={e => setKirimNotif(e.target.checked)} />
+                Kirim notifikasi ke HP warga
+              </label>
+            )}
             {(() => {
               const hasPertanyaan = pertanyaan.trim() !== '';
               const validOpsiCount = opsi.map(o => o.trim()).filter(Boolean).length;
@@ -108,7 +208,7 @@ export default function PollingPage() {
             <p style={{ fontSize: 14, color: '#64748b', lineHeight: 1.6, maxWidth: 320, margin: '0 auto 30px' }}>
               Wujudkan keputusan yang adil dan transparan di komunitas Anda melalui Jajak Pendapat digital. Dari warga, untuk warga.
             </p>
-            {!showForm && (
+            {!showForm && bolehBuat && (
               <button 
                 className="btn-primary" 
                 style={{ padding: '16px 40px', borderRadius: 100, fontSize: 15, fontWeight: 800, background: '#16a34a', boxShadow: '0 10px 20px rgba(22,163,74,0.2)' }} 
@@ -142,10 +242,12 @@ export default function PollingPage() {
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           {pollingList.map(poll => {
-            const totalVotes = getTotalVotes(poll);
-            const userVoted = hasVoted(poll);
-            const isClosed = poll.status === 'closed';
-            const showResults = userVoted || isClosed;
+            const r = hasilPoll(poll);
+            const totalVotes = Number(r.total) || 0;
+            const myChoice = r.pilihan_saya || null;
+            const userVoted = !!myChoice;
+            const isClosed = isPollingClosed(poll);
+            const showResults = (userVoted || isClosed) && gantiPilihan !== poll.id;
             const canManage = isAdmin || poll.creatorId === realWargaId;
 
             return (
@@ -153,12 +255,16 @@ export default function PollingPage() {
                 {isClosed && <div style={{ position: 'absolute', top: 12, right: 12, background: '#f1f5f9', color: '#64748b', fontSize: 10, fontWeight: 800, padding: '4px 8px', borderRadius: 100 }}>DITUTUP</div>}
                 
                 <h3 style={{ fontSize: 16, fontWeight: 800, color: '#1e293b', margin: '0 0 4px 0', paddingRight: isClosed ? 60 : 0 }}>{poll.pertanyaan}</h3>
-                <div style={{ fontSize: 11, color: '#64748b', marginBottom: 16 }}>{fmtDate(poll.created_at)} • {totalVotes} suara</div>
+                <div style={{ fontSize: 11, color: '#64748b', marginBottom: 16 }}>
+                  {fmtDate(poll.created_at)} • {totalVotes} suara
+                  {poll.berakhir_pada && <> • {isClosed ? 'Berakhir' : 'Ditutup otomatis'} {fmtDeadline(poll.berakhir_pada)}</>}
+                </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                   {poll.opsi.map(o => {
-                    const myVote = o.votes.includes(realWargaId);
-                    const percentage = totalVotes === 0 ? 0 : Math.round((o.votes.length / totalVotes) * 100);
+                    const myVote = myChoice === o.id;
+                    const jumlah = Number(r.opsi?.[o.id]) || 0;
+                    const percentage = totalVotes === 0 ? 0 : Math.round((jumlah / totalVotes) * 100);
                     
                     if (showResults) {
                       return (
@@ -172,7 +278,7 @@ export default function PollingPage() {
                               <span style={{ fontSize: 13, fontWeight: myVote ? 800 : 600, color: myVote ? '#1e40af' : '#334155' }}>{o.teks}</span>
                             </div>
                             <div style={{ fontSize: 12, fontWeight: 700, color: '#64748b' }}>
-                              {percentage}% <span style={{ fontSize: 10, fontWeight: 400 }}>({o.votes.length})</span>
+                              {percentage}% <span style={{ fontSize: 10, fontWeight: 400 }}>({jumlah})</span>
                             </div>
                           </div>
                         </div>
@@ -181,12 +287,21 @@ export default function PollingPage() {
 
                     // Not voted yet & active
                     return (
-                      <button key={o.id} onClick={() => votePolling(poll.id, o.id, realWargaId)} style={{ padding: '10px 14px', borderRadius: 8, background: '#fff', border: '1px solid #cbd5e1', textAlign: 'left', fontSize: 14, fontWeight: 600, color: '#334155', cursor: 'pointer', transition: 'all 0.2s' }}>
-                        {o.teks}
+                      <button key={o.id} disabled={busyPoll === poll.id} onClick={() => pilih(poll, o.id)} style={{ padding: '10px 14px', borderRadius: 8, background: myVote ? '#eff6ff' : '#fff', border: `1px solid ${myVote ? '#93c5fd' : '#cbd5e1'}`, textAlign: 'left', fontSize: 14, fontWeight: 600, color: '#334155', cursor: busyPoll === poll.id ? 'wait' : 'pointer', transition: 'all 0.2s' }}>
+                        {o.teks}{myVote ? ' (pilihan Anda)' : ''}
                       </button>
                     );
                   })}
                 </div>
+
+                {serverSiap && userVoted && !isClosed && (
+                  <button
+                    onClick={() => setGantiPilihan(gantiPilihan === poll.id ? null : poll.id)}
+                    style={{ marginTop: 10, background: 'transparent', border: 'none', color: '#2563eb', fontSize: 12, fontWeight: 700, cursor: 'pointer', padding: 0 }}
+                  >
+                    {gantiPilihan === poll.id ? 'Batal ganti pilihan' : 'Ganti pilihan'}
+                  </button>
+                )}
 
                 {canManage && (
                   <div style={{ display: 'flex', gap: 12, marginTop: 16, paddingTop: 12, borderTop: '1px dashed #e2e8f0' }}>

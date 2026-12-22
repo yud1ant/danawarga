@@ -2,6 +2,12 @@
 // iuran_aktif kosong (komunitas lama) = aktif, supaya tidak ada yang berubah.
 export const isIuranAktif = settings => settings?.iuran_aktif !== false;
 
+// Saklar pinjaman (SQL 38): kosong = aktif, supaya komunitas lama tidak berubah.
+// Pinjaman hanya jalan bila simpan pinjam juga aktif.
+export const isPinjamanAktif = settings => settings?.sp_aktif !== false && settings?.pinjaman_aktif !== false;
+// Simpan pinjam aktif tapi pinjaman dimatikan: komunitas "simpanan saja".
+export const isSimpananSaja = settings => settings?.sp_aktif !== false && settings?.pinjaman_aktif === false;
+
 // "Kas saja": tanpa iuran, simpan pinjam, dan arisan. Contoh: kas infaq masjid.
 export const isKasSaja = settings =>
   !isIuranAktif(settings) && settings?.sp_aktif !== true && settings?.arisan_aktif !== true;

@@ -187,6 +187,11 @@ export default function PinjamanDetail({ loan, payments, isAdmin, isBendahara, s
             Diajukan {fmtDate(loan.tanggal)}
             {loan.tanggal_dicairkan && <> · <b style={{ color: '#0f172a' }}>Cair {fmtDate(String(loan.tanggal_dicairkan).slice(0, 10))}</b></>}
           </div>
+          {loan.admin_fee_dipotong === true && Number(loan.admin_fee) > 0 && (
+            <div style={{ fontSize: 11, color: '#0369a1', marginTop: 2 }}>
+              Jasa admin {fmt(loan.admin_fee)} dipotong saat cair{loan.admin_fee_lunas ? ' (lunas)' : ''} · diterima {fmt(Math.max(0, (Number(loan.jumlah) || 0) - Number(loan.admin_fee)))}
+            </div>
+          )}
         </div>
         <span className={PILL_CLS[loan.status] || 'pill pill-gray'}>{loan.status}</span>
       </div>

@@ -302,7 +302,7 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
             <div className="field">
               <label className="lbl">Role Tambahan</label>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 12 }}>
-                {['koordinator', 'bendahara', 'fotografer'].map(r => {
+                {['koordinator', 'bendahara'].map(r => {
                   const meta = roleHelp[r];
                   return (
                     <label key={r} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, cursor: 'pointer', fontSize: 13, fontWeight: 600, padding: 12, border: '1px solid #e2e8f0', borderRadius: 14, background: '#f8fafc' }}>

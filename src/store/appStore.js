@@ -819,6 +819,11 @@ const useAppStore = create((set, get) => ({
     }
     if (!get().ensureFreshLoanData()) return { success: false, msg: 'Data terbaru sedang dimuat.' };
     const settings = get().settings || {};
+    if (settings.pinjaman_aktif === false) {
+      const msg = 'Komunitas ini hanya membuka simpanan. Pengajuan pinjaman tidak tersedia.';
+      alert(msg);
+      return { success: false, msg };
+    }
     const maxCicilan = Math.max(1, Number(settings.pinjaman_max_cicilan) || 12);
     const jumlahCicilan = data.jenis_pelunasan === 'angsur' ? Math.max(1, Number(data.jumlah_cicilan) || 1) : 1;
     if (data.jenis_pelunasan === 'angsur' && jumlahCicilan > maxCicilan) {
@@ -858,6 +863,8 @@ const useAppStore = create((set, get) => ({
       tanggal_disetujui: null, created_at: new Date().toISOString(),
       // Bunga flat dikunci saat pengajuan (kosong bila fitur bunga mati).
       ...bungaUntukPengajuan({ ...data, jumlah_cicilan: jumlahCicilan }, settings),
+      // Jasa admin dipotong saat cair (SQL 37): dikunci per pinjaman.
+      ...(settings?.admin_fee_aktif && settings?.admin_fee_waktu === 'awal' ? { admin_fee_dipotong: true } : {}),
     };
     get().setLoans(p => [loan, ...p]);
     return { success: true, loan };
@@ -2508,16 +2515,19 @@ const useAppStore = create((set, get) => ({
     const changedPl = pickChangedRows('polling', prevPl, newPl);
     if (changedPl.length) sync.pollingList(changedPl, get().activeCommunityId);
   },
-  addPolling: (pertanyaan, opsiArray, creatorId) => {
+  addPolling: (pertanyaan, opsiArray, creatorId, berakhirPada = null) => {
     const item = {
       id: uid(),
       pertanyaan,
       opsi: opsiArray.map(o => ({ id: uid(), teks: o, votes: [] })),
       creatorId,
       status: 'active',
-      created_at: new Date().toISOString()
+      created_at: new Date().toISOString(),
+      // Kolom berakhir_pada baru ada setelah SQL 36; hanya dikirim bila diisi.
+      ...(berakhirPada ? { berakhir_pada: berakhirPada } : {}),
     };
     get().setPollingList(p => [item, ...p]);
+    return item;
   },
   votePolling: (pollId, opsiId, wargaId) => {
     get().setPollingList(p => p.map(poll => {

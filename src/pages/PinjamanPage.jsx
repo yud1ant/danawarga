@@ -225,6 +225,10 @@ export default function PinjamanPage() {
               Pengajuan baru bisa dibuat setelah pinjaman sebelumnya selesai atau tidak lagi dalam proses.
             </div>
           </div>
+        ) : settings?.pinjaman_aktif === false ? (
+          <div style={{ fontSize: 12, color: '#64748b', textAlign: 'center', padding: 12, background: '#f8fafc', borderRadius: 12 }}>
+            Komunitas ini hanya membuka simpanan. Pengajuan pinjaman tidak tersedia.
+          </div>
         ) : (
           <button className="btn-primary btn-block" onClick={() => (kunciSaya?.terkunci ? setKunciPopup(true) : setModal({ type: 'pinjaman_baru', saldoTabungan: mySaldo }))}>+ Ajukan Pinjaman</button>
         )

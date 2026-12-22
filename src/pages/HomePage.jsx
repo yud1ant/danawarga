@@ -487,6 +487,7 @@ export default function HomePage() {
               tone="rose"
               icon={<><path d="M4 7h16v11H4z" /><path d="M7 10h5" /><path d="M7 14h2" /><path d="M16 11v3" /></>}
             />
+            {(settings?.pinjaman_aktif !== false || homeFinanceSummary.sisaPinjaman > 0) && (
             <HomeMiniStat
               label="Sisa Pinjaman"
               value={homeFinanceSummary.sisaPinjaman > 0 ? fmt(homeFinanceSummary.sisaPinjaman) : 'Tidak ada'}
@@ -494,6 +495,7 @@ export default function HomePage() {
               valueColor={homeFinanceSummary.sisaPinjaman > 0 ? '#92400e' : '#64748b'}
               icon={<><path d="M8 6h8a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h8" /><path d="M12 4v16" /></>}
             />
+            )}
             <HomeMiniStat
               label="Iuran Terbayar"
               value={fmt(homeFinanceSummary.totalIuranTerbayar)}

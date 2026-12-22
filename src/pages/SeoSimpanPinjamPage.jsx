@@ -124,7 +124,7 @@ export default function SeoSimpanPinjamPage() {
           </p>
           <p>
             Selain simpan pinjam, DANAWARGA juga mendukung pencatatan iuran warga, kas masuk dan
-            keluar, arisan, laporan keuangan, data warga, pengumuman, galeri, polling, dan
+            keluar, arisan, laporan keuangan, data warga, pengumuman, polling, dan
             administrasi komunitas lainnya.
           </p>
 

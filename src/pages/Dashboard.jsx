@@ -88,14 +88,16 @@ export default function Dashboard() {
   );
   const displayFunds = fin.funds || funds;
   const spAktif = settings?.sp_aktif !== false;
+  // Simpanan saja (SQL 38): kartu pinjaman disembunyikan bila tidak ada pinjaman berjalan.
+  const pinjamanOn = spAktif && settings?.pinjaman_aktif !== false;
   const sebutan = settings?.sebutan_anggota || 'Warga';
   const punyaPinjamanBerjalan = fin.totalPiutang > 0 || fin.activeLoans.length > 0;
-  const tampilkanPinjamanAktif = spAktif || punyaPinjamanBerjalan;
+  const tampilkanPinjamanAktif = pinjamanOn || punyaPinjamanBerjalan;
 
   // Fintech style stat cards
   const statCards = [
     { label: 'Tercatat', value: fmtNum(fin.totalKas), color: '#3b82f6', icon: dashboardIcons.totalKas, bg: 'rgba(59, 130, 246, 0.05)', sub: 'Semua dana' },
-    ...(spAktif ? [
+    ...(pinjamanOn ? [
       { label: 'Tersedia', value: fmtNum(Math.max(0, fin.danaArsedia)), color: '#10b981', icon: dashboardIcons.tersedia, bg: 'rgba(16, 185, 129, 0.05)', sub: 'Bisa dipinjam' },
       { label: 'Piutang', value: fmtNum(fin.totalPiutang), color: '#ef4444', icon: dashboardIcons.piutang, bg: 'rgba(239, 68, 68, 0.05)', sub: fin.jumlahPeminjam + ' peminjam' },
       { label: 'Cadangan', value: fmtNum(fin.cadangan), color: '#f59e0b', icon: dashboardIcons.cadangan, bg: 'rgba(245, 158, 11, 0.05)', sub: 'Total cadangan' },

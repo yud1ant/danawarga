@@ -5,6 +5,7 @@ import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import useAdminMode from '../lib/useAdminMode';
+import { isPinjamanAktif } from '../lib/fiturKomunitas';
 
 export default function SimpanPinjamPage() {
   const [activeTab, setActiveTab] = useState('simpanan');
@@ -14,6 +15,7 @@ export default function SimpanPinjamPage() {
   const { user } = useAuthStore();
   const isAdmin = useAdminMode(user?.roles);
   const spAktif = settings?.sp_aktif !== false;
+  const pinjamanOn = isPinjamanAktif(settings);
   const showAdminImportTools = settings?.show_sp_import_tools === true;
   const fileInputRef = useRef(null);
 
@@ -178,8 +180,8 @@ export default function SimpanPinjamPage() {
         </div>
       )}
 
-      {/* Tab Switcher Internal */}
-      <div style={{ 
+      {/* Tab Switcher Internal (disembunyikan bila komunitas simpanan saja) */}
+      {pinjamanOn && <div style={{ 
         display: 'flex', 
         background: '#fff', 
         padding: '6px', 
@@ -234,11 +236,11 @@ export default function SimpanPinjamPage() {
         >
           🤝 Pinjaman
         </button>
-      </div>
+      </div>}
 
       {/* Render the actual page based on tab */}
       <div>
-        {activeTab === 'simpanan' ? <SimpananPage /> : <PinjamanPage />}
+        {activeTab === 'simpanan' || !pinjamanOn ? <SimpananPage /> : <PinjamanPage />}
       </div>
     </div>
   );

@@ -81,6 +81,13 @@ export const clearSuperadminSession = () => {
 export const superadminOverview = (token) =>
   callRpc('dw_superadmin_overview', { p_token: token });
 
+// ── Reset password admin komunitas oleh superadmin (SQL 35) ──
+export const superadminTenantAdmins = (token, tenantId) =>
+  callRpc('dw_superadmin_tenant_admins', { p_token: token, p_tenant_id: tenantId });
+
+export const superadminResetAdminPassword = (token, tenantId, username) =>
+  callRpc('dw_superadmin_reset_admin_password', { p_token: token, p_tenant_id: tenantId, p_username: username });
+
 // ── Info platform (saklar pengingat + pengumuman global), lihat file SQL 14 ──
 export const platformInfo = () => callRpc('dw_platform_info', {});
 

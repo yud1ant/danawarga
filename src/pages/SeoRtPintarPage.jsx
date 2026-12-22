@@ -140,7 +140,7 @@ export default function SeoRtPintarPage() {
           <h2>Administrasi Warga dalam Satu Tempat</h2>
           <p>
             Aplikasi RT pintar yang baik tidak hanya bicara soal uang. Pengurus juga membutuhkan
-            data warga, direktori, pengumuman, nomor penting, polling, galeri kegiatan, dan arsip
+            data warga, direktori, pengumuman, nomor penting, polling, dan arsip
             dokumen. Kebutuhan seperti ini sering muncul dalam kegiatan sehari-hari RT/RW.
           </p>
           <p>

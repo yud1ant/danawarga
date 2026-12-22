@@ -14,7 +14,7 @@ import { platformInfo } from '../../lib/passwordAuth';
 import PasswordReminderBanner from '../PasswordReminderBanner';
 import IdentityBanner from '../IdentityBanner';
 import IdentityGate from '../IdentityGate';
-import { hiddenTabIds } from '../../lib/fiturKomunitas';
+import { hiddenTabIds, isSimpananSaja } from '../../lib/fiturKomunitas';
 import CatatFab from '../CatatFab';
 import { readFabPref, readPfActive } from '../../lib/keuanganPribadi';
 import { getPersonalFinanceOwnerKey } from '../../lib/personalFinanceDb';
@@ -129,7 +129,6 @@ const ADMIN_TABS = [
   { id: 'support', icon: ICONS.support, label: 'Support', path: '/donasi' },
   { id: 'invite', icon: ICONS.invite, label: 'Undang Teman', path: '/invite' },
   { id: 'profil', icon: ICONS.profil, label: 'Profil', path: '/profil' },
-  { id: 'galeri', icon: ICONS.galeri, label: 'Galeri', path: '/galeri' },
   { id: 'kearsipan', icon: ICONS.kearsipan, label: 'Kearsipan', path: '/kearsipan' },
   TERMS_TAB,
 ];
@@ -154,7 +153,6 @@ const BENDAHARA_TABS = [
   { id: 'faq', icon: ICONS.faq, label: 'FAQ', path: '/faq' },
   { id: 'support', icon: ICONS.support, label: 'Support', path: '/donasi' },
   { id: 'profil', icon: ICONS.profil, label: 'Profil', path: '/profil' },
-  { id: 'galeri', icon: ICONS.galeri, label: 'Galeri', path: '/galeri' },
   { id: 'kearsipan', icon: ICONS.kearsipan, label: 'Kearsipan', path: '/kearsipan' },
   TERMS_TAB,
 ];
@@ -177,7 +175,6 @@ const KOORDINATOR_TABS = [
   { id: 'polling', icon: ICONS.polling, label: 'Polling', path: '/polling' },
   { id: 'support', icon: ICONS.support, label: 'Support', path: '/donasi' },
   { id: 'profil', icon: ICONS.profil, label: 'Profil', path: '/profil' },
-  { id: 'galeri', icon: ICONS.galeri, label: 'Galeri', path: '/galeri' },
   { id: 'kearsipan', icon: ICONS.kearsipan, label: 'Kearsipan', path: '/kearsipan' },
   TERMS_TAB,
 ];
@@ -193,7 +190,6 @@ const WARGA_TABS = [
   { id: 'shu', icon: ICONS.shu, label: 'Bagi Hasil', path: '/shu' },
   { id: 'inventaris', icon: ICONS.inventaris, label: 'Inventaris', path: '/inventaris' },
   { id: 'arisan', icon: ICONS.arisan, label: 'Arisan', path: '/arisan' },
-  { id: 'galeri', icon: ICONS.galeri, label: 'Galeri', path: '/galeri' },
   { id: 'kearsipan', icon: ICONS.kearsipan, label: 'Kearsipan', path: '/kearsipan' },
   { id: 'laporan', icon: ICONS.laporan, label: 'Laporan', path: '/laporan' },
   { id: 'donasi_warga', icon: ICONS.donasi, label: 'Donasi', path: '/donasi-warga' },
@@ -225,7 +221,6 @@ const PENABUNG_TABS = [
   { id: 'faq', icon: ICONS.faq, label: 'FAQ', path: '/faq' },
   { id: 'support', icon: ICONS.support, label: 'Support', path: '/donasi' },
   { id: 'invite', icon: ICONS.invite, label: 'Undang Teman', path: '/invite' },
-  { id: 'galeri', icon: ICONS.galeri, label: 'Galeri', path: '/galeri' },
   { id: 'kearsipan', icon: ICONS.kearsipan, label: 'Kearsipan', path: '/kearsipan' },
   TERMS_TAB,
 ];
@@ -239,7 +234,6 @@ const PENABUNG_EXTERNAL_TABS = [
   { id: 'direktori', icon: ICONS.warga, label: 'Warga', path: '/direktori' },
   { id: 'nomor_penting', icon: ICONS.nomorPenting, label: 'No Penting', path: '/nomor-penting' },
   { id: 'profil', icon: ICONS.profil, label: 'Profil', path: '/profil' },
-  { id: 'galeri', icon: ICONS.galeri, label: 'Galeri', path: '/galeri' },
   { id: 'faq', icon: ICONS.faq, label: 'FAQ', path: '/faq' },
   { id: 'support', icon: ICONS.support, label: 'Support', path: '/donasi' },
   TERMS_TAB,
@@ -263,7 +257,7 @@ function ExternalInternalOnlyNotice({ activeLabel }) {
         Akses Terbatas
       </h2>
       <p style={{ fontSize: 14, color: '#64748b', lineHeight: 1.6, margin: 0 }}>
-        Menu {activeLabel || 'ini'} tidak tersedia untuk role Penabung. Anda tetap bisa melihat simpanan, transaksi, galeri, direktori, nomor penting, donasi, dan profil.
+        Menu {activeLabel || 'ini'} tidak tersedia untuk role Penabung. Anda tetap bisa melihat simpanan, transaksi, direktori, nomor penting, donasi, dan profil.
       </p>
     </div>
   );
@@ -426,6 +420,8 @@ export default function AppLayout() {
   // Menu fitur yang dimatikan ikut hilang (iuran, simpan pinjam, arisan).
   const hiddenFeatureTabs = hiddenTabIds(settings);
   tabs = tabs.filter(t => !hiddenFeatureTabs.has(t.id));
+  // Komunitas simpanan saja (SQL 38): menu SIMPIN berganti nama SIMPAN.
+  if (isSimpananSaja(settings)) tabs = tabs.map(t => (t.id === 'simpan_pinjam' ? { ...t, label: 'SIMPAN' } : t));
   // Laporan warga aktif lagi setelah redesign 4 jenis laporan (21 Des 2026).
   const isWargaLaporanDisabled = () => false;
   const showLaporanRedesignToast = () => {
@@ -587,7 +583,7 @@ export default function AppLayout() {
 
   const activeModeId = effectiveMode;
   const setBadge = (tabId, effectiveMode = activeModeId) => {
-    if (tabId === 'simpan_pinjam' && settings?.sp_aktif === false) return 0;
+    if (tabId === 'simpan_pinjam' && (settings?.sp_aktif === false || isSimpananSaja(settings))) return 0;
     if (tabId === 'simpan_pinjam' && (effectiveMode === 'admin') && pendingLoans > 0) return pendingLoans;
     if (tabId === 'simpan_pinjam' && effectiveMode === 'bendahara' && pendingLoanForBendahara > 0) return pendingLoanForBendahara;
     if (tabId === 'transaksi' && (effectiveMode === 'admin' || effectiveMode === 'bendahara') && (pendingTransfer + pendingDawisCollections) > 0) return pendingTransfer + pendingDawisCollections;

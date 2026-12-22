@@ -45,6 +45,8 @@ export default function PinjamanForm({ onSubmit, onClose, user, settings, fin, d
   };
 
   const feeAktif = settings?.admin_fee_aktif;
+  // Pengajuan baru ikut setting; edit memakai pilihan yang terkunci di pinjaman.
+  const feeDipotong = feeAktif && (data?.id ? data?.admin_fee_dipotong === true : settings?.admin_fee_waktu === 'awal');
   const feePct = settings?.admin_fee_persen || 0;
   const feeMin = settings?.admin_fee_minimal || 0;
   const calculatedFee = +f.jumlah > 0 ? Math.round(+f.jumlah * (feePct / 100)) : 0;
@@ -252,7 +254,9 @@ export default function PinjamanForm({ onSubmit, onClose, user, settings, fin, d
         <div style={{ background: '#fefce8', border: '1px solid #fde047', borderRadius: 8, padding: '10px 12px', marginBottom: 12 }}>
           <div style={{ fontSize: 12, fontWeight: 700, color: '#854d0e', marginBottom: 4 }}>💰 Biaya Administrasi</div>
           <div style={{ fontSize: 12, color: '#713f12' }}>
-            Dikenakan biaya admin <strong>{feePct}%</strong> {feeMin > 0 ? `(Min. ${fmt(feeMin)})` : ''} sebesar <strong>{fmt(feeRp)}</strong> dibayar saat pelunasan.
+            Dikenakan biaya admin <strong>{feePct}%</strong> {feeMin > 0 ? `(Min. ${fmt(feeMin)})` : ''} sebesar <strong>{fmt(feeRp)}</strong> {feeDipotong
+              ? <>dipotong saat pencairan. Dana yang diterima: <strong>{fmt(Math.max(0, +f.jumlah - feeRp))}</strong>, cicilan tetap {fmt(+f.jumlah)}.</>
+              : 'dibayar saat pelunasan.'}
           </div>
         </div>
       )}
@@ -264,9 +268,9 @@ export default function PinjamanForm({ onSubmit, onClose, user, settings, fin, d
           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
             <span>Bunga {bungaPreview.bunga_persen}%/bln × {tenorBulan(bungaDraft)} bln</span><b>{fmt(bungaTotal)}</b>
           </div>
-          {feeAktif && <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Jasa admin (saat lunas)</span><b>{fmt(feeRp)}</b></div>}
+          {feeAktif && <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Jasa admin ({feeDipotong ? 'dipotong saat cair' : 'saat lunas'})</span><b>{fmt(feeRp)}</b></div>}
           <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px dashed #f59e0b', marginTop: 6, paddingTop: 6, fontSize: 13 }}>
-            <span style={{ fontWeight: 800 }}>Total dibayar</span><b>{fmt(+f.jumlah + bungaTotal + (feeAktif ? feeRp : 0))}</b>
+            <span style={{ fontWeight: 800 }}>Total dibayar</span><b>{fmt(+f.jumlah + bungaTotal + (feeAktif && !feeDipotong ? feeRp : 0))}</b>
           </div>
           {jadwal.length > 0 && (
             <div style={{ marginTop: 8, background: '#fff', borderRadius: 8, padding: '6px 8px', maxHeight: 160, overflowY: 'auto' }}>

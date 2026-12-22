@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { fmtDate } from '../../utils';
 import useSuperadminOverview, { fmtNumber, fmtRelative } from './useSuperadminOverview';
+import ResetAdminPasswordModal from './ResetAdminPasswordModal';
 
 const SORTS = {
   terbaru: { label: 'Terbaru daftar', fn: (a, b) => Date.parse(b.created_at || 0) - Date.parse(a.created_at || 0) },
@@ -13,6 +14,7 @@ export default function SuperAdminTenants() {
   const { data, loading, error, reload } = useSuperadminOverview();
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState('terbaru');
+  const [resetTenant, setResetTenant] = useState(null);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -40,8 +42,8 @@ export default function SuperAdminTenants() {
       )}
 
       <div style={{ background: 'rgba(59,130,246,.1)', border: '1px solid rgba(59,130,246,.3)', borderRadius: 8, padding: '10px 12px', fontSize: 12, color: '#bfdbfe' }}>
-        Aksi reset password admin dan bekukan komunitas sedang disiapkan ulang supaya benar-benar tersimpan di server.
-        Sementara ini, reset password warga dilakukan oleh admin komunitas masing-masing.
+        Reset password di sini khusus akun admin komunitas. Password warga tetap direset oleh admin komunitas masing-masing.
+        Aksi bekukan komunitas masih disiapkan.
       </div>
 
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
@@ -84,6 +86,12 @@ export default function SuperAdminTenants() {
                 <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
                   Terdaftar: {t.created_at ? fmtDate(t.created_at) : '-'} · Kode: {t.id}
                 </div>
+                <button
+                  onClick={() => setResetTenant(t)}
+                  style={{ marginTop: 8, background: 'rgba(245,158,11,.15)', color: '#fbbf24', border: '1px solid rgba(245,158,11,.35)', borderRadius: 8, padding: '5px 10px', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}
+                >
+                  🔑 Reset password admin
+                </button>
               </div>
 
               <div style={{ display: 'flex', gap: 16, flexShrink: 0, textAlign: 'right' }}>
@@ -104,6 +112,8 @@ export default function SuperAdminTenants() {
           );
         })}
       </div>
+
+      {resetTenant && <ResetAdminPasswordModal tenant={resetTenant} onClose={() => setResetTenant(null)} />}
     </div>
   );
 }

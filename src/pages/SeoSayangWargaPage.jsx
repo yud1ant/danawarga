@@ -90,7 +90,7 @@ export default function SeoSayangWargaPage() {
           <p>
             Jadi, jika aplikasi pemerintah berfokus pada pendataan dan intervensi layanan publik,
             DANAWARGA berfokus pada administrasi komunitas: iuran, kas, laporan, data warga,
-            pengumuman, arsip, galeri, arisan, dan simpan pinjam sesuai kebutuhan komunitas.
+            pengumuman, arsip, arisan, dan simpan pinjam sesuai kebutuhan komunitas.
           </p>
 
           <h2>Membantu Pengurus Lebih Peduli dengan Data</h2>

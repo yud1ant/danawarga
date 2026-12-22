@@ -346,6 +346,7 @@ export default function ArisanPage() {
   const [selectedWinner, setSelectedWinner] = useState(null);
   const [redrawSkipIds, setRedrawSkipIds] = useState([]);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [riwayatLengkap, setRiwayatLengkap] = useState(false);
   const [payoutArisan, setPayoutArisan] = useState(null);
   const [newGroup, setNewGroup] = useState({ nama: '', nominal: '', tgl_kocok: '1', winners_per_draw: 1 });
   const [paymentMonth, setPaymentMonth] = useState(currentMonth());
@@ -1198,9 +1199,19 @@ export default function ArisanPage() {
                 ? roundHistory.filter(item => item.event_id === latestHistoryItem.event_id)
                 : roundHistory.filter(item => getArisanHistoryMonth(item) === latestHistoryMonth))
             : [];
-          const latestDrawTitle = latestDrawGroup[0]
-            ? (getArisanHistoryMonth(latestDrawGroup[0]) ? fmtMonth(getArisanHistoryMonth(latestDrawGroup[0])) : `Periode ${latestDrawGroup[0].period_no || '-'}`)
+          const drawTitle = (item) => item
+            ? (getArisanHistoryMonth(item) ? fmtMonth(getArisanHistoryMonth(item)) : `Periode ${item.period_no || '-'}`)
             : '';
+          // Semua kocokan putaran ini, dikelompokkan per kocokan, terbaru di atas.
+          const drawGroupsList = roundHistory.reduce((acc, item) => {
+            const key = item.event_id || getArisanHistoryMonth(item) || item.period_no || item.id;
+            const found = acc.find(g => g.key === key);
+            if (found) found.items.push(item); else acc.push({ key, items: [item] });
+            return acc;
+          }, []).reverse();
+          const shownDrawGroups = latestDrawGroup.length === 0
+            ? []
+            : (riwayatLengkap ? drawGroupsList : [{ key: 'latest', items: latestDrawGroup }]);
           const acceptedParticipants = (a.participants || [])
             .filter(p => p.status === 'ACCEPTED')
             .map(p => ({ ...p, warga: wargaList.find(w => w.id === p.warga_id), winCount: getArisanWinCount(a, p.warga_id, roundNo) }))
@@ -1332,22 +1343,35 @@ export default function ArisanPage() {
               </div>
 
               <div style={{ marginTop: 12, borderTop: '1px solid #f1f5f9', paddingTop: 12, paddingBottom: 8 }}>
-                <div style={{ fontSize: 11, fontWeight: 800, color: '#64748b', marginBottom: 4 }}>RIWAYAT TERAKHIR:</div>
+                <div style={{ fontSize: 11, fontWeight: 800, color: '#64748b', marginBottom: 4 }}>{riwayatLengkap ? 'RIWAYAT PEMENANG PUTARAN INI:' : 'RIWAYAT TERAKHIR:'}</div>
                 {latestDrawGroup.length === 0 ? <div style={{ fontSize: 12, color: '#94a3b8' }}>Belum ada kocokan.</div> : (
-                  <div style={{ fontSize: 12, color: '#0f172a' }}>
-                    <div style={{ fontWeight: 900, marginBottom: 5 }}>{latestDrawTitle}</div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                      {[...latestDrawGroup]
-                        .sort((x, y) => Number(x.winner_order || x.period_no || 0) - Number(y.winner_order || y.period_no || 0))
-                        .map((item, idx) => (
-                          <div key={item.id || `${item.winner_id}-${idx}`} style={{ display: 'flex', alignItems: 'center', gap: 8, lineHeight: 1.35 }}>
-                            <span style={{ width: 20, height: 20, borderRadius: 999, background: '#eff6ff', color: '#2563eb', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontWeight: 900, flexShrink: 0 }}>
-                              {idx + 1}
-                            </span>
-                            <b>{wargaList.find(w => w.id === item.winner_id)?.nama || 'Pemenang'}</b>
-                          </div>
-                        ))}
-                    </div>
+                  <div style={{ fontSize: 12, color: '#0f172a', display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    {shownDrawGroups.map((group, gi) => (
+                      <div key={group.key} style={gi > 0 ? { borderTop: '1px dashed #e2e8f0', paddingTop: 10 } : undefined}>
+                        <div style={{ fontWeight: 900, marginBottom: 5 }}>{drawTitle(group.items[0])}</div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                          {[...group.items]
+                            .sort((x, y) => Number(x.winner_order || x.period_no || 0) - Number(y.winner_order || y.period_no || 0))
+                            .map((item, idx) => (
+                              <div key={item.id || `${item.winner_id}-${idx}`} style={{ display: 'flex', alignItems: 'center', gap: 8, lineHeight: 1.35 }}>
+                                <span style={{ width: 20, height: 20, borderRadius: 999, background: '#eff6ff', color: '#2563eb', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontWeight: 900, flexShrink: 0 }}>
+                                  {idx + 1}
+                                </span>
+                                <b>{wargaList.find(w => w.id === item.winner_id)?.nama || 'Pemenang'}</b>
+                              </div>
+                            ))}
+                        </div>
+                      </div>
+                    ))}
+                    {drawGroupsList.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => setRiwayatLengkap(v => !v)}
+                        style={{ alignSelf: 'flex-start', background: '#eff6ff', color: '#2563eb', border: 'none', borderRadius: 999, padding: '6px 12px', fontSize: 12, fontWeight: 800, cursor: 'pointer' }}
+                      >
+                        {riwayatLengkap ? 'Sembunyikan riwayat' : `Lihat bulan sebelumnya (${drawGroupsList.length - 1})`}
+                      </button>
+                    )}
                   </div>
                 )}
               </div>

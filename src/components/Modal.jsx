@@ -1521,8 +1521,21 @@ export default function Modal() {
               <p style={{ fontSize: 12, color: '#64748b', marginBottom: 16 }}>Siapkan bukti transfer atau dokumentasi penyerahan tunai.</p>
               
               <div className="card" style={{ background: '#f0fdf4', border: '1px solid #bcf0da', padding: 12, marginBottom: 16 }}>
-                <div style={{ fontSize: 11, color: '#15803d', fontWeight: 700 }}>NOMINAL PENCAIRAN:</div>
-                <div style={{ fontSize: 20, fontWeight: 900, color: '#166534' }}>{fmt(loan?.jumlah || 0)}</div>
+                {(() => {
+                  const jasaPotong = loan?.admin_fee_dipotong === true && !loan?.admin_fee_lunas ? (Number(loan?.admin_fee) || 0) : 0;
+                  if (jasaPotong <= 0) return (<>
+                    <div style={{ fontSize: 11, color: '#15803d', fontWeight: 700 }}>NOMINAL PENCAIRAN:</div>
+                    <div style={{ fontSize: 20, fontWeight: 900, color: '#166534' }}>{fmt(loan?.jumlah || 0)}</div>
+                  </>);
+                  return (<>
+                    <div style={{ fontSize: 11, color: '#15803d', fontWeight: 700 }}>SERAHKAN / TRANSFER KE PEMINJAM:</div>
+                    <div style={{ fontSize: 20, fontWeight: 900, color: '#166534' }}>{fmt(Math.max(0, (Number(loan?.jumlah) || 0) - jasaPotong))}</div>
+                    <div style={{ fontSize: 11, color: '#166534', marginTop: 6, lineHeight: 1.5 }}>
+                      Pokok pinjaman {fmt(loan?.jumlah || 0)} − jasa admin {fmt(jasaPotong)} (dipotong saat cair, masuk dompet Jasa Admin).
+                      Peminjam tetap mencicil {fmt(loan?.jumlah || 0)}.
+                    </div>
+                  </>);
+                })()}
               </div>
 
               <div className="field">

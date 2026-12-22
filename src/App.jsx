@@ -71,7 +71,6 @@ const KataWargaPage = lazy(() => import('./pages/KataWargaPage'));
 const NomorPentingPage = lazy(() => import('./pages/NomorPentingPage'));
 const PollingPage = lazy(() => import('./pages/PollingPage'));
 const FamilyPage = lazy(() => import('./pages/FamilyPage'));
-const GalleryPage = lazy(() => import('./pages/GalleryPage'));
 const KearsipanPage = lazy(() => import('./pages/KearsipanPage'));
 const KeuanganPribadiPage = lazy(() => import('./pages/KeuanganPribadiPage'));
 const InvitePage = lazy(() => import('./pages/InvitePage'));
@@ -309,7 +308,8 @@ export default function App() {
           <Route path="polling" element={<PollingPage />} />
           <Route path="keluarga" element={<FamilyPage />} />
           <Route path="keuangan-pribadi" element={<KeuanganPribadiPage />} />
-          <Route path="galeri" element={<GalleryPage />} />
+          {/* Galeri dinonaktifkan (22 Des 2026): cegah upload foto berlebihan. */}
+          <Route path="galeri" element={<Navigate to="/home" replace />} />
           <Route path="kearsipan" element={<KearsipanPage />} />
           <Route path="invite" element={<InvitePage />} />
           <Route path="syarat-ketentuan" element={<SyaratKetentuanPage />} />

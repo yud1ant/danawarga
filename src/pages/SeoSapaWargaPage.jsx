@@ -91,7 +91,7 @@ export default function SeoSapaWargaPage() {
           <p>
             Kalau aplikasi layanan publik biasanya menghubungkan warga dengan pemerintah, DANAWARGA
             lebih fokus pada kebutuhan internal komunitas: iuran, kas, data anggota, tunggakan,
-            pengumuman, arsip, galeri, laporan, dan fitur komunitas lain.
+            pengumuman, arsip, laporan, dan fitur komunitas lain.
           </p>
 
           <h2>Dari Menyapa Warga ke Mengelola Data Warga</h2>

@@ -14,6 +14,8 @@ export const LOAN_COLS = [
   'created_at', 'updated_at',
   // Bunga flat (SQL 34). Hanya ada di pinjaman berbunga; kunci kosong tidak pernah dikirim.
   'bunga_persen', 'bunga_per_bulan', 'bunga_total', 'bunga_terbayar',
+  // Jasa admin dipotong saat cair (SQL 37). Hanya dikirim bila bernilai.
+  'admin_fee_dipotong',
 ];
 export const LOAN_DATE_COLS = ['tanggal', 'tgl_lunas', 'tanggal_disetujui', 'tanggal_disetujui_admin', 'tanggal_dicairkan', 'tanggal_ditolak'];
 

@@ -287,7 +287,7 @@ function ToggleRow({ title, desc, checked, onChange, disabled, note }) {
 }
 
 export default function SettingsPage() {
-  const { settings, setSettings, activeCommunityId, funds, setFunds, setToast, setModal, closeModal, getFin, txns, familyGroups } = useAppStore(useShallow(s => ({ settings: s.settings, setSettings: s.setSettings, activeCommunityId: s.activeCommunityId, funds: s.funds, setFunds: s.setFunds, setToast: s.setToast, setModal: s.setModal, closeModal: s.closeModal, getFin: s.getFin, txns: s.txns, familyGroups: s.familyGroups, loans: s.loans, withdrawals: s.withdrawals, arisans: s.arisans })));
+  const { settings, setSettings, activeCommunityId, funds, setFunds, setToast, setModal, closeModal, getFin, txns, familyGroups, loans } = useAppStore(useShallow(s => ({ settings: s.settings, setSettings: s.setSettings, activeCommunityId: s.activeCommunityId, funds: s.funds, setFunds: s.setFunds, setToast: s.setToast, setModal: s.setModal, closeModal: s.closeModal, getFin: s.getFin, txns: s.txns, familyGroups: s.familyGroups, loans: s.loans, withdrawals: s.withdrawals, arisans: s.arisans })));
   
   const [f, setF] = useState({
     // ... (existing state)
@@ -386,6 +386,35 @@ export default function SettingsPage() {
       .catch(() => { if (alive) setBungaSiap(false); });
     return () => { alive = false; };
   }, []);
+  // Saklar pinjaman (SQL 38): hanya muncul & tersimpan setelah kolomnya ada.
+  const [pinjamanOn, setPinjamanOn] = useState(settings?.pinjaman_aktif !== false);
+  const [saklarPinjamanSiap, setSaklarPinjamanSiap] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    supabase.from('settings').select('pinjaman_aktif').limit(1)
+      .then(({ error }) => { if (alive) setSaklarPinjamanSiap(!error); })
+      .catch(() => { if (alive) setSaklarPinjamanSiap(false); });
+    return () => { alive = false; };
+  }, []);
+  const pinjamanBerjalan = (loans || []).filter(l => ['PENDING', 'MENUNGGU_BENDAHARA', 'DISETUJUI', 'AKTIF', 'TERLAMBAT'].includes(l.status));
+  const ubahSaklarPinjaman = (value) => {
+    if (!value && pinjamanBerjalan.length > 0) {
+      setToast(`Pinjaman belum bisa dimatikan: masih ada ${pinjamanBerjalan.length} pinjaman yang diajukan atau belum lunas. Selesaikan dulu.`, 'error');
+      return;
+    }
+    if (!value && !window.confirm('Matikan pinjaman? Menu dan pengajuan pinjaman disembunyikan; tabungan tetap jalan seperti biasa.')) return;
+    setPinjamanOn(value);
+  };
+  // Jasa admin dipotong saat cair: pilihan hanya muncul & tersimpan setelah SQL 37.
+  const [feeWaktu, setFeeWaktu] = useState(settings?.admin_fee_waktu === 'awal' ? 'awal' : 'akhir');
+  const [jasaAwalSiap, setJasaAwalSiap] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    supabase.from('loans').select('admin_fee_dipotong').limit(1)
+      .then(({ error }) => { if (alive) setJasaAwalSiap(!error); })
+      .catch(() => { if (alive) setJasaAwalSiap(false); });
+    return () => { alive = false; };
+  }, []);
 
   const saveSettings = () => {
     const fin = getFin();
@@ -438,6 +467,9 @@ export default function SettingsPage() {
       ...f,
       admin_fee_persen: Number(f.admin_fee_persen),
       admin_fee_minimal: Number(f.admin_fee_minimal),
+      ...(saklarPinjamanSiap ? { pinjaman_aktif: pinjamanOn !== false } : {}),
+      // Berlaku untuk pengajuan berikutnya; pinjaman yang sudah diajukan tetap.
+      ...(jasaAwalSiap ? { admin_fee_waktu: feeWaktu === 'awal' ? 'awal' : 'akhir' } : {}),
       // Bunga flat: berlaku untuk pengajuan berikutnya saja (pinjaman berjalan tetap).
       bunga_aktif: f.bunga_aktif === true && normalisasiPersen(f.bunga_persen) > 0,
       bunga_persen: normalisasiPersen(f.bunga_persen) || null,
@@ -567,7 +599,7 @@ export default function SettingsPage() {
 
           <SettingsMenuGroup title="Fitur">
             <SettingsMenuRow icon="🎛️" tint="green" title="Fitur aktif" desc="Iuran, simpan pinjam, arisan, tabungan keluarga, koordinator" status={`${[f.iuran_aktif !== false, f.sp_aktif, f.arisan_aktif, f.sp_aktif && f.tabungan_keluarga_aktif !== false, f.gunakan_koordinator].filter(Boolean).length} aktif`} onClick={() => openSection('fitur')} />
-            {f.sp_aktif && (
+            {f.sp_aktif && pinjamanOn && (
               <SettingsMenuRow icon="🐷" tint="green" title="Aturan pinjaman" desc="Batas, cicilan, biaya jasa, syarat" onClick={() => openSection('pinjaman')} />
             )}
             {f.gunakan_koordinator && (
@@ -627,6 +659,16 @@ export default function SettingsPage() {
               checked={f.sp_aktif}
               onChange={value => setF({ ...f, sp_aktif: value })}
             />
+            {saklarPinjamanSiap && (
+              <ToggleRow
+                title="Pinjaman"
+                desc={`${f.sebutan_anggota || 'Anggota'} bisa mengajukan pinjaman. Matikan bila komunitas hanya ingin menabung (menu jadi "Simpanan").`}
+                checked={f.sp_aktif && pinjamanOn}
+                disabled={!f.sp_aktif}
+                note={!f.sp_aktif ? 'Hanya bisa dipakai bila Simpan pinjam aktif.' : ''}
+                onChange={ubahSaklarPinjaman}
+              />
+            )}
             <ToggleRow
               title="Tabungan keluarga"
               desc="Anggota keluarga bisa menabung bersama dan membuat kantong impian (menu Keluargaku)."
@@ -1199,7 +1241,13 @@ export default function SettingsPage() {
               </div>
             )}
 
-            {f.sp_aktif && (
+            {f.sp_aktif && !pinjamanOn && (
+              <div style={{ fontSize: 13, color: '#64748b', lineHeight: 1.6 }}>
+                Pinjaman sedang dimatikan (komunitas simpanan saja). Nyalakan dulu di <button type="button" onClick={() => openSection('fitur')} style={{ border: 'none', background: 'none', padding: 0, color: '#e11d48', fontWeight: 800, cursor: 'pointer' }}>Fitur aktif</button>.
+              </div>
+            )}
+
+            {f.sp_aktif && pinjamanOn && (
               <>
                 <div className="field" style={{ marginBottom: 24 }}>
                   <label className="lbl">Biaya jasa pengelola pinjaman</label>
@@ -1221,8 +1269,23 @@ export default function SettingsPage() {
                        <RupiahInput inputMode="numeric" value={f.admin_fee_minimal} onChange={e => setF({...f, admin_fee_minimal: e.target.value})} disabled={!f.admin_fee_aktif} style={{ width: '100%', height: 48, paddingLeft: 60 }} placeholder="10000" />
                      </div>
                   </div>
+                  {jasaAwalSiap && (
+                    <div style={{ marginTop: 10 }}>
+                      <label className="lbl" style={{ fontSize: 12 }}>Waktu bayar jasa</label>
+                      <CustomSelect
+                        options={[
+                          { id: 'akhir', nama: 'Saat pelunasan (bawaan)' },
+                          { id: 'awal', nama: 'Dipotong saat pencairan' },
+                        ]}
+                        value={feeWaktu}
+                        onChange={val => setFeeWaktu(val === 'awal' ? 'awal' : 'akhir')}
+                      />
+                    </div>
+                  )}
                   <div style={{ fontSize: 11, color: '#64748b', marginTop: 8 }}>
-                    Pinjaman dicairkan utuh tanpa potongan. Biaya jasa dibayar peminjam saat pelunasan dan dicatat sebagai pendapatan Jasa Admin.
+                    {jasaAwalSiap && feeWaktu === 'awal'
+                      ? 'Jasa langsung dipotong saat pinjaman cair dan dicatat sebagai pendapatan Jasa Admin. Contoh: pinjam Rp1.000.000, jasa 2% = Rp20.000, peminjam menerima Rp980.000 dan tetap mencicil Rp1.000.000. Berlaku untuk pengajuan berikutnya; pinjaman yang sudah diajukan tidak berubah.'
+                      : 'Pinjaman dicairkan utuh tanpa potongan. Biaya jasa dibayar peminjam saat pelunasan dan dicatat sebagai pendapatan Jasa Admin.'}
                   </div>
                 </div>
 

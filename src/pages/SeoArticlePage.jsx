@@ -156,14 +156,14 @@ export default function SeoArticlePage() {
           <h2>Lebih dari Sekadar Catatan Keuangan</h2>
           <p>
             Pengelolaan RT/RW tidak hanya soal uang. Pengurus juga sering perlu mengelola data
-            warga, pengumuman, dokumen, polling, galeri kegiatan, hingga nomor penting. Karena itu,
+            warga, pengumuman, dokumen, polling, hingga nomor penting. Karena itu,
             aplikasi administrasi RT RW yang baik sebaiknya membantu pekerjaan pengurus secara
             lebih menyeluruh.
           </p>
           <p>
             DANAWARGA tidak hanya berfungsi sebagai aplikasi kas RT, tetapi juga sebagai alat bantu
             administrasi komunitas untuk data warga, pengumuman, direktori, polling, arsip dokumen,
-            galeri kegiatan, nomor penting, dan laporan RT/RW.
+            nomor penting, dan laporan RT/RW.
           </p>
 
           <h2>Kenapa Memilih DANAWARGA?</h2>
