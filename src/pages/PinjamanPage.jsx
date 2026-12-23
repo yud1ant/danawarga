@@ -234,6 +234,12 @@ export default function PinjamanPage() {
         )
       )}
 
+      {isAdmin && settings?.pinjaman_aktif !== false && (
+        <button className="btn-primary btn-block" onClick={() => setModal({ type: 'pinjaman_atas_nama' })}>
+          + Ajukan Pinjaman Atas Nama Warga
+        </button>
+      )}
+
       {isAdmin && (
         <button
           className="btn-ghost btn-block"

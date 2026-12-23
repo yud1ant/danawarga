@@ -4,7 +4,7 @@ import CustomSelect from './CustomSelect';
 import { getWithdrawalCapacity } from '../lib/withdrawalLiquidity';
 import RupiahInput from './RupiahInput';
 
-export default function TarikSimpananForm({ user, fin, txns, withdrawals, familyGroups, wargaList, onSubmit, onClose }) {
+export default function TarikSimpananForm({ user, fin, txns, withdrawals, familyGroups, wargaList, onSubmit, onClose, atasNama = '' }) {
   // Find family members
   const myFamily = useMemo(() => familyGroups.find(f => f.anggota.some(a => a.id === (user?.id || user?.warga_id))), [familyGroups, user]);
   const isKK = myFamily && myFamily.admin_id === (user?.id || user?.warga_id);
@@ -121,7 +121,7 @@ export default function TarikSimpananForm({ user, fin, txns, withdrawals, family
 
   return (
     <div>
-      <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 12 }}>Ajukan Penarikan Simpanan</h2>
+      {!atasNama && <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 12 }}>Ajukan Penarikan Simpanan</h2>}
       
       <div style={{ marginBottom: 16 }}>
         <CustomSelect 
@@ -168,7 +168,7 @@ export default function TarikSimpananForm({ user, fin, txns, withdrawals, family
                       {isMe ? '👤' : '👶'}
                     </div>
                     <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: 13, fontWeight: 700, color: isSelected ? '#1e40af' : '#1e293b' }}>{d.nama} {isMe ? '(Saya)' : ''}</div>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: isSelected ? '#1e40af' : '#1e293b' }}>{d.nama} {isMe && !atasNama ? '(Saya)' : ''}</div>
                       <div style={{ fontSize: 10, color: isSelected ? '#3b82f6' : '#64748b' }}>Saldo: {fmt(d.saldo)}</div>
                       {isLocked && (
                         <div style={{ fontSize: 10, color: '#b45309', fontWeight: 800, marginTop: 2 }}>

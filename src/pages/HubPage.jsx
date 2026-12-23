@@ -5,7 +5,7 @@ import useAuthStore from '../store/authStore';
 import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import { LOGO_SRC } from '../constants';
-import { COMMUNITY_REGISTRATION_ENABLED } from '../config/featureFlags';
+import { cekPendaftaran } from '../lib/saklarPendaftaran';
 import RegisterTermsModal from '../components/RegisterTermsModal';
 import {
   accountCache,
@@ -462,9 +462,9 @@ export default function HubPage() {
               </button>
               <button
                 type="button"
-                onClick={() => {
+                onClick={async () => {
                   setShowRegisterInfo(false);
-                  if (COMMUNITY_REGISTRATION_ENABLED) setShowRegisterTerms(true);
+                  if ((await cekPendaftaran({ batasMs: 1500 })).dibuka) setShowRegisterTerms(true);
                   else navigate('/register-community');
                 }}
                 style={{ flex: 1, padding: 14, borderRadius: 12, border: 'none', background: '#dc2626', color: '#fff', fontWeight: 800, cursor: 'pointer' }}

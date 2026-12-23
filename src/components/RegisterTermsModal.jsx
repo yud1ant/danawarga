@@ -70,7 +70,7 @@ export default function RegisterTermsModal({ onClose, onContinue }) {
             Syarat dan Ketentuan
           </div>
           <div style={{ color: '#64748b', fontSize: 13, lineHeight: 1.6 }}>
-            Pendaftaran komunitas DANAWARGA. Berlaku sejak April 2026. Versi 1.0.
+            Pendaftaran komunitas DANAWARGA. Berlaku sejak 30 Juni 2026. Versi 1.0.
           </div>
         </div>
 

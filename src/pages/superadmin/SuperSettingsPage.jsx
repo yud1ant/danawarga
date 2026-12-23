@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import useAppStore from '../../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
+import SaklarPendaftaran from './SaklarPendaftaran';
 import { fmt, fmtDate, compressImage, ls } from '../../utils';
 
 export default function SuperSettingsPage() {
@@ -8,7 +9,6 @@ export default function SuperSettingsPage() {
   const [qris, setQris] = useState(superSettings.qris || '');
   const [msg, setMsg] = useState(superSettings.msg || '');
   const [viewBukti, setViewBukti] = useState(null);
-  const [resetArmed, setResetArmed] = useState(false);
 
   // Force refresh from localStorage to ensure we see all global donations
   useEffect(() => {
@@ -30,20 +30,6 @@ export default function SuperSettingsPage() {
 
   const totalDukungan = platformDonations.reduce((s, d) => s + d.nominal, 0);
 
-  const handleFactoryReset = () => {
-    if (!resetArmed) {
-      setResetArmed(true);
-      return;
-    }
-    
-    // Hapus SEMUA isi localStorage tanpa kecuali
-    localStorage.clear();
-    sessionStorage.clear();
-    
-    // Force hard navigation keluar dari React SPA
-    window.location.replace('/register');
-  };
-
   return (
     <div style={{ paddingBottom: 40 }}>
       {/* Overlay Bukti */}
@@ -63,6 +49,8 @@ export default function SuperSettingsPage() {
 
       <div style={{ padding: '0 16px', display: 'flex', flexDirection: 'column', gap: 28 }}>
         
+        <SaklarPendaftaran />
+
         {/* Config Section */}
         <div style={{ background: '#ffffff', borderRadius: 24, padding: 28, boxShadow: '0 4px 20px rgba(0,0,0,.05)', border: '1px solid rgba(0,0,0,.05)' }}>
           <h3 style={{ fontSize: 18, fontWeight: 800, margin: '0 0 20px 0', color: '#1e293b', display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -157,40 +145,6 @@ export default function SuperSettingsPage() {
             </div>
           )}
         </div>
-
-        {/* Factory Reset Section */}
-        <div style={{ background: resetArmed ? '#7f1d1d' : '#fef2f2', borderRadius: 24, padding: 28, boxShadow: '0 4px 20px rgba(0,0,0,.05)', border: resetArmed ? '2px solid #ef4444' : '1px solid #fca5a5', marginTop: 8, transition: 'all .3s' }}>
-          <h3 style={{ fontSize: 18, fontWeight: 800, margin: '0 0 10px 0', color: resetArmed ? '#fca5a5' : '#991b1b', display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span style={{ fontSize: 18 }}>🚨</span> Danger Zone
-          </h3>
-          <p style={{ fontSize: 13, color: resetArmed ? '#fecaca' : '#b91c1c', marginBottom: 20 }}>
-            {resetArmed 
-              ? '⚠️ PERINGATAN: Klik sekali lagi untuk menghapus SEMUA data secara permanen. Tidak bisa dibatalkan!'
-              : <>Tindakan ini akan menghapus <strong>semua data secara permanen</strong>, termasuk semua tenant, data user, kas, dan transaksi. Aplikasi akan kembali seperti saat baru pertama kali diinstall.</>
-            }
-          </p>
-          <div style={{ display: 'flex', gap: 12 }}>
-            <button 
-              onClick={handleFactoryReset}
-              style={{ 
-                flex: 1, background: resetArmed ? '#ef4444' : '#dc2626', padding: '16px', fontSize: 15, fontWeight: 800, 
-                borderRadius: 14, boxShadow: '0 4px 12px rgba(220,38,38,.2)', border: 'none', cursor: 'pointer', color: 'white',
-                animation: resetArmed ? 'pulse 1s infinite' : 'none'
-              }}
-            >
-              {resetArmed ? '💣 KONFIRMASI — HAPUS SEMUA DATA' : '🔥 Factory Reset Aplikasi'}
-            </button>
-            {resetArmed && (
-              <button 
-                onClick={() => setResetArmed(false)}
-                style={{ padding: '16px 24px', fontSize: 14, fontWeight: 700, borderRadius: 14, background: 'rgba(255,255,255,.2)', color: '#fff', border: 'none', cursor: 'pointer' }}
-              >
-                Batal
-              </button>
-            )}
-          </div>
-        </div>
-
       </div>
     </div>
   );

@@ -305,6 +305,7 @@ export default function SimpananPage() {
       ) : (
         <button className="btn-success btn-block" onClick={() => setModal({ type: 'simpanan' })}>+ Input Simpanan Warga</button>
       )}
+      <button className="btn-danger btn-block" onClick={() => setModal({ type: 'tarik_atas_nama' })}>− Tarik Tabungan Atas Nama Warga</button>
 
       <div className="card">
         <div className="sec-title">Rekap Simpanan per Warga</div>

@@ -88,6 +88,10 @@ export const superadminTenantAdmins = (token, tenantId) =>
 export const superadminResetAdminPassword = (token, tenantId, username) =>
   callRpc('dw_superadmin_reset_admin_password', { p_token: token, p_tenant_id: tenantId, p_username: username });
 
+// ── Saklar pendaftaran komunitas baru (SQL 47). dibuka = null: hanya melihat ──
+export const superadminPendaftaran = (token, dibuka = null, pesan = null) =>
+  callRpc('dw_superadmin_pendaftaran', { p_token: token, p_dibuka: dibuka, p_pesan: pesan });
+
 // ── Info platform (saklar pengingat + pengumuman global), lihat file SQL 14 ──
 export const platformInfo = () => callRpc('dw_platform_info', {});
 

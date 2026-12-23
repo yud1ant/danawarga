@@ -23,6 +23,9 @@ async function callRpc(name, params) {
   }
 }
 
+// Saklar pendaftaran komunitas baru (SQL 47): { ok, dibuka, pesan }.
+export const pendaftaranInfo = () => callRpc('dw_pendaftaran_info', {});
+
 export const joinInfo = (tenantId, refId) =>
   callRpc('dw_join_info', { p_tenant: tenantId, p_ref: refId });
 

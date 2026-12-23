@@ -1,4 +1,6 @@
-const isEnabled = (value) => String(value || '').trim().toLowerCase() === 'true';
+// Menyala secara bawaan. Matikan hanya dengan mengisi 'false', supaya pengaturan yang
+// lupa diisi di Netlify tidak ikut mematikan fitur (terjadi 22 Des 2026).
+const isEnabled = (value) => String(value ?? '').trim().toLowerCase() !== 'false';
 
 export const FINANCIAL_BALANCE_ADMIN_ENABLED = isEnabled(
   import.meta.env.VITE_FINANCIAL_BALANCE_ADMIN_ENABLED,
@@ -31,12 +33,4 @@ export const DAWIS_COLLECTION_RPC_ENABLED = isEnabled(
 
 export const FINANCIAL_SNAPSHOT_COMPARE_ENABLED = isEnabled(
   import.meta.env.VITE_FINANCIAL_SNAPSHOT_COMPARE_ENABLED,
-);
-
-// Pendaftaran komunitas baru. DITUTUP secara default (7 Nov 2026) selama perbaikan
-// keamanan password/RLS. Buka lagi dengan VITE_COMMUNITY_REGISTRATION_ENABLED=true.
-// Catatan: ini hanya menutup alur di aplikasi; database masih menerima tulis dari
-// anon key sampai Fase A/B keamanan selesai.
-export const COMMUNITY_REGISTRATION_ENABLED = isEnabled(
-  import.meta.env.VITE_COMMUNITY_REGISTRATION_ENABLED,
 );

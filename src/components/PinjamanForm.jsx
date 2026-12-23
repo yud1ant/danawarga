@@ -8,7 +8,7 @@ import { bungaUntukEdit, bungaUntukPengajuan, jadwalAngsuran, tenorBulan } from 
 
 const TUJUAN = ['Kebutuhan rumah tangga', 'Pendidikan', 'Kesehatan', 'Usaha', 'Lainnya'];
 
-export default function PinjamanForm({ onSubmit, onClose, user, settings, fin, data, terapkanAturan = false, saldoTabungan = 0 }) {
+export default function PinjamanForm({ onSubmit, onClose, user, settings, fin, data, terapkanAturan = false, saldoTabungan = 0, atasNama = '' }) {
   const [f, setF] = useState(data ? {
     jumlah: String(data.jumlah || ''), tujuan: data.tujuan || '',
     jenis_pelunasan: data.jenis_pelunasan || 'sekaligus',
@@ -98,7 +98,7 @@ export default function PinjamanForm({ onSubmit, onClose, user, settings, fin, d
 
   return (
     <div>
-      <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 16 }}>{data ? '✏️ Edit Pengajuan' : 'Ajukan Pinjaman'}</h2>
+      {!atasNama && <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 16 }}>{data ? '✏️ Edit Pengajuan' : 'Ajukan Pinjaman'}</h2>}
 
       <div className="field">
         <label className="lbl">Jumlah Pinjaman (Rp)</label>
@@ -108,7 +108,7 @@ export default function PinjamanForm({ onSubmit, onClose, user, settings, fin, d
         </div>}
         {plafon && !aturanError && (
           <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
-            Batas pinjaman Anda: {fmt(plafon.nilai)}{plafon.sumber === 'tabungan' ? ` (${plafon.kali}× saldo tabungan)` : ''}
+            Batas pinjaman {atasNama || 'Anda'}: {fmt(plafon.nilai)}{plafon.sumber === 'tabungan' ? ` (${plafon.kali}× saldo tabungan)` : ''}
           </div>
         )}
         {aturanError && <div style={{ fontSize: 11, color: '#dc2626', fontWeight: 700, marginTop: 2 }}>⚠ {aturanError}</div>}
@@ -239,7 +239,7 @@ export default function PinjamanForm({ onSubmit, onClose, user, settings, fin, d
 
       {f.metode === 'transfer' && (
         <div>
-          <div className="alert-i" style={{ fontSize: 11, marginBottom: 10 }}>Dana akan ditransfer ke rekening Anda.</div>
+          <div className="alert-i" style={{ fontSize: 11, marginBottom: 10 }}>Dana akan ditransfer ke rekening {atasNama || 'Anda'}.</div>
           <div className="field"><label className="lbl">Nama Bank</label><input type="text" value={f.rek_bank} onChange={e => setF(p => ({ ...p, rek_bank: e.target.value }))} placeholder="BCA, Mandiri, BRI..." /></div>
           <div className="field"><label className="lbl">Nomor Rekening</label><input type="text" inputMode="numeric" value={f.rek_nomor} onChange={e => setF(p => ({ ...p, rek_nomor: e.target.value }))} placeholder="1234567890" /></div>
           <div className="field"><label className="lbl">Nama Pemilik Rekening</label><input type="text" value={f.rek_nama} onChange={e => setF(p => ({ ...p, rek_nama: e.target.value }))} placeholder="Sesuai buku tabungan" /></div>
@@ -293,7 +293,9 @@ export default function PinjamanForm({ onSubmit, onClose, user, settings, fin, d
           <span style={{ fontSize: 16 }}>🛡️</span> Verifikasi Persetujuan
         </div>
         <p style={{ fontSize: 12, color: '#475569', lineHeight: 1.6, marginBottom: 16 }}>
-          Demi keamanan dan komitmen bersama, silakan ketik kalimat <b>SAYA SETUJU</b> di bawah ini untuk mengonfirmasi pengajuan pinjaman Anda.
+          {atasNama
+            ? <>Pastikan {atasNama} sudah menyetujui jumlah, cicilan, dan ketentuan di atas. Ketik <b>SAYA SETUJU</b> sebagai konfirmasi.</>
+            : <>Demi keamanan dan komitmen bersama, silakan ketik kalimat <b>SAYA SETUJU</b> di bawah ini untuk mengonfirmasi pengajuan pinjaman Anda.</>}
         </p>
         
         <input 

@@ -487,3 +487,27 @@ export function KebijakanPrivasiPage() {
     />
   );
 }
+
+export function SeoPengurusSajaPage() {
+  return (
+    <SeoPillarArticle
+      path="/aplikasi-kas-rt-tanpa-warga-pakai-aplikasi"
+      topic="Memakai DANAWARGA oleh pengurus atau bendahara saja, tanpa warga login"
+      audience="Pengurus dan bendahara yang warganya belum memakai aplikasi"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/cara-pindah-catatan-manual-ke-digital/', label: 'Cara Pindah dari Buku' }}
+    />
+  );
+}
+
+export function SeoPindahDigitalPage() {
+  return (
+    <SeoPillarArticle
+      path="/cara-pindah-catatan-manual-ke-digital"
+      topic="Pindah dari buku kas ke aplikasi: impor warga, isi manual & Saldo Awal"
+      audience="Pengurus dan bendahara yang masih memakai catatan manual"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/panduan-migrasi-excel-ke-danawarga/', label: 'Panduan dari Excel' }}
+    />
+  );
+}

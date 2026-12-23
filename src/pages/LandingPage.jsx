@@ -2,7 +2,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useRef } from 'react';
 import { LOGO_SRC, BRAND_NAME, BRAND_TAGLINE, BRAND_COPYRIGHT } from '../constants';
-import { COMMUNITY_REGISTRATION_ENABLED } from '../config/featureFlags';
+import { cekPendaftaran } from '../lib/saklarPendaftaran';
 import { HOME_COMPARISON_TABLE, INTRO_VIDEO, LANDING_FAQS, YOUTUBE_CHANNEL_URL } from '../seo/seoCatalog';
 import { useSeoHead } from '../seo/useSeoHead';
 import RegisterTermsModal from '../components/RegisterTermsModal';
@@ -932,11 +932,11 @@ export default function LandingPage() {
           <div className="dw-hero-item dw-hero-badge" style={{ display: 'inline-block', background: 'rgba(255,255,255,.15)', borderRadius: 20, padding: '4px 16px', fontSize: 12, fontWeight: 700, letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 18 }}>
             Demo Akun
           </div>
-          <h2 className="dw-hero-item" style={{ fontSize: 'clamp(34px, 7vw, 56px)', fontWeight: 900, lineHeight: 1.04, margin: '0 0 16px', color: '#fff' }}>
-            COBA AJA DULU
+          <h2 className="dw-hero-item" style={{ fontSize: 'clamp(29px, 5vw, 44px)', fontWeight: 900, lineHeight: 1.04, margin: '0 0 16px', color: '#fff' }}>
+            Kenalan Dulu dengan DANAWARGA
           </h2>
           <p className="dw-hero-item" style={{ fontSize: 14, lineHeight: 1.65, opacity: 0.92, maxWidth: 600, margin: '0 auto 28px' }}>
-            Silahkan masuk pakai akun demo di bawah ini untuk merasakan sensasi DANAWARGA. Kalau belum cocok, coba lagi pelan-pelan, mungkin kita belum sepenuhnya saling memahami, tapi percayalah aku serius (membuat aplikasi ini).
+            Setiap lingkungan punya kebiasaan sendiri. Coba dulu dengan akun demo, ajak bendahara dan pengurus lain melihatnya, lalu putuskan bersama apakah DANAWARGA cocok untuk komunitas Anda.
           </p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 16, maxWidth: 340, margin: '0 auto 24px', textAlign: 'left' }}>
             {demoAccounts.map(account => (
@@ -1364,9 +1364,9 @@ export default function LandingPage() {
               </button>
               <button
                 type="button"
-                onClick={() => {
+                onClick={async () => {
                   setShowRegisterInfo(false);
-                  if (COMMUNITY_REGISTRATION_ENABLED) setShowRegisterTerms(true);
+                  if ((await cekPendaftaran({ batasMs: 1500 })).dibuka) setShowRegisterTerms(true);
                   else navigate('/register');
                 }}
                 style={{ flex: 1, padding: 14, borderRadius: 12, border: 'none', background: '#dc2626', color: '#fff', fontWeight: 800, cursor: 'pointer' }}

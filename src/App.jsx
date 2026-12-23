@@ -20,6 +20,8 @@ const SeoRtRwResmiPage = lazy(() => import('./pages/SeoRtRwResmiPage'));
 const SeoApaItuDanawargaPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoApaItuDanawargaPage })));
 const SeoProyekSosialPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoProyekSosialPage })));
 const KebijakanPrivasiPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.KebijakanPrivasiPage })));
+const SeoPindahDigitalPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoPindahDigitalPage })));
+const SeoPengurusSajaPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoPengurusSajaPage })));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
 const SeoArisanGratisPage = lazy(() => import('./pages/SeoArisanKasPages').then(m => ({ default: m.SeoArisanGratisPage })));
 const SeoBukuKasExcelPage = lazy(() => import('./pages/SeoArisanKasPages').then(m => ({ default: m.SeoBukuKasExcelPage })));
@@ -292,6 +294,8 @@ export default function App() {
         <Route path="/aplikasi-rt-gratis-proyek-sosial" element={<SeoProyekSosialPage />} />
         <Route path="/kebijakan-privasi" element={<KebijakanPrivasiPage />} />
         <Route path="/panduan" element={<PanduanPage />} />
+        <Route path="/cara-pindah-catatan-manual-ke-digital" element={<SeoPindahDigitalPage />} />
+        <Route path="/aplikasi-kas-rt-tanpa-warga-pakai-aplikasi" element={<SeoPengurusSajaPage />} />
         <Route path="/about" element={<AboutPage />} />
         <Route path="/aplikasi-arisan-gratis" element={<SeoArisanGratisPage />} />
         <Route path="/buku-kas-rt-excel" element={<SeoBukuKasExcelPage />} />

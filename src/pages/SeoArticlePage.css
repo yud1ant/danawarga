@@ -220,6 +220,10 @@
   padding-left: 22px;
 }
 
+.seo-article-content ol {
+  list-style: decimal;
+}
+
 .seo-article-content ol li {
   margin-bottom: 8px;
 }

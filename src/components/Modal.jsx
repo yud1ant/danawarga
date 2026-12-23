@@ -26,6 +26,8 @@ import TransactionProofUpload from './TransactionProofUpload';
 import PengeluaranForm from './PengeluaranForm';
 import PinjamanForm from './PinjamanForm';
 import PinjamanAwalForm from './PinjamanAwalForm';
+import AjukanAtasNama from './AjukanAtasNama';
+import { bisaAjukanPenarikanWarga, bisaAjukanPinjamanWarga, catatanPengurus } from '../lib/pengajuanPengurus';
 import PinjamanDetail from './PinjamanDetail';
 import WargaForm from './WargaForm';
 import TarikSimpananForm from './TarikSimpananForm';
@@ -916,7 +918,7 @@ export default function Modal() {
     loans, payments, txns, withdrawals, arisans, familyGroups, setFamilyGroups
   } = useAppStore(useShallow(s => ({ modal: s.modal, closeModal: s.closeModal, setModal: s.setModal, settings: s.settings, wargaList: s.wargaList, activeCommunityId: s.activeCommunityId, loans: s.loans, payments: s.payments, txns: s.txns, withdrawals: s.withdrawals, arisans: s.arisans, familyGroups: s.familyGroups, setFamilyGroups: s.setFamilyGroups })));
   const { user } = useAuthStore();
-  const store = useAppStore(useShallow(s => ({ activeCommunityId: s.activeCommunityId, addDawisCollectionItem: s.addDawisCollectionItem, addDawisCollectionItems: s.addDawisCollectionItems, addParticipant: s.addParticipant, bayarAngsuran: s.bayarAngsuran, addTxn: s.addTxn, applyCommittedBalanceTransaction: s.applyCommittedBalanceTransaction, applyCommittedFundTransfer: s.applyCommittedFundTransfer, approveLoan: s.approveLoan, cairkanLoan: s.cairkanLoan, dawisCollections: s.dawisCollections, editLoan: s.editLoan, funds: s.funds, getFin: s.getFin, importInitialLoan: s.importInitialLoan, isUsernameTakenGlobal: s.isUsernameTakenGlobal, loanDisbursements: s.loanDisbursements, markArisanWinner: s.markArisanWinner, normalizeUsername: s.normalizeUsername, refreshCommunityFromCloud: s.refreshCommunityFromCloud, rejectLoan: s.rejectLoan, restructureLoan: s.restructureLoan, setArisans: s.setArisans, setSettings: s.setSettings, setWargaList: s.setWargaList, setWargaListLocal: s.setWargaListLocal, startNewArisanRound: s.startNewArisanRound, submitLoan: s.submitLoan, submitWithdrawal: s.submitWithdrawal, transferReports: s.transferReports, unmarkArisanWinner: s.unmarkArisanWinner, loans: s.loans, settings: s.settings, txns: s.txns, withdrawals: s.withdrawals, arisans: s.arisans })));
+  const store = useAppStore(useShallow(s => ({ activeCommunityId: s.activeCommunityId, addDawisCollectionItem: s.addDawisCollectionItem, addDawisCollectionItems: s.addDawisCollectionItems, addParticipant: s.addParticipant, bayarAngsuran: s.bayarAngsuran, addTxn: s.addTxn, applyCommittedBalanceTransaction: s.applyCommittedBalanceTransaction, applyCommittedFundTransfer: s.applyCommittedFundTransfer, approveLoan: s.approveLoan, cairkanLoan: s.cairkanLoan, dawisCollections: s.dawisCollections, editLoan: s.editLoan, funds: s.funds, getFin: s.getFin, importInitialLoan: s.importInitialLoan, isUsernameTakenGlobal: s.isUsernameTakenGlobal, loanDisbursements: s.loanDisbursements, markArisanWinner: s.markArisanWinner, normalizeUsername: s.normalizeUsername, refreshCommunityFromCloud: s.refreshCommunityFromCloud, rejectLoan: s.rejectLoan, restructureLoan: s.restructureLoan, setArisans: s.setArisans, setSettings: s.setSettings, setWargaList: s.setWargaList, setWargaListLocal: s.setWargaListLocal, startNewArisanRound: s.startNewArisanRound, submitLoan: s.submitLoan, loanUnlocks: s.loanUnlocks, submitWithdrawal: s.submitWithdrawal, transferReports: s.transferReports, unmarkArisanWinner: s.unmarkArisanWinner, loans: s.loans, settings: s.settings, txns: s.txns, withdrawals: s.withdrawals, arisans: s.arisans })));
   const finance = store.getFin();
   const effectiveCashByFund = Object.fromEntries((finance?.funds || []).map(fund => [
     fund.id,
@@ -1413,6 +1415,48 @@ export default function Modal() {
                 url: '/simpan-pinjam',
               });
               closeModal();
+            })}
+            onClose={closeModal}
+          />
+        )}
+
+        {modal.type === 'pinjaman_atas_nama' && bisaAjukanPinjamanWarga(user) && (
+          <AjukanAtasNama
+            jenis="pinjaman" settings={settings} fin={store.getFin()} wargaList={wargaList}
+            loans={loans} payments={payments} loanUnlocks={store.loanUnlocks} txns={txns} familyGroups={familyGroups}
+            onSubmit={(d, warga) => requestTransactionConfirm(`Ajukan pinjaman ${fmt(+d.jumlah)} atas nama ${warga.nama}?`, () => {
+              const res = store.submitLoan({ ...d, keterangan: catatanPengurus(d.keterangan, user) }, warga);
+              if (res?.success === false) return;
+              notifyApprovers({
+                tenantId: activeCommunityId,
+                sender: user,
+                roles: settings?.approval_2tahap ? ['admin'] : ['admin', 'bendahara'],
+                title: 'Pengajuan Pinjaman Baru',
+                body: `${user?.nama || 'Pengurus'} mengajukan pinjaman atas nama ${warga.nama} dan menunggu approval.`,
+                url: '/simpan-pinjam',
+              });
+              setModal({ type: 'success_msg', msg: `Pengajuan pinjaman ${warga.nama} tersimpan. Saldo belum berubah. Setelah disetujui, pinjaman dicairkan dari halaman Pinjaman.` });
+            })}
+            onClose={closeModal}
+          />
+        )}
+
+        {modal.type === 'tarik_atas_nama' && bisaAjukanPenarikanWarga(user) && (
+          <AjukanAtasNama
+            jenis="penarikan" settings={settings} fin={store.getFin()} wargaList={wargaList}
+            txns={txns} withdrawals={withdrawals} familyGroups={familyGroups}
+            onSubmit={(d, warga) => requestTransactionConfirm(`Ajukan penarikan tabungan ${fmt(+d.jumlah)} atas nama ${warga.nama}?`, () => {
+              const res = store.submitWithdrawal(d.target_id, d.target_nama, d.jumlah, catatanPengurus(d.ket, user), d.metode, d.nama_rek, d.no_rek, d.bank, d.allocation, d.jenis_simpanan);
+              if (res?.success === false) return;
+              notifyApprovers({
+                tenantId: activeCommunityId,
+                sender: user,
+                roles: ['admin', 'bendahara'],
+                title: 'Pengajuan Penarikan Simpanan',
+                body: `${user?.nama || 'Pengurus'} mengajukan penarikan simpanan atas nama ${warga.nama}.`,
+                url: '/transaksi',
+              });
+              setModal({ type: 'success_msg', msg: `Pengajuan penarikan ${warga.nama} tersimpan. Saldo belum berubah. Admin menyetujui, lalu bendahara mencairkannya di halaman Transaksi.` });
             })}
             onClose={closeModal}
           />

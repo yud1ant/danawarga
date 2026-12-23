@@ -484,6 +484,7 @@ export const SEO_PAGES = [
       ],
     ],
     related: [
+      '/cara-pindah-catatan-manual-ke-digital',
       '/aplikasi-android-pencatatan-kas-iuran-laporan-rt',
       '/aplikasi-iuran-kas-rt-rw',
       '/aplikasi-iuran-bulanan-warga',
@@ -716,6 +717,7 @@ export const SEO_PAGES = [
       ],
     ],
     related: [
+      '/aplikasi-kas-rt-tanpa-warga-pakai-aplikasi',
       '/contoh-laporan-pertanggungjawaban-bendahara-rt',
       '/tugas-bendahara-rt',
       '/aplikasi-bendahara-rt-rw-terlengkap',
@@ -931,6 +933,7 @@ export const SEO_PAGES = [
       ],
     ],
     related: [
+      '/cara-pindah-catatan-manual-ke-digital',
       '/aplikasi-bendahara-rt-rw-terlengkap',
       '/buku-kas-rt-excel',
       '/panduan-migrasi-excel-ke-danawarga',
@@ -984,6 +987,7 @@ export const SEO_PAGES = [
       ],
     ],
     related: [
+      '/cara-pindah-catatan-manual-ke-digital',
       '/aplikasi-kas-rt-vs-excel',
       '/buku-kas-rt-excel',
       '/contoh-laporan-kas-rt-bulanan',
@@ -1243,6 +1247,7 @@ export const SEO_PAGES = [
       ],
     ],
     related: [
+      '/aplikasi-kas-rt-tanpa-warga-pakai-aplikasi',
       '/aplikasi-rt-gratis-proyek-sosial',
       '/tugas-bendahara-rt',
       '/contoh-laporan-pertanggungjawaban-bendahara-rt',
@@ -1934,6 +1939,7 @@ Mengetahui, Ketua RT      Saksi
       isi: 'Catat kas di satu tempat yang bisa diteruskan ke pengurus berikutnya. Coba dulu dengan akun demo dari HP atau laptop.',
     },
     related: [
+      '/cara-pindah-catatan-manual-ke-digital',
       '/contoh-laporan-pertanggungjawaban-bendahara-rt',
       '/tugas-bendahara-rt',
       '/pencatatan-inventaris-barang-rt',
@@ -2074,6 +2080,7 @@ Terima kasih.
       isi: 'Masuk dengan akun demo, lalu buka menu Tunggakan dan Laporan untuk melihat contohnya dari HP atau laptop.',
     },
     related: [
+      '/aplikasi-kas-rt-tanpa-warga-pakai-aplikasi',
       '/contoh-pesan-tagih-iuran-rt-wa',
       '/aplikasi-pengingat-tagihan-iuran-otomatis',
       '/tugas-bendahara-rt',
@@ -2192,6 +2199,8 @@ Terima kasih.
       isi: 'Coba dulu dengan akun demo. Datanya hanya contoh, jadi bebas dipakai belajar mencatat iuran dan pengeluaran.',
     },
     related: [
+      '/aplikasi-kas-rt-tanpa-warga-pakai-aplikasi',
+      '/cara-pindah-catatan-manual-ke-digital',
       '/contoh-berita-acara-serah-terima-bendahara-rt',
       '/contoh-laporan-pertanggungjawaban-bendahara-rt',
       '/cara-mengatasi-warga-menunggak-iuran-rt',
@@ -2471,6 +2480,288 @@ Disepakati di [tempat], tanggal [tanggal].`,
       '/aplikasi-kas-pkk-dasawisma',
       '/tugas-bendahara-rt',
       '/contoh-laporan-pertanggungjawaban-bendahara-rt',
+    ],
+  },
+  {
+    path: '/cara-pindah-catatan-manual-ke-digital',
+    group: 'Panduan',
+    type: 'article',
+    title: 'Cara Pindah dari Catatan Manual ke Aplikasi Kas Digital',
+    shortTitle: 'Pindah dari Catatan Manual ke Digital',
+    description:
+      'Cara pindah dari buku kas manual ke aplikasi digital: masukkan data warga lewat Excel atau manual, lalu catat saldo akhir buku sebagai Saldo Awal.',
+    datePublished: '2026-12-23',
+    dateModified: '2026-12-23',
+    changefreq: 'weekly',
+    priority: '0.9',
+    eyebrow: 'Pindah ke Digital',
+    tldr:
+      'Catatan lama tidak perlu disalin semuanya. Tutup buku di satu tanggal, masukkan daftar warga lewat impor Excel atau isi manual, lalu catat saldo akhir di buku sebagai Saldo Awal di aplikasi. Mulai hari berikutnya, semua transaksi dicatat di DANAWARGA. Buku lama cukup disimpan sebagai arsip.',
+    sections: [
+      {
+        heading: 'Intinya Hanya Dua Hal',
+        daftarFitur: true,
+        bullets: [
+          'Data warga: dimasukkan sekaligus lewat impor Excel, atau diketik satu per satu kalau jumlahnya sedikit.',
+          'Uang kas: saldo akhir di buku lama menjadi Saldo Awal di aplikasi. Transaksi bulan-bulan sebelumnya tidak perlu diketik ulang.',
+        ],
+      },
+      {
+        heading: 'Langkah Pindah dari Buku ke Aplikasi',
+        steps: [
+          'Tentukan tanggal tutup buku, misalnya 31 Desember. Transaksi sampai tanggal itu tetap di buku lama.',
+          'Hitung uang tunai dan cek saldo rekening, lalu cocokkan dengan saldo akhir di buku. Selesaikan dulu kalau ada selisih.',
+          'Daftarkan komunitas di DANAWARGA, lalu buat jenis iuran dan dompet dana yang dipakai.',
+          'Atur bulan mulai ditagih, misalnya Januari, supaya bulan sebelumnya tidak muncul sebagai tunggakan.',
+          'Masukkan daftar warga lewat impor Excel atau isi manual.',
+          'Buka input transaksi admin, pilih Saldo Awal, lalu isi saldo akhir setiap dompet sesuai buku.',
+          'Cocokkan total saldo di aplikasi dengan uang yang ada. Kalau sudah sama, mulai catat transaksi baru.',
+        ],
+      },
+      {
+        heading: 'Cara 1: Impor Daftar Warga dari Excel',
+        paragraphs: ['Cocok kalau warganya banyak atau datanya sudah ada di Excel.'],
+        steps: [
+          'Buka menu Warga sebagai admin, ketuk titik tiga, pilih Import / Export, lalu unduh templatenya.',
+          'Isi templatenya di Excel. Kolom nama, username, dan nomor HP wajib diisi. Alamat, tanggal lahir, dan koordinator boleh menyusul.',
+          'Simpan file dalam format CSV, bukan XLSX. Di Excel, pilih Save As lalu CSV.',
+          'Unggah file, periksa daftar yang tampil, lalu simpan. Tunggu sampai muncul keterangan bahwa semuanya sudah tersimpan.',
+        ],
+        catatan:
+          'Impor ini khusus daftar warga. Transaksi lama di Excel tidak ikut masuk, karena yang dibawa cukup saldo akhirnya.',
+      },
+      {
+        heading: 'Cara 2: Isi Manual',
+        paragraphs: [
+          'Cocok untuk RT kecil atau catatan yang masih di buku tulis. Tambahkan warga satu per satu dari menu Warga, atau bagikan tautan undangan supaya warga mengisi datanya sendiri dan pengurus tinggal menyetujui.',
+          'Warga yang tidak memakai HP tetap bisa dimasukkan. Iurannya nanti dicatat oleh pengurus atau koordinator.',
+        ],
+      },
+      {
+        heading: 'Mencatat Saldo Akhir sebagai Saldo Awal',
+        paragraphs: [
+          'Saldo Awal diisi satu kali untuk setiap dompet. Kalau di buku lama uangnya sudah dipisah, misalnya kas RT, keamanan, dan sosial, isi masing-masing sesuai saldo terakhirnya. Kalau hanya ada satu saldo, isi di satu dompet saja.',
+          'Contoh pada tabel di bawah: total ketiga dompet Rp5.150.000. Jumlah itu harus sama dengan uang yang benar-benar ada, yaitu Rp650.000 tunai dan Rp4.500.000 di rekening.',
+        ],
+      },
+      {
+        heading: 'Hal yang Perlu Dihindari',
+        daftarFitur: true,
+        bullets: [
+          'Mengetik ulang iuran lama setelah Saldo Awal diisi: uangnya sudah termasuk dalam saldo, jadi akan terhitung dua kali.',
+          'Mengisi Saldo Awal berulang: kalau angkanya belum terlihat, muat ulang dan cek riwayat transaksi dulu.',
+          'Mencampur uang anggota dengan kas RT: dana arisan dan tabungan warga dihitung terpisah.',
+          'Mengisi tabungan dua kali: kalau tabungan lama dicatat per anggota, jangan isi lagi totalnya sebagai Saldo Awal Simpan Pinjam.',
+          'Membuang buku lama: simpan sebagai arsip, karena masih berguna kalau ada pertanyaan soal bulan sebelumnya.',
+        ],
+      },
+      {
+        heading: 'Pengumuman untuk Warga Siap Salin',
+        paragraphs: ['Ganti bagian dalam kurung siku sesuai kondisi di lingkungan Anda.'],
+        quoteBoxes: [
+          {
+            title: 'Pemberitahuan Pindah ke Aplikasi',
+            tombol: 'Salin Pengumuman',
+            text: `Bapak/Ibu warga RT [05],
+
+Mulai [1 Januari 2027], pencatatan iuran dan kas RT memakai aplikasi DANAWARGA. Catatan sampai [31 Desember 2026] tetap tersimpan di buku lama.
+
+Saldo kas yang dipindahkan ke aplikasi: Rp[5.150.000], sesuai buku kas dan sudah dihitung bersama pengurus.
+
+Cara membayar iuran tidak berubah. Bedanya, status iuran sekarang bisa dilihat dari HP masing-masing. Warga yang tidak memakai HP tetap dicatat oleh pengurus.
+
+Kalau ada data yang belum sesuai, silakan hubungi [nama pengurus].
+
+Terima kasih.
+Pengurus RT [05]`,
+          },
+        ],
+      },
+    ],
+    comparisonTable: {
+      caption: 'Contoh Memindahkan Saldo Akhir Buku ke Saldo Awal (Ilustrasi)',
+      polos: true,
+      headers: ['Dompet', 'Saldo Akhir di Buku, 31 Desember', 'Saldo Awal di Aplikasi'],
+      rows: [
+        ['Kas RT', 'Rp2.500.000', 'Rp2.500.000'],
+        ['Keamanan', 'Rp1.750.000', 'Rp1.750.000'],
+        ['Dana Sosial', 'Rp900.000', 'Rp900.000'],
+        ['Total', 'Rp5.150.000', 'Rp5.150.000'],
+      ],
+    },
+    faqs: [
+      [
+        'Apakah semua transaksi lama harus dimasukkan ke aplikasi?',
+        'Tidak. Cukup saldo akhirnya. Rincian transaksi lama tetap bisa dilihat di buku atau file Excel yang disimpan sebagai arsip.',
+      ],
+      [
+        'Apakah file Excel bisa langsung diimpor?',
+        'Daftar warga bisa diimpor dengan template yang disediakan. Simpan dulu filenya sebagai CSV. Transaksi keuangan tidak diimpor, melainkan diwakili oleh Saldo Awal.',
+      ],
+      [
+        'Bagaimana dengan tunggakan iuran sebelum pindah?',
+        'Simpan daftarnya di catatan lama dan tagih seperti biasa. Kalau dibayar setelah pindah, catat sebagai pemasukan dengan keterangan bulan yang dilunasi.',
+      ],
+      [
+        'Bagaimana dengan arisan atau pinjaman yang sedang berjalan?',
+        'Paling aman diselesaikan dulu di catatan lama. Putaran arisan atau pinjaman berikutnya baru dimulai di aplikasi.',
+      ],
+      [
+        'Kapan waktu terbaik untuk pindah?',
+        'Awal bulan atau awal tahun, setelah laporan terakhir disampaikan ke warga. Pergantian bendahara juga waktu yang tepat, karena uangnya memang dihitung ulang.',
+      ],
+    ],
+    ctaPanel: {
+      judul: 'Mau Coba Sebelum Pindah?',
+      isi: 'Masuk dengan akun demo dan cobalah mencatat beberapa transaksi. Setelah terbiasa, baru daftarkan komunitas Anda.',
+    },
+    related: [
+      '/aplikasi-kas-rt-tanpa-warga-pakai-aplikasi',
+      '/panduan-migrasi-excel-ke-danawarga',
+      '/aplikasi-kas-rt-vs-excel',
+      '/tugas-bendahara-rt',
+      '/contoh-berita-acara-serah-terima-bendahara-rt',
+      '/buku-kas-rt-excel',
+      '/aplikasi-data-warga-rt-digital',
+    ],
+  },
+  {
+    path: '/aplikasi-kas-rt-tanpa-warga-pakai-aplikasi',
+    group: 'Panduan',
+    type: 'article',
+    title: 'Aplikasi Kas RT untuk Pengurus Saja, Warga Tak Perlu Pakai',
+    shortTitle: 'Dipakai Pengurus Saja',
+    description:
+      'DANAWARGA bisa dipakai pengurus atau bendahara saja. Warga cukup didata, tidak perlu install atau login. Iuran, tunggakan, dan pinjaman tetap tercatat.',
+    datePublished: '2026-12-23',
+    dateModified: '2026-12-23',
+    changefreq: 'weekly',
+    priority: '0.9',
+    eyebrow: 'Untuk Pengurus',
+    tldr:
+      'Bisa. Pengurus cukup memasukkan nama warga, lalu mencatat iuran, tabungan, pinjaman, arisan, dan kas dari HP sendiri. Warga tidak perlu memasang aplikasi atau login. Tunggakan dan sisa pinjaman setiap warga tetap terlihat, dan laporannya bisa dibagikan lewat WhatsApp atau dicetak.',
+    sections: [
+      {
+        heading: 'Warga Tetap Terdaftar, tetapi Tidak Harus Memakai Aplikasi',
+        paragraphs: [
+          'Di banyak lingkungan, hanya bendahara yang siap memakai aplikasi. Ada warga yang sudah sepuh, HP-nya penuh, atau memang lebih nyaman membayar langsung. Kondisi seperti ini tidak menghalangi pencatatan digital.',
+          'Nama warga tetap dimasukkan sebagai anggota supaya setiap pembayaran punya pemilik yang jelas. Bedanya, semua pencatatan dilakukan pengurus. Cara kerjanya seperti buku kas biasa, hanya hitungannya dikerjakan aplikasi.',
+        ],
+      },
+      {
+        heading: 'Yang Bisa Dikerjakan Pengurus Sendiri',
+        daftarFitur: true,
+        bullets: [
+          'Iuran: catat pembayaran tunai atau transfer atas nama warga, bisa beberapa bulan sekaligus.',
+          'Tunggakan: lihat siapa yang belum bayar, bulan apa saja, dan berapa totalnya.',
+          'Tabungan: admin atau bendahara mencatat setoran dan mengajukan penarikan atas nama warga.',
+          'Pinjaman: admin mengajukan atas nama warga, lalu pencairan dan angsurannya dicatat sampai lunas.',
+          'Arisan: masukkan peserta, kocok pemenang, dan catat setoran setiap putaran.',
+          'Kas dan laporan: catat pemasukan dan pengeluaran, lalu unduh laporannya sebagai PDF.',
+        ],
+      },
+      {
+        heading: 'Cara Memulai',
+        steps: [
+          'Daftarkan komunitas di DANAWARGA. Pendaftar pertama menjadi admin.',
+          'Buat jenis iuran beserta nominalnya, lalu atur bulan mulai ditagih.',
+          'Masukkan nama warga satu per satu, atau sekaligus lewat impor Excel.',
+          'Catat saldo akhir buku lama sebagai Saldo Awal.',
+          'Beri peran bendahara kepada satu pengurus lain. Peran ini diperlukan untuk mencairkan penarikan tabungan.',
+          'Mulai catat pembayaran. Status iuran dan tunggakan diperbarui otomatis.',
+        ],
+        catatan:
+          'Setiap warga yang didaftarkan tetap membutuhkan username dan nomor HP yang berbeda. Data ini dipakai sebagai identitas dan baru berguna untuk login kalau suatu saat warganya ingin ikut memakai aplikasi.',
+      },
+      {
+        heading: 'Pinjaman dan Penarikan Tabungan Atas Nama Warga',
+        paragraphs: [
+          'Warga cukup datang atau menghubungi pengurus. Pinjaman diajukan oleh admin dari halaman Pinjaman. Penarikan tabungan bisa diajukan oleh admin atau bendahara dari halaman Simpanan.',
+          'Setelah itu alurnya sama dengan pengajuan biasa: disetujui dulu, baru dicairkan. Penarikan tabungan disetujui admin dan dicairkan bendahara. Saldo kas berubah saat uangnya benar-benar dicairkan. Batas pinjaman, cicilan, dan sisa tabungan juga tetap diperiksa.',
+          'Nama pengurus yang memasukkan pengajuan ikut tersimpan. Untuk pinjaman, aktifkan persetujuan dua tahap di Pengaturan kalau pencairannya hanya boleh dilakukan bendahara.',
+        ],
+      },
+      {
+        heading: 'Bagaimana Warga Mengetahui Catatannya?',
+        paragraphs: ['Warga yang tidak membuka aplikasi tetap berhak tahu. Pilih cara yang paling cocok di lingkungan Anda.'],
+        daftarFitur: true,
+        bullets: [
+          'Laporan PDF: unduh setiap bulan, lalu kirim ke grup WhatsApp atau tempel di papan pengumuman.',
+          'Pengingat pribadi: salin teks tunggakan dari menu laporan, lalu kirim langsung ke warga yang bersangkutan.',
+          'Pertemuan warga: buka laporan dari HP bendahara dan bacakan saldo serta pengeluarannya.',
+        ],
+        quoteBoxes: [
+          {
+            title: 'Pemberitahuan untuk Warga',
+            tombol: 'Salin Pemberitahuan',
+            text: `Bapak/Ibu warga RT [05],
+
+Mulai [1 Januari 2027], iuran dan kas RT dicatat pengurus memakai aplikasi DANAWARGA.
+
+Bapak/Ibu tidak perlu memasang aplikasi. Pembayaran tetap seperti biasa, tunai atau transfer ke [nama bendahara], lalu pengurus yang mencatat.
+
+Laporan kas dibagikan di grup ini setiap [tanggal 5]. Kalau ingin menanyakan iuran, tabungan, atau pinjaman, silakan hubungi [nama bendahara].
+
+Terima kasih.
+Pengurus RT [05]`,
+          },
+        ],
+      },
+      {
+        heading: 'Warga Bisa Menyusul Kapan Saja',
+        paragraphs: [
+          'Kalau nanti ada warga yang ingin melihat iurannya sendiri, pengurus tinggal memberikan username dan password awalnya. Catatan yang sudah ada langsung terlihat, tidak perlu diisi ulang. Warga lain tetap boleh tidak memakai aplikasi.',
+          'Kalau komunitas Anda hanya butuh catatan uang masuk dan keluar tanpa daftar anggota, tersedia juga mode Kas Saja.',
+        ],
+      },
+    ],
+    comparisonTable: {
+      caption: 'Perbedaan Kalau Warga Tidak Ikut Memakai Aplikasi',
+      polos: true,
+      headers: ['Kegiatan', 'Pengurus Saja', 'Warga Ikut Memakai'],
+      rows: [
+        ['Mencatat iuran dan melihat tunggakan', 'Bisa', 'Bisa'],
+        ['Tabungan, pinjaman, dan angsuran', 'Bisa, dicatat pengurus', 'Bisa, warga dapat mengajukan sendiri'],
+        ['Arisan', 'Bisa', 'Bisa'],
+        ['Laporan kas PDF', 'Bisa', 'Bisa'],
+        ['Melihat status iuran sendiri', 'Bertanya ke pengurus', 'Langsung dari HP'],
+        ['Mengirim bukti transfer', 'Lewat WhatsApp ke pengurus', 'Langsung di aplikasi'],
+        ['Notifikasi, polling, dan Kata Warga', 'Tidak dipakai', 'Bisa'],
+      ],
+    },
+    faqs: [
+      [
+        'Apakah warga harus memasang aplikasi?',
+        'Tidak. Warga cukup didaftarkan oleh pengurus. Pembayaran, tabungan, dan pinjamannya dicatat dari akun admin atau bendahara.',
+      ],
+      [
+        'Apakah tunggakan tetap terlihat kalau warga tidak pernah login?',
+        'Ya. Tunggakan dihitung dari jenis iuran, bulan mulai ditagih, dan pembayaran yang dicatat pengurus. Login warga tidak berpengaruh.',
+      ],
+      [
+        'Bagaimana kalau warga ingin meminjam atau mengambil tabungan?',
+        'Pinjaman diajukan admin atas nama warga, sedangkan penarikan tabungan bisa diajukan admin atau bendahara. Setelah disetujui, uangnya dicairkan seperti biasa. Nama pengurus yang mengajukan ikut tercatat.',
+      ],
+      [
+        'Bagaimana supaya warga tetap percaya?',
+        'Bagikan laporan secara rutin, simpan bukti pengeluaran, dan libatkan lebih dari satu pengurus. Warga juga bisa meminta rincian catatannya kapan saja.',
+      ],
+      [
+        'Apakah ada biaya kalau hanya pengurus yang memakai?',
+        'Tidak ada. DANAWARGA gratis, baik dipakai pengurus saja maupun bersama seluruh warga.',
+      ],
+    ],
+    ctaPanel: {
+      judul: 'Coba Dulu sebagai Pengurus',
+      isi: 'Masuk dengan akun demo, catat satu iuran, lalu lihat tunggakan dan laporannya. Tidak perlu mengajak warga untuk mencobanya.',
+    },
+    related: [
+      '/cara-pindah-catatan-manual-ke-digital',
+      '/tugas-bendahara-rt',
+      '/cara-mengatasi-warga-menunggak-iuran-rt',
+      '/contoh-laporan-kas-rt-bulanan',
+      '/aplikasi-simpan-pinjam-warga',
+      '/aplikasi-bendahara-rt-rw-terlengkap',
     ],
   },
   {
@@ -3020,6 +3311,7 @@ Disepakati di [tempat], tanggal [tanggal].`,
       ],
     ],
     related: [
+      '/cara-pindah-catatan-manual-ke-digital',
       '/tugas-bendahara-rt',
       '/aplikasi-bendahara-rt-rw-terlengkap',
       '/aplikasi-iuran-bulanan-warga',

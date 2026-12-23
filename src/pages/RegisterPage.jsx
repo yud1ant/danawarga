@@ -6,7 +6,7 @@ import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { LOGO_SRC, BRAND_NAME, BRAND_TAGLINE, JENIS_KOMUNITAS_OPTS, SEBUTAN_ANGGOTA_OPTS, SEBUTAN_KOORDINATOR_OPTS, INIT_SETTINGS, DEFAULT_JENIS_IURAN } from '../constants';
 import CustomSelect from '../components/CustomSelect';
-import { COMMUNITY_REGISTRATION_ENABLED } from '../config/featureFlags';
+import { cekPendaftaran, pendaftaranTerakhir } from '../lib/saklarPendaftaran';
 import { passwordWeakness, WEAK_PASSWORD_MESSAGE } from '../lib/passwordAuth';
 import { identityAccountId } from '../lib/identitySession';
 import { registerCommunity } from '../lib/registrationRpc';
@@ -32,6 +32,13 @@ export default function RegisterPage() {
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  // Saklar pendaftaran dari superadmin; server tetap menolak walau halaman ini sudah terlanjur terbuka.
+  const [pendaftaran, setPendaftaran] = useState(pendaftaranTerakhir);
+  useEffect(() => {
+    let batal = false;
+    cekPendaftaran().then(hasil => { if (!batal) setPendaftaran(hasil); });
+    return () => { batal = true; };
+  }, []);
 
   const [form, setForm] = useState({
     nama_komunitas: '', nama_rt: '', jenis_komunitas: 'RT/RW',
@@ -71,7 +78,6 @@ export default function RegisterPage() {
   }, [reuseLoggedInAccount, currentUser?.account_id]);
 
   const handleSubmit = async (e) => {
-    if (!COMMUNITY_REGISTRATION_ENABLED) { e?.preventDefault?.(); return; }
     e?.preventDefault();
     setError('');
     if (isDemoAccount) { setError(DEMO_RESTRICTION_MESSAGE); return; }
@@ -117,6 +123,7 @@ export default function RegisterPage() {
         useLoggedInAccount: !!reuseLoggedInAccount,
       });
       if (!result.ok) {
+        if (result.code === 'ditutup') { setPendaftaran({ dibuka: false, pesan: result.error || '' }); return; }
         if (result.code === 'need_password') setNeedsAccountPassword(true);
         setError(
           result.code === 'weak_password' ? WEAK_PASSWORD_MESSAGE
@@ -238,7 +245,7 @@ export default function RegisterPage() {
     }
   };
 
-  if (!COMMUNITY_REGISTRATION_ENABLED) {
+  if (!pendaftaran.dibuka) {
     const backPath = reuseLoggedInAccount ? '/hub' : '/login';
     return (
       <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #dc2626 0%, #991b1b 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
@@ -246,7 +253,7 @@ export default function RegisterPage() {
           <img src={LOGO_SRC} style={{ height: 56, width: 'auto', borderRadius: 10, marginBottom: 14 }} alt="Logo" />
           <h1 style={{ fontSize: 20, fontWeight: 900, color: '#0f172a', marginBottom: 10 }}>Pendaftaran Ditutup Sementara</h1>
           <p style={{ fontSize: 14, color: '#475569', lineHeight: 1.7, marginBottom: 22 }}>
-            Pendaftaran komunitas baru sedang ditutup sementara karena ada peningkatan sistem.
+            {pendaftaran.pesan || 'Pendaftaran komunitas baru sedang ditutup sementara.'}{' '}
             Komunitas yang sudah terdaftar tetap bisa digunakan seperti biasa.
           </p>
           <button
