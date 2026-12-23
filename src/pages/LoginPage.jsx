@@ -1,5 +1,6 @@
 ﻿import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useLocation, useNavigate, Link } from 'react-router-dom';
+import { bacaTujuan, stateTujuan } from '../lib/tujuanLogin';
 import useAuthStore from '../store/authStore';
 import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
@@ -18,7 +19,8 @@ export default function LoginPage() {
     skipSchema: true,
   });
   const navigate = useNavigate();
-  const { login, isLoading } = useAuthStore();
+  const location = useLocation();
+  const { login, isLoading, pesanKeluar } = useAuthStore();
   const { wargaList, settings } = useAppStore(useShallow(s => ({ wargaList: s.wargaList, settings: s.settings })));
   const isStandalone =
     window.matchMedia('(display-mode: standalone)').matches ||
@@ -47,7 +49,7 @@ export default function LoginPage() {
       
       // Redirect ke Hub agar user bisa memilih komunitas;
       // jika hanya ada 1 komunitas, HubPage akan langsung auto-select
-      navigate('/hub');
+      navigate('/hub', { state: stateTujuan(bacaTujuan(location.state)) });
     }
   };
 
@@ -61,7 +63,7 @@ export default function LoginPage() {
           <p style={{ fontSize: 13, color: '#64748b', marginTop: 4 }}>{BRAND_TAGLINE}</p>
         </div>
 
-        {error && <div className="alert-d" style={{ marginBottom: 16 }}>{error}</div>}
+        {(error || pesanKeluar) && <div className="alert-d" style={{ marginBottom: 16 }}>{error || pesanKeluar}</div>}
 
         <form onSubmit={handleSubmit}>
           <div className="field">

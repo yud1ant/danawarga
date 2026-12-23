@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { CONTACT_EMAIL } from '../lib/kontak';
 
 const sectionTitleStyle = {
   color: '#0f172a',
@@ -169,7 +170,7 @@ export default function RegisterTermsModal({ onClose, onContinue }) {
             </section>
 
             <p style={{ ...paragraphStyle, fontStyle: 'italic', marginBottom: 0 }}>
-              Untuk sementara, pengembang DANAWARGA tidak menerima pertanyaan, masukan, atau kritikan karena sedang terlalu sibuk terlihat produktif. Namun, jika Anda tetap memaksa, Anda dapat menghubungi kami <a href="mailto:yudianto@me.com" style={{ color: '#2563eb', fontWeight: 800 }}>di sini</a>.
+              Untuk sementara, pengembang DANAWARGA tidak menerima pertanyaan, masukan, atau kritikan karena sedang terlalu sibuk terlihat produktif. Namun, jika Anda tetap memaksa, Anda dapat menghubungi kami <a href={`mailto:${CONTACT_EMAIL}`} style={{ color: '#2563eb', fontWeight: 800 }}>di sini</a>.
             </p>
 
             <label

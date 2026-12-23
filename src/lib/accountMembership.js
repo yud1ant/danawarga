@@ -89,6 +89,14 @@ export const isApprovedActiveMembership = (membership) => (
   membership.status !== 'ditolak'
 );
 
+// Akses yang sengaja ditolak atau dinonaktifkan admin. Tidak boleh aktif lagi dengan
+// sendirinya. Pendaftaran yang masih menunggu (pending) bukan pencabutan.
+export const isRevokedMembership = (membership) => {
+  if (!membership) return false;
+  if (['rejected', 'ditolak'].includes(membership.status)) return true;
+  return membership.aktif === false && !['pending', 'pending_join'].includes(membership.status);
+};
+
 // Password tidak pernah ikut disimpan di cache/sesi HP (Fase A keamanan password).
 const withoutPassword = (obj) => {
   if (!obj || typeof obj !== 'object') return obj;

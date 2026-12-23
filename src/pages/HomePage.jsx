@@ -8,6 +8,7 @@ import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { BRAND_NAME, DEFAULT_JENIS_IURAN } from '../constants';
 import OnboardingCard from '../components/OnboardingCard';
+import PengingatSaya from '../components/PengingatSaya';
 import SapaWargaCard from '../components/SapaWargaCard';
 import { findUserWarga, fmt, fmtMonth, getArisanHistoryMonth, getIuranStartMonth, resolveImageUrl, resolveIuranNominal } from '../utils';
 
@@ -340,7 +341,8 @@ export default function HomePage() {
     };
   }, [showPaymentQuickAction, user, wargaList, activeCommunityId, txns, withdrawals, loans, settings, familyGroups, currentMonth]);
   const arisanWinnerSummary = useMemo(() => {
-    if (!showPaymentQuickAction) return null;
+    // Kartu hanya untuk komunitas yang memakai fitur arisan dan punya arisan.
+    if (!showPaymentQuickAction || settings?.arisan_aktif === false) return null;
 
     const allArisans = (arisans || [])
       .filter(a => a && a.status !== 'DELETED')
@@ -349,14 +351,7 @@ export default function HomePage() {
       (a.history || []).some(h => getArisanHistoryMonth(h) === currentMonth)
     );
     const selectedArisan = arisanWithCurrentWinner || allArisans[0] || null;
-    if (!selectedArisan) {
-      return {
-        title: 'Arisan',
-        month: currentMonth,
-        winners: [],
-        statusText: 'Belum dikocok',
-      };
-    }
+    if (!selectedArisan) return null;
 
     const currentWinners = (selectedArisan.history || [])
       .filter(h => getArisanHistoryMonth(h) === currentMonth)
@@ -370,7 +365,7 @@ export default function HomePage() {
       winners: currentWinners,
       statusText: currentWinners.length > 0 ? '' : 'Belum dikocok',
     };
-  }, [showPaymentQuickAction, arisans, wargaList, currentMonth]);
+  }, [showPaymentQuickAction, settings?.arisan_aktif, arisans, wargaList, currentMonth]);
 
   useEffect(() => {
     // Jalankan pembersihan transaksi error satu kali saat masuk dashboard
@@ -451,6 +446,7 @@ export default function HomePage() {
 
       {showPaymentQuickAction && (
         <>
+        <PengingatSaya />
         <button
           type="button"
           onClick={() => setShowPaymentInfo(true)}

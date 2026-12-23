@@ -711,3 +711,23 @@
     grid-template-columns: 1fr;
   }
 }
+
+.seo-article-content .seo-fitur-list {
+  list-style: none;
+  padding-left: 0;
+}
+
+.seo-article-content .seo-fitur-list li {
+  padding: 12px 0;
+  border-top: 1px solid #e2e8f0;
+}
+
+.seo-article-content .seo-fitur-list li:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+
+.seo-article-content .seo-fitur-list strong {
+  display: block;
+  color: #0f172a;
+}

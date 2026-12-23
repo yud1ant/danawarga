@@ -579,15 +579,16 @@ export default function LandingPage() {
       <section className="dw-hero2">
         <div className="dw-hero2-inner">
           <div>
-            <p className="dw-hero-item" style={{ display: 'inline-block', margin: '0 0 14px', padding: '5px 12px', borderRadius: 999, background: 'rgba(255, 255, 255, 0.16)', border: '1px solid rgba(255, 255, 255, 0.32)', fontSize: 11.5, fontWeight: 800, letterSpacing: '0.7px', textTransform: 'uppercase', color: '#fff' }}>
-              Aplikasi Iuran Online Gratis untuk RT &amp; Komunitas
+            <p className="dw-hero-item dw-hero2-sosial">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 4.5 6.7 4.5c2.2 0 4 1.2 5.3 3 1.3-1.8 3.1-3 5.3-3 3.7 0 5.8 3.8 4.3 7.3C19.5 16.4 12 21 12 21Z" /></svg>
+              Proyek sosial Indonesia, 100% gratis
             </p>
             <h1 className="dw-hero-item dw-hero2-title">
               Kelola dana warga<br />
               <em>tanpa ribet, tanpa biaya.</em>
             </h1>
             <p className="dw-hero-item dw-hero2-lead">
-              Aplikasi iuran warga online dan aplikasi iuran bulanan untuk mencatat kas masuk-keluar, tunggakan, Multi Payment QRIS/transfer, arisan, sampai simpan pinjam RT/RW — transparan dan bisa dipasang gratis di Android &amp; iPhone.
+              Aplikasi iuran online gratis untuk RT/RW dan komunitas di Indonesia. Catat iuran warga bulanan, kas masuk-keluar, tunggakan, pembayaran QRIS/transfer, arisan, sampai simpan pinjam dari HP Android &amp; iPhone.
             </p>
             <div className="dw-hero-item dw-hero2-cta">
               <button type="button" className="dw-hero2-btn dw-hero2-btn-primary" onClick={handleRegisterIntent}>
@@ -638,6 +639,23 @@ export default function LandingPage() {
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      <section id="proyek-sosial" className="dw-sosial">
+        <div className="dw-sosial-inner">
+          <div>
+            <h2>Proyek sosial untuk RT/RW di Indonesia</h2>
+            <p>
+              DANAWARGA adalah proyek sosial nonkomersial dari aktivis kemasyarakatan Indonesia. Berawal dari kebutuhan mencatat kas di lingkungan sendiri, aplikasi ini dibagikan gratis untuk pengurus RT/RW dan komunitas di seluruh Indonesia, dan terus dikembangkan.
+            </p>
+            <Link to="/about/">Tentang DANAWARGA</Link>
+          </div>
+          <ul>
+            <li><b>Rp0 untuk semua fitur</b>Tanpa langganan dan tanpa batas anggota.</li>
+            <li><b>Uang warga tetap di komunitas</b>Transfer langsung masuk ke rekening komunitas. DANAWARGA hanya mencatat.</li>
+            <li><b>Terus dikembangkan</b>Fitur baru dan perbaikan terus ditambahkan, tetap gratis.</li>
+          </ul>
         </div>
       </section>
 
@@ -1092,6 +1110,9 @@ export default function LandingPage() {
             </div>
             <nav aria-label="Panduan dan artikel DANAWARGA" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '8px 14px', fontSize: 12, lineHeight: 1.6, maxWidth: 860 }}>
               <Link to="/aplikasi-iuran-kas-rt-rw/" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi Iuran RT Gratis</Link>
+              <Link to="/aplikasi-bendahara-rt-rw-terlengkap/" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi Bendahara RT RW</Link>
+              <Link to="/aplikasi-pengingat-tagihan-iuran-otomatis/" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Pengingat Tagihan Otomatis</Link>
+              <Link to="/danaku-aplikasi-catatan-keuangan-pribadi/" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Catatan Keuangan Pribadi</Link>
               <Link to="/aplikasi-rt-online-gratis/" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi RT Online</Link>
               <Link to="/aplikasi-iuran-online/" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi Iuran Online</Link>
               <Link to="/aplikasi-iuran-bulanan-warga/" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi Iuran Bulanan</Link>
@@ -1125,6 +1146,7 @@ export default function LandingPage() {
               <Link to="/syarat-ketentuan/" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Syarat &amp; Ketentuan</Link>
             </nav>
             <div style={{ fontSize: 12, color: '#64748b', textAlign: 'center', lineHeight: 1.6 }}>
+              <div>Proyek sosial nonkomersial untuk RT/RW dan komunitas di Indonesia</div>
               <div>{BRAND_COPYRIGHT}</div>
               <div>
                 danawarga.id &bull;{' '}

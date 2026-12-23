@@ -105,8 +105,11 @@ function SeoPillarArticle({ path, primaryCta, secondaryCta, audience, topic }) {
               <h2>{section.heading}</h2>
               {section.paragraphs?.map((p) => <p key={p}>{p}</p>)}
               {section.bullets && (
-                <ul>
-                  {section.bullets.map((item) => <li key={item}>{item}</li>)}
+                <ul className={section.daftarFitur ? 'seo-fitur-list' : undefined}>
+                  {section.bullets.map((item) => {
+                    const titik = section.daftarFitur ? item.indexOf(': ') : -1;
+                    return <li key={item}>{titik > 0 ? <><strong>{item.slice(0, titik)}</strong>{item.slice(titik + 2, titik + 3).toUpperCase()}{item.slice(titik + 3)}</> : item}</li>;
+                  })}
                 </ul>
               )}
               {section.steps && (
@@ -127,10 +130,9 @@ function SeoPillarArticle({ path, primaryCta, secondaryCta, audience, topic }) {
           <SeoFaqSection faqs={page.faqs} id={`${path.slice(1)}-faq`} />
 
           <section className="seo-cta-panel">
-            <h2>Siap Mencoba Aplikasi Iuran RT Gratis?</h2>
+            <h2>{page.ctaPanel?.judul || 'Siap Mencoba Aplikasi Iuran RT Gratis?'}</h2>
             <p>
-              Masuk dengan akun demo untuk mencoba pencatatan iuran warga, iuran bulanan,
-              kas RT/RW, arisan, dan simpan pinjam dari HP Android, iPhone, maupun laptop.
+              {page.ctaPanel?.isi || 'Masuk dengan akun demo untuk mencoba pencatatan iuran warga, iuran bulanan, kas RT/RW, arisan, dan simpan pinjam dari HP Android, iPhone, maupun laptop.'}
             </p>
             <div>
               <Link to="/login" className="seo-button seo-button-primary">Coba Akun Demo</Link>
@@ -322,6 +324,42 @@ export function SeoIuranAnggotaPage() {
       audience="Pengurus & anggota komunitas, arisan, PKK, kelas, alumni & RT/RW"
       primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
       secondaryCta={{ to: '/download-aplikasi-rt/', label: 'Pasang di HP' }}
+    />
+  );
+}
+
+export function SeoBendaharaRtRwPage() {
+  return (
+    <SeoPillarArticle
+      path="/aplikasi-bendahara-rt-rw-terlengkap"
+      topic="Aplikasi bendahara RT RW: iuran, kas, tunggakan, simpan pinjam, arisan & laporan"
+      audience="Bendahara & pengurus RT/RW"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/contoh-laporan-kas-rt-bulanan/', label: 'Lihat Contoh Laporan' }}
+    />
+  );
+}
+
+export function SeoPengingatTagihanPage() {
+  return (
+    <SeoPillarArticle
+      path="/aplikasi-pengingat-tagihan-iuran-otomatis"
+      topic="Pengingat iuran dan cicilan otomatis lewat aplikasi & notifikasi HP"
+      audience="Admin & bendahara RT/RW, perumahan, dan komunitas"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/contoh-pesan-tagih-iuran-rt-wa/', label: 'Lihat Contoh Pesan WA' }}
+    />
+  );
+}
+
+export function SeoDanakuPage() {
+  return (
+    <SeoPillarArticle
+      path="/danaku-aplikasi-catatan-keuangan-pribadi"
+      topic="Catatan keuangan pribadi: pemasukan, pengeluaran, anggaran & batas belanja harian"
+      audience="Semua warga dan anggota komunitas"
+      primaryCta={{ to: '/login', label: 'Coba Danaku Gratis' }}
+      secondaryCta={{ to: '/apa-itu-danawarga/', label: 'Kenali DANAWARGA' }}
     />
   );
 }

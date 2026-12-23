@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { CONTACT_EMAIL } from '../lib/kontak';
 import { BRAND_NAME, LOGO_SRC } from '../constants';
 import { useSeoHead } from '../seo/useSeoHead';
 import './SeoArticlePage.css';
@@ -23,7 +24,7 @@ export default function AboutPage() {
           </p>
           <div className="seo-hero-cta">
             <Link to="/" className="seo-button seo-button-primary">Kembali ke Beranda</Link>
-            <a href="mailto:dev@danawarga.id" className="seo-button seo-button-secondary">Hubungi Kami</a>
+            <a href={`mailto:${CONTACT_EMAIL}`} className="seo-button seo-button-secondary">Hubungi Kami</a>
           </div>
         </section>
       </header>
@@ -36,7 +37,7 @@ export default function AboutPage() {
           </div>
           <div>
             <span>Kontak Pengembang</span>
-            <strong><a href="mailto:dev@danawarga.id">dev@danawarga.id</a></strong>
+            <strong><a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></strong>
           </div>
         </aside>
 
@@ -71,15 +72,16 @@ export default function AboutPage() {
               silakan hubungi pengembang DANAWARGA melalui email berikut.
             </p>
             <div>
-              <a href="mailto:dev@danawarga.id" className="seo-button seo-button-primary">dev@danawarga.id</a>
+              <a href={`mailto:${CONTACT_EMAIL}`} className="seo-button seo-button-primary">{CONTACT_EMAIL}</a>
             </div>
           </section>
 
           <h2>Komitmen Transparansi, Privasi &amp; Bukan Pinjol</h2>
           <p>
-            Banyak pengurus bertanya: <strong>kenapa DANAWARGA gratis?</strong> Aplikasi ini
-            dibuat langsung oleh seorang Ketua RT untuk kebutuhan pencatatan di lingkungannya
-            sendiri, lalu dibagikan <strong>100% gratis</strong> agar pengurus RT/RW, masjid,
+            Banyak pengurus bertanya: <strong>kenapa DANAWARGA gratis?</strong> DANAWARGA
+            adalah proyek sosial nonkomersial dari aktivis kemasyarakatan Indonesia. Berawal dari
+            kebutuhan mencatat kas di lingkungan sendiri, aplikasi ini terus dikembangkan dan
+            dibagikan <strong>100% gratis</strong> agar pengurus RT/RW, masjid,
             PKK, dan paguyuban lain bisa mengelola kas bersama tanpa terbebani biaya langganan
             bulanan, tanpa batas anggota/transaksi, dan tanpa rencana untuk menjadikannya
             berbayar.

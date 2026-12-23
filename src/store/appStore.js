@@ -28,15 +28,17 @@ import {
   getWithdrawalTalanganPlan,
   validateTalanganPlan,
 } from '../lib/withdrawalLiquidity';
-import { cairkanPenarikanTalangan, lunasiTalanganSp } from '../lib/talanganRpc';
+import { cairkanPenarikan, cairkanPenarikanTalangan, lunasiTalanganSp } from '../lib/talanganRpc';
 import { applyFinancialRealtimeEvent, mergeFinancialFundDefaults } from '../lib/financialRealtime';
-import { canApplyFinancialSnapshot, financialSyncToken, observeFinancialChange, subscribeFinancialWrites } from '../lib/financialSyncState';
+import { canApplyFinancialSnapshot, financialServerError, financialSyncToken, observeFinancialChange, subscribeFinancialWrites, trackFinancialWrite } from '../lib/financialSyncState';
 import { disburseLoan } from '../lib/loanDisbursementRpc';
+import { postAdminMultiPayment } from '../lib/adminMultiPaymentRpc';
 import { getBatasCashPinjaman, wajibTransferPinjaman } from '../lib/batasCashPinjaman';
 import { diffLoans, diffWithdrawals, loanAfterPayment } from '../lib/loanSyncDiff';
 import { BUNGA_FUND_ID, BUNGA_FUND_NAMA, bungaJatuhTempo, bungaUntukEdit, bungaUntukPengajuan, isBungaAktif, punyaBunga } from '../lib/bungaPinjaman';
 import { isSupabaseConfigured } from '../lib/supabase';
-import { pickChangedRows } from '../lib/changedRows';
+import { changedColumns, pickChangedRows, pickRowPatches } from '../lib/changedRows';
+import { insertKataWarga, insertKataSaya, updateKataSaya, fetchKataWargaTerbaru, fetchKataSaya, gabungBelumTerkirim } from '../lib/kataDb';
 
 // Data pinjaman/penarikan dianggap basi setelah 15 menit tanpa dimuat ulang dari server.
 const LOAN_DATA_MAX_AGE_MS = 15 * 60 * 1000;
@@ -194,6 +196,14 @@ const getCurrentRoundHistory = (arisan = {}) => {
   return (arisan.history || []).filter(item => item && Number(item.round_no || 1) === roundNo);
 };
 
+// Warga baru dikirim utuh; warga lama hanya kolom yang berubah.
+const sendWargaChanges = (prevList, nextList, tenantId) => {
+  const changes = pickRowPatches('warga', prevList, nextList);
+  const added = changes.filter(c => !c.patch).map(c => c.row);
+  if (added.length) sync.warga(added, tenantId);
+  changes.filter(c => c.patch).forEach(c => sync.wargaPatch(c.row, c.patch, tenantId));
+};
+
 const getLoanFundAllocations = (loan = {}, amount = 0) => {
   const totalAmount = Math.round(Number(amount) || 0);
   if (totalAmount <= 0) return [];
@@ -348,8 +358,10 @@ const useAppStore = create((set, get) => ({
   _persist: (key, data) => ls.s(key, data),
 
   // ── Settings ─────────────────────────────────────────────────
-  setSettings: (s) => {
-    const newSettings = typeof s === 'function' ? s(get().settings) : s;
+  // changes: kolom yang diubah, untuk pemanggil yang sudah menghitungnya sendiri.
+  setSettings: (s, changes = null) => {
+    const prevSettings = get().settings;
+    const newSettings = typeof s === 'function' ? s(prevSettings) : s;
     ls.s('settings', newSettings);
     
     // Sinkronkan daftar Akun Dana (agar Jasa Admin muncul jika aktif)
@@ -373,7 +385,9 @@ const useAppStore = create((set, get) => ({
     }
     
     set({ settings: newSettings, funds: newFunds });
-    sync.settings(newSettings, get().activeCommunityId);
+    // Hanya yang berubah, supaya pengaturan yang baru diubah dari HP lain tidak tertimpa.
+    const patch = changes || changedColumns(prevSettings, newSettings);
+    if (Object.keys(patch).length) sync.settingsPatch(patch, newSettings, get().activeCommunityId);
   },
 
   setSuperSettings: (s) => {
@@ -438,9 +452,8 @@ const useAppStore = create((set, get) => ({
     const newW = typeof w === 'function' ? w(prevW) : w;
     ls.s('warga', newW);
     set({ wargaList: newW });
-    // Hanya baris yang berubah (Fase B Tahap 2B).
-    const changedW = pickChangedRows('warga', prevW, newW);
-    if (changedW.length) sync.warga(changedW, get().activeCommunityId);
+    // Hanya baris dan kolom yang berubah (Fase B Tahap 2B).
+    sendWargaChanges(prevW, newW, get().activeCommunityId);
   },
 
   setWargaListLocal: (w) => {
@@ -1155,6 +1168,35 @@ const useAppStore = create((set, get) => ({
     };
   },
 
+  // Angsuran manual dari form pinjaman: pokok, bunga, biaya admin, riwayat pembayaran dan
+  // sisa pinjaman disimpan server dalam satu transaksi (SQL 17/34). batchId dibuat sekali
+  // per isi form, jadi kirim ulang setelah sinyal putus tidak mencatat dua kali.
+  bayarAngsuran: async (loanId, { jumlah, admin = 0, bunga = 0, tgl, metode = 'cash', bukti = '', batchId } = {}) => {
+    if (!get().isSpEnabled()) return { success: false, msg: get().getSpDisabledMessage() };
+    const tenantId = get().activeCommunityId;
+    const loan = get().loans.find(l => l.id === loanId);
+    if (!loan || !isValidTenantId(tenantId) || (loan.tenant_id && loan.tenant_id !== tenantId)) {
+      return { success: false, msg: 'Pinjaman atau komunitas tidak valid. Muat ulang data.' };
+    }
+    const label = loan.tujuan || 'Pinjaman';
+    const items = [
+      { jenis: 'angsuran', label, nominal: Number(jumlah) || 0, meta: { loan_id: loanId } },
+      { jenis: 'bunga', label, nominal: Number(bunga) || 0, meta: { loan_id: loanId } },
+      { jenis: 'biaya_admin', label, nominal: Number(admin) || 0, meta: { loan_id: loanId } },
+    ].filter(item => item.jenis === 'angsuran' || item.nominal > 0);
+    try {
+      const data = await trackFinancialWrite(tenantId, () => postAdminMultiPayment({
+        tenantId, batchId, wargaId: loan.warga_id, date: tgl || todayStr(), method: metode,
+        items, proof: bukti, actor: getCurrentInputActor() || {},
+      }).catch(error => { throw financialServerError(error, 'Angsuran gagal disimpan.'); }));
+      if (get().activeCommunityId === tenantId) await get().refreshLoanDataFromCloud(tenantId);
+      return { success: true, duplicate: !!data.duplicate };
+    } catch (error) {
+      if (get().activeCommunityId === tenantId) Promise.resolve(get().refreshLoanDataFromCloud(tenantId)).catch(() => {});
+      return { success: false, msg: error?.message || 'Angsuran gagal disimpan.' };
+    }
+  },
+
   addPayment: (loanId, pokok, admin = 0, tgl, metode = 'cash', bukti = '', options = {}) => {
     if (!get().isSpEnabled()) {
       alert(get().getSpDisabledMessage());
@@ -1360,14 +1402,15 @@ const useAppStore = create((set, get) => ({
   },
 
   withdrawalDisbursements: {},
-  cairkanWithdrawalTalangan: async (wdId, buktiAdmin) => {
+  // Pencairan di server: status penarikan dan transaksi keluar tersimpan bersamaan.
+  cairkanWithdrawalDiServer: async (wdId, buktiAdmin, cairkan) => {
     const { activeCommunityId: tenantId } = get();
     if (!isValidTenantId(tenantId)) return { success: false, msg: 'Komunitas belum terbaca. Muat ulang data.' };
     if (get().withdrawalDisbursements[wdId]) return { success: false, msg: 'Pencairan sedang diproses.' };
     set(state => ({ withdrawalDisbursements: { ...state.withdrawalDisbursements, [wdId]: true } }));
     const proof = typeof buktiAdmin === 'string' ? buktiAdmin : JSON.stringify(buktiAdmin || '');
     try {
-      const result = await cairkanPenarikanTalangan({
+      const result = await cairkan({
         tenantId, withdrawalId: wdId, date: todayStr(), proof, actor: getCurrentInputActor() || {},
       });
       if (get().activeCommunityId !== tenantId) {
@@ -1382,6 +1425,8 @@ const useAppStore = create((set, get) => ({
       return { success: true, duplicate: result.duplicate };
     } catch (error) {
       const msg = error?.message || 'Pencairan gagal. Muat ulang data dan periksa sebelum mencoba lagi.';
+      // Bisa jadi sudah diproses di HP lain atau jawabannya tidak sampai: ambil data terbaru.
+      if (get().activeCommunityId === tenantId) Promise.resolve(get().refreshLoanDataFromCloud(tenantId)).catch(() => {});
       alert(msg);
       return { success: false, msg };
     } finally {
@@ -1429,12 +1474,12 @@ const useAppStore = create((set, get) => ({
       return { success: false, msg };
     }
     
-    const { withdrawals, txns } = get();
+    const { withdrawals } = get();
     const wd = withdrawals.find(w => w.id === wdId);
     if (!wd || wd.status !== 'DISETUJUI') return { success: false, msg: 'Pengajuan penarikan tidak ditemukan atau belum disetujui.' };
 
     // Penarikan dengan talangan dicairkan di server dalam satu transaksi (SQL 15).
-    if (getWithdrawalTalanganPlan(wd).length > 0) return get().cairkanWithdrawalTalangan(wdId, buktiAdmin);
+    if (getWithdrawalTalanganPlan(wd).length > 0) return get().cairkanWithdrawalDiServer(wdId, buktiAdmin, cairkanPenarikanTalangan);
 
     const spLiquidity = getSpWithdrawalLiquidity(get().getFin(), withdrawals, wdId);
     if (Number(wd.jumlah) > spLiquidity.availableCash) {
@@ -1443,48 +1488,8 @@ const useAppStore = create((set, get) => ({
       return { success: false, msg };
     }
     
-    // 1. Validasi Saldo Akhir (Double Check)
-    const targets = (wd.allocation && wd.allocation.length > 0) 
-      ? wd.allocation 
-      : [{ warga_id: wd.warga_id, nama: wd.nama_penarik || wd.nama, jumlah: wd.jumlah, jenis_simpanan: wd.jenis_simpanan || 'reguler' }];
-
-    for (const t of targets) {
-      const sld = txns.filter(tx => tx.dana === 'SP' && tx.warga_id === t.warga_id && tx.jenis_txn === 'SIMPANAN' && tx.jenis === 'MASUK').reduce((s, tx) => s + tx.jumlah, 0)
-        - txns.filter(tx => tx.dana === 'SP' && tx.warga_id === t.warga_id && tx.jenis_txn === 'PENARIKAN').reduce((s, tx) => s + tx.jumlah, 0);
-      
-      if (t.jumlah > sld) {
-        const msg = `Gagal: Saldo ${t.nama} mendadak tidak cukup. Mungkin ada transaksi lain?`;
-        alert(msg);
-        return { success: false, msg };
-      }
-    }
-
-    // 2. Kunci status di server dulu (hanya dari DISETUJUI). Kalau di HP lain penarikan
-    //    ini sudah dicairkan/diubah, berhenti di sini: uang tidak dicatat keluar dua kali.
-    const tenantId = get().activeCommunityId;
-    const cairPatch = { status: 'APPROVED', tanggal_dicairkan: todayStr(), bukti_admin: buktiAdmin };
-    const lock = await sync.withdrawalPatch(wdId, cairPatch, wd.tenant_id || tenantId, { expectStatus: 'DISETUJUI' });
-    if (lock && !lock.success) {
-      const msg = lock.stale
-        ? 'Penarikan ini sudah diproses di HP lain. Data dimuat ulang; periksa lagi sebelum mencairkan.'
-        : 'Pencairan belum tersimpan ke server. Periksa koneksi lalu coba lagi.';
-      if (lock.stale) get().refreshLoanDataFromCloud?.(tenantId);
-      alert(msg);
-      return { success: false, msg };
-    }
-    if (get().activeCommunityId !== tenantId) {
-      return { success: false, msg: 'Komunitas aktif berubah. Muat ulang data sebelum melanjutkan.' };
-    }
-    // Server sudah terkunci; perbarui HP tanpa mengirim ulang.
-    const nextWithdrawals = get().withdrawals.map(w => w.id === wdId ? { ...w, ...cairPatch } : w);
-    ls.s('withdrawals', nextWithdrawals);
-    set({ withdrawals: nextWithdrawals });
-    
-    // 3. Catat Transaksi Pengeluaran Uang di Buku Besar
-    targets.forEach(t => {
-      get().addTxn('PENARIKAN', 'SP', t.jumlah, `Penarikan Simpanan: ${wd.keterangan || wd.nama_penarik || wd.nama} (${t.nama})`, todayStr(), t.warga_id, t.jenis_simpanan || 'reguler', null, buktiAdmin);
-    });
-    return { success: true };
+    // Saldo tiap warga dan kas SP dicek ulang di server dari data terbaru (SQL 44).
+    return get().cairkanWithdrawalDiServer(wdId, buktiAdmin, cairkanPenarikan);
   },
 
   rejectWithdrawal: (wdId, alasan = '') => {
@@ -2173,51 +2178,40 @@ const useAppStore = create((set, get) => ({
   },
 
   // ── Kata Warga ────────────────────────────────────────────────
-  setKataWarga: (kw) => {
-    const tenantId = getReliableTenantId(get().activeCommunityId);
-    if (!isValidTenantId(tenantId)) {
-      console.warn('[KataWarga] Sync skipped: tenant_id belum valid.', kw);
-      return;
-    }
-    const prevKw = get().kataWarga;
-    const rawKw = typeof kw === 'function' ? kw(prevKw) : kw;
-    const newKw = (rawKw || [])
-      .filter(msg => !isValidTenantId(msg?.tenant_id) || msg.tenant_id === tenantId)
-      .map(msg => ({
-        ...msg,
-        tenant_id: tenantId,
-        senderId: msg.senderId || msg.sender_id || '',
-        senderName: msg.senderName || msg.sender_name || 'Warga',
-        timestamp: msg.timestamp || msg.created_at || new Date().toISOString(),
+  // Tampil dulu di layar (_status 'kirim'), lalu menunggu jawaban server.
+  // Gagal → _status 'gagal' dan bisa dikirim ulang; tidak pernah hilang diam-diam.
+  _simpanKata: (key, rows) => {
+    ls.s(key, rows);
+    set({ [key]: rows });
+  },
+  _kirimKata: async (key, row, insert) => {
+    const tenantId = row.tenant_id;
+    const ganti = (status) => {
+      if (get().activeCommunityId !== tenantId) return;
+      get()._simpanKata(key, (get()[key] || []).map(r => {
+        if (r.id !== row.id) return r;
+        const next = { ...r };
+        if (status) next._status = status; else delete next._status;
+        return next;
       }));
-    ls.s('kataWarga', newKw);
-    set({ kataWarga: newKw });
-    const changedKw = pickChangedRows('kata_warga', prevKw, newKw);
-    if (changedKw.length) sync.kataWargaList(changedKw, tenantId);
+    };
+    ganti('kirim');
+    const hasil = await insert(row, tenantId);
+    if (!hasil.ok) console.warn(`[${key}] Gagal terkirim:`, hasil.error);
+    ganti(hasil.ok ? null : 'gagal');
+    return hasil;
   },
-  addKataWarga: (senderId, senderName, text) => {
+  addKataWarga: async (senderId, senderName, text) => {
     const tenantId = getReliableTenantId(get().activeCommunityId);
-    if (!isValidTenantId(tenantId)) {
-      console.warn('[KataWarga] Add skipped: tenant_id belum valid.', { senderId, text });
-      return null;
-    }
-    const msg = { id: uid(), tenant_id: tenantId, senderId, senderName, text, timestamp: new Date().toISOString() };
-    get().setKataWarga(p => [...p, msg]);
-    return msg;
+    if (!isValidTenantId(tenantId)) return { ok: false, error: 'Komunitas belum siap' };
+    const msg = { id: uid(), tenant_id: tenantId, senderId, senderName, text, timestamp: new Date().toISOString(), _status: 'kirim' };
+    get()._simpanKata('kataWarga', [...(get().kataWarga || []), msg]);
+    return get()._kirimKata('kataWarga', msg, insertKataWarga);
   },
-  setKataSaya: (items) => {
-    const prevItems = get().kataSaya;
-    const newItems = typeof items === 'function' ? items(prevItems) : items;
-    ls.s('kataSaya', newItems);
-    set({ kataSaya: newItems });
-    const changedItems = pickChangedRows('kata_saya', prevItems, newItems);
-    if (changedItems.length) sync.kataSayaList?.(changedItems, get().activeCommunityId);
-  },
-  addKataSaya: ({ senderId, senderName, message, userId = null, wargaId = null }) => {
+  addKataSaya: async ({ senderId, senderName, message, userId = null, wargaId = null }) => {
     const cleanMessage = (message || '').trim().slice(0, 2000);
-    if (!cleanMessage) return null;
     const tenantId = getReliableTenantId(get().activeCommunityId);
-    if (!isValidTenantId(tenantId)) return null;
+    if (!cleanMessage || !isValidTenantId(tenantId)) return { ok: false, error: 'Komunitas belum siap' };
 
     const now = new Date().toISOString();
     const item = {
@@ -2237,38 +2231,76 @@ const useAppStore = create((set, get) => ({
       reply_read_by_user_at: null,
       created_at: now,
       updated_at: now,
+      _status: 'kirim',
     };
-    get().setKataSaya(p => [item, ...p]);
-    return item;
+    get()._simpanKata('kataSaya', [item, ...(get().kataSaya || [])]);
+    return get()._kirimKata('kataSaya', item, insertKataSaya);
   },
-  replyKataSaya: (id, reply, admin = {}) => {
+  kirimUlangKata: async (key, id) => {
+    const row = (get()[key] || []).find(r => r.id === id);
+    if (!row?._status || row.tenant_id !== get().activeCommunityId) return { ok: false, error: 'Pesan tidak ditemukan' };
+    return get()._kirimKata(key, row, key === 'kataSaya' ? insertKataSaya : insertKataWarga);
+  },
+  // Hanya pesan terbaru; digabung per id dengan yang sudah ada di layar.
+  muatKataWarga: async () => {
+    const tenantId = get().activeCommunityId;
+    if (!isValidTenantId(tenantId)) return { ok: false };
+    const hasil = await fetchKataWargaTerbaru(tenantId);
+    if (!hasil.ok || get().activeCommunityId !== tenantId) return hasil;
+    const lama = get().kataWarga || [];
+    const sampai = new Set(lama.filter(r => !r._status).map(r => r.id));
+    const baru = hasil.rows.filter(r => !sampai.has(r.id));
+    if (baru.length) {
+      const idBaru = new Set(baru.map(r => r.id));
+      get()._simpanKata('kataWarga', [...lama.filter(r => !idBaru.has(r.id)), ...baru]);
+    }
+    return hasil;
+  },
+  // Pesan sendiri di HP ini yang tidak ada di server = belum pernah sampai
+  // (termasuk kiriman lama sebelum SQL 41) → ditandai supaya bisa dikirim ulang.
+  muatKataSaya: async (wargaId) => {
+    const tenantId = get().activeCommunityId;
+    if (!isValidTenantId(tenantId)) return { ok: false };
+    const hasil = await fetchKataSaya(tenantId);
+    if (!hasil.ok || get().activeCommunityId !== tenantId) return hasil;
+    const lokal = (get().kataSaya || [])
+      .filter(r => r?._status || (wargaId && r?.warga_id === wargaId && (!r.tenant_id || r.tenant_id === tenantId)))
+      .map(r => (r._status ? r : { ...r, tenant_id: tenantId, _status: 'gagal' }));
+    get()._simpanKata('kataSaya', gabungBelumTerkirim(hasil.rows, lokal));
+    return hasil;
+  },
+  _ubahKataSaya: async (ids, perubahan) => {
+    const tenantId = get().activeCommunityId;
+    if (!ids.length || !isValidTenantId(tenantId)) return { ok: false };
+    const hasil = await updateKataSaya(ids, { ...perubahan, updated_at: new Date().toISOString() }, tenantId);
+    if (hasil.ok && get().activeCommunityId === tenantId) {
+      const byId = new Map(hasil.rows.map(r => [r.id, r]));
+      get()._simpanKata('kataSaya', (get().kataSaya || []).map(r => byId.get(r.id) || r));
+    }
+    return hasil;
+  },
+  replyKataSaya: async (id, reply, admin = {}) => {
     const cleanReply = (reply || '').trim().slice(0, 2000);
+    if (!cleanReply) return { ok: false, error: 'Balasan masih kosong' };
     const now = new Date().toISOString();
-    get().setKataSaya(p => (p || []).map(item => {
-      if (item.id !== id) return item;
-      return {
-        ...item,
-        admin_reply: cleanReply,
-        replied_by: cleanReply ? (admin.id || admin.warga_id || '') : '',
-        replied_by_name: cleanReply ? (admin.nama || admin.name || 'Pengurus') : '',
-        replied_at: cleanReply ? now : null,
-        read_by_admin_at: item.read_by_admin_at || now,
-        reply_read_by_user_at: cleanReply === item.admin_reply ? item.reply_read_by_user_at : null,
-        updated_at: now,
-      };
-    }));
+    const item = (get().kataSaya || []).find(r => r.id === id);
+    return get()._ubahKataSaya([id], {
+      admin_reply: cleanReply,
+      replied_by: admin.id || admin.warga_id || '',
+      replied_by_name: admin.nama || admin.name || 'Pengurus',
+      replied_at: now,
+      read_by_admin_at: item?.read_by_admin_at || now,
+      reply_read_by_user_at: null,
+    });
   },
   markKataSayaReadForAdmin: () => {
-    const now = new Date().toISOString();
-    get().setKataSaya(p => (p || []).map(item => item.read_by_admin_at ? item : { ...item, read_by_admin_at: now, updated_at: now }));
+    const ids = (get().kataSaya || []).filter(r => !r._status && !r.read_by_admin_at).map(r => r.id);
+    return get()._ubahKataSaya(ids, { read_by_admin_at: new Date().toISOString() });
   },
-  markKataSayaReplyReadForUser: (senderId) => {
-    const now = new Date().toISOString();
-    get().setKataSaya(p => (p || []).map(item => {
-      if (item.senderId !== senderId && item.warga_id !== senderId && item.user_id !== senderId) return item;
-      if (!item.admin_reply || item.reply_read_by_user_at) return item;
-      return { ...item, reply_read_by_user_at: now, updated_at: now };
-    }));
+  markKataSayaReplyReadForUser: (wargaId) => {
+    const ids = (get().kataSaya || [])
+      .filter(r => !r._status && r.warga_id === wargaId && r.admin_reply && !r.reply_read_by_user_at).map(r => r.id);
+    return get()._ubahKataSaya(ids, { reply_read_by_user_at: new Date().toISOString() });
   },
 
   // ── Nomor Penting ─────────────────────────────────────────────
@@ -2907,7 +2939,7 @@ const useAppStore = create((set, get) => ({
     };
     const stopWriteListener = subscribeFinancialWrites(({ tenantId, pending, error }) => {
       if (tenantId !== id || get().activeCommunityId !== id) return;
-      if (error) alert('Perubahan keuangan belum tersimpan. Data akan dimuat ulang dari server. Periksa koneksi dan coba lagi.');
+      if (error && !error.shownByCaller) alert('Perubahan keuangan belum tersimpan. Data akan dimuat ulang dari server. Periksa koneksi dan coba lagi.');
       if (!pending) scheduleRefresh();
     });
     const unsubscribe = subscribeToChanges(id, (table, eventType, newRow, oldRow) => {
@@ -3004,6 +3036,7 @@ const useAppStore = create((set, get) => ({
       const updates = {};
       ['kataWarga', 'kataSaya', 'nomorPenting', 'broadcastDismissals', 'pollingList', 'familyGroups', 'inventaris', 'barangWarga', 'galleryAlbums', 'archives']
         .forEach(key => { if (data[key]?.length) updates[key] = data[key]; });
+      ['kataWarga', 'kataSaya'].forEach(key => { if (updates[key]) updates[key] = gabungBelumTerkirim(updates[key], get()[key]); });
       if (!Object.keys(updates).length) return;
       set(updates);
       if (updates.broadcastDismissals) ls.s('broadcast_dismissals', updates.broadcastDismissals);
@@ -3105,8 +3138,8 @@ const useAppStore = create((set, get) => ({
       transferReports: keepWhenCloudEmpty(data.transferReports, current.transferReports),
       dawisCollections: keepWhenCloudEmpty(data.dawisCollections, current.dawisCollections),
       arisans: keepWhenCloudEmpty(data.arisans, current.arisans),
-      kataWarga: keepWhenCloudEmpty(data.kataWarga, current.kataWarga),
-      kataSaya: keepWhenCloudEmpty(data.kataSaya, current.kataSaya),
+      kataWarga: keepWhenCloudEmpty(gabungBelumTerkirim(data.kataWarga, current.kataWarga), current.kataWarga),
+      kataSaya: keepWhenCloudEmpty(gabungBelumTerkirim(data.kataSaya, current.kataSaya), current.kataSaya),
       nomorPenting: keepWhenCloudEmpty(data.nomorPenting, current.nomorPenting),
       adminNotifs: keepWhenCloudEmpty(data.adminNotifs, current.adminNotifs),
       broadcasts: keepWhenCloudEmpty(data.broadcasts, current.broadcasts),
@@ -3640,7 +3673,7 @@ const useAppStore = create((set, get) => ({
     ls.s('familyGroups', newFamilyGroups);
     set({ wargaList: newWarga, familyGroups: newFamilyGroups });
 
-    sync.warga(newWarga, tenantId);
+    sendWargaChanges(wargaList, newWarga, tenantId);
     sync.familyGroups(newFamilyGroups, tenantId);
 
     return {

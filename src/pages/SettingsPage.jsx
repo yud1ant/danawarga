@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import useAppStore from '../store/appStore';
+import { changedColumns } from '../lib/changedRows';
 import { useShallow } from 'zustand/react/shallow';
 import { JENIS_KOMUNITAS_OPTS, SEBUTAN_ANGGOTA_OPTS, SEBUTAN_KOORDINATOR_OPTS } from '../constants';
 import { fmt, mergeFundSettingsWithoutSaldo, resolveImageUrl } from '../utils';
@@ -16,6 +17,9 @@ import { MASA_TENGGANG_HARI } from '../lib/tunggakanPinjaman';
 import { DEFAULT_BATAS_CASH_PINJAMAN, getBatasCashPinjaman } from '../lib/batasCashPinjaman';
 import RupiahInput from '../components/RupiahInput';
 import PengurusSection from '../components/PengurusSection';
+import { PengingatForm } from '../components/PengingatOtomatis';
+import { ringkasanPengingat } from '../lib/pengingatTagihan';
+import usePengingatSiap from '../lib/usePengingatSiap';
 import { showIuranFamilyScope } from '../lib/familySavings';
 import { BUNGA_FUND_NAMA, hitungBunga, normalisasiPersen, setaraSisaPinjaman } from '../lib/bungaPinjaman';
 
@@ -286,7 +290,44 @@ function ToggleRow({ title, desc, checked, onChange, disabled, note }) {
   );
 }
 
+// Form baru dibuka setelah pengaturan komunitas ini datang dari server. Sebelumnya, membuka
+// ulang (refresh) halaman ini mengisi form dengan nilai bawaan aplikasi, dan menekan Simpan
+// bisa menimpa pengaturan komunitas.
 export default function SettingsPage() {
+  const tenantId = useAppStore(s => s.activeCommunityId);
+  const sudahDimuat = useAppStore(s => s.communityLoadedId === s.activeCommunityId);
+  const dariServer = useAppStore(s => !!s.activeCommunityId && s.settings?.tenant_id === s.activeCommunityId);
+  // Komunitas yang memang belum punya baris pengaturan tetap boleh mengisi form.
+  const [tanpaBaris, setTanpaBaris] = useState(null);
+  const [gagal, setGagal] = useState(false);
+  const perluCek = isSupabaseConfigured() && sudahDimuat && !dariServer && tanpaBaris !== tenantId;
+  useEffect(() => {
+    if (!perluCek) return undefined;
+    let alive = true;
+    supabase.from('settings').select('tenant_id').eq('tenant_id', tenantId).limit(1)
+      .then(({ data, error }) => {
+        if (!alive) return;
+        if (!error && data?.length === 0) setTanpaBaris(tenantId);
+        else setGagal(true);
+      }, () => { if (alive) setGagal(true); });
+    return () => { alive = false; };
+  }, [perluCek, tenantId]);
+
+  const siap = !isSupabaseConfigured() || (sudahDimuat && (dariServer || tanpaBaris === tenantId));
+  if (siap) return <SettingsForm key={tenantId} />;
+  return (
+    <div style={{ padding: '48px 16px', textAlign: 'center', color: '#64748b', fontSize: 14 }} role="status">
+      {perluCek && gagal ? (
+        <>
+          <p style={{ margin: '0 0 14px' }}>Pengaturan belum bisa dimuat. Periksa sinyal lalu coba lagi.</p>
+          <button type="button" className="btn-primary" onClick={() => window.location.reload()}>Coba lagi</button>
+        </>
+      ) : 'Memuat pengaturan...'}
+    </div>
+  );
+}
+
+function SettingsForm() {
   const { settings, setSettings, activeCommunityId, funds, setFunds, setToast, setModal, closeModal, getFin, txns, familyGroups, loans } = useAppStore(useShallow(s => ({ settings: s.settings, setSettings: s.setSettings, activeCommunityId: s.activeCommunityId, funds: s.funds, setFunds: s.setFunds, setToast: s.setToast, setModal: s.setModal, closeModal: s.closeModal, getFin: s.getFin, txns: s.txns, familyGroups: s.familyGroups, loans: s.loans, withdrawals: s.withdrawals, arisans: s.arisans })));
   
   const [f, setF] = useState({
@@ -374,6 +415,7 @@ export default function SettingsPage() {
   const navigate = useNavigate();
   const [section, setSection] = useState(() => sectionFromParam(searchParams.get('tab')));
   const activeTab = section;
+  const pengingatSiap = usePengingatSiap();
   const [backingUp, setBackingUp] = useState(false);
   // Bunga pinjaman: layar penjelasan wajib sebelum dinyalakan + cek kolom SQL 34.
   const [bungaInfo, setBungaInfo] = useState(false);
@@ -415,6 +457,42 @@ export default function SettingsPage() {
       .catch(() => { if (alive) setJasaAwalSiap(false); });
     return () => { alive = false; };
   }, []);
+
+  // Isi pengaturan dari satu keadaan form (dipakai untuk form sekarang dan form saat dibuka).
+  const susunPengaturan = ({ f, pengumuman, slides, koord, faq, customFields, badgeDefs, jenisIuran, sinomanInt, pinjamanOn, feeWaktu }) => ({
+    ...f,
+    admin_fee_persen: Number(f.admin_fee_persen),
+    admin_fee_minimal: Number(f.admin_fee_minimal),
+    ...(saklarPinjamanSiap ? { pinjaman_aktif: pinjamanOn !== false } : {}),
+    // Berlaku untuk pengajuan berikutnya; pinjaman yang sudah diajukan tetap.
+    ...(jasaAwalSiap ? { admin_fee_waktu: feeWaktu === 'awal' ? 'awal' : 'akhir' } : {}),
+    // Bunga flat: berlaku untuk pengajuan berikutnya saja (pinjaman berjalan tetap).
+    bunga_aktif: f.bunga_aktif === true && normalisasiPersen(f.bunga_persen) > 0,
+    bunga_persen: normalisasiPersen(f.bunga_persen) || null,
+    pinjaman_min_saldo: Number(f.pinjaman_min_saldo),
+    pinjaman_max_cicilan: Math.max(1, Number(f.pinjaman_max_cicilan) || 12),
+    pinjaman_batas_cash: getBatasCashPinjaman({ pinjaman_batas_cash: Math.floor(Number(f.pinjaman_batas_cash)) }),
+    // Kosong / 0 = tidak dibatasi.
+    pinjaman_minimal: Math.max(0, Math.floor(Number(f.pinjaman_minimal) || 0)),
+    pinjaman_kelipatan: Math.max(0, Math.floor(Number(f.pinjaman_kelipatan) || 0)),
+    pinjaman_plafon: Math.max(0, Math.floor(Number(f.pinjaman_plafon) || 0)),
+    pinjaman_plafon_kali_tabungan: Math.min(100, Math.max(0, Number(f.pinjaman_plafon_kali_tabungan) || 0)),
+    pinjaman_wajib_penjamin: f.pinjaman_wajib_penjamin !== false,
+    kunci_pinjaman_telat: f.kunci_pinjaman_telat === true,
+    kunci_pinjaman_telat_batas: Math.min(99, Math.max(1, Math.floor(Number(f.kunci_pinjaman_telat_batas)) || 2)),
+    pinjaman_boleh_aktif_ganda: f.pinjaman_boleh_aktif_ganda !== false,
+    pengumuman,
+    slideshow_images: slides.map(normalizeSlide).filter(s => s.url),
+    koordinator_list: koord,
+    faq,
+    custom_fields: customFields,
+    badge_defs: badgeDefs,
+    jenis_iuran: jenisIuran.map(j => ({
+      ...j,
+      nominal_default: Number(j.nominal_default || 0),
+    })),
+    sinoman_integration: sinomanInt.enabled ? sinomanInt : { enabled: false, iuran_id: '', per_family_member: false, require_sinoman_member_no: false },
+  });
 
   const saveSettings = () => {
     const fin = getFin();
@@ -461,43 +539,18 @@ export default function SettingsPage() {
       return;
     }
 
-    // 1. Save Settings
-    setSettings(prev => ({
-      ...prev,
-      ...f,
-      admin_fee_persen: Number(f.admin_fee_persen),
-      admin_fee_minimal: Number(f.admin_fee_minimal),
-      ...(saklarPinjamanSiap ? { pinjaman_aktif: pinjamanOn !== false } : {}),
-      // Berlaku untuk pengajuan berikutnya; pinjaman yang sudah diajukan tetap.
-      ...(jasaAwalSiap ? { admin_fee_waktu: feeWaktu === 'awal' ? 'awal' : 'akhir' } : {}),
-      // Bunga flat: berlaku untuk pengajuan berikutnya saja (pinjaman berjalan tetap).
-      bunga_aktif: f.bunga_aktif === true && normalisasiPersen(f.bunga_persen) > 0,
-      bunga_persen: normalisasiPersen(f.bunga_persen) || null,
-      pinjaman_min_saldo: Number(f.pinjaman_min_saldo),
-      pinjaman_max_cicilan: Math.max(1, Number(f.pinjaman_max_cicilan) || 12),
-      pinjaman_batas_cash: getBatasCashPinjaman({ pinjaman_batas_cash: Math.floor(Number(f.pinjaman_batas_cash)) }),
-      // Kosong / 0 = tidak dibatasi.
-      pinjaman_minimal: Math.max(0, Math.floor(Number(f.pinjaman_minimal) || 0)),
-      pinjaman_kelipatan: Math.max(0, Math.floor(Number(f.pinjaman_kelipatan) || 0)),
-      pinjaman_plafon: Math.max(0, Math.floor(Number(f.pinjaman_plafon) || 0)),
-      pinjaman_plafon_kali_tabungan: Math.min(100, Math.max(0, Number(f.pinjaman_plafon_kali_tabungan) || 0)),
-      pinjaman_wajib_penjamin: f.pinjaman_wajib_penjamin !== false,
-      kunci_pinjaman_telat: f.kunci_pinjaman_telat === true,
-      kunci_pinjaman_telat_batas: Math.min(99, Math.max(1, Math.floor(Number(f.kunci_pinjaman_telat_batas)) || 2)),
-      pinjaman_boleh_aktif_ganda: f.pinjaman_boleh_aktif_ganda !== false,
-      pengumuman,
-      slideshow_images: slides.map(normalizeSlide).filter(s => s.url),
-      koordinator_list: koord,
-      faq,
-      custom_fields: customFields,
-      badge_defs: badgeDefs,
-      jenis_iuran: jenisIuran.map(j => ({
-        ...j,
-        nominal_default: Number(j.nominal_default || 0),
-      })),
-      sinoman_integration: sinomanInt.enabled ? sinomanInt : { enabled: false, iuran_id: '', per_family_member: false, require_sinoman_member_no: false },
-    }));
-    
+    // 1. Save Settings: hanya yang diubah di form ini, supaya perubahan dari HP lain
+    // selama form terbuka tidak dikembalikan ke nilai lama. Pengaturan yang belum pernah
+    // terisi tetap mendapat nilai bawaan form.
+    const isiForm = susunPengaturan(JSON.parse(draftJson));
+    const perubahan = changedColumns(susunPengaturan(JSON.parse(baseline)), isiForm);
+    const tersimpan = useAppStore.getState().settings || {};
+    Object.entries(isiForm).forEach(([key, value]) => {
+      const kosong = v => v === undefined || v === null || v === '';
+      if (kosong(tersimpan[key]) && !kosong(value)) perubahan[key] = value;
+    });
+    if (Object.keys(perubahan).length) setSettings(prev => ({ ...prev, ...perubahan }), perubahan);
+
     // 2. Save Funds (Wallet)
     setFunds(mergeFundSettingsWithoutSaldo(myFunds, funds));
     // Dompet Jasa Admin / Pendapatan Bunga dibuat (saldo 0) bila belum ada di server.
@@ -509,7 +562,7 @@ export default function SettingsPage() {
   };
 
   // ── Deteksi perubahan belum disimpan ──
-  const draftValue = { f, pengumuman, slides, koord, faq, customFields, badgeDefs, jenisIuran, myFunds, sinomanInt };
+  const draftValue = { f, pengumuman, slides, koord, faq, customFields, badgeDefs, jenisIuran, myFunds, sinomanInt, pinjamanOn, feeWaktu };
   const draftJson = JSON.stringify(draftValue);
   const [baseline, setBaseline] = useState(() => draftJson);
   const [leaveConfirm, setLeaveConfirm] = useState(false);
@@ -527,6 +580,7 @@ export default function SettingsPage() {
     setF(v.f); setPengumuman(v.pengumuman); setSlides(v.slides); setKoord(v.koord); setFaq(v.faq);
     setCustomFields(v.customFields); setBadgeDefs(v.badgeDefs); setJenisIuran(v.jenisIuran);
     setFundDraft({ tenantId: activeCommunityId, funds: v.myFunds }); setSinomanInt(v.sinomanInt);
+    setPinjamanOn(v.pinjamanOn); setFeeWaktu(v.feeWaktu);
   };
   const handleSave = () => {
     if (saveSettings()) setBaseline(draftJson);
@@ -595,6 +649,9 @@ export default function SettingsPage() {
             <SettingsMenuRow icon="📅" tint="red" title="Iuran bulanan" desc="Jenis iuran, nominal, mulai ditagih" status={f.iuran_aktif === false ? 'Mati' : `${jenisIuran.length} iuran`} onClick={() => openSection('iuran')} />
             <SettingsMenuRow icon="👛" tint="red" title="Dompet kas" desc="Ganti nama dompet, dana cadangan, bisa dipinjam" status={`${(myFunds || []).filter(fd => !String(fd.nama || '').toLowerCase().startsWith('arsip -')).length} dompet`} onClick={() => openSection('dompet')} />
             <SettingsMenuRow icon="🏦" tint="red" title="Cara bayar" desc="Rekening bank dan QRIS untuk transfer" status={f.rek_aktif ? 'Aktif' : 'Mati'} onClick={() => openSection('bayar')} />
+            {pengingatSiap && (f.iuran_aktif !== false || f.sp_aktif) && (
+              <SettingsMenuRow icon="🔔" tint="red" title="Pengingat otomatis" desc="Ingatkan iuran dan cicilan lewat aplikasi" status={ringkasanPengingat(settings)} onClick={() => setModal({ content: <PengingatForm onClose={closeModal} /> })} />
+            )}
           </SettingsMenuGroup>
 
           <SettingsMenuGroup title="Fitur">

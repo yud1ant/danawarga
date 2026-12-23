@@ -6,6 +6,10 @@ import { INIT_SETTINGS, DEFAULT_JENIS_IURAN } from '../constants';
 // Local-first: simpan di localStorage, tanpa Supabase saat offline
 // ──────────────────────────────────────────────────────────────
 
+// Kembali ke aplikasi berkali-kali tidak perlu bertanya ke server setiap saat.
+const JEDA_CEK_AKSES_MS = 60 * 1000;
+let cekAksesTerakhir = 0;
+
 const useAuthStore = create((set, get) => ({
   user: null,
   tenant_id: null,
@@ -17,7 +21,7 @@ const useAuthStore = create((set, get) => ({
   login: async (hp, password, _wargaList = [], _settings = {}) => {
     void _wargaList;
     void _settings;
-    set({ isLoading: true });
+    set({ isLoading: true, pesanKeluar: '' });
       try {
         // Password dicek di server (dw_login). Browser tidak membandingkan password lagi.
         // Hanya jika fungsi server belum dipasang (SQL install belum dijalankan),
@@ -52,6 +56,7 @@ const useAuthStore = create((set, get) => ({
               cacheWargaForMemberships,
               composeTenantSession,
               isApprovedActiveMembership,
+              isRevokedMembership,
               loadAccountIdentityToCache,
               resolveTenantSessionFromCache,
             },
@@ -76,6 +81,10 @@ const useAuthStore = create((set, get) => ({
 
               let activeMembership = loginMemberships.find(isApprovedActiveMembership);
               if (!activeMembership) {
+                // Akses yang ditolak/dinonaktifkan admin tidak diaktifkan lagi oleh login.
+                const aksesDicabut = tenantId => loginMemberships.some(item =>
+                  item.tenant_id === tenantId && isRevokedMembership(item)
+                );
                 const { data: accountWargaList, error: accountWargaError } = await supabase
                   .from('warga')
                   .select('*')
@@ -84,6 +93,7 @@ const useAuthStore = create((set, get) => ({
                 if (accountWargaError) throw accountWargaError;
 
                 let approvedWarga = (accountWargaList || []).find(warga =>
+                  !aksesDicabut(warga.tenant_id) &&
                   warga.aktif !== false &&
                   warga.status !== 'pending_join' &&
                   warga.status !== 'pending' &&
@@ -99,6 +109,7 @@ const useAuthStore = create((set, get) => ({
 
                   if (usernameWargaError) throw usernameWargaError;
                   approvedWarga = (usernameWargaList || []).find(warga =>
+                    !aksesDicabut(warga.tenant_id) &&
                     warga.aktif !== false &&
                     warga.status !== 'pending_join' &&
                     warga.status !== 'pending' &&
@@ -219,6 +230,10 @@ const useAuthStore = create((set, get) => ({
 
               if (!sessionData) {
                 set({ isLoading: false });
+                if (!activeMembership && loginMemberships.some(isRevokedMembership)) {
+                  const { PESAN_AKSES_DICABUT } = await import('../lib/cekAksesSesi');
+                  return { error: PESAN_AKSES_DICABUT };
+                }
                 return { error: 'Akun belum memiliki komunitas aktif.' };
               }
 
@@ -465,6 +480,47 @@ const useAuthStore = create((set, get) => ({
           useAppStore.getState().setActiveCommunityId(session.tenant_id);
         });
       }
+      get().cekAksesServer();
+    }
+  },
+
+  // ── Cek peran & akses ke server (saat dibuka / kembali ke aplikasi) ──
+  // Tidak menunda tampilan, dan tidak pernah mengeluarkan orang karena offline atau error.
+  pesanKeluar: '',
+  cekAksesServer: async () => {
+    const awal = get();
+    const accountId = awal.account?.id || awal.user?.account_id;
+    const tenantId = awal.tenant_id;
+    if (!awal.isLoggedIn || !accountId || !tenantId || tenantId === 'default' || tenantId === 'local') return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    if (Date.now() - cekAksesTerakhir < JEDA_CEK_AKSES_MS) return;
+    cekAksesTerakhir = Date.now();
+    try {
+      const [{ isSupabaseConfigured, membershipsDb }, { cacheMemberships }, { putuskanAksesSesi, PESAN_AKSES_DICABUT }] = await Promise.all([
+        import('../lib/supabase'),
+        import('../lib/accountMembership'),
+        import('../lib/cekAksesSesi'),
+      ]);
+      if (!isSupabaseConfigured()) return;
+      const memberships = await membershipsDb.getByAccount(accountId);
+
+      // Selama menunggu jawaban, akun atau komunitas bisa sudah berganti.
+      const kini = get();
+      if (!kini.isLoggedIn || kini.tenant_id !== tenantId || (kini.account?.id || kini.user?.account_id) !== accountId) return;
+      cacheMemberships(memberships || []);
+      const hasil = putuskanAksesSesi(kini, memberships);
+      if (hasil.aksi === 'keluar') {
+        get().logout();
+        set({ pesanKeluar: PESAN_AKSES_DICABUT });
+      } else if (hasil.aksi === 'peran') {
+        const user = { ...kini.user, roles: hasil.roles, role: hasil.roles[0] };
+        const session = ls.g('session', null);
+        if (session?.isLoggedIn) ls.s('session', { ...session, roles: hasil.roles, user: { ...session.user, roles: hasil.roles, role: hasil.roles[0] } });
+        set({ roles: hasil.roles, user });
+      }
+    } catch (err) {
+      cekAksesTerakhir = 0; // boleh dicoba lagi saat aplikasi dibuka berikutnya
+      console.warn('[Auth] Cek akses ke server dilewati:', err?.message || err);
     }
   },
 
@@ -494,5 +550,12 @@ const useAuthStore = create((set, get) => ({
     set({ security });
   },
 }));
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') useAuthStore.getState().cekAksesServer();
+  });
+  window.addEventListener('online', () => useAuthStore.getState().cekAksesServer());
+}
 
 export default useAuthStore;

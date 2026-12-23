@@ -1,19 +1,30 @@
 import { supabase } from './supabase';
-import { trackFinancialWrite } from './financialSyncState';
+import { financialServerError, trackFinancialWrite } from './financialSyncState';
 
-const NOT_INSTALLED = 'Fitur talangan belum terpasang di database. Hubungi admin; tidak ada yang diproses.';
+const NOT_INSTALLED = 'Fitur ini belum terpasang di database. Hubungi admin; tidak ada yang diproses.';
 
 const callTalanganRpc = (tenantId, name, params) => trackFinancialWrite(tenantId, async () => {
   const { data, error } = await supabase.rpc(name, params);
   if (error) {
-    if (error.code === 'PGRST202' || error.code === '42883') throw new Error(NOT_INSTALLED);
-    throw new Error(error.message || 'Proses talangan gagal. Muat ulang data sebelum mencoba lagi.');
+    if (error.code === 'PGRST202' || error.code === '42883') throw financialServerError({ message: NOT_INSTALLED });
+    throw financialServerError(error);
   }
   if (!data?.success || !Array.isArray(data.transactions)) {
-    throw new Error('Hasil talangan tidak valid. Muat ulang data sebelum mencoba lagi.');
+    throw financialServerError({ message: 'Hasil dari server tidak valid. Muat ulang data sebelum mencoba lagi.' });
   }
   return data;
 });
+
+// Penarikan tanpa talangan: status dan transaksi keluar tersimpan bersamaan (SQL 44).
+export const cairkanPenarikan = ({ tenantId, withdrawalId, date, proof, actor = {} }) => (
+  callTalanganRpc(tenantId, 'dw_cairkan_penarikan', {
+    p_tenant_id: tenantId,
+    p_withdrawal_id: withdrawalId,
+    p_date: date,
+    p_proof: proof,
+    p_actor: actor,
+  })
+);
 
 // Talangan + penarikan dalam satu transaksi database (SQL 15).
 export const cairkanPenarikanTalangan = ({ tenantId, withdrawalId, date, proof, actor = {} }) => (

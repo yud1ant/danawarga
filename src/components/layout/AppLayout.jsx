@@ -477,11 +477,13 @@ export default function AppLayout() {
   const broadcastViewerKey = effectiveUser?.account_id || realWargaId || effectiveUser?.hp || '';
   const lastReadKwKey = `lastRead_kataWarga_${realWargaId}`;
   const lastReadKwTime = localStorage.getItem(lastReadKwKey) || '2000-01-01T00:00:00.000Z';
-  const unreadKataWarga = (kataWarga || []).filter(msg => msg.timestamp > lastReadKwTime).length;
+  // Pesan sendiri tidak dihitung; di halaman obrolan angkanya tidak perlu tampil.
+  const unreadKataWarga = location.pathname === '/kata-warga' ? 0
+    : (kataWarga || []).filter(msg => msg.timestamp > lastReadKwTime && msg.senderId !== realWargaId).length;
   const kataSayaItems = kataSaya || [];
   const canManageKataSaya = isAdmin || isBendahara || isKoordinator;
   const unreadKataSaya = canManageKataSaya
-    ? kataSayaItems.filter(item => !item.read_by_admin_at).length
+    ? kataSayaItems.filter(item => !item._status && !item.read_by_admin_at).length
     : kataSayaItems.filter(item =>
         (item.senderId === realWargaId || item.warga_id === realWargaId || item.user_id === realWargaId) &&
         item.admin_reply &&
@@ -920,6 +922,9 @@ export default function AppLayout() {
               isWarga: effectiveMode === 'warga',
               isPenabung: effectiveMode === 'penabung',
               isExternalPenabung,
+              pushStatus,
+              pushBusy,
+              enablePush: handleEnablePush,
             }} />
           )}
         </div>

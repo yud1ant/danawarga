@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { CONTACT_EMAIL } from '../lib/kontak';
 import { useSeoHead } from '../seo/useSeoHead';
 
 const sectionTitleStyle = {
@@ -129,7 +130,7 @@ export default function SyaratKetentuanPage() {
             Apa, Siapa, dan Bagaimana Danawarga?
           </h1>
           <div style={{ color: '#64748b', fontSize: 13, lineHeight: 1.6 }}>
-            Danawarga dikembangkan oleh aktivis sosial kemasyarakatan sebagai alat bantu untuk membantu komunitas kecil mencatat dan mengelola administrasi keuangan. Supaya tidak salah paham, berikut hal-hal penting yang perlu diketahui warga dan pengurus.
+            Danawarga dikembangkan oleh aktivis kemasyarakatan Indonesia sebagai alat bantu untuk membantu komunitas kecil mencatat dan mengelola administrasi keuangan. Supaya tidak salah paham, berikut hal-hal penting yang perlu diketahui warga dan pengurus.
           </div>
         </div>
 
@@ -188,7 +189,7 @@ export default function SyaratKetentuanPage() {
 
           <section>
             <h2 style={sectionTitleStyle}>6. Biaya Layanan</h2>
-            <p style={paragraphStyle}>DANAWARGA merupakan proyek sosial yang dibuat oleh seorang Ketua RT dan didedikasikan untuk membantu pengelolaan keuangan komunitas warga Indonesia.</p>
+            <p style={paragraphStyle}>DANAWARGA merupakan proyek sosial yang dibuat oleh aktivis kemasyarakatan Indonesia dan didedikasikan untuk membantu pengelolaan keuangan komunitas warga Indonesia.</p>
             <p style={paragraphStyle}>Seluruh layanan DANAWARGA disediakan 100% gratis tanpa biaya langganan, tanpa biaya per anggota atau unit, tanpa batas transaksi, dan tanpa rencana untuk dijadikan berbayar.</p>
             <p style={paragraphStyle}>DANAWARGA berkomitmen untuk tetap dapat diakses secara gratis oleh seluruh komunitas.</p>
           </section>
@@ -222,7 +223,7 @@ export default function SyaratKetentuanPage() {
           </section>
 
           <p style={{ ...paragraphStyle, fontStyle: 'italic', marginBottom: 0 }}>
-            Untuk sementara, pengembang DANAWARGA tidak menerima pertanyaan, masukan, atau kritikan karena sedang terlalu sibuk terlihat produktif. Namun, jika Anda tetap memaksa, Anda dapat menghubungi kami <a href="mailto:yudianto@me.com" style={{ color: '#2563eb', fontWeight: 800 }}>di sini</a>.
+            Untuk sementara, pengembang DANAWARGA tidak menerima pertanyaan, masukan, atau kritikan karena sedang terlalu sibuk terlihat produktif. Namun, jika Anda tetap memaksa, Anda dapat menghubungi kami <a href={`mailto:${CONTACT_EMAIL}`} style={{ color: '#2563eb', fontWeight: 800 }}>di sini</a>.
           </p>
         </div>
       </div>

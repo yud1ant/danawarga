@@ -111,27 +111,31 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
     setF(p => ({ ...p, roles: cur.includes(role) ? cur.filter(r => r !== role) : [...cur, role] }));
   };
 
+  const susunIsi = (f, iuranMulai) => ({
+    ...f,
+    // Data diri sendiri: peran & status aktif tidak ikut berubah dari form ini.
+    ...(isSelf && data?.id ? { roles: data.roles || f.roles, aktif: data.aktif } : {}),
+    iuran: (() => {
+      const next = {};
+      Object.entries(f.iuran || {}).forEach(([key, value]) => {
+        if (!value || typeof value !== 'object') { next[key] = value; return; }
+        const { mulai, ...rest } = value;
+        next[key] = mulai ? { ...rest, mulai } : rest;
+      });
+      if (iuranMulai && (!komunitasMulai || iuranMulai > komunitasMulai)) next[IURAN_MULAI_KEY] = iuranMulai;
+      return next;
+    })(),
+    target_nominal: f.target_nominal ? +f.target_nominal : 0,
+    custom_values: f.custom_values,
+  });
+  // Isi form saat dibuka: pembanding supaya hanya yang diubah yang disimpan.
+  const [isiAwal] = useState(() => susunIsi(f, iuranMulai));
+
   const submit = () => {
     if (!f.nama.trim()) return alert('Masukkan nama');
     if (!isPenabung && !f.hp.trim()) return alert('Masukkan username');
     if (!isPenabung && canManageCommunityFields && !f.hp2.trim()) return alert('Masukkan No HP');
-    onSubmit({
-      ...f,
-      // Data diri sendiri: peran & status aktif tidak ikut berubah dari form ini.
-      ...(isSelf && data?.id ? { roles: data.roles || f.roles, aktif: data.aktif } : {}),
-      iuran: (() => {
-        const next = {};
-        Object.entries(f.iuran || {}).forEach(([key, value]) => {
-          if (!value || typeof value !== 'object') { next[key] = value; return; }
-          const { mulai, ...rest } = value;
-          next[key] = mulai ? { ...rest, mulai } : rest;
-        });
-        if (iuranMulai && (!komunitasMulai || iuranMulai > komunitasMulai)) next[IURAN_MULAI_KEY] = iuranMulai;
-        return next;
-      })(),
-      target_nominal: f.target_nominal ? +f.target_nominal : 0,
-      custom_values: f.custom_values,
-    });
+    onSubmit(susunIsi(f, iuranMulai), isiAwal);
   };
 
   return (

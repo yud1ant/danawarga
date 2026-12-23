@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { bacaTujuan, stateTujuan } from '../lib/tujuanLogin';
 import useAuthStore from '../store/authStore';
 import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
@@ -27,6 +28,8 @@ const DEMO_RESTRICTION_MESSAGE = 'Akun demo hanya untuk percobaan fitur DANAWARG
 
 export default function HubPage() {
   const navigate = useNavigate();
+  // Halaman dari tautan yang dibuka sebelum login; kosong bila masuk seperti biasa.
+  const tujuan = bacaTujuan(useLocation().state);
   const user = useAuthStore(s => s.user);
   const logout = useAuthStore(s => s.logout);
   const { setActiveCommunityId } = useAppStore(useShallow(s => ({ setActiveCommunityId: s.setActiveCommunityId })));
@@ -134,7 +137,7 @@ export default function HubPage() {
     setActiveCommunityId(comm.id);
     // Give a tiny bit of time for state to settle, then go
     setTimeout(() => {
-      navigate('/home');
+      navigate(tujuan || '/home');
     }, 100);
   };
 
@@ -184,7 +187,7 @@ export default function HubPage() {
         }
           
         // Force re-render
-        navigate('/hub', { replace: true });
+        navigate('/hub', { replace: true, state: stateTujuan(tujuan) });
       } catch (err) {
         console.warn('[Hub] Failed to fetch community info:', err);
       }

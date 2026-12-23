@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { CONTACT_EMAIL } from '../../lib/kontak';
 
 export default function SuperAdminLanding() {
   const [loading, setLoading] = useState(false);
@@ -6,7 +7,7 @@ export default function SuperAdminLanding() {
     headline: 'Sistem Pengelolaan Keuangan Komunitas Digital',
     subheadline: 'DANAWARGA membantu RT, RW, dan komunitas Anda mengelola iuran, simpan pinjam, dan kas secara transparan dan mudah.',
     whatsapp: '081234567890',
-    email: 'hello@danawarga.com'
+    email: CONTACT_EMAIL
   });
 
   const handleSave = () => {

@@ -23,7 +23,7 @@ const pickRandomParticipant = (participants = []) => {
 };
 
 const getInitials = (name = '') => {
-  const words = String(name).trim().split(/\s+/).filter(Boolean);
+  const words = String(name).trim().split(/\s+/).filter(word => /^[\p{L}\d]/u.test(word));
   if (words.length === 0) return '?';
   if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
   return `${words[0][0]}${words[words.length - 1][0]}`.toUpperCase();
@@ -130,7 +130,7 @@ export default function ArisanBottle({ participants = [], onFinish, targetWinner
           border: 1px solid #cbd5e1;
           background: #ffffff;
           font-weight: 900;
-          font-size: 7px;
+          font-size: 9px;
           color: #475569;
           text-transform: uppercase;
           transition: all 0.3s;
@@ -142,7 +142,7 @@ export default function ArisanBottle({ participants = [], onFinish, targetWinner
           color: #e11d48;
           border-color: #e11d48;
           background: #fff1f2;
-          font-size: 8px;
+          font-size: 10px;
           font-weight: 900;
           z-index: 12;
         }
@@ -151,16 +151,16 @@ export default function ArisanBottle({ participants = [], onFinish, targetWinner
           position: absolute;
           right: -3px;
           bottom: -3px;
-          min-width: 10px;
-          height: 10px;
+          min-width: 12px;
+          height: 12px;
           padding: 0 2px;
-          border-radius: 5px;
+          border-radius: 6px;
           display: flex;
           align-items: center;
           justify-content: center;
           background: #1d4ed8;
           color: #fff;
-          font-size: 6px;
+          font-size: 8px;
           line-height: 1;
         }
 
@@ -271,23 +271,17 @@ export default function ArisanBottle({ participants = [], onFinish, targetWinner
       <div style={{ marginTop: 20, width: '100%', maxWidth: 300 }}>
         {spinning && (
           <div style={{ textAlign: 'center', color: '#e11d48', fontWeight: 800 }}>
-            ⌛ Botol Sedang Berputar...
+            Botol sedang berputar...
           </div>
         )}
         
         {winner && !spinning && (
           <div className="winner-banner">
-            <div style={{ fontSize: 13, color: '#64748b', fontWeight: 600, marginBottom: 4 }}>🎉 SELAMAT KEPADA:</div>
+            <div style={{ fontSize: 13, color: '#64748b', fontWeight: 600, marginBottom: 4 }}>🎉 Selamat kepada</div>
             <div style={{ fontSize: 28, fontWeight: 900, color: '#e11d48' }}>{winner.name}</div>
           </div>
         )}
       </div>
-
-      {!spinning && !winner && (
-        <div style={{ marginTop: 20, fontSize: 12, color: '#94a3b8' }}>
-          Terdapat {drawParticipants.length} tiket dalam kocokan ini.
-        </div>
-      )}
     </div>
   );
 }

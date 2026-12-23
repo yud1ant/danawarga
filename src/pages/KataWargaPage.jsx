@@ -1,356 +1,416 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
-import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
+import useAppStore from '../store/appStore';
 import useAuthStore from '../store/authStore';
+import useIdentityConfirm from '../components/useIdentityConfirm';
+import { identityAccountId } from '../lib/identitySession';
+import { findUserWarga } from '../utils';
+import { inisial, warnaAvatar as tone } from '../lib/daftarWarga';
+import './KataWargaPage.css';
 
-const tabButton = (active) => ({
-  flex: 1,
-  border: 'none',
-  borderRadius: 10,
-  padding: '10px 12px',
-  background: active ? '#1d4ed8' : '#f1f5f9',
-  color: active ? '#fff' : '#475569',
-  fontWeight: 800,
-  cursor: 'pointer',
-  position: 'relative',
-});
+const CHAT_REFRESH_MS = 15000;
+const SAYA_REFRESH_MS = 30000;
+const CHAT_MAX = 1000;
+const SAYA_MAX = 2000;
 
-const badgeStyle = {
-  position: 'absolute',
-  top: -6,
-  right: -6,
-  minWidth: 18,
-  height: 18,
-  borderRadius: 9,
-  padding: '0 5px',
-  background: '#dc2626',
-  color: '#fff',
-  fontSize: 10,
-  fontWeight: 900,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-};
-
-function formatDateTime(iso) {
-  if (!iso) return '-';
+const jam = (iso) => new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+const labelHari = (iso) => {
   const d = new Date(iso);
-  return d.toLocaleString('id-ID', {
-    day: '2-digit',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  const kemarin = new Date();
+  kemarin.setDate(kemarin.getDate() - 1);
+  if (d.toDateString() === new Date().toDateString()) return 'Hari ini';
+  if (d.toDateString() === kemarin.toDateString()) return 'Kemarin';
+  return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+};
+const waktu = (iso) => (iso ? `${labelHari(iso)}, ${jam(iso)}` : '-');
+const ms = (iso) => new Date(iso || 0).getTime();
+
+// Jalankan saat dibuka, lalu berkala selama layar terlihat.
+function useMuatBerkala(muat, jeda, aktif) {
+  useEffect(() => {
+    if (!aktif) return undefined;
+    const run = () => { if (document.visibilityState === 'visible') muat(); };
+    run();
+    const t = setInterval(run, jeda);
+    return () => clearInterval(t);
+  }, [muat, jeda, aktif]);
 }
 
-export default function KataWargaPage() {
-  const {
-    kataWarga,
-    kataSaya,
-    addKataWarga,
-    addKataSaya,
-    replyKataSaya,
-    markKataSayaReadForAdmin,
-    markKataSayaReplyReadForUser,
-    setToast,
-  } = useAppStore(useShallow(s => ({ kataWarga: s.kataWarga, kataSaya: s.kataSaya, addKataWarga: s.addKataWarga, addKataSaya: s.addKataSaya, replyKataSaya: s.replyKataSaya, markKataSayaReadForAdmin: s.markKataSayaReadForAdmin, markKataSayaReplyReadForUser: s.markKataSayaReplyReadForUser, setToast: s.setToast })));
-  const { user, roles } = useAuthStore();
-  const outlet = useOutletContext() || {};
-  const [activeTab, setActiveTab] = useState('kata-warga');
+function Obrolan({ wargaId, pengirimId, nama, sebutan }) {
+  const { kataWarga, addKataWarga, kirimUlangKata, muatKataWarga } = useAppStore(useShallow(s => ({
+    kataWarga: s.kataWarga, addKataWarga: s.addKataWarga, kirimUlangKata: s.kirimUlangKata, muatKataWarga: s.muatKataWarga,
+  })));
   const [text, setText] = useState('');
-  const [aspirasiText, setAspirasiText] = useState('');
-  const [replyDrafts, setReplyDrafts] = useState({});
-  const [editingReplyId, setEditingReplyId] = useState(null);
-  const chatEndRef = useRef(null);
+  const [adaBaru, setAdaBaru] = useState(false);
+  const boxRef = useRef(null);
+  const scrollRef = useRef(null);
+  const inputRef = useRef(null);
+  const diBawah = useRef(true);
+  const readKey = `lastRead_kataWarga_${wargaId}`;
+  // Batas "pesan baru" dibekukan saat halaman dibuka.
+  const [terakhirDibaca] = useState(() => ms(localStorage.getItem(readKey)));
 
-  const realWargaId = user?.warga_id || user?.id;
-  const userRoles = roles || user?.roles || [user?.role || 'warga'];
-  const canManageKataSaya =
-    outlet.isAdmin ||
-    outlet.isBendahara ||
-    outlet.isKoordinator ||
-    // Tanpa mode (di luar AppLayout): pakai peran seperti dulu.
-    (!outlet.effectiveMode && (
-      userRoles.includes('admin') ||
-      userRoles.includes('bendahara') ||
-      userRoles.includes('koordinator') ||
-      userRoles.includes('kolektor')));
+  useMuatBerkala(muatKataWarga, CHAT_REFRESH_MS, true);
 
-  const myKataSaya = useMemo(() => (
-    (kataSaya || []).filter(item =>
-      item.senderId === realWargaId ||
-      item.warga_id === realWargaId ||
-      item.user_id === realWargaId
-    )
-  ), [kataSaya, realWargaId]);
+  const pesan = useMemo(() => [...(kataWarga || [])].sort((a, b) => ms(a.timestamp) - ms(b.timestamp)), [kataWarga]);
+  const punyaSaya = (m) => (m.senderId ? m.senderId === wargaId : m.senderName === nama);
+  const idBaru = terakhirDibaca ? pesan.find(m => ms(m.timestamp) > terakhirDibaca && !punyaSaya(m))?.id : null;
+  const idTerakhir = pesan[pesan.length - 1]?.id;
 
-  const visibleKataSaya = canManageKataSaya ? (kataSaya || []) : myKataSaya;
-  const unreadKataSaya = canManageKataSaya
-    ? (kataSaya || []).filter(item => !item.read_by_admin_at).length
-    : myKataSaya.filter(item => item.admin_reply && !item.reply_read_by_user_at).length;
+  const keBawah = () => {
+    const el = scrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+    setAdaBaru(false);
+  };
 
   useEffect(() => {
-    if (activeTab !== 'kata-warga' || !realWargaId) return undefined;
+    const tandai = () => localStorage.setItem(readKey, new Date().toISOString());
+    tandai();
+    return tandai;
+  }, [readKey, idTerakhir]);
 
-    const updateRead = () => {
-      localStorage.setItem(`lastRead_kataWarga_${realWargaId}`, new Date().toISOString());
+  // Ikut turun hanya bila pembaca memang sedang di bawah; bila tidak, tampilkan tombol.
+  useLayoutEffect(() => {
+    if (!idTerakhir) return;
+    const el = scrollRef.current;
+    if (diBawah.current) el.scrollTop = el.scrollHeight;
+    else setAdaBaru(true);
+  }, [idTerakhir]);
+
+  // Tinggi kotak = sisa layar di bawah banner/judul, supaya kolom tulis selalu terlihat.
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    const atur = () => {
+      const atas = box.getBoundingClientRect().top + window.scrollY;
+      const bawah = window.innerWidth >= 768 ? 32 : 96; // jarak menu bawah
+      box.style.height = `${Math.max(340, window.innerHeight - atas - bawah)}px`;
+      if (diBawah.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     };
-    updateRead();
-    return updateRead;
-  }, [activeTab, kataWarga, realWargaId]);
+    atur();
+    const ro = new ResizeObserver(atur);
+    const induk = box.closest('.kw')?.parentElement;
+    if (induk) [...induk.children].forEach(c => { if (!c.contains(box)) ro.observe(c); });
+    ro.observe(document.documentElement);
+    window.addEventListener('resize', atur);
+    return () => { ro.disconnect(); window.removeEventListener('resize', atur); };
+  }, []);
 
-  useEffect(() => {
-    if (activeTab !== 'kata-saya') return;
-    if (canManageKataSaya && unreadKataSaya > 0) markKataSayaReadForAdmin();
-    if (!canManageKataSaya && realWargaId && unreadKataSaya > 0) markKataSayaReplyReadForUser(realWargaId);
-  }, [activeTab, canManageKataSaya, markKataSayaReadForAdmin, markKataSayaReplyReadForUser, realWargaId, unreadKataSaya]);
+  useLayoutEffect(() => {
+    const el = inputRef.current;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight + 2, 120)}px`;
+  }, [text]);
 
-  useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [kataWarga, activeTab]);
-
-  const handleSend = (e) => {
-    e.preventDefault();
-    if (!text.trim()) return;
-    addKataWarga(realWargaId, user?.nama || 'Warga', text.trim());
+  const kirim = (e) => {
+    e?.preventDefault();
+    const isi = text.trim();
+    if (!isi) return;
+    diBawah.current = true;
+    setAdaBaru(false);
     setText('');
-  };
-
-  const handleSubmitKataSaya = (e) => {
-    e.preventDefault();
-    const cleanMessage = aspirasiText.trim();
-    if (!cleanMessage) return;
-    if (cleanMessage.length > 2000) {
-      setToast('Kata Saya maksimal 2.000 karakter.', 'error');
-      return;
-    }
-
-    addKataSaya({
-      senderId: realWargaId,
-      senderName: user?.nama || 'Warga',
-      userId: user?.id,
-      wargaId: user?.warga_id || user?.id,
-      message: cleanMessage,
-    });
-    setAspirasiText('');
-    setToast('Kata Saya terkirim ke pengurus.', 'success');
-  };
-
-  const handleReply = (item) => {
-    replyKataSaya(item.id, replyDrafts[item.id] ?? item.admin_reply ?? '', user);
-    setEditingReplyId(null);
-    setToast('Balasan tersimpan.', 'success');
+    addKataWarga(pengirimId, nama, isi);
   };
 
   return (
-    <div style={{ maxWidth: 760, margin: '0 auto' }}>
-      <div style={{ background: '#fff', borderRadius: 14, overflow: 'hidden', boxShadow: '0 4px 20px rgba(0,0,0,0.03)' }}>
-        <div style={{ padding: '16px 20px', background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)', color: '#fff' }}>
-          <div style={{ fontSize: 16, fontWeight: 800 }}>Kata Warga</div>
-          <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 2 }}>Ruang komunikasi warga dan pengurus</div>
-        </div>
-
-        <div style={{ display: 'flex', gap: 8, padding: 12, borderBottom: '1px solid #e2e8f0', background: '#fff' }}>
-          <button type="button" onClick={() => setActiveTab('kata-warga')} style={tabButton(activeTab === 'kata-warga')}>
-            Kata Warga
-          </button>
-          <button type="button" onClick={() => setActiveTab('kata-saya')} style={tabButton(activeTab === 'kata-saya')}>
-            Kata Saya
-            {unreadKataSaya > 0 && <span style={badgeStyle}>{unreadKataSaya}</span>}
-          </button>
-        </div>
-
-        {activeTab === 'kata-warga' ? (
-          <div style={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - 260px)', minHeight: 460 }}>
-            <div style={{ padding: '12px 20px', background: '#eff6ff', color: '#1e40af', fontSize: 12, fontWeight: 700, lineHeight: 1.5 }}>
-              Ruang obrolan bersama warga. Pesan di sini dapat dilihat oleh warga dan pengurus dalam komunitas.
-            </div>
-
-            <div style={{ flex: 1, overflowY: 'auto', padding: 20, background: '#f8fafc', display: 'flex', flexDirection: 'column', gap: 16 }}>
-              {kataWarga.length === 0 ? (
-                <div style={{ margin: 'auto', textAlign: 'center', color: '#94a3b8', fontSize: 13 }}>
-                  Belum ada obrolan.<br />Jadilah yang pertama menyapa!
-                </div>
-              ) : (
-                kataWarga.map((msg, i) => {
-                  const isMe = msg.senderId === realWargaId;
-                  const showName = i === 0 || kataWarga[i - 1].senderId !== msg.senderId;
-
-                  return (
-                    <div key={msg.id} style={{ alignSelf: isMe ? 'flex-end' : 'flex-start', maxWidth: '85%' }}>
-                      {!isMe && showName && (
-                        <div style={{ fontSize: 11, fontWeight: 700, color: '#64748b', marginBottom: 4, marginLeft: 12 }}>
-                          {msg.senderName}
-                        </div>
-                      )}
-                      <div style={{
-                        background: isMe ? '#1d4ed8' : '#fff',
-                        color: isMe ? '#fff' : '#1e293b',
-                        padding: '10px 14px',
-                        borderRadius: isMe ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
-                        boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-                        border: isMe ? 'none' : '1px solid #e2e8f0',
-                        fontSize: 14,
-                        lineHeight: 1.5,
-                        wordBreak: 'break-word',
-                      }}>
-                        {msg.text}
-                      </div>
-                      <div style={{ fontSize: 10, color: '#94a3b8', marginTop: 4, textAlign: isMe ? 'right' : 'left', margin: '0 12px' }}>
-                        {formatDateTime(msg.timestamp)}
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-              <div ref={chatEndRef} />
-            </div>
-
-            <form onSubmit={handleSend} style={{ display: 'flex', gap: 10, padding: 16, background: '#fff', borderTop: '1px solid #e2e8f0' }}>
-              <input
-                type="text"
-                value={text}
-                onChange={e => setText(e.target.value)}
-                placeholder="Ketik pesan..."
-                style={{ flex: 1, padding: '12px 16px', borderRadius: 24, border: '1px solid #e2e8f0', fontSize: 14, background: '#f8fafc', outline: 'none' }}
-              />
-              <button
-                type="submit"
-                disabled={!text.trim()}
-                style={{
-                  minWidth: 76,
-                  height: 44,
-                  borderRadius: 22,
-                  border: 'none',
-                  background: text.trim() ? '#1d4ed8' : '#cbd5e1',
-                  color: '#fff',
-                  cursor: text.trim() ? 'pointer' : 'not-allowed',
-                  fontWeight: 800,
-                }}
-              >
-                Kirim
-              </button>
-            </form>
-          </div>
-        ) : (
-          <div style={{ padding: 18, background: '#f8fafc', minHeight: 460 }}>
-            <div style={{ padding: 14, border: '1px solid #bfdbfe', background: '#eff6ff', color: '#1e40af', borderRadius: 12, fontSize: 12, fontWeight: 700, lineHeight: 1.5, marginBottom: 16 }}>
-              {canManageKataSaya
-                ? 'Pesan pribadi dari warga untuk pengurus. Pesan ini tidak terlihat oleh warga lain.'
-                : 'Tempat sambat, curhat atau menyampaikan saran, kritik, atau masukan pribadi kepada pengurus. Hanya Anda dan pengurus yang dapat melihat pesan di sini.'}
-            </div>
-
-            {!canManageKataSaya && (
-              <form onSubmit={handleSubmitKataSaya} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: 14, marginBottom: 16 }}>
-                <div style={{ fontSize: 14, fontWeight: 900, color: '#0f172a', marginBottom: 10 }}>Tulis Kata Saya</div>
-                <textarea
-                  value={aspirasiText}
-                  maxLength={2000}
-                  onChange={e => setAspirasiText(e.target.value)}
-                  placeholder="Tulis saran, kritik, masukan, atau keluhan..."
-                  rows={5}
-                  style={{ width: '100%', resize: 'vertical', border: '1px solid #cbd5e1', borderRadius: 10, padding: 12, fontSize: 14, lineHeight: 1.5, outline: 'none', background: '#f8fafc' }}
-                />
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginTop: 10 }}>
-                  <span style={{ fontSize: 11, color: '#64748b', fontWeight: 700 }}>{aspirasiText.trim().length}/2000</span>
-                  <button type="submit" disabled={!aspirasiText.trim()} style={{ border: 'none', borderRadius: 10, padding: '10px 16px', background: aspirasiText.trim() ? '#1d4ed8' : '#cbd5e1', color: '#fff', fontWeight: 900, cursor: aspirasiText.trim() ? 'pointer' : 'not-allowed' }}>
-                    Kirim
-                  </button>
-                </div>
-              </form>
-            )}
-
-            <div style={{ fontSize: 14, fontWeight: 900, color: '#0f172a', marginBottom: 10 }}>
-              {canManageKataSaya ? 'Kata Saya Warga' : 'Daftar Kata Saya'}
-            </div>
-
-            {visibleKataSaya.length === 0 ? (
-              <div style={{ padding: 28, textAlign: 'center', color: '#94a3b8', background: '#fff', border: '1px dashed #cbd5e1', borderRadius: 12, fontSize: 13 }}>
-                {canManageKataSaya ? 'Belum ada pesan masuk.' : 'Belum ada pesan.'}
-              </div>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                {visibleKataSaya.map(item => (
-                  <div key={item.id} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: 14 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginBottom: 8 }}>
-                      <div style={{ minWidth: 0 }}>
-                        {canManageKataSaya && <div style={{ fontSize: 13, fontWeight: 900, color: '#0f172a' }}>{item.senderName || 'Warga'}</div>}
-                        <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700 }}>Dikirim: {formatDateTime(item.created_at)}</div>
-                      </div>
-                      {canManageKataSaya && !item.read_by_admin_at && (
-                        <span style={{ alignSelf: 'flex-start', fontSize: 10, fontWeight: 900, color: '#b91c1c', background: '#fee2e2', borderRadius: 999, padding: '4px 8px' }}>BARU</span>
-                      )}
-                    </div>
-
-                    <div style={{ color: '#1e293b', fontSize: 14, lineHeight: 1.55, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-                      {item.message}
-                    </div>
-
-                    <div style={{ marginTop: 12, padding: 12, background: item.admin_reply ? '#f0fdf4' : '#f8fafc', border: `1px solid ${item.admin_reply ? '#bbf7d0' : '#e2e8f0'}`, borderRadius: 10 }}>
-                      <div style={{ fontSize: 11, fontWeight: 900, color: item.admin_reply ? '#166534' : '#64748b', marginBottom: 6 }}>
-                        Balasan pengurus
-                      </div>
-                      {canManageKataSaya ? (
-                        item.admin_reply && editingReplyId !== item.id ? (
-                          <>
-                            <div style={{ color: '#14532d', fontSize: 13, lineHeight: 1.5, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-                              {item.admin_reply}
-                            </div>
-                            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 10 }}>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setReplyDrafts(prev => ({ ...prev, [item.id]: item.admin_reply || '' }));
-                                  setEditingReplyId(item.id);
-                                }}
-                                style={{ border: '1px solid #bbf7d0', borderRadius: 9, padding: '8px 12px', background: '#fff', color: '#166534', fontWeight: 900, cursor: 'pointer' }}
-                              >
-                                Edit Balasan
-                              </button>
-                            </div>
-                          </>
-                        ) : (
-                          <>
-                            <textarea
-                              value={replyDrafts[item.id] ?? item.admin_reply ?? ''}
-                              onChange={e => setReplyDrafts(prev => ({ ...prev, [item.id]: e.target.value }))}
-                              rows={3}
-                              maxLength={2000}
-                              placeholder="Tulis balasan..."
-                              style={{ width: '100%', resize: 'vertical', border: '1px solid #cbd5e1', borderRadius: 10, padding: 10, fontSize: 13, lineHeight: 1.5, outline: 'none', background: '#fff' }}
-                            />
-                            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 8 }}>
-                              {item.admin_reply && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setReplyDrafts(prev => ({ ...prev, [item.id]: item.admin_reply || '' }));
-                                    setEditingReplyId(null);
-                                  }}
-                                  style={{ border: '1px solid #cbd5e1', borderRadius: 9, padding: '9px 13px', background: '#fff', color: '#475569', fontWeight: 900, cursor: 'pointer' }}
-                                >
-                                  Batal
-                                </button>
-                              )}
-                              <button type="button" onClick={() => handleReply(item)} style={{ border: 'none', borderRadius: 9, padding: '9px 13px', background: '#16a34a', color: '#fff', fontWeight: 900, cursor: 'pointer' }}>
-                                {item.admin_reply ? 'Simpan' : 'Balas'}
-                              </button>
-                            </div>
-                          </>
-                        )
-                      ) : (
-                        <div style={{ color: item.admin_reply ? '#14532d' : '#94a3b8', fontSize: 13, lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>
-                          {item.admin_reply || 'Belum ada balasan.'}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+    <section className="kw-chat" ref={boxRef} aria-label="Obrolan bersama">
+      <div
+        className="kw-scroll"
+        ref={scrollRef}
+        role="log"
+        aria-live="polite"
+        tabIndex={0}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          diBawah.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+          if (diBawah.current && adaBaru) setAdaBaru(false);
+        }}
+      >
+        {pesan.length === 0 && (
+          <div className="kw-empty">
+            <strong>Belum ada obrolan</strong>
+            Tulis pesan pertama untuk menyapa {sebutan} lain.
           </div>
         )}
+        {pesan.map((m, i) => {
+          const prev = pesan[i - 1];
+          const gantiHari = !prev || new Date(prev.timestamp).toDateString() !== new Date(m.timestamp).toDateString();
+          const saya = punyaSaya(m);
+          const pertama = gantiHari || m.id === idBaru || prev.senderId !== m.senderId || prev.senderName !== m.senderName
+            || ms(m.timestamp) - ms(prev.timestamp) > 5 * 60 * 1000;
+          const warna = tone(m.senderId || m.senderName);
+          return (
+            <Fragment key={m.id}>
+              {gantiHari && <div className="kw-day"><span>{labelHari(m.timestamp)}</span></div>}
+              {m.id === idBaru && <div className="kw-new">Pesan baru</div>}
+              <div className={`kw-row${saya ? ' me' : ''}${pertama ? ' first' : ''}`}>
+                {!saya && (
+                  <div className="kw-avatar" style={pertama ? warna : { visibility: 'hidden' }} aria-hidden="true">{inisial(m.senderName)}</div>
+                )}
+                <div className="kw-bubble">
+                  {!saya && pertama && <div className="kw-name" style={{ color: warna.color }}>{m.senderName}</div>}
+                  <div className="kw-text">{m.text}</div>
+                  <div className="kw-meta">{m._status === 'kirim' ? 'Mengirim…' : m._status === 'gagal' ? 'Belum terkirim' : jam(m.timestamp)}</div>
+                </div>
+              </div>
+              {m._status === 'gagal' && (
+                <div className="kw-fail">
+                  <button type="button" className="kw-link" onClick={() => kirimUlangKata('kataWarga', m.id)}>Kirim ulang</button>
+                </div>
+              )}
+            </Fragment>
+          );
+        })}
+      </div>
+
+      {adaBaru && <button type="button" className="kw-jump" onClick={keBawah}>Lihat pesan baru</button>}
+
+      <form className="kw-compose" onSubmit={kirim}>
+        <textarea
+          ref={inputRef}
+          rows={1}
+          value={text}
+          maxLength={CHAT_MAX}
+          aria-label="Tulis pesan"
+          placeholder="Tulis pesan"
+          onChange={e => setText(e.target.value)}
+          onKeyDown={e => {
+            // Komputer: Enter mengirim, Shift+Enter baris baru. HP: Enter = baris baru.
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia('(pointer: fine)').matches) kirim(e);
+          }}
+        />
+        <button type="submit" className="kw-send" disabled={!text.trim()} aria-label="Kirim pesan">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 19V5M5 12l7-7 7 7" />
+          </svg>
+        </button>
+      </form>
+    </section>
+  );
+}
+
+function KonfirmasiKartu({ user, onSelesai }) {
+  const { password, setPassword, busy, message, submit } = useIdentityConfirm({
+    accountId: user?.account_id || '', username: user?.username || '', onSuccess: onSelesai,
+  });
+  return (
+    <form className="kw-card" onSubmit={submit}>
+      <h2>Konfirmasi password dulu</h2>
+      <p className="kw-note">Kata Saya bersifat pribadi, jadi kami perlu memastikan ini benar Anda. Cukup sekali di HP ini.</p>
+      <input type="text" name="username" autoComplete="username" value={user?.username || ''} readOnly hidden />
+      <input type="password" name="password" autoComplete="current-password" aria-label="Password" placeholder="Password" value={password} disabled={busy} onChange={e => setPassword(e.target.value)} />
+      {message && <p className="kw-error" role="alert">{message.text}</p>}
+      <div className="kw-actions">
+        <button type="submit" className="kw-btn" disabled={busy || !password}>{busy ? 'Memeriksa…' : 'Konfirmasi'}</button>
+      </div>
+    </form>
+  );
+}
+
+function TulisKataSaya({ user, wargaId, nama }) {
+  const { addKataSaya, setToast } = useAppStore(useShallow(s => ({ addKataSaya: s.addKataSaya, setToast: s.setToast })));
+  const [isi, setIsi] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const kirim = async (e) => {
+    e.preventDefault();
+    if (!isi.trim() || busy) return;
+    setBusy(true);
+    const hasil = await addKataSaya({ senderId: wargaId, senderName: nama, userId: user?.id, wargaId, message: isi });
+    setBusy(false);
+    setIsi('');
+    setToast(hasil.ok ? 'Pesan terkirim ke pengurus.' : 'Pesan belum terkirim. Tekan "Kirim ulang" pada pesan itu.', hasil.ok ? 'success' : 'error');
+  };
+
+  return (
+    <form className="kw-card" onSubmit={kirim}>
+      <h2>Tulis ke pengurus</h2>
+      <p className="kw-note">Saran, keluhan, atau curhat. Hanya Anda dan pengurus yang bisa membacanya.</p>
+      <textarea rows={4} value={isi} maxLength={SAYA_MAX} disabled={busy} aria-label="Pesan untuk pengurus" placeholder="Tulis pesan Anda" onChange={e => setIsi(e.target.value)} />
+      <div className="kw-actions">
+        <span className="kw-len">{isi.length}/{SAYA_MAX}</span>
+        <button type="submit" className="kw-btn" disabled={busy || !isi.trim()}>{busy ? 'Mengirim…' : 'Kirim'}</button>
+      </div>
+    </form>
+  );
+}
+
+function KartuPesan({ item, pengurus, baru, user, nama }) {
+  const { replyKataSaya, kirimUlangKata, setToast } = useAppStore(useShallow(s => ({
+    replyKataSaya: s.replyKataSaya, kirimUlangKata: s.kirimUlangKata, setToast: s.setToast,
+  })));
+  const [draft, setDraft] = useState(null); // null = form balasan tertutup
+  const [busy, setBusy] = useState(false);
+
+  const simpan = async () => {
+    setBusy(true);
+    const hasil = await replyKataSaya(item.id, draft, { ...user, nama });
+    setBusy(false);
+    if (hasil.ok) setDraft(null);
+    setToast(hasil.ok ? 'Balasan terkirim.' : 'Balasan belum tersimpan. Coba lagi.', hasil.ok ? 'success' : 'error');
+  };
+
+  const [kelas, status] = item._status === 'kirim' ? ['', 'Mengirim…']
+    : item._status ? ['baru', 'Belum terkirim']
+      : item.admin_reply ? ['dibalas', 'Dibalas']
+        : pengurus ? (baru ? ['baru', 'Baru'] : ['', 'Belum dibalas'])
+          : item.read_by_admin_at ? ['dibaca', 'Dibaca pengurus'] : ['', 'Terkirim'];
+
+  return (
+    <article className="kw-card">
+      <div className="kw-msg-head">
+        {pengurus && <div className="kw-avatar" style={tone(item.senderId || item.senderName)} aria-hidden="true">{inisial(item.senderName || '')}</div>}
+        <div className="kw-msg-who">
+          {pengurus && <b>{item.senderName || 'Warga'}</b>}
+          <span>{waktu(item.created_at)}</span>
+        </div>
+        <span className={`kw-status ${kelas}`}>{status}</span>
+      </div>
+      <div className="kw-body">{item.message}</div>
+
+      {item._status === 'gagal' && (
+        <div className="kw-actions">
+          <button type="button" className="kw-btn ghost" onClick={() => kirimUlangKata('kataSaya', item.id)}>Kirim ulang</button>
+        </div>
+      )}
+
+      {item.admin_reply && draft === null && (
+        <div className="kw-reply">
+          <small>{item.replied_by_name || 'Pengurus'} · {waktu(item.replied_at)}</small>
+          <div className="kw-body">{item.admin_reply}</div>
+        </div>
+      )}
+
+      {pengurus && !item._status && (draft === null ? (
+        <div className="kw-actions">
+          <button type="button" className={`kw-btn${item.admin_reply ? ' ghost' : ''}`} onClick={() => setDraft(item.admin_reply || '')}>
+            {item.admin_reply ? 'Ubah balasan' : 'Balas'}
+          </button>
+        </div>
+      ) : (
+        <>
+          <textarea rows={3} autoFocus maxLength={SAYA_MAX} value={draft} disabled={busy} aria-label={`Balasan untuk ${item.senderName || 'warga'}`} placeholder="Tulis balasan" onChange={e => setDraft(e.target.value)} />
+          <div className="kw-actions">
+            <button type="button" className="kw-btn ghost" disabled={busy} onClick={() => setDraft(null)}>Batal</button>
+            <button type="button" className="kw-btn" disabled={busy || !draft.trim()} onClick={simpan}>{busy ? 'Menyimpan…' : 'Kirim balasan'}</button>
+          </div>
+        </>
+      ))}
+    </article>
+  );
+}
+
+function KataSaya({ user, wargaId, nama, pengurus, items }) {
+  const { muatKataSaya, tandaiAdmin, tandaiWarga } = useAppStore(useShallow(s => ({
+    muatKataSaya: s.muatKataSaya, tandaiAdmin: s.markKataSayaReadForAdmin, tandaiWarga: s.markKataSayaReplyReadForUser,
+  })));
+  const [kartu, setKartu] = useState(null); // null = sedang dicek
+  const [gagalMuat, setGagalMuat] = useState(false);
+  const [sudahMuat, setSudahMuat] = useState(false);
+  const [filter, setFilter] = useState('belum');
+  // Label "Baru" tetap terlihat selama halaman dibuka walau sudah ditandai dibaca.
+  const [idBaru, setIdBaru] = useState(() => new Set());
+
+  useEffect(() => {
+    let batal = false;
+    identityAccountId().then(id => { if (!batal) setKartu(!!id); });
+    return () => { batal = true; };
+  }, []);
+
+  const muat = useCallback(async () => {
+    const hasil = await muatKataSaya(wargaId);
+    setGagalMuat(!hasil.ok);
+    setSudahMuat(true);
+    if (!hasil.ok) return;
+    if (pengurus) {
+      const baru = hasil.rows.filter(i => !i.read_by_admin_at).map(i => i.id);
+      if (baru.length) setIdBaru(prev => new Set([...prev, ...baru]));
+      tandaiAdmin();
+    } else {
+      tandaiWarga(wargaId);
+    }
+  }, [muatKataSaya, wargaId, pengurus, tandaiAdmin, tandaiWarga]);
+  useMuatBerkala(muat, SAYA_REFRESH_MS, kartu === true);
+
+  if (kartu === null) return <div className="kw-empty">Memuat pesan…</div>;
+  if (!kartu) return <KonfirmasiKartu user={user} onSelesai={() => setKartu(true)} />;
+
+  const belum = items.filter(i => !i.admin_reply);
+  const tampil = pengurus && filter === 'belum' ? belum : items;
+
+  return (
+    <>
+      {pengurus ? (
+        <div className="kw-filter" role="group" aria-label="Saring pesan">
+          <button type="button" className="kw-chip" aria-pressed={filter === 'belum'} onClick={() => setFilter('belum')}>Belum dibalas ({belum.length})</button>
+          <button type="button" className="kw-chip" aria-pressed={filter === 'semua'} onClick={() => setFilter('semua')}>Semua ({items.length})</button>
+        </div>
+      ) : (
+        <TulisKataSaya user={user} wargaId={wargaId} nama={nama} />
+      )}
+
+      {gagalMuat && (
+        <p className="kw-error" role="alert">Pesan belum bisa dimuat. <button type="button" className="kw-link" onClick={muat}>Coba lagi</button></p>
+      )}
+
+      {tampil.length === 0 ? (!gagalMuat && (
+        <div className="kw-empty">
+          {!sudahMuat ? 'Memuat pesan…' : pengurus && items.length
+            ? <><strong>Semua sudah dibalas</strong>Pesan lama ada di Semua.</>
+            : <><strong>Belum ada pesan</strong>{pengurus ? 'Pesan pribadi untuk pengurus akan muncul di sini.' : 'Balasan pengurus akan muncul di sini.'}</>}
+        </div>
+      )) : tampil.map(item => (
+        <KartuPesan key={item.id} item={item} pengurus={pengurus} baru={idBaru.has(item.id)} user={user} nama={nama} />
+      ))}
+    </>
+  );
+}
+
+export default function KataWargaPage() {
+  const { kataSaya, wargaList, activeCommunityId, settings } = useAppStore(useShallow(s => ({
+    kataSaya: s.kataSaya, wargaList: s.wargaList, activeCommunityId: s.activeCommunityId, settings: s.settings,
+  })));
+  const { user, roles } = useAuthStore();
+  const outlet = useOutletContext() || {};
+  const [tab, setTab] = useState('obrolan');
+
+  const warga = findUserWarga(user || {}, wargaList, activeCommunityId);
+  const wargaId = warga?.id || user?.warga_id || user?.id;
+  // Server hanya menerima id warga yang terdaftar; akun tanpa data warga dikenali dari nama.
+  const pengirimId = warga?.id || user?.warga_id || '';
+  const nama = warga?.nama || user?.nama || 'Warga';
+  const sebutan = (settings?.sebutan_anggota || 'Warga').toLowerCase();
+  const peran = roles || user?.roles || [user?.role || 'warga'];
+  const pengurus = outlet.isAdmin || outlet.isBendahara || outlet.isKoordinator
+    // Tanpa mode (di luar AppLayout): pakai peran.
+    || (!outlet.effectiveMode && ['admin', 'bendahara', 'koordinator', 'kolektor'].some(r => peran.includes(r)));
+
+  const items = useMemo(() => (kataSaya || [])
+    .filter(i => (pengurus ? !i._status : [i.senderId, i.warga_id, i.user_id].includes(wargaId)))
+    .sort((a, b) => ms(b.created_at) - ms(a.created_at)), [kataSaya, pengurus, wargaId]);
+  const belumDibaca = items.filter(i => (pengurus ? !i.read_by_admin_at : !i._status && i.admin_reply && !i.reply_read_by_user_at));
+
+  const tombolTab = (id, label, jumlah = 0) => (
+    <button type="button" role="tab" id={`kw-tab-${id}`} aria-selected={tab === id} aria-controls="kw-panel" className="kw-tab" onClick={() => setTab(id)}>
+      {label}
+      {jumlah > 0 && <span className="kw-count" aria-label={`${jumlah} belum dibaca`}>{jumlah}</span>}
+    </button>
+  );
+
+  return (
+    <div className="kw">
+      <header className="kw-head">
+        <h1>Kata Warga</h1>
+        <p>{tab === 'obrolan' ? `Obrolan bersama, terbaca semua ${sebutan}` : pengurus ? `Pesan pribadi dari ${sebutan} untuk pengurus` : 'Pesan pribadi Anda ke pengurus'}</p>
+      </header>
+      <div className="kw-tabs" role="tablist" aria-label="Jenis pesan">
+        {tombolTab('obrolan', 'Obrolan')}
+        {tombolTab('saya', pengurus ? 'Pesan pribadi' : 'Kata Saya', belumDibaca.length)}
+      </div>
+      <div id="kw-panel" role="tabpanel" aria-labelledby={`kw-tab-${tab}`}>
+        {tab === 'obrolan'
+          ? <Obrolan key={wargaId} wargaId={wargaId} pengirimId={pengirimId} nama={nama} sebutan={sebutan} />
+          : <KataSaya key={`${wargaId}-${pengurus}`} user={user} wargaId={wargaId} nama={nama} pengurus={pengurus} items={items} />}
       </div>
     </div>
   );

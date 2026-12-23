@@ -1,6 +1,8 @@
+import { STATUS_PESERTA } from '../lib/arisanView';
 import { isIuranAktif } from '../lib/fiturKomunitas';
 import { useMemo, useState } from 'react';
 import useAppStore from '../store/appStore';
+import { changedColumns, mergeObjectChange } from '../lib/changedRows';
 import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { fmt, fmtDate, fmtMonth, genMonths, getIuranStartMonth, resolveImageUrl, getBirthdayValue, resolveIuranNominal, getEffectiveDawis, getUserEffectiveDawis, getArisanParticipantSlots, getArisanWinCount, todayStr } from '../utils';
@@ -403,7 +405,10 @@ function ArisanParticipantModal({ arisan, wargaList, addParticipant, setArisans,
   };
 
   const handleRemove = (wid) => {
-    if (confirm('Keluarkan warga ini dari grup arisan?')) {
+    const sudahDapat = getArisanWinCount(arisan, wid, roundNo) > 0;
+    if (confirm(sudahDapat
+      ? 'Peserta ini SUDAH DAPAT giliran pada putaran ini. Bila dikeluarkan, uang terkumpul dan jatah pemenang berikutnya berkurang. Tetap keluarkan?'
+      : 'Keluarkan warga ini dari grup arisan?')) {
       setArisans(p => p.map(a => a.id === arisan.id ? { ...a, participants: a.participants.filter(pt => pt.warga_id !== wid) } : a));
     }
   };
@@ -414,7 +419,7 @@ function ArisanParticipantModal({ arisan, wargaList, addParticipant, setArisans,
   };
 
   const handleUnmarkWinner = (wid) => {
-    if (!confirm('Batalkan tanda sudah pernah dapat untuk peserta ini?')) return;
+    if (!confirm('Batalkan status sudah dapat untuk peserta ini? Ia akan ikut dikocok lagi. Uang yang sudah dicairkan tidak ikut dibatalkan.')) return;
     const result = unmarkArisanWinner?.(arisan.id, wid);
     if (result && !result.success) alert(result.msg || 'Gagal membatalkan tanda.');
   };
@@ -454,7 +459,7 @@ function ArisanParticipantModal({ arisan, wargaList, addParticipant, setArisans,
         </div>
       )}
 
-      <div style={{ maxHeight: 300, overflowY: 'auto' }}>
+      <div style={{ maxHeight: '52dvh', overflowY: 'auto' }}>
         {parts.length === 0 ? <div className="empty">Belum ada peserta.</div> :
           sortedParts.map(p => {
             const w = p.warga;
@@ -471,29 +476,37 @@ function ArisanParticipantModal({ arisan, wargaList, addParticipant, setArisans,
                   {p.status === 'ACCEPTED' && (
                     <div style={{ marginTop: 6, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                       <span style={{ fontSize: 10, color: '#64748b', fontWeight: 800 }}>Slot</span>
+                      {/* Disimpan setelah selesai mengetik, bukan setiap angka. */}
                       <input
+                        key={slots}
                         type="number"
                         inputMode="numeric"
                         min="1"
-                        value={slots}
-                        onChange={e => updateSlots(p.warga_id, e.target.value)}
-                        style={{ width: 58, padding: '5px 7px', border: '1px solid #e2e8f0', borderRadius: 8, fontSize: 12, fontWeight: 800 }}
+                        aria-label={`Jumlah slot ${w?.nama || 'peserta'}`}
+                        defaultValue={slots}
+                        onBlur={e => {
+                          const nilai = Math.max(1, winCount, Math.floor(Number(e.target.value) || 1));
+                          e.target.value = nilai;
+                          if (nilai !== slots) updateSlots(p.warga_id, nilai);
+                        }}
+                        onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+                        style={{ width: 64, padding: '8px', border: '1px solid #cbd5e1', borderRadius: 8, fontSize: 16, fontWeight: 800 }}
                       />
                     </div>
                   )}
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span className={`pill pill-${p.status === 'ACCEPTED' ? 'green' : p.status === 'INVITED' ? 'yellow' : 'gray'}`} style={{ fontSize: 9 }}>{p.status}</span>
+                  <span className={`pill pill-${p.status === 'ACCEPTED' ? 'green' : p.status === 'INVITED' ? 'yellow' : 'gray'}`} style={{ fontSize: 11 }}>{STATUS_PESERTA[p.status] || p.status}</span>
                   {p.status === 'ACCEPTED' && winCount > 0 && (
-                    <button className="btn-ghost" style={{ padding: 4, color: '#64748b', fontSize: 10, fontWeight: 800 }} onClick={() => handleUnmarkWinner(p.warga_id)}>Batalkan</button>
+                    <button className="btn-ghost" style={{ padding: 4, color: '#64748b', fontSize: 12, fontWeight: 800 }} onClick={() => handleUnmarkWinner(p.warga_id)}>Batalkan</button>
                   )}
                   {p.status === 'ACCEPTED' && winCount < slots && (
-                    <button className="btn-ghost" style={{ padding: 4, color: '#16a34a', fontSize: 10, fontWeight: 800 }} onClick={() => handleMarkWinner(p.warga_id)}>Tandai dapat</button>
+                    <button className="btn-ghost" style={{ padding: 4, color: '#16a34a', fontSize: 12, fontWeight: 800 }} onClick={() => handleMarkWinner(p.warga_id)}>Tandai dapat</button>
                   )}
                   {p.status === 'INVITED' && (
                     <button className="btn-ghost" style={{ padding: 4, color: '#16a34a' }} onClick={() => handleAdd(p.warga_id)} title="Konfirmasi Paksa">✅</button>
                   )}
-                  <button className="btn-ghost" style={{ padding: 4, color: '#ef4444' }} onClick={() => handleRemove(p.warga_id)}>🗑️</button>
+                  <button className="btn-ghost" style={{ padding: 4, color: '#ef4444' }} aria-label={`Keluarkan ${w?.nama || 'peserta'}`} onClick={() => handleRemove(p.warga_id)}>🗑️</button>
                 </div>
               </div>
             );
@@ -903,7 +916,7 @@ export default function Modal() {
     loans, payments, txns, withdrawals, arisans, familyGroups, setFamilyGroups
   } = useAppStore(useShallow(s => ({ modal: s.modal, closeModal: s.closeModal, setModal: s.setModal, settings: s.settings, wargaList: s.wargaList, activeCommunityId: s.activeCommunityId, loans: s.loans, payments: s.payments, txns: s.txns, withdrawals: s.withdrawals, arisans: s.arisans, familyGroups: s.familyGroups, setFamilyGroups: s.setFamilyGroups })));
   const { user } = useAuthStore();
-  const store = useAppStore(useShallow(s => ({ activeCommunityId: s.activeCommunityId, addDawisCollectionItem: s.addDawisCollectionItem, addDawisCollectionItems: s.addDawisCollectionItems, addParticipant: s.addParticipant, addPayment: s.addPayment, addTxn: s.addTxn, applyCommittedBalanceTransaction: s.applyCommittedBalanceTransaction, applyCommittedFundTransfer: s.applyCommittedFundTransfer, approveLoan: s.approveLoan, cairkanLoan: s.cairkanLoan, dawisCollections: s.dawisCollections, editLoan: s.editLoan, funds: s.funds, getFin: s.getFin, importInitialLoan: s.importInitialLoan, isUsernameTakenGlobal: s.isUsernameTakenGlobal, loanDisbursements: s.loanDisbursements, markArisanWinner: s.markArisanWinner, normalizeUsername: s.normalizeUsername, refreshCommunityFromCloud: s.refreshCommunityFromCloud, rejectLoan: s.rejectLoan, restructureLoan: s.restructureLoan, setArisans: s.setArisans, setSettings: s.setSettings, setWargaList: s.setWargaList, setWargaListLocal: s.setWargaListLocal, startNewArisanRound: s.startNewArisanRound, submitLoan: s.submitLoan, submitWithdrawal: s.submitWithdrawal, transferReports: s.transferReports, unmarkArisanWinner: s.unmarkArisanWinner, loans: s.loans, settings: s.settings, txns: s.txns, withdrawals: s.withdrawals, arisans: s.arisans })));
+  const store = useAppStore(useShallow(s => ({ activeCommunityId: s.activeCommunityId, addDawisCollectionItem: s.addDawisCollectionItem, addDawisCollectionItems: s.addDawisCollectionItems, addParticipant: s.addParticipant, bayarAngsuran: s.bayarAngsuran, addTxn: s.addTxn, applyCommittedBalanceTransaction: s.applyCommittedBalanceTransaction, applyCommittedFundTransfer: s.applyCommittedFundTransfer, approveLoan: s.approveLoan, cairkanLoan: s.cairkanLoan, dawisCollections: s.dawisCollections, editLoan: s.editLoan, funds: s.funds, getFin: s.getFin, importInitialLoan: s.importInitialLoan, isUsernameTakenGlobal: s.isUsernameTakenGlobal, loanDisbursements: s.loanDisbursements, markArisanWinner: s.markArisanWinner, normalizeUsername: s.normalizeUsername, refreshCommunityFromCloud: s.refreshCommunityFromCloud, rejectLoan: s.rejectLoan, restructureLoan: s.restructureLoan, setArisans: s.setArisans, setSettings: s.setSettings, setWargaList: s.setWargaList, setWargaListLocal: s.setWargaListLocal, startNewArisanRound: s.startNewArisanRound, submitLoan: s.submitLoan, submitWithdrawal: s.submitWithdrawal, transferReports: s.transferReports, unmarkArisanWinner: s.unmarkArisanWinner, loans: s.loans, settings: s.settings, txns: s.txns, withdrawals: s.withdrawals, arisans: s.arisans })));
   const finance = store.getFin();
   const effectiveCashByFund = Object.fromEntries((finance?.funds || []).map(fund => [
     fund.id,
@@ -1460,7 +1473,12 @@ export default function Modal() {
             onApprove={() => { store.approveLoan(modal.id, false); closeModal(); }}
             onApproveBendahara={() => { store.approveLoan(modal.id, true); closeModal(); }}
             onReject={(alasan) => { store.rejectLoan(modal.id, alasan); closeModal(); }}
-            onPayment={(d) => requestTransactionConfirm('Apakah Anda sudah yakin data pembayaran angsuran ini benar dan siap disimpan?', () => { store.addPayment(modal.id, d.jumlah, d.admin || 0, d.tgl, d.metode, d.bukti || '', { entry_source: 'ADMIN_MANUAL', ...(d.bunga !== undefined ? { bunga: d.bunga } : {}) }); closeModal(); })}
+            onPayment={(d) => requestTransactionConfirm('Apakah Anda sudah yakin data pembayaran angsuran ini benar dan siap disimpan?', async () => {
+              const result = await store.bayarAngsuran(modal.id, d);
+              if (!result?.success) return alert(result?.msg || 'Angsuran gagal disimpan.');
+              if (result.duplicate) alert('Angsuran ini sudah tercatat. Tidak ada pembayaran baru.');
+              closeModal();
+            })}
             onOpenMultiPayment={ADMIN_MULTI_PAYMENT_ENABLED && (isAdmin || isBendahara)
               ? () => setModal({ type: 'multi_admin', wargaId: loans.find(l => l.id === modal.id)?.warga_id || '' })
               : undefined}
@@ -1605,7 +1623,7 @@ export default function Modal() {
             editScope={modal.scope || 'community'}
             familyGroups={familyGroups}
             wargaList={wargaList}
-            onSubmit={async (d) => {
+            onSubmit={async (d, isiAwal) => {
               const isFamilyAdminScope = modal.scope === 'family_admin';
               if (isFamilyAdminScope && !isAdmin) {
                 const userId = user?.warga_id || user?.id;
@@ -1735,24 +1753,41 @@ export default function Modal() {
               // Warga lama: password tidak ikut disimpan ulang dari form (sudah diatur lewat server).
               if (modal.data?.id) delete payload.password;
               if (modal.data?.id) {
-                const updatedWarga = { ...modal.data, ...payload };
+                // Hanya yang diubah di form ini, di atas data terbaru. Kolom lain tidak ikut
+                // dikirim supaya perubahan dari HP lain tidak tertimpa.
+                const terbaru = (useAppStore.getState().wargaList || []).find(w => w.id === modal.data.id) || modal.data;
+                const awal = { ...isiAwal, hp: store.normalizeUsername(isiAwal.hp), hp2: store.normalizeUsername(isiAwal.hp2) };
+                delete awal.password;
+                delete awal.admin_password;
+                const patch = changedColumns(awal, payload);
+                ['iuran', 'custom_values'].forEach(kolom => {
+                  if (patch[kolom]) patch[kolom] = mergeObjectChange(awal[kolom], payload[kolom], terbaru[kolom]);
+                });
+                const updatedWarga = { ...terbaru, ...patch };
                 delete updatedWarga.password;
                 delete updatedWarga.pin;
-                store.setWargaListLocal(p => p.map(w => w.id === modal.data.id ? updatedWarga : w));
-                import('../lib/supabaseSync')
-                  .then(({ sync }) => sync.warga([updatedWarga], store.activeCommunityId))
-                  .catch(err => console.warn('[WargaForm] Single warga sync skipped:', err));
+                if (Object.keys(patch).length) {
+                  const { sync } = await import('../lib/supabaseSync');
+                  const saved = await sync.wargaPatch(updatedWarga, patch, store.activeCommunityId);
+                  if (!saved.success) {
+                    alert('Data warga belum tersimpan di server (koneksi bermasalah). Periksa sinyal, lalu tekan Simpan lagi.');
+                    return;
+                  }
+                  store.setWargaListLocal(p => p.map(w => w.id === modal.data.id ? { ...w, ...patch } : w));
+                }
                 if (modal.data.account_id) {
-                  const membershipUpdates = {
-                    roles: payload.roles || ['warga'],
-                    status: payload.status || modal.data.status || 'approved',
-                    aktif: payload.aktif !== false,
-                  };
-                  updateCachedMembershipByAccountTenant(modal.data.account_id, store.activeCommunityId, membershipUpdates);
                   // Peran/status dipakai aturan keamanan server (memberships). Bila berubah, simpanan ke server
                   // DITUNGGU; gagal → form tetap terbuka supaya bisa disimpan ulang (ANALISIS-ADMIN-JUGA-WARGA A).
-                  const sameRoles = [...(modal.data.roles || ['warga'])].sort().join(',') === [...membershipUpdates.roles].sort().join(',');
-                  const accessChanged = !sameRoles || (modal.data.aktif !== false) !== membershipUpdates.aktif;
+                  // Peran dan status yang tidak diubah tidak dikirim ulang.
+                  const nextRoles = payload.roles || ['warga'];
+                  const sameRoles = [...(modal.data.roles || ['warga'])].sort().join(',') === [...nextRoles].sort().join(',');
+                  const nextAktif = payload.aktif !== false;
+                  const aktifChanged = (modal.data.aktif !== false) !== nextAktif;
+                  const membershipUpdates = {
+                    ...(sameRoles ? {} : { roles: nextRoles }),
+                    ...(aktifChanged ? { aktif: nextAktif, status: modal.data.status || 'approved' } : {}),
+                  };
+                  const accessChanged = Object.keys(membershipUpdates).length > 0;
                   const pushMembership = async () => {
                     const { isSupabaseConfigured, membershipsDb } = await import('../lib/supabase');
                     if (!isSupabaseConfigured()) return;
@@ -1766,8 +1801,7 @@ export default function Modal() {
                       alert('Peran atau status belum tersimpan di server (koneksi bermasalah). Periksa sinyal, lalu tekan Simpan lagi.');
                       return;
                     }
-                  } else {
-                    pushMembership().catch(err => console.warn('[WargaForm] Membership edit sync skipped:', err));
+                    updateCachedMembershipByAccountTenant(modal.data.account_id, store.activeCommunityId, membershipUpdates);
                   }
                 }
               } else {

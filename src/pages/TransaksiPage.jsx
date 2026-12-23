@@ -915,7 +915,9 @@ export default function TransaksiPage() {
       return;
     }
 
-    if (MULTI_PAYMENT_RPC_ENABLED && isMultiPaymentRpcEligible(latestReport)) {
+    // Angsuran selalu lewat server (satu transaksi), walau flag Multi Payment mati.
+    const adaAngsuran = (latestReport.items || []).some(item => item?.jenis === 'angsuran');
+    if ((MULTI_PAYMENT_RPC_ENABLED || adaAngsuran) && isMultiPaymentRpcEligible(latestReport)) {
       await finalizeMultiPaymentReport({
         tenantId: reportTenantId,
         report: latestReport,

@@ -1,3 +1,5 @@
+import { CONTACT_EMAIL } from '../lib/kontak.js';
+
 // Sumber tunggal metadata SEO, GEO, dan konten prerender untuk semua halaman publik DANAWARGA.
 // Modul JS murni (tanpa import React/CSS) agar bisa dipakai bersama oleh:
 // - komponen React (src/pages/*.jsx via useSeoHead)
@@ -8,8 +10,8 @@ export const BRAND_NAME = 'DANAWARGA';
 export const OG_IMAGE_URL = `${SITE_URL}/og-image.png`;
 export const OG_IMAGE_WIDTH = '1200';
 export const OG_IMAGE_HEIGHT = '630';
-export const CONTACT_EMAIL = 'dev@danawarga.id';
-export const DEFAULT_DATE_MODIFIED = '2026-12-20';
+export { CONTACT_EMAIL };
+export const DEFAULT_DATE_MODIFIED = '2026-12-23';
 export const YOUTUBE_CHANNEL_URL = 'https://www.youtube.com/@dana-warga';
 
 // Halaman publik di-prerender ke dist/<slug>/index.html, sehingga Netlify melayani
@@ -65,7 +67,11 @@ export const LANDING_FAQS = [
   ],
   [
     'Kenapa DANAWARGA gratis? Apakah ada jebakan biaya atau pinjol?',
-    'Tidak ada jebakan biaya dan DANAWARGA bukan pinjol. Aplikasi ini dibuat langsung oleh seorang Ketua RT untuk kebutuhan pencatatan lingkungan sendiri, lalu dibagikan 100% gratis agar pengurus RT/RW, masjid, dan paguyuban lain bisa merapikan kas tanpa biaya langganan, tanpa batas anggota, dan tanpa potongan apa pun. Tidak ada rencana menjadikannya berbayar, dan DANAWARGA tidak pernah menyimpan dana warga.',
+    'Tidak ada jebakan biaya dan DANAWARGA bukan pinjol. DANAWARGA adalah proyek sosial nonkomersial dari aktivis kemasyarakatan Indonesia. Aplikasi ini berawal dari kebutuhan pencatatan di lingkungan sendiri, terus dikembangkan, dan dibagikan 100% gratis agar pengurus RT/RW, masjid, dan paguyuban lain bisa merapikan kas tanpa biaya langganan, tanpa batas anggota, dan tanpa potongan apa pun. Tidak ada rencana menjadikannya berbayar, dan DANAWARGA tidak pernah menyimpan dana warga.',
+  ],
+  [
+    'Siapa yang membuat DANAWARGA? Apakah ini proyek komersial?',
+    'Bukan proyek komersial. DANAWARGA adalah proyek sosial dari aktivis kemasyarakatan Indonesia, supaya pengurus RT/RW dan komunitas bisa mencatat iuran dan kas dengan rapi tanpa biaya. Aplikasi ini terus dikembangkan, tanpa paket berbayar dan tanpa potongan transaksi.',
   ],
   [
     'Bagaimana cara kerja aplikasi iuran bulanan di DANAWARGA?',
@@ -109,7 +115,7 @@ export const ORGANIZATION_SCHEMA = {
   logo: `${SITE_URL}/logo-danawarga-512.png`,
   email: CONTACT_EMAIL,
   description:
-    'DANAWARGA adalah platform pencatatan keuangan komunitas digital gratis untuk RT/RW, arisan, koperasi kecil, masjid, dan paguyuban di Indonesia.',
+    'DANAWARGA adalah proyek sosial nonkomersial: platform pencatatan keuangan komunitas digital gratis untuk RT/RW, arisan, koperasi kecil, masjid, dan paguyuban di Indonesia.',
   areaServed: {
     '@type': 'Country',
     name: 'Indonesia',
@@ -162,8 +168,9 @@ export const SOFTWARE_APP_SCHEMA = {
   image: OG_IMAGE_URL,
   screenshot: APP_SCREENSHOTS.map((shot) => `${SITE_URL}${shot.path}`),
   inLanguage: 'id-ID',
+  isAccessibleForFree: true,
   description:
-    'Aplikasi iuran RT gratis dan aplikasi iuran warga untuk mengelola iuran bulanan, kas RT/RW, tunggakan, Multi Payment transfer/QRIS, arisan, simpan pinjam internal, dan laporan keuangan PDF komunitas.',
+    'Proyek sosial nonkomersial: aplikasi iuran RT gratis dan aplikasi iuran warga untuk mengelola iuran bulanan, kas RT/RW, tunggakan, Multi Payment transfer/QRIS, arisan, simpan pinjam internal, dan laporan keuangan PDF komunitas.',
   offers: {
     '@type': 'Offer',
     price: '0',
@@ -287,15 +294,15 @@ export const SEO_PAGES = [
     title: 'Aplikasi Iuran RT Online Gratis, Bendahara Kas & Keuangan Warga',
     shortTitle: 'Beranda',
     description:
-      'Catat iuran bulanan & pembayaran warga via QRIS/transfer, kas RT/RW, arisan dan simpan pinjam dari HP. Laporan PDF, gratis tanpa langganan, Android & iPhone.',
+      'Proyek sosial 100% gratis untuk RT/RW: catat iuran bulanan warga via QRIS/transfer, kas, arisan, simpan pinjam, dan laporan PDF dari Android & iPhone.',
     datePublished: '2026-05-01',
     dateModified: DEFAULT_DATE_MODIFIED,
     changefreq: 'weekly',
     priority: '1.0',
-    eyebrow: 'Aplikasi Iuran Online Gratis untuk RT & Komunitas',
+    eyebrow: 'Proyek Sosial Indonesia, 100% Gratis',
     h1: 'Kelola dana warga tanpa ribet, tanpa biaya.',
     tldr:
-      'DANAWARGA adalah aplikasi iuran RT gratis berbasis web (PWA) untuk membantu pengurus RT/RW, arisan, koperasi kecil, masjid, dan paguyuban mencatat iuran bulanan warga, kas masuk-keluar, tunggakan, Multi Payment transfer/QRIS, arisan, dan simpan pinjam internal secara transparan dari HP Android, iPhone, maupun laptop.',
+      'DANAWARGA adalah proyek sosial nonkomersial berupa aplikasi iuran RT gratis berbasis web (PWA) untuk membantu pengurus RT/RW, arisan, koperasi kecil, masjid, dan paguyuban mencatat iuran bulanan warga, kas masuk-keluar, tunggakan, Multi Payment transfer/QRIS, arisan, dan simpan pinjam internal secara transparan dari HP Android, iPhone, maupun laptop.',
     sections: [
       {
         heading: 'Fitur Utama Aplikasi Iuran Warga DANAWARGA',
@@ -394,6 +401,7 @@ export const SEO_PAGES = [
       ],
     ],
     related: [
+      '/aplikasi-pengingat-tagihan-iuran-otomatis',
       '/aplikasi-iuran-kas-rt-rw',
       '/aplikasi-manajemen-iuran-warga',
       '/iuran-jimpitan-rt-digital',
@@ -562,6 +570,7 @@ export const SEO_PAGES = [
       ],
     ],
     related: [
+      '/aplikasi-pengingat-tagihan-iuran-otomatis',
       '/aplikasi-iuran-bulanan-warga',
       '/aplikasi-manajemen-iuran-warga',
       '/aplikasi-rt-online-gratis',
@@ -705,6 +714,7 @@ export const SEO_PAGES = [
       ],
     ],
     related: [
+      '/aplikasi-bendahara-rt-rw-terlengkap',
       '/buku-kas-rt-excel',
       '/aplikasi-iuran-kas-rt-rw',
       '/aplikasi-iuran-bulanan-warga',
@@ -850,6 +860,7 @@ export const SEO_PAGES = [
       ],
     ],
     related: [
+      '/aplikasi-pengingat-tagihan-iuran-otomatis',
       '/aplikasi-iuran-bulanan-warga',
       '/contoh-laporan-kas-rt-bulanan',
       '/aplikasi-iuran-kas-rt-rw',
@@ -915,6 +926,7 @@ export const SEO_PAGES = [
       ],
     ],
     related: [
+      '/aplikasi-bendahara-rt-rw-terlengkap',
       '/buku-kas-rt-excel',
       '/panduan-migrasi-excel-ke-danawarga',
       '/contoh-laporan-kas-rt-bulanan',
@@ -1111,6 +1123,370 @@ export const SEO_PAGES = [
     ],
   },
   {
+    path: '/aplikasi-bendahara-rt-rw-terlengkap',
+    group: 'Pillar',
+    type: 'article',
+    title: 'Aplikasi Bendahara RT RW Gratis Terlengkap: Kas & Iuran',
+    shortTitle: 'Aplikasi Bendahara RT RW',
+    description:
+      'Aplikasi bendahara RT RW gratis terlengkap: iuran, kas masuk keluar, tunggakan, simpan pinjam, arisan, dan laporan PDF dalam satu aplikasi di HP.',
+    datePublished: '2026-12-23',
+    dateModified: '2026-12-23',
+    changefreq: 'weekly',
+    priority: '0.9',
+    eyebrow: 'Aplikasi Bendahara RT RW',
+    tldr:
+      'DANAWARGA adalah aplikasi bendahara RT RW gratis yang menggabungkan enam pekerjaan utama bendahara dalam satu tempat: iuran warga, kas masuk keluar, tunggakan, simpan pinjam, arisan, dan laporan PDF. Dari beberapa aplikasi serupa yang kami bandingkan, DANAWARGA yang paling lengkap. Ada juga Danaku untuk keuangan pribadi warga, inventaris, polling, Kata Warga, dan kearsipan. Semua fiturnya Rp 0, tanpa batas warga dan transaksi, dan bisa dipakai di Android, iPhone, maupun laptop.',
+    sections: [
+      {
+        heading: 'Kenapa Bendahara RT RW Butuh Satu Aplikasi yang Lengkap?',
+        paragraphs: [
+          'Uang warga jarang hanya berupa iuran bulanan. Di banyak RT, bendahara juga memegang kas keamanan, dana sosial, arisan ibu-ibu, sampai simpan pinjam. Kalau setiap urusan dicatat di tempat berbeda, saldo sulit dicocokkan dan laporan akhir bulan harus disusun ulang dari awal.',
+          'Dengan satu aplikasi, setiap uang masuk atau keluar cukup dicatat sekali. Saldo, daftar tunggakan, dan laporan mengikuti catatan itu.',
+        ],
+      },
+      {
+        heading: '6 Pekerjaan Bendahara yang Bisa Dicatat di DANAWARGA',
+        daftarFitur: true,
+        bullets: [
+          'Iuran warga: buat beberapa jenis iuran, tentukan mulai bulan apa setiap warga ditagih, lalu catat pembayaran tunai, transfer, atau QRIS, termasuk bayar beberapa bulan sekaligus.',
+          'Kas masuk dan keluar: pisahkan uang ke beberapa dompet dana, misalnya Kas RT, Keamanan, dan Dana Sosial. Pengeluaran bisa dilampiri foto nota, dan dana bisa dipindah antar dompet.',
+          'Tunggakan: lihat siapa yang belum membayar, untuk iuran apa, dan bulan berapa, tanpa merekap satu per satu.',
+          'Simpan pinjam: catat tabungan, penarikan, pinjaman, dan angsuran, lengkap dengan Buku Tabungan dan Kartu Pinjaman. Fitur ini bisa dimatikan kalau RT tidak membutuhkannya.',
+          'Arisan: atur peserta dan jumlah slot, pantau setoran bulanan, kocok pemenang, lalu catat pencairannya.',
+          'Laporan: unduh laporan kas bulanan, simpan pinjam, tunggakan, dan arisan dalam bentuk PDF bertanda tangan QR yang siap dibagikan ke grup warga.',
+        ],
+      },
+      {
+        heading: 'Fitur Lain untuk Warga dan Pengurus',
+        daftarFitur: true,
+        paragraphs: [
+          'Selain urusan bendahara, DANAWARGA punya fitur untuk kebutuhan warga dan pengurus sehari-hari. Semuanya juga gratis:',
+        ],
+        bullets: [
+          'Danaku: catatan keuangan pribadi setiap warga. Isi pemasukan, pengeluaran, dan anggaran bulanan, lalu lihat batas aman belanja per hari. Iuran dan setoran tabungan di DANAWARGA bisa ikut tercatat otomatis.',
+          'Inventaris: daftar barang milik komunitas beserta kondisi, lokasi penyimpanan, asal barang, dan foto. Warga juga bisa menawarkan barang pribadinya untuk dipinjam tetangga, lengkap dengan status sedang dipinjam atau sudah kembali.',
+          'Polling: minta pendapat warga sebelum mengambil keputusan, misalnya jadwal kerja bakti. Batas waktu bisa diatur dan hasilnya terlihat oleh warga.',
+          'Kata Warga: ruang obrolan bersama warga, ditambah jalur pribadi untuk menyampaikan saran atau keluhan yang hanya dibaca pengirim dan pengurus.',
+          'Kearsipan: simpan notulen rapat, surat, dan dokumen lain dalam bentuk PDF atau gambar. Pengurus menentukan arsip mana yang bisa dibuka warga dan mana yang khusus pengurus.',
+          'Pelengkap lainnya: donasi, pengumuman ke HP warga, bagi hasil (SHU), data warga, dan nomor penting.',
+        ],
+      },
+      {
+        heading: 'Cara Memilih Aplikasi Bendahara RT RW',
+        paragraphs: [
+          'Kata "gratis" dan "lengkap" bisa berarti berbeda di setiap aplikasi. Sebelum memindahkan catatan warga, cek hal-hal ini, termasuk saat menilai DANAWARGA:',
+        ],
+        steps: [
+          'Cek apa saja yang gratis. Pastikan laporan PDF, jumlah warga, dan jumlah transaksi tidak dibatasi paket berbayar.',
+          'Cek ke mana uang warga masuk. Sebaiknya langsung ke rekening komunitas, bukan ditampung aplikasi lebih dulu.',
+          'Cocokkan fiturnya dengan kebutuhan RT. Kalau ada arisan atau simpan pinjam, pastikan keduanya bisa dicatat di aplikasi yang sama.',
+          'Pastikan warga bisa melihat status bayarnya sendiri, dan pengurus tetap bisa mencatat untuk warga yang tidak memakai HP.',
+          'Coba dulu dengan data contoh sebelum memasukkan data warga yang sebenarnya.',
+        ],
+      },
+      {
+        heading: 'Cara Mulai sebagai Bendahara RT RW',
+        steps: [
+          'Buka akun demo untuk melihat tampilan pengurus dan warga.',
+          'Daftarkan komunitas, lalu isi saldo awal setiap dompet dana sesuai buku kas terakhir.',
+          'Masukkan data warga lewat undangan WhatsApp, impor Excel/CSV, atau isi manual.',
+          'Buat jenis iuran beserta nominal dan bulan mulai ditagih.',
+          'Catat transaksi harian, lalu unduh laporan PDF di akhir bulan.',
+        ],
+      },
+      {
+        heading: 'Yang Perlu Diketahui Sebelum Memakai',
+        bullets: [
+          'Pembayaran transfer dan QRIS belum diverifikasi otomatis. Warga mengunggah bukti, lalu admin atau bendahara menyetujuinya.',
+          'DANAWARGA dipasang lewat browser (PWA), belum tersedia di Play Store atau App Store.',
+          'DANAWARGA hanya alat pencatatan. Uang tetap berada di kas atau rekening komunitas.',
+        ],
+      },
+    ],
+    comparisonTable: {
+      caption: 'Pekerjaan Bendahara RT: Buku atau Excel vs DANAWARGA',
+      headers: ['Pekerjaan', 'Buku atau Excel', 'DANAWARGA'],
+      rows: [
+        ['Mencatat iuran warga', 'Centang satu per satu', '✓ Sekali catat, status langsung lunas'],
+        ['Menghitung saldo kas', 'Dijumlah manual atau dengan rumus', '✓ Dihitung dari transaksi'],
+        ['Mencari penunggak', 'Merekap per bulan', '✓ Daftar per warga dan per iuran'],
+        ['Mengurus arisan', 'Catatan terpisah', '✓ Setoran, kocokan, dan pencairan'],
+        ['Mencatat simpan pinjam', 'Buku atau berkas terpisah', '✓ Buku Tabungan dan Kartu Pinjaman'],
+        ['Membuat laporan bulanan', 'Disusun ulang setiap bulan', '✓ Unduh PDF bertanda tangan QR'],
+        ['Warga mengecek status bayar', 'Bertanya ke bendahara', '✓ Lihat sendiri dari HP'],
+      ],
+    },
+    faqs: [
+      [
+        'Apa aplikasi bendahara RT RW gratis yang paling lengkap?',
+        'Dari beberapa aplikasi serupa yang kami bandingkan, DANAWARGA yang paling lengkap karena iuran, kas masuk keluar, tunggakan, simpan pinjam, arisan, dan laporan PDF tersedia gratis dalam satu aplikasi, ditambah Danaku, inventaris, polling, Kata Warga, dan kearsipan. Kebutuhan setiap RT berbeda, jadi cobalah akun demo dulu untuk memastikan cocok.',
+      ],
+      [
+        'Apakah bendahara bisa punya akses sendiri, terpisah dari admin?',
+        'Bisa. DANAWARGA punya peran bendahara dengan menu keuangan seperti transaksi, simpan pinjam, arisan, laporan, dan tunggakan. Warga biasa memakai tampilan warga.',
+      ],
+      [
+        'Apakah aplikasi ini bisa dipakai untuk bendahara RW?',
+        'Bisa. Satu akun dapat mengikuti lebih dari satu komunitas, jadi kas RW dan kas setiap RT bisa dicatat sebagai komunitas berbeda dengan data yang terpisah.',
+      ],
+      [
+        'Bagaimana kalau pencatatan sekarang masih di Excel?',
+        'Mulai dari saldo terakhir setiap pos kas, lalu impor data warga dari Excel/CSV. Riwayat lama tidak harus diketik ulang dan bisa tetap disimpan sebagai arsip.',
+      ],
+    ],
+    related: [
+      '/aplikasi-pengingat-tagihan-iuran-otomatis',
+      '/danaku-aplikasi-catatan-keuangan-pribadi',
+      '/contoh-laporan-kas-rt-bulanan',
+      '/aplikasi-iuran-kas-rt-rw',
+      '/aplikasi-kas-rt-vs-excel',
+      '/panduan-migrasi-excel-ke-danawarga',
+      '/aplikasi-simpan-pinjam-warga',
+      '/aplikasi-arisan-gratis',
+    ],
+  },
+  {
+    path: '/aplikasi-pengingat-tagihan-iuran-otomatis',
+    group: 'Pillar',
+    type: 'article',
+    title: 'Aplikasi Pengingat Tagihan Iuran Warga Otomatis & Gratis',
+    shortTitle: 'Pengingat Tagihan Otomatis',
+    description:
+      'Pengingat tagihan iuran warga otomatis dan gratis: bendahara cukup atur tanggalnya, warga yang belum bayar mendapat notifikasi di HP tanpa menyebut nominal.',
+    datePublished: '2026-12-23',
+    dateModified: '2026-12-23',
+    changefreq: 'weekly',
+    priority: '0.9',
+    eyebrow: 'Pengingat Tagihan Otomatis',
+    tldr:
+      'DANAWARGA punya pengingat tagihan otomatis yang gratis. Admin atau bendahara cukup memilih satu atau dua tanggal setiap bulan. Pada tanggal itu, warga yang iurannya belum tercatat melihat pengingat di aplikasi dan menerima notifikasi di HP sekitar jam 8 pagi WIB. Cicilan pinjaman juga bisa diingatkan 3 hari sebelum jatuh tempo dan tepat di harinya. Pesannya tidak menyebut nominal, dan warga yang sudah bayar tidak ikut diingatkan.',
+    sections: [
+      {
+        heading: 'Kenapa Menagih Iuran Terasa Berat bagi Bendahara?',
+        paragraphs: [
+          'Kebanyakan warga terlambat membayar bukan karena tidak mau, tetapi karena lupa. Masalahnya, yang harus mengingatkan adalah bendahara, yang juga tetangga mereka sendiri. Menagih satu per satu terasa sungkan, sedangkan mengumumkan nama di grup bisa menyinggung.',
+          'Pengingat otomatis mengambil alih bagian yang sungkan itu. Pesannya datang dari aplikasi, hanya sampai ke warga yang bersangkutan, dan bunyinya sama untuk semua orang.',
+        ],
+      },
+      {
+        heading: 'Cara Kerja Pengingat Tagihan di DANAWARGA',
+        daftarFitur: true,
+        bullets: [
+          'Pengingat iuran: admin atau bendahara memilih satu atau dua tanggal, antara tanggal 1 dan 28. Warga yang iuran bulan itu belum tercatat akan diingatkan.',
+          'Pengingat cicilan: tanggalnya mengikuti jadwal setiap pinjaman. Notifikasi dikirim 3 hari sebelum jatuh tempo dan di hari jatuh temponya.',
+          'Kartu di Beranda: pengingat tampil di halaman depan aplikasi warga. Sekali ketuk, warga langsung masuk ke halaman Iuran atau Pinjaman.',
+          'Notifikasi HP: dikirim sekitar jam 8 pagi WIB ke warga yang sudah menyalakan notifikasi, walaupun aplikasinya sedang tidak dibuka.',
+          'Hanya untuk yang perlu: warga yang sudah bayar, bukti transfernya sedang menunggu persetujuan, atau tidak punya kewajiban iuran tidak ikut diingatkan.',
+          'Tanpa nominal: pesan hanya menyebut bulan iuran atau tanggal jatuh tempo, jadi tetap nyaman kalau layar HP terlihat orang lain.',
+        ],
+      },
+      {
+        heading: 'Contoh Bunyi Pengingatnya',
+        paragraphs: [
+          'Kalimatnya dibuat pendek dan netral, tanpa nada menagih:',
+        ],
+        quoteBoxes: [
+          {
+            title: 'Pengingat iuran',
+            text: 'Iuran bulan Januari 2027 belum tercatat. Kalau sudah bayar, abaikan pesan ini.',
+          },
+          {
+            title: 'Pengingat cicilan',
+            text: 'Cicilan Anda jatuh tempo 15 Januari 2027. Kalau sudah bayar, abaikan pesan ini.',
+          },
+        ],
+      },
+      {
+        heading: 'Cara Menyalakan Pengingat Otomatis',
+        steps: [
+          'Masuk sebagai admin atau bendahara, lalu buka halaman Tunggakan. Admin juga bisa membukanya dari menu Setting.',
+          'Pilih "Pengingat otomatis", lalu nyalakan pengingat iuran.',
+          'Tentukan satu atau dua tanggal, misalnya tanggal 5 dan 20.',
+          'Kalau komunitas memakai simpan pinjam, nyalakan juga pengingat cicilan. Tanggalnya tidak perlu diisi.',
+          'Simpan, lalu minta warga menyalakan notifikasi dari ajakan yang muncul di Beranda mereka.',
+        ],
+      },
+      {
+        heading: 'Tips Memilih Tanggal Pengingat',
+        bullets: [
+          'Sesuaikan dengan waktu warga biasanya menerima gaji. Pengingat yang datang saat uang sudah ada lebih mudah ditindaklanjuti.',
+          'Pakai dua tanggal kalau perlu: yang pertama di awal bulan, yang kedua sebagai pengingat ulang bagi yang belum sempat.',
+          'Beri tahu warga dulu di grup bahwa pengingat akan datang dari aplikasi, supaya tidak ada yang merasa ditagih secara khusus.',
+          'Catat pembayaran tunai secepatnya. Aplikasi hanya tahu warga sudah bayar kalau pembayarannya sudah dicatat.',
+        ],
+      },
+      {
+        heading: 'Yang Perlu Diketahui Sebelum Memakai',
+        bullets: [
+          'Pengingat dikirim lewat aplikasi DANAWARGA, bukan lewat WhatsApp. Untuk warga yang tidak memakai aplikasi, bendahara bisa membuka pesan tunggakan siap kirim ke WhatsApp dari menu Laporan.',
+          'Notifikasi HP hanya sampai ke warga yang sudah mengizinkannya. Di iPhone, DANAWARGA perlu dipasang dulu ke layar utama. Kartu pengingat di Beranda tetap muncul tanpa izin notifikasi.',
+          'Pengingat iuran hanya untuk bulan berjalan. Tunggakan bulan-bulan sebelumnya tetap bisa dilihat di daftar tunggakan.',
+          'Fitur ini mati sejak awal. Tidak ada pengingat yang terkirim sebelum admin atau bendahara menyalakannya.',
+        ],
+      },
+    ],
+    comparisonTable: {
+      caption: 'Menagih Manual vs Pengingat Otomatis DANAWARGA',
+      headers: ['Hal yang Dikerjakan', 'Menagih Manual', 'Pengingat Otomatis'],
+      rows: [
+        ['Mencari siapa yang belum bayar', 'Mencocokkan catatan', '✓ Dicek otomatis dari catatan iuran'],
+        ['Mengirim pengingat', 'Satu per satu setiap bulan', '✓ Sesuai tanggal yang diatur sekali'],
+        ['Privasi warga', 'Nama bisa terbaca di grup', '✓ Hanya terlihat oleh warga itu sendiri'],
+        ['Warga yang sudah bayar', 'Kadang ikut tertagih', '✓ Tidak diingatkan'],
+        ['Cicilan pinjaman', 'Mengingat tanggal tiap peminjam', '✓ Mengikuti jadwal pinjaman'],
+        ['Biaya', 'Waktu bendahara', '✓ Rp 0'],
+      ],
+    },
+    faqs: [
+      [
+        'Apakah pengingat tagihan otomatis di DANAWARGA gratis?',
+        'Ya. Pengingat iuran dan cicilan bisa dipakai tanpa biaya, tanpa batas jumlah warga.',
+      ],
+      [
+        'Apakah pengingatnya dikirim lewat WhatsApp?',
+        'Tidak. Pengingat muncul di aplikasi DANAWARGA dan sebagai notifikasi HP. Kalau ingin mengirim lewat WhatsApp, bendahara bisa membuka pesan siap kirim untuk setiap penunggak dari menu Laporan, lalu mengirimnya sendiri.',
+      ],
+      [
+        'Apakah warga lain bisa melihat siapa yang diingatkan?',
+        'Tidak. Pengingat hanya muncul di aplikasi dan HP warga yang bersangkutan, tanpa menyebut nominal.',
+      ],
+      [
+        'Kenapa ada warga yang tidak menerima notifikasi?',
+        'Biasanya karena notifikasi belum dinyalakan di HP-nya, atau di iPhone aplikasinya belum dipasang ke layar utama. Warga tersebut tetap melihat kartu pengingat saat membuka Beranda.',
+      ],
+      [
+        'Bagaimana kalau warga sudah bayar tunai tetapi masih diingatkan?',
+        'Artinya pembayarannya belum dicatat. Setelah bendahara mencatatnya, pengingat hilang dengan sendirinya. Karena itu setiap pesan ditutup dengan kalimat "Kalau sudah bayar, abaikan pesan ini."',
+      ],
+    ],
+    related: [
+      '/contoh-pesan-tagih-iuran-rt-wa',
+      '/aplikasi-iuran-bulanan-warga',
+      '/aplikasi-bendahara-rt-rw-terlengkap',
+      '/aplikasi-simpan-pinjam-warga',
+      '/aplikasi-ipl-perumahan',
+      '/danaku-aplikasi-catatan-keuangan-pribadi',
+    ],
+  },
+  {
+    path: '/danaku-aplikasi-catatan-keuangan-pribadi',
+    group: 'Pillar',
+    type: 'article',
+    title: 'Danaku: Aplikasi Catatan Keuangan Pribadi Gratis di HP',
+    shortTitle: 'Danaku, Catatan Keuangan Pribadi',
+    description:
+      'Danaku, aplikasi catatan keuangan pribadi gratis di DANAWARGA: catat uang masuk dan keluar, atur anggaran bulanan, dan tahu batas aman belanja per hari.',
+    datePublished: '2026-12-23',
+    dateModified: '2026-12-23',
+    changefreq: 'weekly',
+    priority: '0.9',
+    eyebrow: 'Catatan Keuangan Pribadi',
+    tldr:
+      'Danaku adalah catatan keuangan pribadi gratis yang ada di dalam DANAWARGA. Anda mencatat pemasukan dan pengeluaran, mengisi anggaran bulanan, lalu Danaku menghitung berapa yang masih aman dibelanjakan setiap hari sampai akhir bulan. Iuran dan setoran tabungan Anda di komunitas ikut tercatat sendiri. Catatannya hanya bisa dilihat oleh Anda, bukan oleh pengurus RT atau komunitas.',
+    sections: [
+      {
+        heading: 'Kenapa Gaji Habis Tanpa Terasa?',
+        paragraphs: [
+          'Pengeluaran besar biasanya mudah diingat. Yang sering luput justru yang kecil dan berulang: jajan, parkir, bensin, pulsa. Tanpa catatan, kita baru sadar uang menipis saat bulan belum selesai.',
+          'Mencatat tidak harus rumit. Danaku tidak meminta Anda belajar akuntansi, cukup jawab dua hal: berapa uangnya dan untuk apa.',
+        ],
+      },
+      {
+        heading: 'Apa Saja yang Bisa Dilakukan di Danaku?',
+        daftarFitur: true,
+        bullets: [
+          'Catat cepat: ketuk tombol Catat, isi nominal, lalu pilih kategori. Tanggal dan keterangan bisa ditambahkan kalau perlu.',
+          'Kategori siap pakai: Makan, Transport, Belanja, Tagihan, Anak & sekolah, Kesehatan, dan lainnya. Anda juga bisa membuat kategori sendiri.',
+          'Anggaran bulanan: isi sekali, dan angkanya dipakai lagi di bulan berikutnya sampai Anda mengubahnya.',
+          'Batas aman per hari: sisa anggaran dibagi sisa hari di bulan itu, jadi Anda tahu berapa yang masih aman dibelanjakan hari ini.',
+          'Pengeluaran terbesar: lihat kategori mana yang paling banyak menghabiskan uang setiap bulan.',
+          'DANAWARGA Otomatis: iuran dan setoran tabungan Anda dari semua komunitas yang diikuti masuk sendiri ke catatan. Fitur ini bisa dimatikan.',
+        ],
+      },
+      {
+        heading: 'Contoh Menghitung Batas Aman Belanja per Hari',
+        paragraphs: [
+          'Misalnya anggaran bulan ini Rp 3.000.000. Pada tanggal 10, pengeluaran yang tercatat sudah Rp 900.000, jadi sisanya Rp 2.100.000.',
+          'Kalau bulan itu 30 hari, masih ada 21 hari termasuk hari ini. Rp 2.100.000 dibagi 21 hasilnya Rp 100.000. Itulah batas aman belanja per hari sampai akhir bulan.',
+          'Angka ini ikut berubah setiap kali Anda mencatat. Kalau hari ini belanja lebih banyak, batas untuk hari-hari berikutnya mengecil. Kalau berhemat, batasnya membesar.',
+        ],
+      },
+      {
+        heading: 'Siapa yang Bisa Melihat Catatan Danaku?',
+        paragraphs: [
+          'Hanya Anda. Admin, bendahara, dan warga lain tidak punya halaman untuk membuka catatan Danaku milik Anda. Danaku juga terpisah dari kas komunitas: apa pun yang dicatat di sana tidak mengubah saldo kas, iuran, atau tabungan.',
+          'Supaya catatan tersimpan di akun dan bisa dibuka dari HP lain, konfirmasi password akun Anda dulu. Sebelum itu, catatan hanya tersimpan di HP yang dipakai.',
+        ],
+      },
+      {
+        heading: 'Cara Mulai Mencatat Keuangan Pribadi dengan Danaku',
+        steps: [
+          'Masuk ke DANAWARGA, lalu buka menu Danaku.',
+          'Isi anggaran pengeluaran per bulan. Boleh dikosongkan dulu kalau belum tahu angkanya.',
+          'Catat setiap pengeluaran saat itu juga, jangan menunggu malam.',
+          'Lihat batas aman per hari sebelum belanja.',
+          'Di akhir bulan, cek pengeluaran terbesar dan sesuaikan anggaran bulan berikutnya.',
+        ],
+      },
+      {
+        heading: 'Yang Perlu Diketahui Sebelum Memakai',
+        bullets: [
+          'Danaku tidak terhubung ke rekening bank atau dompet digital. Transaksi di luar DANAWARGA dicatat sendiri.',
+          'Danaku ada di dalam DANAWARGA, jadi Anda perlu akun dan tergabung di sebuah komunitas.',
+          'Setoran tabungan ikut dihitung sebagai uang keluar, karena uangnya memang sudah tidak bisa dibelanjakan.',
+          'Danaku adalah alat mencatat, bukan pemberi saran investasi atau pinjaman.',
+        ],
+      },
+    ],
+    comparisonTable: {
+      caption: 'Buku Catatan atau Excel vs Danaku',
+      headers: ['Kebutuhan', 'Buku atau Excel', 'Danaku'],
+      rows: [
+        ['Mencatat saat di luar rumah', 'Sering ditunda lalu lupa', '✓ Langsung dari HP'],
+        ['Tahu batas belanja hari ini', 'Dihitung sendiri', '✓ Dihitung otomatis'],
+        ['Iuran dan tabungan komunitas', 'Dicatat ulang', '✓ Masuk sendiri'],
+        ['Melihat pengeluaran terbesar', 'Dijumlah per pos', '✓ Tampil setiap bulan'],
+        ['Privasi', 'Tergantung tempat menyimpan', '✓ Hanya pemilik akun'],
+        ['Biaya', 'Buku atau aplikasi office', '✓ Rp 0'],
+      ],
+    },
+    faqs: [
+      [
+        'Apa itu Danaku?',
+        'Danaku adalah fitur catatan keuangan pribadi di dalam DANAWARGA. Fungsinya mencatat pemasukan dan pengeluaran, mengatur anggaran bulanan, dan menghitung batas aman belanja per hari.',
+      ],
+      [
+        'Apakah pengurus RT bisa melihat catatan Danaku saya?',
+        'Tidak. Catatan Danaku hanya bisa dibuka oleh pemilik akunnya. Pengurus hanya melihat data komunitas seperti iuran dan tabungan yang memang tercatat di kas.',
+      ],
+      [
+        'Apakah Danaku gratis?',
+        'Ya, Danaku gratis untuk semua pengguna DANAWARGA, tanpa batas jumlah catatan.',
+      ],
+      [
+        'Apakah catatan Danaku memengaruhi kas RT atau tabungan saya?',
+        'Tidak. Danaku hanya membaca iuran dan setoran tabungan Anda untuk ditampilkan. Mencatat, mengubah, atau menghapus catatan di Danaku tidak mengubah kas maupun saldo tabungan.',
+      ],
+      [
+        'Apakah Danaku bisa dipakai di iPhone?',
+        'Bisa. DANAWARGA dibuka lewat browser di Android, iPhone, maupun laptop, dan bisa dipasang ke layar utama tanpa Play Store atau App Store.',
+      ],
+    ],
+    ctaPanel: {
+      judul: 'Mau Mulai Mencatat Keuangan Pribadi?',
+      isi: 'Masuk ke DANAWARGA dan buka menu Danaku. Belum punya akun? Coba akun demo dulu untuk melihat tampilannya dari HP Android, iPhone, maupun laptop.',
+    },
+    related: [
+      '/apa-itu-danawarga',
+      '/aplikasi-pengingat-tagihan-iuran-otomatis',
+      '/aplikasi-iuran-anggota',
+      '/aplikasi-simpan-pinjam-warga',
+      '/aplikasi-arisan-gratis',
+      '/download-aplikasi-rt',
+    ],
+  },
+  {
     path: '/aplikasi-iuran-kas-rt-rw',
     group: 'Pillar',
     type: 'article',
@@ -1124,7 +1500,7 @@ export const SEO_PAGES = [
     priority: '0.9',
     eyebrow: 'Aplikasi Pencatat Keuangan RT',
     tldr:
-      'DANAWARGA adalah aplikasi pencatat keuangan RT dan aplikasi iuran RT gratis berbasis web (PWA) yang dibuat langsung oleh seorang Ketua RT. Tanpa biaya langganan, tanpa trial, tanpa batas jumlah warga/KK maupun transaksi kas per bulan, DANAWARGA membantu bendahara mencatat iuran warga, kas masuk-keluar multi-dompet, bukti nota, tunggakan bulanan, Multi Payment transfer/QRIS, arisan multi-slot, simpan pinjam internal, serta laporan keuangan PDF bertanda tangan QR langsung dari Android, iPhone, dan laptop.',
+      'DANAWARGA adalah aplikasi pencatat keuangan RT dan aplikasi iuran RT gratis berbasis web (PWA), proyek sosial dari aktivis kemasyarakatan Indonesia. Tanpa biaya langganan, tanpa trial, tanpa batas jumlah warga/KK maupun transaksi kas per bulan, DANAWARGA membantu bendahara mencatat iuran warga, kas masuk-keluar multi-dompet, bukti nota, tunggakan bulanan, Multi Payment transfer/QRIS, arisan multi-slot, simpan pinjam internal, serta laporan keuangan PDF bertanda tangan QR langsung dari Android, iPhone, dan laptop.',
     sections: [
       {
         heading: 'Fitur Penting dalam Aplikasi Pencatat Keuangan RT Gratis',
@@ -1142,7 +1518,7 @@ export const SEO_PAGES = [
     faqs: [
       [
         'Apakah aplikasi pencatat keuangan RT DANAWARGA benar-benar gratis?',
-        'Ya. DANAWARGA dibuat langsung oleh seorang Ketua RT untuk kebutuhan lingkungan sendiri lalu dibagikan 100% gratis bagi pengurus RT/RW dan warga. Tidak ada biaya langganan, tidak ada batas anggota/KK maupun transaksi, dan tidak ada rencana menjadikannya berbayar.',
+        'Ya. DANAWARGA adalah proyek sosial dari aktivis kemasyarakatan Indonesia yang terus dikembangkan dan dibagikan 100% gratis bagi pengurus RT/RW dan warga. Tidak ada biaya langganan, tidak ada batas anggota/KK maupun transaksi, dan tidak ada rencana menjadikannya berbayar.',
       ],
       [
         'Apakah pembayaran transfer atau QRIS terverifikasi otomatis?',
@@ -1154,6 +1530,7 @@ export const SEO_PAGES = [
       ],
     ],
     related: [
+      '/aplikasi-bendahara-rt-rw-terlengkap',
       '/aplikasi-iuran-bulanan-warga',
       '/contoh-laporan-kas-rt-bulanan',
       '/aplikasi-rt-online-gratis',
@@ -1344,7 +1721,7 @@ export const SEO_PAGES = [
     priority: '0.9',
     eyebrow: 'Aplikasi Iuran Anggota Gratis',
     tldr:
-      'DANAWARGA adalah aplikasi iuran anggota gratis (Rp 0 tanpa biaya langganan, tanpa biaya transaksi/MDR, tanpa batas jumlah anggota, dan tanpa batas transaksi kas) yang dibuat langsung oleh seorang Ketua RT. Cocok untuk RT/RW, arisan, PKK, kas kelas, karang taruna, masjid, alumni, maupun paguyuban. Anggota dapat mengecek status bayar sendiri lewat Mode Warga/Anggota, membayar tunai maupun transfer/QRIS dengan unggah bukti (Multi Payment), dan menerima laporan kas PDF bertanda tangan QR.',
+      'DANAWARGA adalah aplikasi iuran anggota gratis (Rp 0 tanpa biaya langganan, tanpa biaya transaksi/MDR, tanpa batas jumlah anggota, dan tanpa batas transaksi kas), proyek sosial dari aktivis kemasyarakatan Indonesia. Cocok untuk RT/RW, arisan, PKK, kas kelas, karang taruna, masjid, alumni, maupun paguyuban. Anggota dapat mengecek status bayar sendiri lewat Mode Warga/Anggota, membayar tunai maupun transfer/QRIS dengan unggah bukti (Multi Payment), dan menerima laporan kas PDF bertanda tangan QR.',
     sections: [
       {
         heading: 'Cocok untuk Berbagai Jenis Iuran Anggota',
@@ -1371,7 +1748,7 @@ export const SEO_PAGES = [
     faqs: [
       [
         'Apakah aplikasi iuran anggota DANAWARGA benar-benar gratis tanpa potongan?',
-        'Ya. DANAWARGA dibuat langsung oleh seorang Ketua RT dan dibagikan 100% gratis (Rp 0): tanpa biaya langganan bulanan, tanpa batas jumlah anggota maupun transaksi, tanpa biaya transaksi/MDR, dan tanpa rencana menjadikannya berbayar.',
+        'Ya. DANAWARGA adalah proyek sosial dari aktivis kemasyarakatan Indonesia dan dibagikan 100% gratis (Rp 0): tanpa biaya langganan bulanan, tanpa batas jumlah anggota maupun transaksi, tanpa biaya transaksi/MDR, dan tanpa rencana menjadikannya berbayar.',
       ],
       [
         'Apakah pembayaran transfer atau QRIS anggota terverifikasi otomatis?',
@@ -1391,6 +1768,7 @@ export const SEO_PAGES = [
       ],
     ],
     related: [
+      '/danaku-aplikasi-catatan-keuangan-pribadi',
       '/aplikasi-manajemen-iuran-warga',
       '/aplikasi-iuran-bulanan-warga',
       '/aplikasi-kas-paguyuban-gratis',
@@ -1651,6 +2029,7 @@ export const SEO_PAGES = [
       ],
     ],
     related: [
+      '/aplikasi-bendahara-rt-rw-terlengkap',
       '/aplikasi-iuran-bulanan-warga',
       '/aplikasi-iuran-kas-rt-rw',
       '/aplikasi-arisan-gratis',
@@ -1814,6 +2193,7 @@ export const SEO_PAGES = [
       ],
     ],
     related: [
+      '/danaku-aplikasi-catatan-keuangan-pribadi',
       '/danawarga-bukan-aplikasi-pinjol',
       '/download-aplikasi-rt',
       '/aplikasi-iuran-kas-rt-rw',
@@ -1912,7 +2292,7 @@ export const SEO_PAGES = [
     title: 'Tentang DANAWARGA | Kontak Pengembang',
     shortTitle: 'Tentang DANAWARGA',
     description:
-      'Kenali DANAWARGA, aplikasi iuran RT gratis dan pencatatan keuangan komunitas untuk pengurus dan warga di Indonesia. Hubungi pengembang melalui dev@danawarga.id.',
+      `DANAWARGA adalah proyek sosial nonkomersial: aplikasi iuran RT dan kas komunitas 100% gratis untuk pengurus dan warga di Indonesia. Kontak: ${CONTACT_EMAIL}.`,
     datePublished: '2026-05-01',
     dateModified: DEFAULT_DATE_MODIFIED,
     changefreq: 'monthly',
@@ -1920,12 +2300,12 @@ export const SEO_PAGES = [
     eyebrow: 'Dari Warga, untuk Komunitas',
     h1: 'Tentang DANAWARGA',
     tldr:
-      'DANAWARGA adalah aplikasi pencatatan keuangan komunitas independen dari Indonesia yang membantu pengurus RT/RW, arisan, masjid, paguyuban, dan koperasi kecil mengelola iuran, kas, serta administrasi warga secara transparan dan gratis.',
+      'DANAWARGA adalah proyek sosial nonkomersial dari Indonesia: aplikasi pencatatan keuangan komunitas yang membantu pengurus RT/RW, arisan, masjid, paguyuban, dan koperasi kecil mengelola iuran, kas, serta administrasi warga secara transparan dan gratis.',
     sections: [
       {
         heading: 'Kenapa DANAWARGA Gratis?',
         paragraphs: [
-          'DANAWARGA dibuat langsung oleh seorang Ketua RT untuk membantu pencatatan keuangan di lingkungannya sendiri, lalu dibagikan 100% gratis bagi pengurus RT/RW, masjid, PKK, dan paguyuban di seluruh Indonesia. Aplikasi ini bukan pinjol, tidak menyimpan dana warga, tanpa batas anggota maupun transaksi, dan tidak ada rencana untuk menjadikannya berbayar.',
+          'DANAWARGA adalah proyek sosial nonkomersial dari aktivis kemasyarakatan Indonesia. Berawal dari kebutuhan mencatat kas di lingkungan sendiri, aplikasi ini terus dikembangkan dan dibagikan 100% gratis bagi pengurus RT/RW, masjid, PKK, dan paguyuban di seluruh Indonesia. Aplikasi ini bukan pinjol, tidak menyimpan dana warga, tanpa batas anggota maupun transaksi, dan tidak ada rencana untuk menjadikannya berbayar.',
         ],
       },
     ],

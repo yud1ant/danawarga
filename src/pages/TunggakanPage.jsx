@@ -7,6 +7,7 @@ import { computeTunggakanIuran } from '../lib/tunggakanIuran';
 import { fmt, fmtMonth, genMonths, IURAN_MULAI_KEY, getEffectiveDawis, getUserEffectiveDawis } from '../utils';
 import { DEFAULT_JENIS_IURAN } from '../constants';
 import { sendPushBroadcast } from '../lib/pushNotifications';
+import PengingatOtomatisCard from '../components/PengingatOtomatis';
 
 function ReminderConfirmModal({ count, message, onMessageChange, onClose, onConfirm, loading }) {
   return (
@@ -89,7 +90,11 @@ export default function TunggakanPage() {
       delete updated.pin;
       setWargaListLocal(p => p.map(x => x.id === w.id ? updated : x));
       const { sync } = await import('../lib/supabaseSync');
-      await sync.warga([updated], activeCommunityId);
+      const result = await sync.wargaPatch(updated, { iuran: updated.iuran }, activeCommunityId);
+      if (!result.success) {
+        setWargaListLocal(p => p.map(x => x.id === w.id ? { ...x, iuran: source.iuran } : x));
+        throw new Error('Bulan mulai belum tersimpan. Periksa sinyal lalu coba lagi.');
+      }
       setToast(`${w.nama} mulai ditagih sejak ${fmtMonth(month)}`, 'success');
     } catch (err) {
       setToast(err?.message || 'Gagal menyimpan bulan mulai', 'error');
@@ -166,6 +171,8 @@ export default function TunggakanPage() {
       )}
 
       <div className="alert-i" style={{ fontSize: 11 }}>{scopeLabel} · {rekap.length} warga masih punya tunggakan</div>
+
+      {(isAdmin || isBendahara) && <PengingatOtomatisCard />}
 
       {rekap.length > 0 && (
         <div className="stat-card" style={{ borderLeft: '3px solid #dc2626' }}>

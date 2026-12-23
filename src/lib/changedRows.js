@@ -64,3 +64,48 @@ export function pickChangedRows(slice, prevList, nextList) {
 export function resetChangedRowsMemory() {
   lastSentBySlice.clear();
 }
+
+// ── Kolom yang berubah saja ────────────────────────────────────────
+// Menyimpan seluruh kolom dari salinan HP bisa mengembalikan data lama (status, peran,
+// iuran) yang sudah diubah dari HP lain. Fungsi di bawah memilih kolom yang benar-benar
+// diubah. Kosong (null, undefined, '') dianggap sama.
+const isBlank = value => value === undefined || value === null || value === '';
+
+export function changedColumns(before, after) {
+  const patch = {};
+  for (const [key, value] of Object.entries(after || {})) {
+    if (value === undefined) continue;
+    const old = before?.[key];
+    if (isBlank(old) && isBlank(value)) continue;
+    if (JSON.stringify(old) !== JSON.stringify(value)) patch[key] = value;
+  }
+  return patch;
+}
+
+// Gabungkan perubahan isi kolom objek (iuran, custom_values) ke isi terbaru, per kunci:
+// kunci yang tidak disentuh memakai nilai terbaru, kunci yang dibuang ikut dibuang.
+export function mergeObjectChange(before, after, current) {
+  const next = { ...(current || {}), ...changedColumns(before, after) };
+  Object.keys(before || {}).forEach(key => {
+    if (!after || !(key in after) || after[key] === undefined) delete next[key];
+  });
+  return next;
+}
+
+// Seperti pickChangedRows, tetapi memberi kolom yang berubah: [{ row, patch }].
+// patch null = baris baru (dikirim utuh).
+export function pickRowPatches(slice, prevList, nextList) {
+  const sentBefore = new Map(lastSentBySlice.get(slice) || []);
+  const prevById = new Map();
+  for (const row of Array.isArray(prevList) ? prevList : []) {
+    const key = rowKey(row);
+    if (key !== null) prevById.set(key, row);
+  }
+  return pickChangedRows(slice, prevList, nextList).map(row => {
+    const key = rowKey(row);
+    const prev = key === null ? undefined : prevById.get(key);
+    if (!prev) return { row, patch: null };
+    const base = prev === row ? JSON.parse(sentBefore.get(key)) : prev;
+    return { row, patch: changedColumns(base, row) };
+  }).filter(({ patch }) => patch === null || Object.keys(patch).length > 0);
+}

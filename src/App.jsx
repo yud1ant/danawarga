@@ -5,6 +5,7 @@ import useAppStore from './store/appStore';
 import { initSupabase } from './lib/supabaseInit';
 import PwaUpdatePrompt from './components/PwaUpdatePrompt';
 import ForceUpdateGate from './components/ForceUpdateGate';
+import { bacaTujuan, stateTujuan, tujuanDariLokasi } from './lib/tujuanLogin';
 
 // Layouts
 const AppLayout = lazy(() => import('./components/layout/AppLayout'));
@@ -44,6 +45,9 @@ const SeoPaguyubanPage = lazy(() => import('./pages/SeoPillarPages').then(m => (
 const SeoRtOnlinePage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoRtOnlinePage })));
 const SeoIuranOnlinePage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoIuranOnlinePage })));
 const SeoIuranAnggotaPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoIuranAnggotaPage })));
+const SeoPengingatTagihanPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoPengingatTagihanPage })));
+const SeoDanakuPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoDanakuPage })));
+const SeoBendaharaRtRwPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoBendaharaRtRwPage })));
 
 // Protected pages
 const HubPage = lazy(() => import('./pages/HubPage'));
@@ -94,14 +98,21 @@ const SuperAdminLanding = lazy(() => import('./pages/superadmin/SuperAdminLandin
 // ── Protected Route ────────────────────────────────────────────
 function ProtectedRoute({ children }) {
   const isLoggedIn = useAuthStore(s => s.isLoggedIn);
-  if (!isLoggedIn) return <Navigate to="/login" replace />;
+  const location = useLocation();
+  // Tujuan hanya diingat bila halaman DIBUKA saat belum login, bukan saat pengguna menekan Keluar.
+  const [dibukaSaatLogin] = React.useState(isLoggedIn);
+  if (!isLoggedIn) {
+    const tujuan = dibukaSaatLogin ? '' : tujuanDariLokasi(location);
+    return <Navigate to="/login" replace state={stateTujuan(tujuan)} />;
+  }
   return children;
 }
 
 // ── Public Route (redirect jika sudah login) ──────────────────
 function PublicRoute({ children }) {
   const isLoggedIn = useAuthStore(s => s.isLoggedIn);
-  if (isLoggedIn) return <Navigate to="/hub" replace />;
+  const location = useLocation();
+  if (isLoggedIn) return <Navigate to="/hub" replace state={stateTujuan(bacaTujuan(location.state))} />;
   return children;
 }
 
@@ -252,6 +263,9 @@ export default function App() {
         <Route path="/aplikasi-rt-online-gratis" element={<SeoRtOnlinePage />} />
         <Route path="/aplikasi-iuran-online" element={<SeoIuranOnlinePage />} />
         <Route path="/aplikasi-iuran-anggota" element={<SeoIuranAnggotaPage />} />
+        <Route path="/aplikasi-bendahara-rt-rw-terlengkap" element={<SeoBendaharaRtRwPage />} />
+        <Route path="/aplikasi-pengingat-tagihan-iuran-otomatis" element={<SeoPengingatTagihanPage />} />
+        <Route path="/danaku-aplikasi-catatan-keuangan-pribadi" element={<SeoDanakuPage />} />
         <Route path="/aplikasi-rt-pintar" element={<SeoRtPintarPage />} />
         <Route path="/aplikasi-rt-rw-resmi-indonesia" element={<SeoRtRwResmiPage />} />
         <Route path="/apa-itu-danawarga" element={<SeoApaItuDanawargaPage />} />

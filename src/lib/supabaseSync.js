@@ -4,6 +4,14 @@ import { financialSyncToken, canApplyFinancialSnapshot, trackFinancialWrite } fr
 import { LOAN_COLS, cleanLoanRow, loanAfterPayment } from './loanSyncDiff';
 
 const enqueueFundWrite = createOrderedWriter();
+const enqueueRowPatch = createOrderedWriter();
+// Perubahan yang gagal terkirim; ikut dikirim bersama simpanan berikutnya untuk baris yang sama.
+const unsentPatches = new Map();
+// Hanya yang masih sama dengan isi di HP; perubahan yang sudah dibatalkan tidak ikut terkirim.
+const takeUnsent = (key, row) => Object.fromEntries(
+  Object.entries(unsentPatches.get(key) || {}).filter(([k, v]) => JSON.stringify(row?.[k]) === JSON.stringify(v))
+);
+const WARGA_COLS = ['id','tenant_id','account_id','nama','hp','hp2','password','alamat','dawis','roles','aktif','status','is_sub_account','parent_id','source','registered_by','referred_by','invited_by','foto','nama_tabungan','target_nominal','penabung_external','custom_values','iuran','created_at','updated_at'];
 const enqueueTransactionWrite = createOrderedWriter();
 const guardedTenants = new Set();
 const missingRpc = error => ['PGRST202', '42883'].includes(error?.code);
@@ -138,7 +146,7 @@ const serializeDawisCollection = (batch = {}) => ({
 
 // ── READ: Load data from Supabase ────────────────────────────────
 
-const mapKataWargaRow = (row = {}) => ({
+export const mapKataWargaRow = (row = {}) => ({
   id: row.id,
   tenant_id: row.tenant_id,
   senderId: row.sender_id || row.senderId || '',
@@ -147,7 +155,7 @@ const mapKataWargaRow = (row = {}) => ({
   timestamp: row.timestamp || row.created_at || new Date().toISOString(),
 });
 
-const serializeKataWarga = (msg = {}, tenant_id) => ({
+export const serializeKataWarga = (msg = {}, tenant_id) => ({
   id: msg.id,
   tenant_id,
   sender_id: msg.senderId || msg.sender_id || null,
@@ -313,8 +321,6 @@ export const sync = {
     if (!canSync()) return;
     try {
       console.log('[Sync] Syncing warga:', wargaList?.length || 0, 'items');
-      // Allowed columns for warga table (prevent schema mismatch errors)
-      const WARGA_COLS = ['id','tenant_id','account_id','nama','hp','hp2','password','alamat','dawis','roles','aktif','status','is_sub_account','parent_id','source','registered_by','referred_by','invited_by','foto','nama_tabungan','target_nominal','penabung_external','custom_values','iuran','created_at','updated_at'];
       for (const w of (wargaList || [])) {
         const targetTenantId = resolveTenantId(w?.tenant_id, tenant_id, 'Warga', w);
         if (!targetTenantId) continue;
@@ -331,6 +337,75 @@ export const sync = {
     } catch (err) {
       console.error('[Sync] Warga error:', err);
     }
+  },
+
+  // Kirim hanya kolom warga yang berubah. Baris yang belum ada di server dikirim utuh.
+  async wargaPatch(row, patch, tenant_id) {
+    if (!canSync()) return { success: true, offline: true };
+    const targetTenantId = resolveTenantId(row?.tenant_id, tenant_id, 'Warga patch', row);
+    if (!targetTenantId || !row?.id) return { success: false };
+    const key = JSON.stringify(['warga', targetTenantId, row.id]);
+    const clean = {};
+    for (const k of WARGA_COLS) {
+      if (!['id', 'tenant_id', 'created_at'].includes(k) && patch?.[k] !== undefined) clean[k] = patch[k];
+    }
+    return enqueueRowPatch(key, async () => {
+      const send = { ...takeUnsent(key, row), ...clean };
+      if (!Object.keys(send).length) return { success: true };
+      try {
+        const { data, error } = await supabase.from('warga').update(send)
+          .eq('id', row.id).eq('tenant_id', targetTenantId).select('id');
+        if (error) throw error;
+        if (!data?.length) {
+          const full = {};
+          for (const k of WARGA_COLS) if (row[k] !== undefined) full[k] = row[k];
+          const { error: insertError } = await supabase.from('warga')
+            .upsert({ ...full, ...send, tenant_id: targetTenantId }, { onConflict: 'id' });
+          if (insertError) throw insertError;
+        }
+        unsentPatches.delete(key);
+        return { success: true };
+      } catch (error) {
+        unsentPatches.set(key, send);
+        console.error('[Sync] Warga patch error:', error?.message || error, row.id);
+        return { success: false, error };
+      }
+    });
+  },
+
+  // Kirim hanya pengaturan yang berubah. Komunitas tanpa baris settings dikirim utuh.
+  async settingsPatch(patch, settings, tenant_id) {
+    if (!canSync()) return { success: true, offline: true };
+    const targetTenantId = resolveTenantId(settings?.tenant_id, tenant_id, 'Settings patch', settings);
+    if (!targetTenantId) return { success: false };
+    const key = JSON.stringify(['settings', targetTenantId]);
+    return enqueueRowPatch(key, async () => {
+      const send = { ...takeUnsent(key, settings), ...patch };
+      ['id', 'tenant_id', 'created_at', 'updated_at'].forEach(k => delete send[k]);
+      const wanted = { ...send };
+      try {
+        let rows = null;
+        while (Object.keys(send).length) {
+          const { data, error } = await supabase.from('settings').update(send).eq('tenant_id', targetTenantId).select('tenant_id');
+          if (!error) { rows = data || []; break; }
+          // Kolom yang hanya ada di HP dilewati, sama seperti simpanan utuh.
+          const missingColumn = error.message?.match(/'([^']+)' column/)?.[1];
+          if (!missingColumn || !(missingColumn in send)) throw error;
+          delete send[missingColumn];
+        }
+        if (rows && !rows.length) await sync.settings({ ...settings, ...wanted }, targetTenantId);
+        else if (rows && send.nama_komunitas) {
+          const { error } = await supabase.from('komunitas').upsert({ id: targetTenantId, nama: send.nama_komunitas }, { onConflict: 'id' });
+          if (error) console.error('[Sync] Komunitas name update error:', error.message);
+        }
+        unsentPatches.delete(key);
+        return { success: true };
+      } catch (error) {
+        unsentPatches.set(key, wanted);
+        console.error('[Sync] Settings patch error:', error?.message || error);
+        return { success: false, error };
+      }
+    });
   },
 
   async settings(settings, tenant_id) {
@@ -898,20 +973,6 @@ export const sync = {
       }
     } catch (err) {
       console.error('[Sync] KataWargaList error:', err);
-    }
-  },
-
-  async kataSayaList(items, tenant_id) {
-    if (!canSync()) return;
-    try {
-      for (const item of (items || [])) {
-        const targetTenantId = resolveTenantId(item?.tenant_id, tenant_id, 'KataSayaList', item);
-        if (!targetTenantId) continue;
-        const { error } = await supabase.from('kata_saya').upsert({ ...item, tenant_id: targetTenantId }, { onConflict: 'id' });
-        if (error) console.error('[Sync] KataSayaList upsert error:', error.message, item);
-      }
-    } catch (err) {
-      console.error('[Sync] KataSayaList error:', err);
     }
   },
 

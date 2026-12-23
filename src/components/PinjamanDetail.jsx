@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { fmt, fmtDate, todayStr, isLoanAdminFeePaid, stripBatchMarker } from '../utils';
 import useAppStore from '../store/appStore';
 import CustomSelect from './CustomSelect';
@@ -8,6 +8,7 @@ import { getStatusKunci } from '../lib/kunciPinjaman';
 import { RincianTelat } from './KunciPinjaman';
 import RupiahInput from './RupiahInput';
 import { bungaJatuhTempo, ringkasBunga } from '../lib/bungaPinjaman';
+import { createAdminBatchId } from '../lib/adminMultiPayment';
 
 const PILL_CLS = {
   PENDING: 'pill pill-yellow', MENUNGGU_BENDAHARA: 'pill pill-blue',
@@ -145,6 +146,7 @@ export default function PinjamanDetail({ loan, payments, isAdmin, isBendahara, s
   const [showRestructure, setShowRestructure] = useState(false);
   const [payForm, setPayForm] = useState({ jumlah: '', tgl: todayStr(), metode: 'cash', bukti: '' });
   const [uploadingPaymentProof, setUploadingPaymentProof] = useState(false);
+  const batchRef = useRef({ sig: '', id: '' });
   if (!loan) return null;
 
   const loanPayments = (payments || []).filter(p => p.loan_id === loan.id).sort((a, b) => b.tanggal.localeCompare(a.tanggal));
@@ -428,7 +430,11 @@ export default function PinjamanDetail({ loan, payments, isAdmin, isBendahara, s
               if (uploadingPaymentProof) return alert('Tunggu upload bukti selesai');
               if (!payForm.jumlah || nomInput <= 0) return alert('Masukkan nominal');
               if (nomInput > loan.sisa && loan.sisa > 0) return alert('Nominal melebihi sisa pokok pinjaman (' + fmt(loan.sisa) + ').');
-              onPayment({ jumlah: nomInput, admin: adminFeeTagih, bunga: bungaTagih, tgl: payForm.tgl, metode: payForm.metode, bukti: payForm.bukti });
+              const data = { jumlah: nomInput, admin: adminFeeTagih, bunga: bungaTagih, tgl: payForm.tgl, metode: payForm.metode, bukti: payForm.bukti };
+              // Isi yang sama = ID yang sama, supaya kirim ulang tidak tercatat dua kali.
+              const sig = JSON.stringify([loan.id, data.jumlah, data.tgl, data.metode, data.bukti]);
+              if (batchRef.current.sig !== sig) batchRef.current = { sig, id: createAdminBatchId() };
+              onPayment({ ...data, batchId: batchRef.current.id });
             }}>
             {uploadingPaymentProof ? 'Tunggu Upload Selesai' : isLunas && (adminFeeTagih > 0 || bungaTagih > 0) ? '✓ Catat Pelunasan — Terima ' + fmt(totalTagih) : isLunas ? '✓ Catat Pelunasan' : bungaTagih > 0 ? 'Catat Pembayaran — Terima ' + fmt(totalTagih) : 'Catat Pembayaran'}
           </button>

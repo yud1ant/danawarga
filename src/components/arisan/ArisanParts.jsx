@@ -1,0 +1,104 @@
+import { useState } from 'react';
+import { createPortal } from 'react-dom';
+import RupiahInput from '../RupiahInput';
+import { STATUS_ARISAN, geserBulan, namaBulan } from '../../lib/arisanView';
+
+export function PilStatus({ status }) {
+  return <span className={`ar-pil ${status === 'ACTIVE' ? 'ok' : status === 'RECRUITING' ? 'info' : ''}`}>{STATUS_ARISAN[status] || 'Berjalan'}</span>;
+}
+
+export function PilihBulan({ month, bulanIni, onChange }) {
+  return (
+    <div className="ar-bulan">
+      <button type="button" aria-label="Bulan sebelumnya" onClick={() => onChange(geserBulan(month, -1))}>‹</button>
+      <div aria-live="polite">
+        {namaBulan(month)}
+        {month !== bulanIni && <button type="button" onClick={() => onChange(bulanIni)}>Ke bulan ini</button>}
+      </div>
+      <button type="button" aria-label="Bulan berikutnya" onClick={() => onChange(geserBulan(month, 1))}>›</button>
+    </div>
+  );
+}
+
+export function RiwayatPemenang({ grup, wargaId = '' }) {
+  const [semua, setSemua] = useState(false);
+  const tampil = semua ? grup : grup.slice(0, 3);
+  return (
+    <section className="ar-card">
+      <h2>Pemenang putaran ini</h2>
+      {grup.length === 0 && <p className="ar-ket">Belum ada kocokan pada putaran ini.</p>}
+      {tampil.map(g => (
+        <div key={g.key} className="ar-grup">
+          <p>{g.judul}</p>
+          <ol>
+            {g.items.map((item, i) => (
+              <li key={item.id}><i>{i + 1}</i><span>{item.nama}{wargaId && item.winner_id === wargaId ? ' (Anda)' : ''}</span></li>
+            ))}
+          </ol>
+        </div>
+      ))}
+      {grup.length > 3 && (
+        <button type="button" className="dw-btn ghost ar-full" onClick={() => setSemua(v => !v)}>
+          {semua ? 'Ringkas lagi' : `Lihat ${grup.length - 3} kocokan sebelumnya`}
+        </button>
+      )}
+    </section>
+  );
+}
+
+export function Lembar({ label, onSubmit, children }) {
+  return createPortal(
+    <div className="ar-lembar dw-lembar" role="dialog" aria-modal="true" aria-label={label}>
+      <form onSubmit={e => { e.preventDefault(); onSubmit(); }}>{children}</form>
+    </div>,
+    document.body,
+  );
+}
+
+export function FormGrup({ awal = null, adaSetoran = false, onSimpan, onClose }) {
+  const [f, setF] = useState({
+    nama: awal?.nama || '',
+    nominal: awal?.nominal ? String(awal.nominal) : '',
+    tgl_kocok: awal?.tgl_kocok ? String(awal.tgl_kocok) : '1',
+    winners_per_draw: String(awal?.winners_per_draw || 1),
+  });
+  const isi = (k) => (e) => setF(p => ({ ...p, [k]: e.target.value }));
+  const nominalBerubah = adaSetoran && Number(f.nominal) !== Number(awal?.nominal || 0);
+  const simpan = () => {
+    const nama = f.nama.trim();
+    if (!nama || !(Number(f.nominal) > 0)) return;
+    onSimpan({
+      nama,
+      nominal: Number(f.nominal),
+      tgl_kocok: f.tgl_kocok,
+      winners_per_draw: Math.max(1, Math.floor(Number(f.winners_per_draw) || 1)),
+    });
+  };
+  return (
+    <Lembar label={awal ? 'Edit grup arisan' : 'Buat grup arisan'} onSubmit={simpan}>
+      <h2>{awal ? 'Edit grup arisan' : 'Buat grup arisan'}</h2>
+      <div className="field">
+        <label className="lbl" htmlFor="ar-nama">Nama grup</label>
+        <input id="ar-nama" value={f.nama} onChange={isi('nama')} placeholder="Misal: Arisan Ibu-Ibu RT 01" required />
+      </div>
+      <div className="field">
+        <label className="lbl" htmlFor="ar-nominal">Setoran per slot setiap bulan (Rp)</label>
+        <RupiahInput id="ar-nominal" value={f.nominal} onChange={isi('nominal')} placeholder="50.000" required />
+        {nominalBerubah && <p className="ar-salah">Sudah ada setoran di grup ini. Bila nominal diubah, bulan yang sudah lunas bisa kembali terhitung kurang.</p>}
+      </div>
+      <div className="field">
+        <label className="lbl" htmlFor="ar-tgl">Tanggal kocokan setiap bulan (1-31)</label>
+        <input id="ar-tgl" type="number" inputMode="numeric" min="1" max="31" value={f.tgl_kocok} onChange={isi('tgl_kocok')} required />
+      </div>
+      <div className="field">
+        <label className="lbl" htmlFor="ar-menang">Jumlah pemenang setiap kocokan</label>
+        <input id="ar-menang" type="number" inputMode="numeric" min="1" value={f.winners_per_draw} onChange={isi('winners_per_draw')} required />
+        <p className="ar-ket">Isi 2 bila setiap bulan ada dua pemenang. Uang terkumpul dibagi rata.</p>
+      </div>
+      <div className="dw-actions">
+        <button type="button" className="dw-btn ghost" onClick={onClose}>Batal</button>
+        <button type="submit" className="dw-btn main">{awal ? 'Simpan' : 'Buat grup'}</button>
+      </div>
+    </Lembar>
+  );
+}

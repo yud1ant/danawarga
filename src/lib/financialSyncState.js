@@ -22,6 +22,18 @@ export const subscribeFinancialWrites = listener => {
   return () => listeners.delete(listener);
 };
 
+// Kegagalan yang pesannya ditampilkan sendiri oleh pemanggil (tidak ditimpa pesan umum).
+// Sinyal putus = jawaban tidak sampai; di server bisa saja sudah tersimpan.
+export const financialServerError = (error, fallback = 'Proses gagal. Muat ulang data sebelum mencoba lagi.') => {
+  const raw = String(error?.message || '');
+  const putus = /failed to fetch|networkerror|network request failed|load failed|timeout|aborted/i.test(raw);
+  const result = new Error(putus
+    ? 'Jawaban server tidak diterima (sinyal putus). Bisa jadi sudah tersimpan. Data dimuat ulang; periksa dulu sebelum mengulang.'
+    : raw || fallback);
+  result.shownByCaller = true;
+  return result;
+};
+
 export const trackFinancialWrite = async (tenantId, write) => {
   const state = stateFor(tenantId);
   state.pending += 1;
