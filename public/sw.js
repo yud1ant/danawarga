@@ -4,7 +4,7 @@ const BUILD_ID = '__DANAWARGA_BUILD_ID__';
 const CACHE_NAME = `danawarga-pwa-${BUILD_ID}`;
 const DEFAULT_URL = '/home';
 const OFFLINE_URL = '/offline.html';
-const NAVIGATION_TIMEOUT_MS = 4000;
+const NAVIGATION_TIMEOUT_MS = 2000;
 const APP_SHELL = [
   '/',
   '/offline.html',

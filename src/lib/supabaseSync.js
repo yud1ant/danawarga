@@ -192,6 +192,9 @@ export async function loadLoanDataFromSupabase(tenant_id) {
   return { loans, payments, withdrawals, transferReports, loanUnlocks };
 }
 
+// Daftar warga saja. Melempar error bila gagal (dipakai untuk mencoba ulang).
+export const loadWargaFromSupabase = tenant_id => db.select('warga', { tenant_id });
+
 export async function loadFromSupabase(tenant_id) {
   if (!canSync()) return null;
   
@@ -336,6 +339,24 @@ export const sync = {
       console.log('[Sync] ✓ Warga synced');
     } catch (err) {
       console.error('[Sync] Warga error:', err);
+    }
+  },
+
+  // Satu warga BARU, dengan jawaban server. Id yang sudah ada dibiarkan (aman diulang).
+  async wargaBaru(row, tenant_id) {
+    if (!canSync()) return { success: true, offline: true };
+    const targetTenantId = resolveTenantId(tenant_id, tenant_id, 'Warga baru', row);
+    if (!targetTenantId || !row?.id) return { success: false };
+    try {
+      const filtered = {};
+      for (const k of WARGA_COLS) if (row[k] !== undefined) filtered[k] = row[k];
+      const { error } = await supabase.from('warga')
+        .upsert({ ...filtered, tenant_id: targetTenantId }, { onConflict: 'id', ignoreDuplicates: true });
+      if (error) throw error;
+      return { success: true };
+    } catch (error) {
+      console.error('[Sync] Warga baru error:', error?.message || error, row.id);
+      return { success: false, error };
     }
   },
 
@@ -1154,32 +1175,6 @@ export const sync = {
       }
     } catch (err) {
       console.error('[Sync] AdminNotifs error:', err);
-    }
-  },
-
-  async resetFinancialData(tenant_id) {
-    if (!canSync()) return;
-    try {
-      const targetTenantId = resolveTenantId(null, tenant_id, 'ResetFinancialData', {});
-      if (!targetTenantId) return;
-      const deletions = await Promise.all([
-        supabase.from('transaksi').delete().eq('tenant_id', targetTenantId),
-        supabase.from('loans').delete().eq('tenant_id', targetTenantId),
-        supabase.from('withdrawals').delete().eq('tenant_id', targetTenantId),
-        supabase.from('payments').delete().eq('tenant_id', targetTenantId),
-        supabase.from('transfer_reports').delete().eq('tenant_id', targetTenantId),
-        supabase.from('dawis_collections').delete().eq('tenant_id', targetTenantId),
-        supabase.from('arisan').delete().eq('tenant_id', targetTenantId)
-      ]);
-      const failed = deletions.find(result => result.error);
-      if (failed) throw failed.error;
-      if (await checkBalanceGuard(targetTenantId)) {
-        const { error } = await supabase.rpc('reset_empty_financial_funds', { p_tenant_id: targetTenantId });
-        if (error) throw error;
-      }
-      console.log('[Sync] Financial data deleted from Supabase.');
-    } catch (err) {
-      console.error('[Sync] Reset data error:', err);
     }
   },
 };

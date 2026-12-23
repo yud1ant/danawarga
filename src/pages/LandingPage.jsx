@@ -1113,6 +1113,7 @@ export default function LandingPage() {
               <Link to="/aplikasi-bendahara-rt-rw-terlengkap/" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi Bendahara RT RW</Link>
               <Link to="/aplikasi-pengingat-tagihan-iuran-otomatis/" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Pengingat Tagihan Otomatis</Link>
               <Link to="/danaku-aplikasi-catatan-keuangan-pribadi/" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Catatan Keuangan Pribadi</Link>
+              <Link to="/pencatatan-inventaris-barang-rt/" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Inventaris Barang RT</Link>
               <Link to="/aplikasi-rt-online-gratis/" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi RT Online</Link>
               <Link to="/aplikasi-iuran-online/" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi Iuran Online</Link>
               <Link to="/aplikasi-iuran-bulanan-warga/" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi Iuran Bulanan</Link>

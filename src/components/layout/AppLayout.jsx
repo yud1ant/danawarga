@@ -304,6 +304,12 @@ export default function AppLayout() {
     return () => clearTimeout(timer);
   }, []);
 
+  // Halaman dibuka tanpa memilih komunitas di Hub (mis. tombol kembali): muat datanya sekarang.
+  const menungguDipilih = useAppStore(s => s.menungguDipilih);
+  useEffect(() => {
+    if (menungguDipilih && activeCommunityId) useAppStore.getState().setActiveCommunityId(activeCommunityId);
+  }, [menungguDipilih, activeCommunityId]);
+
   const activeComm = communities?.find(c => c.id === activeCommunityId) || (communities ? communities[0] : null);
 
   const [activeMode, setActiveMode] = useState(null);

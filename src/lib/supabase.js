@@ -106,6 +106,7 @@ export const db = {
 export const komunitasDb = {
   async getAll() { return db.select('komunitas', { orderBy: { column: 'created_at' } }); },
   async getById(id) { return db.selectById('komunitas', id); },
+  async getByIds(ids) { return ids?.length ? db.select('komunitas', { filters: [['id', 'in', `(${ids.map(id => `"${id}"`).join(',')})`]] }) : []; },
   async create(data) { return db.insert('komunitas', data); },
   async update(id, data) { return db.update('komunitas', id, data); },
   async delete(id) { return db.delete('komunitas', id); },
@@ -114,6 +115,7 @@ export const komunitasDb = {
 export const wargaDb = {
   async getByTenant(tenant_id) { return db.select('warga', { tenant_id, orderBy: { column: 'nama' } }); },
   async getById(id) { return db.selectById('warga', id); },
+  async getByIds(ids) { return ids?.length ? db.select('warga', { filters: [['id', 'in', `(${ids.map(id => `"${id}"`).join(',')})`]] }) : []; },
   async create(data) { return db.insert('warga', data); },
   async update(id, data) { return db.update('warga', id, data); },
   async delete(id) { return db.delete('warga', id); },

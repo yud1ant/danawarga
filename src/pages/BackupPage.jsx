@@ -3,31 +3,8 @@ import { useOutletContext } from 'react-router-dom';
 import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
-
-const PAGE_SIZE = 1000;
-
-async function fetchAllTenantRows(table, tenantId, orderColumn) {
-  const rows = [];
-  let offset = 0;
-
-  while (true) {
-    let query = supabase
-      .from(table)
-      .select('*')
-      .eq('tenant_id', tenantId)
-      .range(offset, offset + PAGE_SIZE - 1);
-
-    if (orderColumn) query = query.order(orderColumn, { ascending: true });
-
-    const { data, error } = await query;
-    if (error) throw error;
-
-    const page = data || [];
-    rows.push(...page);
-    if (page.length < PAGE_SIZE) return rows;
-    offset += PAGE_SIZE;
-  }
-}
+import { loadFinancialRows } from '../lib/supabaseSync';
+import { ambilSemuaBaris } from '../lib/backupLengkap';
 
 function protectCsvText(value) {
   const text = value == null ? '' : String(value);
@@ -57,39 +34,43 @@ function downloadCsv(rows, filename) {
   URL.revokeObjectURL(url);
 }
 
+function PesanGagal({ teks }) {
+  if (!teks) return null;
+  return (
+    <div role="alert" style={{ marginTop: 12, padding: '10px 12px', border: '1px solid #fecaca', borderRadius: 12, background: '#fef2f2', color: '#b91c1c', fontSize: 13, lineHeight: 1.55 }}>
+      {teks}
+    </div>
+  );
+}
+
 export default function BackupPage() {
   const { isAdmin, isBendahara } = useOutletContext() || {};
-  const { activeCommunityId, settings, txns, funds, wargaList, setToast, exportFullData } = useAppStore(useShallow(s => ({ activeCommunityId: s.activeCommunityId, settings: s.settings, txns: s.txns, funds: s.funds, wargaList: s.wargaList, setToast: s.setToast, exportFullData: s.exportFullData })));
+  const { activeCommunityId, settings, setToast, exportFullData } = useAppStore(useShallow(s => ({ activeCommunityId: s.activeCommunityId, settings: s.settings, setToast: s.setToast, exportFullData: s.exportFullData })));
   const [exporting, setExporting] = useState(false);
   const [fullExporting, setFullExporting] = useState(false);
+  const [galat, setGalat] = useState({}); // pesan gagal per tombol: { csv, json }
 
   const handleTransactionExport = async () => {
     if (exporting) return;
     setExporting(true);
+    setGalat(g => ({ ...g, csv: '' }));
 
-    let source = 'cloud';
-    let exportTxns = txns || [];
-    let exportFunds = funds || [];
-    let exportWarga = wargaList || [];
-
+    // Lengkap atau batal: file tidak dibuat bila ada data yang tidak terbaca penuh.
+    let exportTxns, exportFunds, exportWarga;
     try {
-      if (!activeCommunityId) throw new Error('Komunitas aktif tidak ditemukan.');
-      if (!isSupabaseConfigured()) throw new Error('Sinkronisasi cloud belum tersedia.');
-
-      [exportTxns, exportFunds, exportWarga] = await Promise.all([
-        fetchAllTenantRows('transaksi', activeCommunityId, 'created_at'),
-        fetchAllTenantRows('funds', activeCommunityId, 'nama'),
-        fetchAllTenantRows('warga', activeCommunityId, 'nama'),
+      if (!activeCommunityId || !isSupabaseConfigured()) throw new Error('Komunitas belum terbaca.');
+      const [keuangan, warga] = await Promise.all([
+        loadFinancialRows(activeCommunityId),
+        ambilSemuaBaris(supabase, 'warga', activeCommunityId),
       ]);
+      exportTxns = keuangan.txns;
+      exportFunds = keuangan.funds;
+      exportWarga = warga;
     } catch (error) {
-      const proceed = window.confirm(
-        `Data cloud tidak dapat dimuat (${error.message || 'koneksi gagal'}). Download backup dari data yang tersimpan di perangkat ini?`
-      );
-      if (!proceed) {
-        setExporting(false);
-        return;
-      }
-      source = 'perangkat';
+      console.warn('[Backup] CSV dibatalkan:', error?.message || error);
+      setGalat(g => ({ ...g, csv: 'Backup dibatalkan karena data tidak terbaca lengkap. Periksa koneksi, lalu coba lagi.' }));
+      setExporting(false);
+      return;
     }
 
     try {
@@ -154,7 +135,7 @@ export default function BackupPage() {
       const safeName = rawName.replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '').toUpperCase() || 'DANAWARGA';
       const date = new Date().toISOString().slice(0, 10);
       downloadCsv(csvRows, `TRANSAKSI_DETAIL_${safeName}_${date}.csv`);
-      setToast(`Backup ${orderedTxns.length} transaksi berhasil diunduh dari ${source}.`, 'success');
+      setToast(`Backup ${orderedTxns.length} transaksi berhasil diunduh, lengkap sesuai server.`, 'success');
     } catch (error) {
       setToast(error.message || 'Gagal membuat file backup transaksi.', 'error');
     } finally {
@@ -165,14 +146,13 @@ export default function BackupPage() {
   const handleFullBackupExport = async () => {
     if (fullExporting) return;
     setFullExporting(true);
+    setGalat(g => ({ ...g, json: '' }));
 
     try {
       const result = await exportFullData();
-      if (result) {
-        setToast(`Backup total JSON berhasil diunduh dari ${result.source}.`, 'success');
-      }
+      setToast(`Backup total berhasil diunduh: ${result.jumlah.txns} transaksi, ${result.jumlah.wargaList} warga.`, 'success');
     } catch (error) {
-      setToast(error.message || 'Gagal membuat backup total JSON.', 'error');
+      setGalat(g => ({ ...g, json: error.message || 'Gagal membuat backup total JSON.' }));
     } finally {
       setFullExporting(false);
     }
@@ -197,11 +177,12 @@ export default function BackupPage() {
           Unduh seluruh transaksi komunitas aktif, lengkap dengan tanggal, jenis transaksi, dana, anggota terkait, keterangan, bukti, dan nominal.
         </div>
         <div style={{ fontSize: 11, color: '#94a3b8', lineHeight: 1.55, marginBottom: 14 }}>
-          Data diambil dari cloud terbaru. Jika koneksi gagal, Anda dapat memilih menggunakan data yang tersimpan di perangkat.
+          Data diambil langsung dari server dan diperiksa kelengkapannya. Jika koneksi terputus, file tidak dibuat dan Anda bisa mencoba lagi.
         </div>
         <button className="btn-primary btn-block" onClick={handleTransactionExport} disabled={exporting} style={{ opacity: exporting ? 0.65 : 1 }}>
           {exporting ? 'Menyiapkan CSV...' : 'Download Transaksi CSV'}
         </button>
+        <PesanGagal teks={galat.csv} />
       </div>
 
       <div className="card" style={{ padding: 18 }}>
@@ -210,11 +191,12 @@ export default function BackupPage() {
           Unduh salinan lengkap data komunitas dalam format JSON, termasuk pengaturan, dana, transaksi, warga, simpan pinjam, setoran, arisan, dan arsip pendukung.
         </div>
         <div style={{ fontSize: 11, color: '#94a3b8', lineHeight: 1.55, marginBottom: 14 }}>
-          Gunakan file ini sebelum migrasi atau rekonsiliasi data. Fitur ini hanya mengunduh backup dan tidak mengubah data aplikasi.
+          Jika ada data yang gagal dimuat, file tidak dibuat dan Anda diberi tahu data mana yang gagal. Pesan pribadi Kata Saya dan password tidak ikut. Fitur ini tidak mengubah data aplikasi.
         </div>
         <button className="btn-primary btn-block" onClick={handleFullBackupExport} disabled={fullExporting} style={{ opacity: fullExporting ? 0.65 : 1 }}>
           {fullExporting ? 'Menyiapkan JSON...' : 'Download Backup Total JSON'}
         </button>
+        <PesanGagal teks={galat.json} />
       </div>
     </div>
   );

@@ -14,7 +14,7 @@ export function SeoComparisonTable({ table }) {
     <div className="seo-table-card">
       {table.caption && <div className="seo-table-caption">{table.caption}</div>}
       <div className="seo-table-wrap">
-        <table className="seo-comparison-table">
+        <table className={`seo-comparison-table${table.polos ? ' seo-table-polos' : ''}`}>
           <thead>
             <tr>
               {table.headers.map((header) => (

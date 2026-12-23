@@ -321,6 +321,13 @@
   background: #f0fdf4;
 }
 
+/* Tabel contoh (bukan perbandingan): kolom terakhir tidak disorot. */
+.seo-table-polos tbody td:last-child {
+  color: #334155;
+  font-weight: 400;
+  background: transparent;
+}
+
 .seo-faq-list {
   display: grid;
   gap: 12px;

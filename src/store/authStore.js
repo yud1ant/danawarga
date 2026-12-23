@@ -53,12 +53,13 @@ const useAuthStore = create((set, get) => ({
             {
               cacheMemberships,
               cacheCommunitiesForMemberships,
-              cacheWargaForMemberships,
+              cacheDiriForMemberships,
               composeTenantSession,
               isApprovedActiveMembership,
               isRevokedMembership,
               loadAccountIdentityToCache,
               resolveTenantSessionFromCache,
+              tandaiIdentitasSegar,
             },
           ] = await Promise.all([
             import('../lib/supabase'),
@@ -152,7 +153,7 @@ const useAuthStore = create((set, get) => ({
               }
 
               await cacheCommunitiesForMemberships(loginMemberships, { komunitasDb });
-              await cacheWargaForMemberships(loginMemberships, { wargaDb });
+              await cacheDiriForMemberships(loginMemberships, { wargaDb });
 
               let sessionData = resolveTenantSessionFromCache({
                 accountId: account.id,
@@ -216,7 +217,7 @@ const useAuthStore = create((set, get) => ({
                     activeMembership,
                   ];
 
-                  await cacheWargaForMemberships([activeMembership], { wargaDb });
+                  await cacheDiriForMemberships([activeMembership], { wargaDb });
                   sessionData = resolveTenantSessionFromCache({
                     accountId: account.id,
                     tenantId,
@@ -241,8 +242,12 @@ const useAuthStore = create((set, get) => ({
               ls.s('session', sessionData);
               set({ ...sessionData, isLoading: false });
 
+              tandaiIdentitasSegar(account.id);
+              // Satu komunitas: datanya langsung dimuat selagi Hub tampil. Lebih dari satu:
+              // tunggu sampai dipilih, supaya komunitas yang tidak dibuka tidak ikut diunduh.
+              const muat = loginMemberships.filter(isApprovedActiveMembership).length <= 1;
               import('./appStore').then(({ default: useAppStore }) => {
-                useAppStore.getState().setActiveCommunityId(sessionData.tenant_id);
+                useAppStore.getState().setActiveCommunityId(sessionData.tenant_id, { muat });
               });
 
               return { success: true };
@@ -397,7 +402,7 @@ const useAuthStore = create((set, get) => ({
           {
             cacheAccount,
             cacheCommunitiesForMemberships,
-            cacheWargaForMemberships,
+            cacheDiriForMemberships,
             enrichLegacySessionFromCache,
             loadAccountIdentityToCache,
             loadMembershipsToCache,
@@ -417,7 +422,7 @@ const useAuthStore = create((set, get) => ({
             memberships = identity.memberships || [];
           }
           await cacheCommunitiesForMemberships(memberships, { komunitasDb });
-          await cacheWargaForMemberships(memberships, { wargaDb });
+          await cacheDiriForMemberships(memberships, { wargaDb });
           const enrichedSession = stripSessionPasswords(enrichLegacySessionFromCache(ls.g('session', sessionData)));
           ls.s('session', enrichedSession);
           set({

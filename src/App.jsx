@@ -46,6 +46,7 @@ const SeoRtOnlinePage = lazy(() => import('./pages/SeoPillarPages').then(m => ({
 const SeoIuranOnlinePage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoIuranOnlinePage })));
 const SeoIuranAnggotaPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoIuranAnggotaPage })));
 const SeoPengingatTagihanPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoPengingatTagihanPage })));
+const SeoInventarisRtPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoInventarisRtPage })));
 const SeoDanakuPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoDanakuPage })));
 const SeoBendaharaRtRwPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoBendaharaRtRwPage })));
 
@@ -266,6 +267,7 @@ export default function App() {
         <Route path="/aplikasi-bendahara-rt-rw-terlengkap" element={<SeoBendaharaRtRwPage />} />
         <Route path="/aplikasi-pengingat-tagihan-iuran-otomatis" element={<SeoPengingatTagihanPage />} />
         <Route path="/danaku-aplikasi-catatan-keuangan-pribadi" element={<SeoDanakuPage />} />
+        <Route path="/pencatatan-inventaris-barang-rt" element={<SeoInventarisRtPage />} />
         <Route path="/aplikasi-rt-pintar" element={<SeoRtPintarPage />} />
         <Route path="/aplikasi-rt-rw-resmi-indonesia" element={<SeoRtRwResmiPage />} />
         <Route path="/apa-itu-danawarga" element={<SeoApaItuDanawargaPage />} />

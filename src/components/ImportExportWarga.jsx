@@ -58,6 +58,8 @@ export default function ImportExportWarga({ onClose }) {
   const wargaList = useAppStore(s => s.wargaList);
   const importWarga = useAppStore(s => s.importWarga);
   const [wargaPreview, setWargaPreview] = useState(null);
+  const [proses, setProses] = useState(null); // { selesai, total } saat menyimpan
+  const [gagalSimpan, setGagalSimpan] = useState(false);
   const fileRef = useRef(null);
 
   const bacaFile = (e) => {
@@ -97,31 +99,52 @@ export default function ImportExportWarga({ onClose }) {
         e.target.value = '';
         return;
       }
+      setGagalSimpan(false);
       setWargaPreview(parsed);
       e.target.value = '';
     };
     reader.readAsText(file);
   };
 
-  const simpan = () => {
-    const res = importWarga(wargaPreview);
-    if (res?.success === false) {
-      alert(res.msg || 'Import belum berhasil. Coba lagi.');
-      return;
+  const simpan = async () => {
+    if (proses) return;
+    setProses({ selesai: 0, total: wargaPreview.length });
+    try {
+      const res = await importWarga(wargaPreview, (selesai, total) => setProses({ selesai, total }));
+      if (res?.success === false) {
+        alert(res.msg || 'Import belum berhasil. Coba lagi.');
+        return;
+      }
+      const ringkas = `- ${res.added} warga baru ditambahkan.\n- ${res.updated} data warga diperbarui.\n- ${res.skipped} baris dilewati (kolom wajib kosong / username atau no HP duplikat).`;
+      if (res.gagal.length) {
+        const nama = res.gagal.slice(0, 10).map(r => r.nama).join(', ');
+        const sisa = res.gagal.length > 10 ? `, dan ${res.gagal.length - 10} lainnya` : '';
+        alert(`${res.gagal.length} orang BELUM tersimpan: ${nama}${sisa}.\n\nYang sudah tersimpan:\n${ringkas}\n\nPeriksa koneksi, lalu tekan "Coba lagi".`);
+        setWargaPreview(res.gagal);
+        setGagalSimpan(true);
+        return;
+      }
+      alert(`Import selesai, semua tersimpan di server.\n${ringkas}\n\nTotal warga: ${res.total}`);
+      onClose();
+    } catch (error) {
+      console.error('[Import warga]', error);
+      alert('Import terhenti. Periksa daftar warga, lalu coba lagi.');
+    } finally {
+      setProses(null);
     }
-    alert(`Import selesai.\n- ${res.added} warga baru ditambahkan.\n- ${res.updated} data warga diperbarui.\n- ${res.skipped} baris dilewati (kolom wajib kosong / username atau no HP duplikat).\n\nTotal warga: ${res.total}`);
-    onClose();
   };
 
   return (
     <section className="dw-panel">
       <div className="dw-panel-head">
         <h2>Import / Export warga</h2>
-        <button type="button" className="dw-link" onClick={onClose}>Tutup</button>
+        <button type="button" className="dw-link" onClick={onClose} disabled={!!proses}>Tutup</button>
       </div>
       {wargaPreview ? (
         <>
-          <p>Periksa dulu {wargaPreview.length} orang ini. Username yang sudah ada akan diperbarui datanya.</p>
+          <p>{gagalSimpan
+            ? `${wargaPreview.length} orang ini belum tersimpan. Yang lain sudah aman.`
+            : `Periksa dulu ${wargaPreview.length} orang ini. Username yang sudah ada akan diperbarui datanya.`}</p>
           <div className="dw-table">
             <table>
               <thead><tr><th>Nama</th><th>Username</th><th>No HP</th><th>Alamat</th><th>Tanggal lahir</th></tr></thead>
@@ -133,8 +156,10 @@ export default function ImportExportWarga({ onClose }) {
             </table>
           </div>
           <div className="dw-actions">
-            <button type="button" className="dw-btn ghost" onClick={() => setWargaPreview(null)}>Batal</button>
-            <button type="button" className="dw-btn ok" onClick={simpan}>Simpan warga</button>
+            <button type="button" className="dw-btn ghost" onClick={() => setWargaPreview(null)} disabled={!!proses}>Batal</button>
+            <button type="button" className="dw-btn ok" onClick={simpan} disabled={!!proses}>
+              {proses ? `Menyimpan ${proses.selesai} dari ${proses.total}...` : (gagalSimpan ? 'Coba lagi' : 'Simpan warga')}
+            </button>
           </div>
         </>
       ) : (

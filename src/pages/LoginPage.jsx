@@ -44,8 +44,7 @@ export default function LoginPage() {
       // Sync role in communities list for Hub
       const session = useAuthStore.getState();
       const userRole = session.roles?.[0] || session.user?.role || 'warga';
-      const { updateCommunityRole, activeCommunityId } = useAppStore.getState();
-      if (activeCommunityId) updateCommunityRole(activeCommunityId, userRole);
+      if (session.tenant_id) useAppStore.getState().updateCommunityRole(session.tenant_id, userRole);
       
       // Redirect ke Hub agar user bisa memilih komunitas;
       // jika hanya ada 1 komunitas, HubPage akan langsung auto-select

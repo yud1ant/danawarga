@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { sync, loadFromSupabase, loadLoanDataFromSupabase, loadLightTablesFromSupabase, loadFinancialRows, subscribeToChanges, mapDawisCollectionRow, mapBroadcastDismissalRow, isGuardedTenant } from '../lib/supabaseSync';
+import { sync, loadFromSupabase, loadLoanDataFromSupabase, loadLightTablesFromSupabase, loadWargaFromSupabase, loadFinancialRows, subscribeToChanges, mapDawisCollectionRow, mapBroadcastDismissalRow, mapKataWargaRow, isGuardedTenant } from '../lib/supabaseSync';
 import {
   ls,
   dropLegacySharedCacheKeys,
@@ -36,7 +36,9 @@ import { postAdminMultiPayment } from '../lib/adminMultiPaymentRpc';
 import { getBatasCashPinjaman, wajibTransferPinjaman } from '../lib/batasCashPinjaman';
 import { diffLoans, diffWithdrawals, loanAfterPayment } from '../lib/loanSyncDiff';
 import { BUNGA_FUND_ID, BUNGA_FUND_NAMA, bungaJatuhTempo, bungaUntukEdit, bungaUntukPengajuan, isBungaAktif, punyaBunga } from '../lib/bungaPinjaman';
-import { isSupabaseConfigured } from '../lib/supabase';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { ambilDataBackup, hitungBaris, TIDAK_TERMASUK } from '../lib/backupLengkap';
+import { laporanUntukCache } from '../lib/cacheLaporan';
 import { changedColumns, pickChangedRows, pickRowPatches } from '../lib/changedRows';
 import { insertKataWarga, insertKataSaya, updateKataSaya, fetchKataWargaTerbaru, fetchKataSaya, gabungBelumTerkirim } from '../lib/kataDb';
 
@@ -134,6 +136,28 @@ const currentUserRoles = (wargaList = [], tenantId = null) => {
     return [];
   }
 };
+
+// ── Muatan komunitas yang sedang/baru saja berjalan ──
+// Login memulai muatan selagi Hub tampil; memilih komunitas yang sama memakai muatan itu.
+const MUATAN_MASIH_BARU_MS = 60 * 1000;
+const MUATAN_MAKS_BERJALAN_MS = 30 * 1000;
+let muatanKomunitas = null; // { id, akun, mulai, selesai, gagal, janji }
+const akunSesi = () => {
+  const session = ls.g('session', null);
+  return session?.account?.id || session?.user?.account_id || null;
+};
+const muatanMasihBerlaku = (id, state) => {
+  const m = muatanKomunitas;
+  if (!m || m.gagal || m.id !== id || state.activeCommunityId !== id || !state._unsubscribeRealtime) return false;
+  if (!m.akun || m.akun !== akunSesi()) return false;
+  return m.selesai ? Date.now() - m.selesai < MUATAN_MASIH_BARU_MS : Date.now() - m.mulai < MUATAN_MAKS_BERJALAN_MS;
+};
+const tanpaPassword = (list = []) => list.map(w => {
+  if (!w || !('password' in w || 'pin' in w)) return w;
+  const { password: _password, pin: _pin, ...rest } = w;
+  void _password; void _pin;
+  return rest;
+});
 
 const currentUserIs = (state, allowed) => {
   const roles = currentUserRoles(state.wargaList, state.activeCommunityId);
@@ -266,6 +290,10 @@ const useAppStore = create((set, get) => ({
   // Komunitas yang muatan awal dari server-nya sudah selesai (berhasil/gagal). Dipakai
   // kartu "Mulai di sini" supaya tidak muncul sesaat saat data masih kosong.
   communityLoadedId: null,
+  // Login akun banyak komunitas: data server belum dimuat sampai komunitas dipilih di Hub.
+  menungguDipilih: false,
+  // Daftar warga di HP belum tentu lengkap (login hanya mengambil data diri sendiri).
+  wargaBelumLengkap: false,
   payments: ls.g('payments', []),
   wargaList: ls.g('warga', []),
   withdrawals: ls.g('withdrawals', []),
@@ -743,47 +771,6 @@ const useAppStore = create((set, get) => ({
       console.log(`[DanaWarga] Cleaning up ${errors.length} error transactions...`);
       errors.forEach(t => get().deleteTxn(t.id));
     }
-  },
-
-  resetFinancialData: async () => {
-    // Pertahanan kedua: halaman Setting juga hanya untuk admin (Fase B Tahap 2.0).
-    if (!currentUserIs(get(), ['admin'])) {
-      console.warn('[DanaWarga] Reset data keuangan ditolak: bukan admin.');
-      return { success: false, msg: 'Hanya admin yang bisa mereset data keuangan.' };
-    }
-    // 1. Kosongkan semua list transaksi & finansial
-    const empty = [];
-    ls.s('txns', empty);
-    ls.s('loans', empty);
-    ls.s('withdrawals', empty);
-    ls.s('payments', empty);
-    ls.s('transfer_reports', empty);
-    ls.s('dawis_collections', empty);
-    ls.s('arisans', empty); // Arisan juga direset karena terkait keuangan
-    
-    // 2. Nol-kan semua saldo di Akun Dana
-    const resetFunds = get().funds.map(f => ({ ...f, saldo: 0 }));
-    ls.s('funds', resetFunds);
-
-    set({ 
-      txns: empty, 
-      loans: empty, 
-      withdrawals: empty, 
-      payments: empty, 
-      transferReports: empty,
-      dawisCollections: empty,
-      arisans: empty,
-      funds: resetFunds 
-    });
-    
-    // 3. Hapus data di Supabase Cloud (wajib di-await agar tidak muncul lagi saat reload)
-    const tenantId = get().activeCommunityId;
-    if (tenantId) {
-      await sync.resetFinancialData(tenantId);
-      await sync.funds(resetFunds, tenantId);
-    }
-    
-    console.log('[DanaWarga] Financial data has been fully reset.');
   },
 
   // ── Loans ─────────────────────────────────────────────────────
@@ -1510,7 +1497,7 @@ const useAppStore = create((set, get) => ({
       ...report,
       tenant_id: isValidTenantId(report?.tenant_id) ? report.tenant_id : tenantId,
     }));
-    ls.s('transfer_reports', safeReports);
+    ls.s('transfer_reports', laporanUntukCache(safeReports));
     set({ transferReports: safeReports });
     if (!isValidTenantId(tenantId)) {
       console.warn('[TransferReports] Sync skipped: tenant_id belum valid.', { tenantId });
@@ -1537,7 +1524,7 @@ const useAppStore = create((set, get) => ({
     });
 
     if (!updatedReport) return null;
-    ls.s('transfer_reports', nextReports);
+    ls.s('transfer_reports', laporanUntukCache(nextReports));
     set({ transferReports: nextReports });
 
     const targetTenantId = isValidTenantId(updatedReport.tenant_id) ? updatedReport.tenant_id : tenantId;
@@ -1557,7 +1544,7 @@ const useAppStore = create((set, get) => ({
     const tenantId = getReliableTenantId(get().activeCommunityId);
     const targetTenantId = isValidTenantId(deletedReport?.tenant_id) ? deletedReport.tenant_id : tenantId;
 
-    ls.s('transfer_reports', nextReports);
+    ls.s('transfer_reports', laporanUntukCache(nextReports));
     set({ transferReports: nextReports });
 
     if (!isValidTenantId(targetTenantId)) {
@@ -2712,7 +2699,10 @@ const useAppStore = create((set, get) => ({
   closeModal: () => set({ modal: null }),
 
   // ── Multi-Community Actions ──────────────────────────────────
-  setActiveCommunityId: (id) => {
+  // pakaiMuatan: pakai muatan yang sudah dimulai login untuk akun & komunitas yang sama.
+  // muat: false = pasang komunitas dari cache saja, server menunggu sampai dipilih di Hub.
+  setActiveCommunityId: (id, { pakaiMuatan = false, muat = true } = {}) => {
+    if (pakaiMuatan && muatanMasihBerlaku(id, get())) return;
     localStorage.setItem('dw_active_comm_id', id);
     
     // Load and merge settings properly
@@ -2773,12 +2763,26 @@ const useAppStore = create((set, get) => ({
       archives: ls.g('archives', []),
     });
 
+    if (!muat) {
+      muatanKomunitas = null;
+      if (get()._unsubscribeRealtime) get()._unsubscribeRealtime();
+      set({ _unsubscribeRealtime: null, menungguDipilih: true });
+      return;
+    }
+    set({ menungguDipilih: false, wargaBelumLengkap: isSupabaseConfigured() && isValidTenantId(id) });
+
     // Load from Supabase (async, non-blocking)
     // Kalau snapshot keuangan awal tidak terpakai (gagal/timeout atau dibuang karena
     // ada perubahan saat memuat), sinkron keuangan dijadwalkan ulang di .finally.
+    let ringanDimuatPada = 0;
     let initialFinancialApplied = false;
-    loadFromSupabase(id).then(data => {
+    let wargaTerpasang = false;
+    const muatan = { id, akun: akunSesi(), mulai: Date.now(), selesai: 0, gagal: false, janji: null };
+    muatanKomunitas = muatan;
+    muatan.janji = loadFromSupabase(id).then(data => {
+      if (!data?.settings) muatan.gagal = true; // muatan tidak lengkap: jangan dipakai ulang
       if (!data || get().activeCommunityId !== id) return;
+      ringanDimuatPada = Date.now();
       // Merge Supabase data into store (Supabase is source of truth for cloud data)
       // Semua perubahan dikumpulkan lalu dipasang dengan SATU set() (dulu ±22 set()
       // terpisah = ±22 kali layout + halaman digambar ulang). Isi dan syaratnya sama
@@ -2793,7 +2797,7 @@ const useAppStore = create((set, get) => ({
       const finalArisans = data.arisans || currentArisans;
       if (data.arisans?.length) updates.arisans = data.arisans;
 
-      if (data.wargaList?.length) updates.wargaList = data.wargaList;
+      if (data.wargaList?.length) { updates.wargaList = data.wargaList; updates.wargaBelumLengkap = false; wargaTerpasang = true; }
       if (data.financialSnapshot && canApplyFinancialSnapshot(id, data.financialToken)) {
         updates.funds = fundsFromFinancialSnapshot(data.funds, finalSettings, finalArisans);
         updates.txns = sortNewestFirst(data.txns);
@@ -2827,15 +2831,20 @@ const useAppStore = create((set, get) => ({
         ls.s('txns', updates.txns);
         ls.s('funds', updates.funds);
       }
+      // Daftar warga disimpan di sini (dulu saat login, untuk semua komunitas sekaligus).
+      if (updates.wargaList) ls.s('warga', tanpaPassword(updates.wargaList));
       if (updates.broadcastDismissals) ls.s('broadcast_dismissals', updates.broadcastDismissals);
       if (updates.loanUnlocks) ls.s('loan_unlocks', updates.loanUnlocks);
-      if (updates.transferReports) ls.s('transfer_reports', updates.transferReports);
+      if (updates.transferReports) ls.s('transfer_reports', laporanUntukCache(updates.transferReports));
       console.log('[Supabase] Data loaded for community:', id);
       // Audit pembanding saldo hanya bermakna kalau data keuangan cloud sudah terpasang.
       if (initialFinancialApplied) scheduleFinancialSnapshotComparison(id, get);
     }).catch(err => {
+      muatan.gagal = true;
       console.warn('[Supabase] Load failed, using localStorage:', err);
     }).finally(() => {
+      muatan.selesai = Date.now();
+      if (!wargaTerpasang) cobaUlangWarga();
       if (get().activeCommunityId === id) set({ communityLoadedId: id });
       if (!initialFinancialApplied && get().activeCommunityId === id) scheduleRefresh();
     });
@@ -2849,6 +2858,7 @@ const useAppStore = create((set, get) => ({
     const LOCAL_WRITE_REFRESH_DELAY_MS = 200;    // setelah HP ini sendiri menyimpan
     const REMOTE_REFRESH_DELAY_MS = 1500;        // setelah event dari HP lain (gabungkan event beruntun)
     const REMOTE_REFRESH_MAX_WAIT_MS = 5000;     // input beruntun tetap tersinkron paling lambat 5 detik
+    const LIGHT_TABLES_MAX_AGE_MS = 10 * 60000;  // tabel ringan dimuat ulang paling sering tiap 10 menit
     const RESUME_RESYNC_AFTER_MS = 60000;        // aplikasi di background > 1 menit -> sinkron saat dibuka lagi
     let refreshTimer;
     let refreshRunning = false;
@@ -2862,6 +2872,20 @@ const useAppStore = create((set, get) => ({
     let failedRefreshCount = 0;
     let disposed = false;
     let refreshDeadline = 0;
+    // Daftar warga gagal dimuat: HP mungkin baru punya data diri sendiri, jadi dicoba lagi.
+    let wargaTimer;
+    const cobaUlangWarga = (ke = 0) => {
+      const jeda = [3000, 8000, 20000][ke];
+      if (!jeda || disposed || !isSupabaseConfigured() || !isValidTenantId(id)) return;
+      wargaTimer = setTimeout(async () => {
+        try {
+          const list = await loadWargaFromSupabase(id);
+          if (disposed || get().activeCommunityId !== id || !list?.length) return;
+          set({ wargaList: list, wargaBelumLengkap: false });
+          ls.s('warga', tanpaPassword(list));
+        } catch { cobaUlangWarga(ke + 1); }
+      }, jeda);
+    };
     const scheduleRefresh = (delay = LOCAL_WRITE_REFRESH_DELAY_MS, maxWait = REMOTE_REFRESH_MAX_WAIT_MS) => {
       if (disposed) return;
       const now = Date.now();
@@ -2900,20 +2924,40 @@ const useAppStore = create((set, get) => ({
       if (isPageHidden()) { deferredWhileHidden = true; return; }
       scheduleRefresh(REMOTE_REFRESH_DELAY_MS);
     };
+    // Kembali setelah lama di background atau sinyal tersambung lagi: sambungan realtime
+    // mungkin sempat putus, jadi saldo, transaksi, pinjaman, dan penarikan selalu dimuat
+    // ulang. Tabel ringan (polling, inventaris, arsip, dst.) cukup bila sudah > 10 menit.
+    // Dua pemicu yang datang bersamaan digabung menjadi satu.
+    let segarkanBerjalan = false;
+    let mintaUlang = false;
+    const segarkanSetelahJeda = async () => {
+      if (segarkanBerjalan) { mintaUlang = true; return; }
+      segarkanBerjalan = true;
+      mintaUlang = false;
+      deferredWhileHidden = false;
+      const perluRingan = Date.now() - ringanDimuatPada > LIGHT_TABLES_MAX_AGE_MS;
+      if (perluRingan) {
+        get().refreshLightTablesFromCloud(id).then(ok => { if (ok) ringanDimuatPada = Date.now(); });
+      }
+      set({ loanDataFreshAt: 0 });
+      let berhasil = false;
+      try {
+        const result = await get().refreshLoanDataFromCloud(id);
+        berhasil = result?.success === true;
+      } catch { /* dijadwalkan ulang di bawah */ }
+      segarkanBerjalan = false;
+      if (disposed || get().activeCommunityId !== id) return;
+      if (berhasil) return;
+      if (mintaUlang) segarkanSetelahJeda();
+      else scheduleRefresh();
+    };
     const handleVisibilityChange = () => {
       if (get().activeCommunityId !== id) return;
       if (isPageHidden()) { hiddenSince = Date.now(); return; }
       const hiddenLong = hiddenSince > 0 && Date.now() - hiddenSince > RESUME_RESYNC_AFTER_MS;
       hiddenSince = 0;
       if (hiddenLong) {
-        get().refreshLightTablesFromCloud(id);
-        // Lama di background: sambungan realtime mungkin sudah putus, jadi data
-        // pinjaman/penarikan ikut dimuat ulang (dulu hanya saldo & transaksi).
-        deferredWhileHidden = false;
-        set({ loanDataFreshAt: 0 });
-        get().refreshLoanDataFromCloud(id).then(result => {
-          if (!result?.success && get().activeCommunityId === id) scheduleRefresh();
-        }).catch(() => scheduleRefresh());
+        segarkanSetelahJeda();
       } else if (deferredWhileHidden) {
         deferredWhileHidden = false;
         scheduleRefresh();
@@ -2922,11 +2966,7 @@ const useAppStore = create((set, get) => ({
     const handleOnline = () => {
       if (get().activeCommunityId !== id) return;
       // Sinyal kembali: perubahan selama terputus belum diterima.
-      get().refreshLightTablesFromCloud(id);
-      set({ loanDataFreshAt: 0 });
-      get().refreshLoanDataFromCloud(id).then(result => {
-        if (!result?.success && get().activeCommunityId === id) scheduleRefresh();
-      }).catch(() => scheduleRefresh());
+      segarkanSetelahJeda();
     };
     if (typeof document !== 'undefined') document.addEventListener('visibilitychange', handleVisibilityChange);
     if (typeof window !== 'undefined') window.addEventListener('online', handleOnline);
@@ -2972,6 +3012,10 @@ const useAppStore = create((set, get) => ({
       const storageKeyMap = { wargaList: 'warga', txns: 'txns', loans: 'loans', payments: 'payments', transferReports: 'transfer_reports', dawisCollections: 'dawis_collections', arisans: 'arisans', broadcastDismissals: 'broadcast_dismissals' };
       const stateKey = keyMap[table] || table;
       const current = state[stateKey] || [];
+      const simpanCache = list => {
+        if (!storageKeyMap[stateKey]) return;
+        ls.s(storageKeyMap[stateKey], stateKey === 'transferReports' ? laporanUntukCache(list) : list);
+      };
 
       if (table === 'dawis_collections' && nextRow?.id) {
         const localRow = current.find(r => r.id === nextRow.id);
@@ -2993,18 +3037,17 @@ const useAppStore = create((set, get) => ({
         if (!current.find(r => r.id === nextRow.id)) {
           const next = [nextRow, ...current];
           set({ [stateKey]: next });
-          if (storageKeyMap[stateKey]) ls.s(storageKeyMap[stateKey], next);
-          
+          simpanCache(next);
         }
       } else if (eventType === 'UPDATE') {
         const next = current.map(r => r.id === nextRow.id ? nextRow : r);
         set({ [stateKey]: next });
-        if (storageKeyMap[stateKey]) ls.s(storageKeyMap[stateKey], next);
+        simpanCache(next);
 
       } else if (eventType === 'DELETE') {
         const next = current.filter(r => r.id !== prevRow.id);
         set({ [stateKey]: next });
-        if (storageKeyMap[stateKey]) ls.s(storageKeyMap[stateKey], next);
+        simpanCache(next);
 
       }
     }, {
@@ -3019,6 +3062,7 @@ const useAppStore = create((set, get) => ({
       unsubscribe();
       stopWriteListener();
       clearTimeout(refreshTimer);
+      clearTimeout(wargaTimer);
       clearTimeout(txnPersistTimer);
       if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', handleVisibilityChange);
       if (typeof window !== 'undefined') window.removeEventListener('online', handleOnline);
@@ -3037,9 +3081,9 @@ const useAppStore = create((set, get) => ({
       ['kataWarga', 'kataSaya', 'nomorPenting', 'broadcastDismissals', 'pollingList', 'familyGroups', 'inventaris', 'barangWarga', 'galleryAlbums', 'archives']
         .forEach(key => { if (data[key]?.length) updates[key] = data[key]; });
       ['kataWarga', 'kataSaya'].forEach(key => { if (updates[key]) updates[key] = gabungBelumTerkirim(updates[key], get()[key]); });
-      if (!Object.keys(updates).length) return;
-      set(updates);
+      if (Object.keys(updates).length) set(updates);
       if (updates.broadcastDismissals) ls.s('broadcast_dismissals', updates.broadcastDismissals);
+      return true;
     } catch (error) {
       console.warn('[Supabase Sync] Light tables refresh failed:', error?.message || error);
     }
@@ -3061,6 +3105,19 @@ const useAppStore = create((set, get) => ({
       console.warn('[Supabase] Financial refresh failed; keeping current data:', error);
       return { success: false, failed: true };
     }
+  },
+
+  // Dipanggil saat tab Pinjaman dibuka: tidak mengunduh ulang data yang baru saja dimuat.
+  // Pencairan & persetujuan tetap diperiksa server dan ensureFreshLoanData seperti biasa.
+  muatPinjamanBilaPerlu: async (id = get().activeCommunityId) => {
+    const segar = () => Date.now() - (get().loanDataFreshAt || 0) < MUATAN_MASIH_BARU_MS;
+    if (segar()) return { success: true, dilewati: true };
+    const muatan = muatanKomunitas;
+    if (muatan?.id === id && !muatan.selesai && Date.now() - muatan.mulai < MUATAN_MAKS_BERJALAN_MS) {
+      await muatan.janji;
+      if (get().activeCommunityId !== id || segar()) return { success: true, dilewati: true };
+    }
+    return get().refreshLoanDataFromCloud(id);
   },
 
   // Untuk halaman Pinjaman: muat ulang pinjaman, pembayaran, penarikan, laporan
@@ -3091,7 +3148,7 @@ const useAppStore = create((set, get) => ({
     ls.s('loans', updates.loans);
     ls.s('payments', updates.payments);
     ls.s('withdrawals', updates.withdrawals);
-    ls.s('transfer_reports', updates.transferReports);
+    ls.s('transfer_reports', laporanUntukCache(updates.transferReports));
     ls.s('loan_unlocks', updates.loanUnlocks);
     return { success: financialResult?.success !== false, financial: financialResult };
   },
@@ -3152,6 +3209,7 @@ const useAppStore = create((set, get) => ({
       archives: keepWhenCloudEmpty(data.archives, current.archives),
       inventaris: keepWhenCloudEmpty(data.inventaris, current.inventaris),
     };
+    if (data.wargaList?.length) updates.wargaBelumLengkap = false;
     if (Array.isArray(data.loans) && Array.isArray(data.withdrawals)) updates.loanDataFreshAt = Date.now();
 
     set(updates);
@@ -3162,7 +3220,7 @@ const useAppStore = create((set, get) => ({
     ls.s('payments', updates.payments);
     ls.s('warga', updates.wargaList);
     ls.s('withdrawals', updates.withdrawals);
-    ls.s('transfer_reports', updates.transferReports);
+    ls.s('transfer_reports', laporanUntukCache(updates.transferReports));
     ls.s('dawis_collections', updates.dawisCollections);
     ls.s('arisans', updates.arisans);
     ls.s('kataWarga', updates.kataWarga);
@@ -3250,7 +3308,11 @@ const useAppStore = create((set, get) => ({
   },
 
   updateCommunityRole: (id, role) => {
-    const newComms = get().communities.map(c => c.id === id ? { ...c, role } : c);
+    // Dasar: daftar tersimpan. Saat login di HP baru, daftar di layar masih kosong dan
+    // tidak boleh menimpa daftar komunitas yang baru saja disimpan.
+    let tersimpan = [];
+    try { tersimpan = JSON.parse(localStorage.getItem('dw_communities') || '[]') || []; } catch { /* pakai daftar di layar */ }
+    const newComms = (tersimpan.length ? tersimpan : get().communities).map(c => c.id === id ? { ...c, role } : c);
     set({ communities: newComms });
     localStorage.setItem('dw_communities', JSON.stringify(newComms));
   },
@@ -3269,270 +3331,69 @@ const useAppStore = create((set, get) => ({
     });
   },
 
-  // ── Backup & Restore (Full JSON) ─────────────────────────────
+  // ── Backup JSON (hanya unduh) ─────────────────────────────────
+  // Lengkap atau batal: melempar error bila ada data yang tidak terbaca penuh.
+  // Fungsi pulihkan dari file sengaja tidak ada (audit Astra II, 23 Des 2026): bisa
+  // menimpa data baru dan tidak bisa dibatalkan.
   exportFullData: async () => {
     const tenantId = get().activeCommunityId;
-    let dataToExport = null;
-    let source = 'Cloud';
+    if (!isSupabaseConfigured() || !isValidTenantId(tenantId)) throw new Error('Komunitas belum terbaca. Muat ulang aplikasi lalu coba lagi.');
+    const data = await ambilDataBackup({
+      supabase,
+      bacaKeuangan: loadFinancialRows,
+      petakan: { kataWarga: mapKataWargaRow, broadcastDismissals: mapBroadcastDismissalRow, dawisCollections: mapDawisCollectionRow },
+    }, tenantId);
 
-    try {
-      // 1. Coba ambil data terbaru langsung dari Supabase
-      const cloudData = await loadFromSupabase(tenantId);
-      // Backup cloud wajib berisi data keuangan lengkap. Kalau snapshot keuangan
-      // gagal/tertunda, jangan buat backup "cloud" tanpa transaksi.
-      if (cloudData && Array.isArray(cloudData.txns) && Array.isArray(cloudData.funds)) {
-        dataToExport = cloudData;
-      } else {
-        throw new Error("Gagal mengambil data dari Cloud.");
-      }
-    } catch (err) {
-      console.warn('[Backup] Cloud fetch failed, falling back to local state:', err);
-      // 2. Fallback ke data lokal jika offline atau error
-      if (!window.confirm("Gagal mengambil data terbaru dari Cloud (mungkin offline). Ingin tetap backup menggunakan data yang ada di browser saat ini?")) {
-        return null;
-      }
-      source = 'Local Cache';
-      const state = get();
-      dataToExport = {
-        settings: state.settings,
-        funds: state.funds,
-        txns: state.txns,
-        loans: state.loans,
-        payments: state.payments,
-        wargaList: state.wargaList,
-        withdrawals: state.withdrawals,
-        transferReports: state.transferReports,
-        dawisCollections: state.dawisCollections,
-        arisans: state.arisans,
-        kataWarga: state.kataWarga,
-        kataSaya: state.kataSaya,
-        nomorPenting: state.nomorPenting,
-        adminNotifs: state.adminNotifs,
-        broadcasts: state.broadcasts,
-        broadcastDismissals: state.broadcastDismissals,
-        pollingList: state.pollingList,
-        familyGroups: state.familyGroups,
-        barangWarga: state.barangWarga,
-        galleryAlbums: state.galleryAlbums,
-        archives: state.archives,
-      };
-    }
-
-    // File backup tidak boleh berisi password warga.
-    if (Array.isArray(dataToExport.wargaList)) {
-      dataToExport = {
-        ...dataToExport,
-        wargaList: dataToExport.wargaList.map(w => {
-          if (!w || typeof w !== 'object') return w;
-          const { password: _password, pin: _pin, ...rest } = w;
-          void _password; void _pin;
-          return rest;
-        }),
-      };
-    }
-
+    const namaKomunitas = data.settings?.nama_komunitas || 'DANAWARGA';
     const backupData = {
-      version: "1.1",
-      source: source,
+      version: '1.2',
+      source: 'Cloud',
       timestamp: new Date().toISOString(),
       community_id: tenantId,
-      community_name: dataToExport.settings?.nama_komunitas || 'DanaWarga',
-      data: dataToExport
+      community_name: namaKomunitas,
+      jumlah_baris: hitungBaris(data),
+      tidak_termasuk: TIDAK_TERMASUK,
+      data,
     };
-
     const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    const fileName = `BACKUP_CLOUD_${(dataToExport.settings?.nama_komunitas || 'DANAWARGA').replace(/\s+/g, '_').toUpperCase()}_${new Date().toISOString().slice(0, 10)}.json`;
-    
     a.href = url;
-    a.download = fileName;
+    a.download = `BACKUP_CLOUD_${namaKomunitas.replace(/\s+/g, '_').toUpperCase()}_${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    
-    return { fileName, source };
-  },
-
-  importFullData: async (backupJson) => {
-    if (!currentUserIs(get(), ['admin'])) {
-      return { success: false, msg: 'Hanya admin yang bisa memulihkan data dari file backup.' };
-    }
-    try {
-      if (!backupJson.data || !backupJson.community_id) {
-        throw new Error("Format file backup tidak valid.");
-      }
-
-      const { data, community_id } = backupJson;
-      const tenantId = get().activeCommunityId;
-
-      if (community_id !== tenantId) {
-        if (!window.confirm(`Peringatan: Backup ini berasal dari ID komunitas "${community_id}", sedangkan Anda saat ini berada di "${tenantId}". Data akan diimpor ke komunitas saat ini. Lanjutkan?`)) {
-          return { success: false, msg: 'Dibatalkan oleh pengguna.' };
-        }
-      }
-
-      // 1. Update Zustand State
-      set({
-        settings: data.settings || get().settings,
-        funds: data.funds || [],
-        txns: data.txns || [],
-        loans: data.loans || [],
-        payments: data.payments || [],
-        wargaList: data.wargaList || [],
-        withdrawals: data.withdrawals || [],
-        transferReports: data.transferReports || [],
-        arisans: data.arisans || [],
-        kataWarga: data.kataWarga || [],
-        kataSaya: data.kataSaya || [],
-        nomorPenting: data.nomorPenting || [],
-        adminNotifs: data.adminNotifs || [],
-        broadcasts: data.broadcasts || [],
-        broadcastDismissals: data.broadcastDismissals || [],
-        pollingList: data.pollingList || [],
-        familyGroups: data.familyGroups || [],
-        barangWarga: data.barangWarga || [],
-        galleryAlbums: data.galleryAlbums || [],
-        archives: data.archives || [],
-        dawisCollections: data.dawisCollections || [],
-      });
-
-      // 2. Persist to LocalStorage (Atomic update)
-      const keys = {
-        settings: 'settings', funds: 'funds', txns: 'txns', 
-        loans: 'loans', payments: 'payments', wargaList: 'warga',
-        withdrawals: 'withdrawals', transferReports: 'transfer_reports', dawisCollections: 'dawis_collections',
-        arisans: 'arisans', kataWarga: 'kataWarga', kataSaya: 'kataSaya', nomorPenting: 'nomorPenting',
-        adminNotifs: 'adminNotifs', broadcasts: 'broadcasts', broadcastDismissals: 'broadcast_dismissals',
-        pollingList: 'pollingList', familyGroups: 'familyGroups', barangWarga: 'barangWarga', galleryAlbums: 'galleryAlbums', archives: 'archives'
-      };
-
-      Object.entries(keys).forEach(([dataKey, lsKey]) => {
-        if (data[dataKey]) ls.s(lsKey, data[dataKey]);
-      });
-
-      // 3. Sync to Supabase (Full Overwrite Sync)
-      // We use the individual sync functions to push everything
-      if (tenantId) {
-        console.log('[Backup] Starting Supabase full sync...');
-        const s = sync;
-        await Promise.all([
-          s.settings(data.settings, tenantId),
-          s.funds(data.funds, tenantId),
-          s.warga(data.wargaList, tenantId),
-          s.txns(data.txns, tenantId),
-          s.loans(data.loans, tenantId),
-          s.payments(data.payments, tenantId),
-          s.withdrawals(data.withdrawals, tenantId),
-          s.arisans(data.arisans, tenantId),
-          s.kataWargaList(data.kataWarga, tenantId),
-          s.nomorPentingList(data.nomorPenting, tenantId),
-          s.broadcastsList(data.broadcasts, tenantId),
-          s.pollingList(data.pollingList, tenantId),
-          s.familyGroups(data.familyGroups, tenantId),
-          s.barangWargaList(data.barangWarga, tenantId),
-          s.galleryAlbums(data.galleryAlbums, tenantId),
-          s.archivesList(data.archives, tenantId),
-          s.adminNotifs(data.adminNotifs, tenantId),
-          s.transferReports(data.transferReports, tenantId),
-          s.dawisCollections?.(data.dawisCollections, tenantId),
-        ]);
-        console.log('[Backup] Supabase full sync completed.');
-      }
-
-      return { success: true };
-    } catch (err) {
-      console.error('[Backup] Import error:', err);
-      return { success: false, msg: err.message };
-    }
-  },
-
-  // ── Bulk Import Simpan Pinjam ───────────────────────────────
-  importSPData: (dataArray) => {
-    if (!get().isSpEnabled()) {
-      return { success: false, msg: get().getSpDisabledMessage() };
-    }
-    const tenantId = getReliableTenantId(get().activeCommunityId);
-    if (!isValidTenantId(tenantId)) {
-      return { success: false, msg: 'Komunitas belum terbaca. Import SP tidak disimpan agar tidak masuk tenant default.' };
-    }
-    // dataArray: [{ warga_id, saldo_simpanan, total_pinjaman, sisa_pinjaman }]
-    const { txns, loans, wargaList } = get();
-    let newTxns = [...txns];
-    let newLoans = [...loans];
-    let newFunds = [...get().funds];
-
-    dataArray.forEach(row => {
-      const warga = wargaList.find(w => w.id === row.warga_id);
-      if (!warga) return;
-
-      // 1. Injeksi Saldo Simpanan (jika > 0)
-      if (Number(row.saldo_simpanan) > 0) {
-        const t = {
-          id: uid(), 
-          tenant_id: tenantId,
-          tanggal: todayStr(), 
-          jenis_txn: 'SIMPANAN',
-          jenis: 'MASUK',
-          dana: 'SP', 
-          jumlah: Number(row.saldo_simpanan), 
-          keterangan: 'Migrasi Saldo Awal',
-          warga_id: warga.id, 
-          jenis_simpanan: 'reguler',
-          created_at: new Date().toISOString(),
-          created_by: getCurrentInputActor()?.id || '',
-          created_by_name: getCurrentInputActor()?.nama || '',
-          created_by_roles: getCurrentInputActor()?.roles || [],
-        };
-        newTxns = [t, ...newTxns];
-        // Update fund SP
-        newFunds = newFunds.map(f => f.id === 'SP' ? { ...f, saldo: f.saldo + t.jumlah } : f);
-      }
-
-      // 2. Injeksi Pinjaman (jika sisa > 0)
-      if (Number(row.sisa_pinjaman) > 0) {
-        const l = {
-          id: uid(), 
-          tenant_id: tenantId,
-          warga_id: warga.id, 
-          nama_peminjam: warga.nama,
-          jumlah: Number(row.total_pinjaman) || Number(row.sisa_pinjaman), 
-          sisa: Number(row.sisa_pinjaman), 
-          status: 'AKTIF',
-          tanggal: todayStr(), 
-          keterangan: 'Migrasi Pinjaman Berjalan',
-          created_at: new Date().toISOString(),
-        };
-        newLoans = [l, ...newLoans];
-      }
-    });
-
-    // Persist all changes
-    ls.s('txns', newTxns);
-    ls.s('loans', newLoans);
-    ls.s('funds', newFunds);
-    set({ txns: newTxns, loans: newLoans, funds: newFunds });
-    
-    // Sync to Supabase
-    sync.txns(newTxns, tenantId);
-    sync.loans(newLoans, tenantId);
-    sync.funds(newFunds, tenantId);
-    
-    return { success: true, count: dataArray.length };
+    return { fileName: a.download, jumlah: backupData.jumlah_baris };
   },
 
   // ── Bulk Import Warga ───────────────────────────────────────
-  importWarga: (dataArray) => {
-    const { wargaList, activeCommunityId, familyGroups } = get();
+  // Menunggu jawaban server per orang. Yang gagal tidak masuk daftar di HP dan
+  // dikembalikan di `gagal` (dengan id yang sama) supaya bisa dicoba lagi tanpa dobel.
+  importWarga: async (dataArray, onProgress = () => {}) => {
+    const { activeCommunityId, familyGroups } = get();
     const tenantId = getReliableTenantId(activeCommunityId);
     if (!isValidTenantId(tenantId)) {
       return { success: false, msg: 'Komunitas belum terbaca. Import warga tidak disimpan agar tidak masuk tenant default.' };
     }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return { success: false, msg: 'Tidak ada koneksi internet. Belum ada yang disimpan.' };
+    }
+    // Pencocokan butuh daftar warga lengkap, supaya warga lama tidak tercatat dobel.
+    if (get().wargaBelumLengkap) {
+      try {
+        const list = await loadWargaFromSupabase(tenantId);
+        if (get().activeCommunityId !== activeCommunityId) throw new Error('komunitas berubah');
+        if (list?.length) set({ wargaList: list });
+        set({ wargaBelumLengkap: false });
+      } catch {
+        return { success: false, msg: 'Daftar warga belum termuat dari server. Belum ada yang disimpan. Coba lagi sebentar lagi.' };
+      }
+    }
+    const { wargaList } = get();
     let newWarga = [...wargaList];
     let newFamilyGroups = [...familyGroups];
-    let added = 0;
-    let updated = 0;
+    const barisPerWarga = new Map(); // id warga → baris file asalnya
     let skipped = 0;
     let familiesCreated = 0;
     let familiesUpdated = 0;
@@ -3589,7 +3450,6 @@ const useAppStore = create((set, get) => ({
         };
         wargaId = newWarga[existsIdx].id;
         wargaNama = newWarga[existsIdx].nama;
-        updated++;
       } else {
         const phoneUsed = newWarga.some(w =>
           get().normalizeUsername(w.hp) === cleanPhone || get().normalizeUsername(w.hp2) === cleanPhone
@@ -3599,7 +3459,7 @@ const useAppStore = create((set, get) => ({
           return;
         }
         const w = {
-          id: uid(),
+          id: row.id_impor || uid(),
           nama: nama || 'Tanpa Nama',
           hp: cleanUsername,
           hp2: cleanPhone,
@@ -3616,8 +3476,8 @@ const useAppStore = create((set, get) => ({
         newWarga.push(w);
         wargaId = w.id;
         wargaNama = w.nama;
-        added++;
       }
+      barisPerWarga.set(wargaId, [...(barisPerWarga.get(wargaId) || []), row]);
 
       if (noKk) {
         const bucket = familyBuckets.get(noKk) || [];
@@ -3626,7 +3486,51 @@ const useAppStore = create((set, get) => ({
       }
     });
 
+    // Kirim per orang, 4 sekaligus, dan tunggu jawabannya.
+    const lamaById = new Map(wargaList.map(w => [w.id, w]));
+    const tugas = newWarga.filter(w => barisPerWarga.has(w.id)).map(w => ({
+      w, patch: lamaById.has(w.id) ? changedColumns(lamaById.get(w.id), w) : null,
+    }));
+    const berhasil = new Map();
+    const gagal = [];
+    let selesai = 0;
+    const antre = [...tugas];
+    const pekerja = async () => {
+      while (antre.length) {
+        const { w, patch } = antre.shift();
+        const hasil = patch === null
+          ? await sync.wargaBaru(w, tenantId)
+          : (Object.keys(patch).length ? await sync.wargaPatch(w, patch, tenantId) : { success: true });
+        if (hasil?.success) berhasil.set(w.id, { w, patch });
+        else barisPerWarga.get(w.id).forEach(row => gagal.push({ ...row, ...(patch === null ? { id_impor: w.id } : {}) }));
+        onProgress(++selesai, tugas.length);
+      }
+    };
+    await Promise.all([pekerja(), pekerja(), pekerja(), pekerja()]);
+
+    if (get().activeCommunityId !== activeCommunityId) {
+      return { success: false, msg: 'Komunitas berganti saat menyimpan. Buka lagi komunitasnya, lalu periksa daftar warga.' };
+    }
+    // Tempelkan yang berhasil ke daftar TERBARU (daftar bisa berubah selama menunggu).
+    const terbaru = get().wargaList || [];
+    const adaDiDaftar = new Set(terbaru.map(w => w.id));
+    const daftarBaru = terbaru.map(w => (berhasil.get(w.id)?.patch ? { ...w, ...berhasil.get(w.id).patch } : w));
+    berhasil.forEach(({ w, patch }, id) => {
+      if (patch !== null || adaDiDaftar.has(id)) return;
+      const { password: _password, ...tanpaPassword } = w;
+      void _password;
+      daftarBaru.push(tanpaPassword);
+    });
+    pickRowPatches('warga', terbaru, daftarBaru); // catat sebagai sudah terkirim
+    ls.s('warga', daftarBaru);
+    set({ wargaList: daftarBaru });
+
+    const keluargaBerubah = [];
     familyBuckets.forEach((members, noKk) => {
+      if (members.some(m => !berhasil.has(m.id))) {
+        familyWarnings.push(`KK ${noKk}: ada anggota yang belum tersimpan.`);
+        return;
+      }
       const uniqMembers = Array.from(new Map(members.map(m => [m.id, m])).values());
       const admins = uniqMembers.filter(m => m.role === 'admin');
 
@@ -3667,21 +3571,23 @@ const useAppStore = create((set, get) => ({
         newFamilyGroups = [familyPayload, ...newFamilyGroups];
         familiesCreated++;
       }
+      keluargaBerubah.push(familyPayload);
     });
 
-    ls.s('warga', newWarga);
-    ls.s('familyGroups', newFamilyGroups);
-    set({ wargaList: newWarga, familyGroups: newFamilyGroups });
+    if (keluargaBerubah.length) {
+      ls.s('familyGroups', newFamilyGroups);
+      set({ familyGroups: newFamilyGroups });
+      sync.familyGroups(keluargaBerubah, tenantId);
+    }
 
-    sendWargaChanges(wargaList, newWarga, tenantId);
-    sync.familyGroups(newFamilyGroups, tenantId);
-
+    const tersimpan = [...berhasil.values()];
     return {
       success: true,
-      added,
-      updated,
+      added: tersimpan.filter(x => x.patch === null).length,
+      updated: tersimpan.filter(x => x.patch !== null).length,
       skipped,
-      total: newWarga.length,
+      gagal,
+      total: daftarBaru.length,
       familiesCreated,
       familiesUpdated,
       familyWarnings

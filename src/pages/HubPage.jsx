@@ -10,7 +10,8 @@ import RegisterTermsModal from '../components/RegisterTermsModal';
 import {
   accountCache,
   cacheCommunitiesForMemberships,
-  cacheWargaForMemberships,
+  cacheDiriForMemberships,
+  identitasMasihSegar,
   isApprovedActiveMembership,
   loadAccountIdentityToCache,
   loadMembershipsToCache,
@@ -91,6 +92,18 @@ export default function HubPage() {
       try {
         const { isSupabaseConfigured, accountsDb, membershipsDb, komunitasDb, wargaDb } = await import('../lib/supabase');
         if (!isSupabaseConfigured()) return;
+        // Baru saja login: daftar komunitas dan data diri sudah terbaru.
+        const tersimpan = readCommunities();
+        const lengkap = membershipCache.findByAccount(user?.account_id).filter(isApprovedActiveMembership)
+          .every(m => tersimpan.some(c => c.id === m.tenant_id));
+        if (lengkap && identitasMasihSegar(user?.account_id)) {
+          if (!cancelled) {
+            const communities = tersimpan;
+            setHubCommunities(communities);
+            useAppStore.setState({ communities });
+          }
+          return;
+        }
 
         let memberships = [];
         if (user?.account_id) {
@@ -101,7 +114,7 @@ export default function HubPage() {
         }
 
         const communities = await cacheCommunitiesForMemberships(memberships, { komunitasDb });
-        await cacheWargaForMemberships(memberships, { wargaDb });
+        await cacheDiriForMemberships(memberships, { wargaDb });
 
         if (!cancelled) {
           setHubCommunities(communities);
@@ -134,11 +147,9 @@ export default function HubPage() {
         isLoggedIn: true,
       });
     }
-    setActiveCommunityId(comm.id);
-    // Give a tiny bit of time for state to settle, then go
-    setTimeout(() => {
-      navigate(tujuan || '/home');
-    }, 100);
+    // Muatan yang dimulai saat login dipakai terus, tidak diulang.
+    setActiveCommunityId(comm.id, { pakaiMuatan: true });
+    navigate(tujuan || '/home');
   };
 
   // ── Fallback: pastikan tenant_id dari session ada di dalam dw_communities ──

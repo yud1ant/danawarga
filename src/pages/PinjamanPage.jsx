@@ -23,7 +23,7 @@ const PAGE_SIZE = 10;
 
 export default function PinjamanPage() {
   const { loans, payments, setModal, settings, transferReports, txns, familyGroups,
-    activeCommunityId, communities, refreshLoanDataFromCloud, loanUnlocks, bukaKunciPinjaman } = useAppStore(useShallow(s => ({ loans: s.loans, payments: s.payments, setModal: s.setModal, settings: s.settings, transferReports: s.transferReports, txns: s.txns, familyGroups: s.familyGroups, activeCommunityId: s.activeCommunityId, communities: s.communities, refreshLoanDataFromCloud: s.refreshLoanDataFromCloud, loanUnlocks: s.loanUnlocks, bukaKunciPinjaman: s.bukaKunciPinjaman })));
+    activeCommunityId, communities, muatPinjamanBilaPerlu, loanUnlocks, bukaKunciPinjaman } = useAppStore(useShallow(s => ({ loans: s.loans, payments: s.payments, setModal: s.setModal, settings: s.settings, transferReports: s.transferReports, txns: s.txns, familyGroups: s.familyGroups, activeCommunityId: s.activeCommunityId, communities: s.communities, muatPinjamanBilaPerlu: s.muatPinjamanBilaPerlu, loanUnlocks: s.loanUnlocks, bukaKunciPinjaman: s.bukaKunciPinjaman })));
   const { user } = useAuthStore();
   const { isAdmin, isBendahara, isWarga } = useOutletContext() || {};
   const navigate = useNavigate();
@@ -42,11 +42,11 @@ export default function PinjamanPage() {
 
   useEffect(() => {
     if (!activeCommunityId) return;
-    // Hanya data pinjaman + snapshot keuangan (dulu: 21 tabel).
-    refreshLoanDataFromCloud(activeCommunityId).catch(err => {
+    // Hanya bila data di HP belum baru saja dimuat. Perubahan dari HP lain masuk lewat realtime.
+    muatPinjamanBilaPerlu(activeCommunityId).catch(err => {
       console.warn('[Supabase] Refresh pinjaman gagal:', err);
     });
-  }, [activeCommunityId, refreshLoanDataFromCloud]);
+  }, [activeCommunityId, muatPinjamanBilaPerlu]);
 
   if (settings?.sp_aktif === false) {
     return (

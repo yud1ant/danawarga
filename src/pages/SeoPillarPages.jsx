@@ -363,3 +363,15 @@ export function SeoDanakuPage() {
     />
   );
 }
+
+export function SeoInventarisRtPage() {
+  return (
+    <SeoPillarArticle
+      path="/pencatatan-inventaris-barang-rt"
+      topic="Pencatatan inventaris barang RT: data yang dicatat, contoh daftar & aplikasinya"
+      audience="Pengurus RT/RW, sekretaris, dan seksi perlengkapan"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/aplikasi-bendahara-rt-rw-terlengkap/', label: 'Lihat Fitur Lain' }}
+    />
+  );
+}

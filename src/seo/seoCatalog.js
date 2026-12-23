@@ -643,6 +643,7 @@ export const SEO_PAGES = [
       ],
     ],
     related: [
+      '/pencatatan-inventaris-barang-rt',
       '/aplikasi-iuran-kas-rt-rw',
       '/contoh-laporan-kas-rt-bulanan',
       '/download-aplikasi-rt',
@@ -1236,6 +1237,7 @@ export const SEO_PAGES = [
       ],
     ],
     related: [
+      '/pencatatan-inventaris-barang-rt',
       '/aplikasi-pengingat-tagihan-iuran-otomatis',
       '/danaku-aplikasi-catatan-keuangan-pribadi',
       '/contoh-laporan-kas-rt-bulanan',
@@ -1484,6 +1486,134 @@ export const SEO_PAGES = [
       '/aplikasi-simpan-pinjam-warga',
       '/aplikasi-arisan-gratis',
       '/download-aplikasi-rt',
+    ],
+  },
+  {
+    path: '/pencatatan-inventaris-barang-rt',
+    group: 'Pillar',
+    type: 'article',
+    title: 'Pencatatan Inventaris Barang RT: Contoh & Aplikasi Gratis',
+    shortTitle: 'Pencatatan Inventaris Barang RT',
+    description:
+      'Cara pencatatan inventaris barang RT yang rapi: data yang wajib dicatat, contoh daftar inventaris, dan aplikasi gratis untuk mencatatnya langsung dari HP.',
+    datePublished: '2026-12-23',
+    dateModified: '2026-12-23',
+    changefreq: 'weekly',
+    priority: '0.9',
+    eyebrow: 'Inventaris Barang RT',
+    tldr:
+      'Pencatatan inventaris barang RT minimal memuat nama barang, jumlah, kondisi, lokasi penyimpanan, asal barang, dan tanggal diterima. Dengan data itu, pengurus tahu barang apa saja yang dimiliki RT, disimpan di mana, dan mana yang perlu diperbaiki. Pencatatannya bisa di buku, Excel, atau gratis lewat menu Inventaris di DANAWARGA, lengkap dengan foto dan bisa dilihat warga dari HP.',
+    sections: [
+      {
+        heading: 'Kenapa Barang RT Perlu Dicatat?',
+        paragraphs: [
+          'Tenda, kursi lipat, sound system, dan alat kerja bakti dibeli dari kas atau disumbang warga. Artinya barang itu milik bersama. Tanpa catatan, barang mudah tercecer: tidak jelas siapa yang menyimpan, berapa jumlahnya, dan sejak kapan rusak.',
+          'Masalahnya paling terasa saat pengurus berganti. Kalau daftarnya hanya ada di ingatan pengurus lama, pengurus baru harus mulai dari nol. Daftar inventaris yang rapi membuat serah terima cukup dicocokkan satu per satu.',
+        ],
+      },
+      {
+        heading: 'Data yang Perlu Ada di Daftar Inventaris RT',
+        daftarFitur: true,
+        bullets: [
+          'Nama barang: tulis sejelas mungkin, misalnya "Tenda lipat 3x3 m", bukan hanya "Tenda".',
+          'Jumlah dan satuan: 50 buah kursi, 2 set sound system, 10 lembar tikar.',
+          'Kondisi: bagus, perlu perbaikan, rusak, atau hilang. Perbarui setiap ada perubahan.',
+          'Lokasi penyimpanan: posko, gudang, atau rumah warga yang dititipi.',
+          'Asal barang: dibeli dari kas atau donasi. Kalau donasi, catat nama penyumbangnya.',
+          'Tanggal dan nilai: tanggal diterima dan perkiraan harga membantu saat merencanakan penggantian.',
+          'Foto: memudahkan pengecekan, terutama untuk barang yang mirip.',
+        ],
+      },
+      {
+        heading: 'Cara Mendata Inventaris RT dari Awal',
+        steps: [
+          'Kumpulkan informasi dari pengurus lama dan warga yang pernah dititipi barang.',
+          'Datangi setiap tempat penyimpanan, lalu hitung dan foto barangnya langsung.',
+          'Catat semuanya dalam satu daftar, termasuk barang yang rusak. Jangan hanya mencatat yang masih bagus.',
+          'Beri tanda pada barang, misalnya tulisan "Milik RT 05", supaya tidak tertukar.',
+          'Umumkan daftarnya ke warga. Biasanya akan ada yang ingat barang lain yang belum tercatat.',
+          'Cek ulang secara berkala, misalnya enam bulan sekali dan setiap pergantian pengurus.',
+        ],
+      },
+      {
+        heading: 'Mencatat Inventaris RT Gratis di DANAWARGA',
+        daftarFitur: true,
+        paragraphs: [
+          'DANAWARGA punya menu Inventaris yang bisa dipakai tanpa biaya. Yang tersedia:',
+        ],
+        bullets: [
+          'Formulir siap isi: nama, kategori, jumlah, satuan, kondisi, asal, tanggal diterima, lokasi, perkiraan nilai, foto, dan catatan.',
+          'Ubah kondisi dengan cepat: tandai barang menjadi Perlu Perbaikan, Rusak, atau Hilang tanpa mengisi ulang formulir.',
+          'Pencarian dan kategori: cari berdasarkan nama barang, lokasi, atau penyumbang, lalu saring per kategori seperti Elektronik, Perabot, atau Kebersihan.',
+          'Terbuka untuk warga: warga melihat daftar yang sama dari HP, sedangkan yang bisa menambah dan mengubah hanya admin.',
+          'Pinjam antar warga: di tab terpisah, warga bisa menawarkan barang pribadinya, misalnya bor atau tangga, lalu menandainya sedang dipinjam atau sudah kembali.',
+        ],
+      },
+      {
+        heading: 'Cara Menambah Barang Inventaris di DANAWARGA',
+        steps: [
+          'Masuk sebagai admin, lalu buka menu Inventaris.',
+          'Ketuk "Tambah", isi nama barang, jumlah, kondisi, dan lokasi penyimpanan.',
+          'Pilih asal barang. Kalau donasi, pilih nama warga yang menyumbang atau ketik namanya.',
+          'Tambahkan foto kalau ada, lalu simpan.',
+          'Kalau barangnya dibeli dari kas, catat juga pengeluarannya di menu Transaksi supaya saldo kas tetap sesuai.',
+        ],
+      },
+      {
+        heading: 'Yang Perlu Diketahui Sebelum Memakai',
+        bullets: [
+          'Menambah barang di Inventaris tidak mengurangi saldo kas. Pembeliannya dicatat terpisah sebagai pengeluaran.',
+          'Status dipinjam dan sudah kembali tersedia untuk barang pribadi warga. Untuk barang milik RT, tulis nama peminjamnya di kolom catatan.',
+          'Daftar inventaris dilihat langsung di aplikasi. Saat ini belum ada unduhan PDF khusus inventaris.',
+        ],
+      },
+    ],
+    comparisonTable: {
+      caption: 'Contoh Daftar Inventaris Barang RT',
+      polos: true,
+      headers: ['Nama Barang', 'Jumlah', 'Kondisi', 'Lokasi', 'Asal'],
+      rows: [
+        ['Tenda lipat 3x3 m', '2 unit', 'Bagus', 'Gudang posko', 'Beli dari kas'],
+        ['Kursi plastik', '50 buah', '47 bagus, 3 rusak', 'Gudang posko', 'Beli dari kas'],
+        ['Sound system', '1 set', 'Perlu perbaikan', 'Rumah ketua RT', 'Donasi warga'],
+        ['Tikar', '10 lembar', 'Bagus', 'Musala', 'Donasi warga'],
+        ['Mesin potong rumput', '1 unit', 'Bagus', 'Rumah seksi kebersihan', 'Beli dari kas'],
+        ['Tangga aluminium', '1 unit', 'Bagus', 'Pos ronda', 'Beli dari kas'],
+      ],
+    },
+    faqs: [
+      [
+        'Apa saja yang termasuk inventaris RT?',
+        'Semua barang tahan lama milik bersama, misalnya tenda, kursi, sound system, alat kebersihan, alat olahraga, dan perlengkapan pos ronda. Barang habis pakai seperti kantong sampah cukup dicatat sebagai pengeluaran kas.',
+      ],
+      [
+        'Bagaimana format buku inventaris RT yang sederhana?',
+        'Cukup buat kolom nama barang, jumlah, kondisi, lokasi penyimpanan, asal barang, dan tanggal diterima. Contohnya bisa dilihat pada tabel di halaman ini.',
+      ],
+      [
+        'Siapa yang bertanggung jawab mencatat inventaris RT?',
+        'Biasanya sekretaris atau seksi perlengkapan, sesuai kesepakatan pengurus. Yang penting ada satu orang yang memegang daftar utamanya. Di DANAWARGA, barang komunitas ditambah dan diubah oleh admin.',
+      ],
+      [
+        'Apakah aplikasi inventaris RT di DANAWARGA gratis?',
+        'Ya. Menu Inventaris gratis dan tidak membatasi jumlah barang. Menu ini tersedia bersama fitur iuran, kas, dan laporan.',
+      ],
+      [
+        'Apakah barang yang rusak atau hilang perlu dihapus dari daftar?',
+        'Sebaiknya jangan langsung dihapus. Tandai dulu sebagai rusak atau hilang, supaya warga dan pengurus berikutnya tahu riwayatnya. Hapus setelah pengurus sepakat.',
+      ],
+    ],
+    ctaPanel: {
+      judul: 'Mau Mulai Mendata Barang RT?',
+      isi: 'Masuk dengan akun demo, lalu buka menu Inventaris untuk melihat tampilannya. Bisa dicoba dari HP Android, iPhone, maupun laptop.',
+    },
+    related: [
+      '/aplikasi-bendahara-rt-rw-terlengkap',
+      '/contoh-laporan-kas-rt-bulanan',
+      '/aplikasi-data-warga-rt-digital',
+      '/sistem-informasi-manajemen-rt',
+      '/aplikasi-kas-masjid-gratis',
+      '/aplikasi-iuran-kas-rt-rw',
     ],
   },
   {
@@ -2108,6 +2238,7 @@ export const SEO_PAGES = [
     tldr:
       'DANAWARGA menghubungkan data warga dan keluarga langsung dengan status iuran, direktori, pengumuman, dan arsip komunitas sehingga serah terima pengurus lebih mudah.',
     related: [
+      '/pencatatan-inventaris-barang-rt',
       '/sistem-informasi-manajemen-rt',
       '/aplikasi-iuran-kas-rt-rw',
       '/aplikasi-rt-pintar',
@@ -2129,6 +2260,7 @@ export const SEO_PAGES = [
     tldr:
       'DANAWARGA dapat dipakai sebagai sistem informasi manajemen RT bertahap: mulai dari data warga, iuran bulanan, dan kas RT, lalu aktifkan simpan pinjam, arisan, polling, dan arsip digital saat dibutuhkan.',
     related: [
+      '/pencatatan-inventaris-barang-rt',
       '/aplikasi-data-warga-rt-digital',
       '/aplikasi-rt-pintar',
       '/aplikasi-iuran-kas-rt-rw',

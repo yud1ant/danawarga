@@ -282,6 +282,25 @@ export const loadMembershipsToCache = async (accountId, { membershipsDb } = {}) 
   return memberships;
 };
 
+const loadSettingsNames = async (tenantIds) => {
+  try {
+    const { isSupabaseConfigured, supabase } = await import('./supabase');
+    if (!tenantIds.length || !isSupabaseConfigured()) return new Map();
+    const { data } = await supabase.from('settings').select('tenant_id, nama_komunitas').in('tenant_id', tenantIds);
+    return new Map((data || []).map(row => [row.tenant_id, row.nama_komunitas || '']));
+  } catch {
+    return new Map();
+  }
+};
+
+// Hasil login (daftar komunitas + data diri) dipakai ulang di Hub, tidak diunduh dua kali.
+const IDENTITAS_SEGAR_MS = 60 * 1000;
+let identitasSegar = { akun: null, pada: 0 };
+export const tandaiIdentitasSegar = (accountId) => { identitasSegar = { akun: accountId || null, pada: Date.now() }; };
+export const identitasMasihSegar = (accountId) => (
+  !!accountId && identitasSegar.akun === accountId && Date.now() - identitasSegar.pada < IDENTITAS_SEGAR_MS
+);
+
 export const cacheCommunitiesForMemberships = async (memberships = [], { komunitasDb } = {}) => {
   if (!komunitasDb) {
     throw new Error('komunitasDb is required');
@@ -294,33 +313,21 @@ export const cacheCommunitiesForMemberships = async (memberships = [], { komunit
   const existingById = new Map(existingCommunities.map(community => [community.id, community]));
   const nextById = new Map(existingById);
 
+  // Satu permintaan untuk semua komunitas (dulu dua permintaan per komunitas, berurutan).
+  const tenantIds = [...new Set(activeMemberships.map(membership => membership.tenant_id).filter(Boolean))];
+  const belumDikenal = tenantIds.filter(id => !existingById.has(id));
+  const [serverCommunities, settingsNames] = await Promise.all([
+    belumDikenal.length ? komunitasDb.getByIds(belumDikenal).catch(() => []) : [],
+    loadSettingsNames(tenantIds),
+  ]);
+  const serverById = new Map((serverCommunities || []).map(community => [community.id, community]));
+
   for (const membership of activeMemberships) {
     const tenantId = membership.tenant_id;
     if (!tenantId) continue;
 
-    let community = existingById.get(tenantId);
-    if (!community) {
-      try {
-        community = await komunitasDb.getById(tenantId);
-      } catch {
-        community = null;
-      }
-    }
-
-    let settingsName = '';
-    try {
-      const { isSupabaseConfigured, supabase } = await import('./supabase');
-      if (isSupabaseConfigured()) {
-        const { data } = await supabase
-          .from('settings')
-          .select('nama_komunitas')
-          .eq('tenant_id', tenantId)
-          .maybeSingle();
-        settingsName = data?.nama_komunitas || '';
-      }
-    } catch {
-      settingsName = '';
-    }
+    const community = existingById.get(tenantId) || serverById.get(tenantId) || null;
+    const settingsName = settingsNames.get(tenantId) || '';
 
     const existingName = existingById.get(tenantId)?.nama || '';
     const communityName = community?.nama || '';
@@ -347,30 +354,32 @@ export const cacheCommunitiesForMemberships = async (memberships = [], { komunit
   return nextCommunities;
 };
 
-export const cacheWargaForMemberships = async (memberships = [], { wargaDb } = {}) => {
+// Hanya baris warga milik akun ini di tiap komunitasnya, bukan daftar warga lengkap.
+// Daftar lengkap dimuat (dan disimpan) saat komunitasnya dibuka, lihat setActiveCommunityId.
+export const cacheDiriForMemberships = async (memberships = [], { wargaDb } = {}) => {
   if (!wargaDb) {
     throw new Error('wargaDb is required');
   }
 
-  const tenantIds = Array.from(new Set(
-    memberships
-      .filter(isApprovedActiveMembership)
-      .map(membership => membership.tenant_id)
-      .filter(Boolean)
-  ));
-
-  const results = {};
-  for (const tenantId of tenantIds) {
-    try {
-      const wargaList = await wargaDb.getByTenant(tenantId);
-      writeJson(`dw_${tenantId}_warga`, wargaList);
-      results[tenantId] = wargaList;
-    } catch {
-      results[tenantId] = null;
-    }
+  const milikSaya = memberships.filter(m => isApprovedActiveMembership(m) && m.tenant_id && m.warga_id);
+  if (!milikSaya.length) return;
+  let rows;
+  try {
+    rows = await wargaDb.getByIds([...new Set(milikSaya.map(m => m.warga_id))]);
+  } catch {
+    return; // gagal membaca: salinan di HP dibiarkan
   }
 
-  return results;
+  milikSaya.forEach(({ tenant_id: tenantId, warga_id: wargaId }) => {
+    const saya = withoutPassword((rows || []).find(row => row.id === wargaId && row.tenant_id === tenantId));
+    const lama = getTenantWargaList(tenantId);
+    const ada = lama.some(row => row?.id === wargaId);
+    if (!saya && !ada) return;
+    const baru = saya
+      ? (ada ? lama.map(row => (row?.id === wargaId ? saya : row)) : [...lama, saya])
+      : lama.filter(row => row?.id !== wargaId); // sudah tidak ada di server
+    writeJson(`dw_${tenantId}_warga`, baru);
+  });
 };
 
 export const backfillLocalIdentityFromWarga = () => {

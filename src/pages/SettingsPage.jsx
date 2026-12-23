@@ -204,7 +204,6 @@ const SECTION_TITLES = {
   info: 'Tentang, FAQ, dan syarat',
   password: 'Ganti password',
   pengurus: 'Pengurus',
-  bahaya: 'Zona berbahaya',
   panduan: 'Panduan pengaturan',
 };
 
@@ -416,7 +415,6 @@ function SettingsForm() {
   const [section, setSection] = useState(() => sectionFromParam(searchParams.get('tab')));
   const activeTab = section;
   const pengingatSiap = usePengingatSiap();
-  const [backingUp, setBackingUp] = useState(false);
   // Bunga pinjaman: layar penjelasan wajib sebelum dinyalakan + cek kolom SQL 34.
   const [bungaInfo, setBungaInfo] = useState(false);
   const [bungaSiap, setBungaSiap] = useState(isSupabaseConfigured ? null : true); // null=cek, true=SQL 34 ada, false=belum
@@ -609,23 +607,6 @@ function SettingsForm() {
 
 
 
-  const handleFullReset = async () => {
-    const resetPass = window.prompt('Masukkan password reset untuk melanjutkan.');
-    if (resetPass !== 'DANAWARGA-DEV-2026') {
-      setToast('Password reset tidak sesuai.', 'error');
-      return;
-    }
-    if (!window.confirm('🚨 PERINGATAN KERAS: Semua data transaksi, pinjaman, penarikan, dan saldo akan DIHAPUS PERMANEN. Daftar warga dan pengaturan tidak akan dihapus. Lanjutkan?')) return;
-    const { resetFinancialData } = useAppStore.getState();
-    const resetResult = await resetFinancialData();
-    if (resetResult?.success === false) {
-      setToast(resetResult.msg || 'Reset ditolak.', 'error');
-      return;
-    }
-    setToast('Seluruh data keuangan telah direset.', 'info');
-    window.location.reload();
-  };
-
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       {/* ── Header ── */}
@@ -680,7 +661,6 @@ function SettingsForm() {
             <SettingsMenuRow icon="🔑" tint="gray" title="Pengurus" desc="Tambah, serahkan, atau cabut admin" onClick={() => openSection('pengurus')} />
             <SettingsMenuRow icon="🔐" tint="gray" title="Ganti password" desc="Password untuk masuk DANAWARGA" onClick={() => openSection('password')} />
             <SettingsMenuRow icon="💾" tint="gray" title="Backup data" desc="Unduh salinan data komunitas" onClick={() => navigate('/backup')} />
-            <SettingsMenuRow icon="⚠️" tint="red" title="Zona berbahaya" desc="Reset seluruh transaksi" danger onClick={() => openSection('bahaya')} />
           </SettingsMenuGroup>
 
           <SettingsMenuGroup title="Bantuan">
@@ -1713,83 +1693,8 @@ function SettingsForm() {
       {activeTab === 'pengurus' && <PengurusSection />}
 
       {/* ── TAB SISTEM ── */}
-      {['password', 'bahaya'].includes(activeTab) && (
+      {activeTab === 'password' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-          {SHOW_HIDDEN_SETTINGS_SECTIONS && (
-          <div className="card" style={{ padding: 24 }}>
-            <h3 className="sec-title" style={{ padding: 0, background: 'none', border: 'none', marginBottom: 8 }}>💾 Backup & Restore Data</h3>
-            <div style={{ fontSize: 13, color: '#64748b', marginBottom: 16, lineHeight: 1.6 }}>
-              Unduh seluruh data komunitas Anda ke dalam satu file JSON. Gunakan file ini untuk cadangan offline atau migrasi data antar perangkat.
-            </div>
-            
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <div style={{ padding: 16, border: '1px solid #e2e8f0', borderRadius: 12, background: '#f8fafc' }}>
-                <div style={{ fontWeight: 800, fontSize: 14, marginBottom: 4 }}>Unduh Cadangan Cloud</div>
-                <div style={{ fontSize: 12, color: '#64748b', marginBottom: 12 }}>Mengambil data terbaru langsung dari Supabase Cloud untuk dijadikan cadangan.</div>
-                <button 
-                  className="btn-primary" 
-                  disabled={backingUp}
-                  onClick={async () => {
-                    setBackingUp(true);
-                    try {
-                      const { exportFullData } = useAppStore.getState();
-                      const result = await exportFullData();
-                      if (result) {
-                        setToast(`Berhasil! Backup (${result.source}) disimpan sebagai: ${result.fileName}`);
-                      }
-                    } catch {
-                      setToast('Gagal melakukan backup', 'error');
-                    }
-                    setBackingUp(false);
-                  }}
-                  style={{ background: '#0f172a' }}
-                >
-                  {backingUp ? '⏳ Sedang Mengambil Data...' : '📥 Download Backup Cloud (.json)'}
-                </button>
-              </div>
-
-              <div style={{ padding: 16, border: '1px solid #e2e8f0', borderRadius: 12, background: '#fffbeb' }}>
-                <div style={{ fontWeight: 800, fontSize: 14, marginBottom: 4, color: '#92400e' }}>Pulihkan dari Cadangan</div>
-                <div style={{ fontSize: 12, color: '#92400e', marginBottom: 12 }}>Pilih file .json cadangan Anda untuk memulihkan seluruh data. <strong>Hati-hati: Data saat ini akan ditimpa!</strong></div>
-                <input 
-                  type="file" 
-                  accept=".json"
-                  onChange={async (e) => {
-                    const file = e.target.files[0];
-                    if (!file) return;
-                    
-                    if (!window.confirm('🚨 PERINGATAN: Memulihkan data akan MENGHAPUS & MENIMPA seluruh data saat ini di browser dan di Cloud Supabase. Lanjutkan?')) {
-                      e.target.value = '';
-                      return;
-                    }
-
-                    const reader = new FileReader();
-                    reader.onload = async (event) => {
-                      try {
-                        const json = JSON.parse(event.target.result);
-                        const { importFullData } = useAppStore.getState();
-                        const res = await importFullData(json);
-                        
-                        if (res.success) {
-                          alert('✅ Data berhasil dipulihkan! Halaman akan dimuat ulang.');
-                          window.location.reload();
-                        } else {
-                          alert(`❌ Gagal: ${res.msg}`);
-                        }
-                      } catch {
-                        alert('❌ Error: Format file tidak valid.');
-                      }
-                    };
-                    reader.readAsText(file);
-                  }}
-                  style={{ fontSize: 12, cursor: 'pointer' }} 
-                />
-              </div>
-            </div>
-          </div>
-          )}
-
-          {activeTab === 'password' && (
           <div className="card" style={{ padding: 24 }}>
             <h3 className="sec-title" style={{ padding: 0, background: 'none', border: 'none', marginBottom: 8 }}>Ganti Password Login</h3>
             <div style={{ fontSize: 13, color: '#64748b', marginBottom: 16, lineHeight: 1.6 }}>
@@ -1797,20 +1702,6 @@ function SettingsForm() {
             </div>
             <button className="btn-primary" onClick={() => useAppStore.getState().setModal({ type: 'ganti_password' })}>🔐 Ganti Password</button>
           </div>
-          )}
-
-          {activeTab === 'bahaya' && (
-          <div className="card" style={{ padding: 24 }}>
-            <div style={{ border: '1px solid #fecdd3', background: '#fff1f2', borderRadius: 14, padding: '12px 14px', color: '#be123c', fontSize: 13, lineHeight: 1.6, marginBottom: 16 }}>
-              ⚠️ Tindakan di halaman ini menghapus data dan tidak bisa dibatalkan. Unduh backup dulu sebelum melanjutkan.
-            </div>
-            <h3 className="sec-title" style={{ padding: 0, background: 'none', border: 'none', marginBottom: 8, color: '#be123c' }}>Reset seluruh transaksi (mulai dari nol)</h3>
-            <div style={{ fontSize: 13, color: '#64748b', marginBottom: 16, lineHeight: 1.6 }}>
-              Hapus semua riwayat transaksi, pinjaman, dan penarikan. Gunakan jika ingin memulai pembukuan baru yang benar-benar bersih. Tindakan ini memerlukan password reset khusus dan <strong>tidak bisa dibatalkan!</strong>
-            </div>
-            <button className="btn-danger" onClick={handleFullReset} style={{ background: '#be123c' }}>🔥 Reset Seluruh Data Transaksi</button>
-          </div>
-          )}
         </div>
       )}
 
