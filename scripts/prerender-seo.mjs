@@ -18,6 +18,7 @@ import {
   pageHref,
   pageUrl,
 } from '../src/seo/seoCatalog.js';
+import { daftarPanduan } from '../src/seo/panduan.js';
 
 const ROOT_DIR = process.cwd();
 const DIST_DIR = path.join(ROOT_DIR, 'dist');
@@ -87,6 +88,7 @@ function renderSemanticBody(page) {
         `<a href="/aplikasi-iuran-kas-rt-rw/" style="color:#334155">Iuran RT Gratis</a>` +
         `<a href="/aplikasi-iuran-bulanan-warga/" style="color:#334155">Iuran Bulanan</a>` +
         `<a href="/download-aplikasi-rt/" style="color:#334155">Download Aplikasi RT</a>` +
+        `<a href="/panduan/" style="color:#334155">Semua Panduan</a>` +
         `<a href="/login/" style="color:#334155">Masuk</a>` +
         `</nav>`,
     );
@@ -100,8 +102,8 @@ function renderSemanticBody(page) {
 
   if (page.tldr) {
     parts.push(
-      `<aside aria-label="Jawaban singkat" style="border-left:4px solid #dc2626;background:#fef2f2;padding:14px 16px;border-radius:8px;margin:0 0 24px">` +
-        `<strong>Jawaban Singkat:</strong> ${escapeHtml(page.tldr)}` +
+      `<aside aria-label="${escapeHtml(page.labelRingkasan || 'Jawaban singkat')}" style="border-left:4px solid #dc2626;background:#fef2f2;padding:14px 16px;border-radius:8px;margin:0 0 24px">` +
+        `<strong>${escapeHtml(page.labelRingkasan || 'Jawaban Singkat')}:</strong> ${escapeHtml(page.tldr)}` +
         `</aside>`,
     );
   }
@@ -121,6 +123,7 @@ function renderSemanticBody(page) {
       if (Array.isArray(section.steps)) {
         parts.push(`<ol>${section.steps.map(s => `<li>${escapeHtml(s)}</li>`).join('')}</ol>`);
       }
+      if (section.catatan) parts.push(`<p>${escapeHtml(section.catatan)}</p>`);
       if (Array.isArray(section.quoteBoxes)) {
         for (const box of section.quoteBoxes) {
           parts.push(
@@ -132,6 +135,16 @@ function renderSemanticBody(page) {
         }
       }
       parts.push(`</section>`);
+    }
+  }
+
+  if (page.daftarPanduan) {
+    for (const kelompok of daftarPanduan()) {
+      parts.push(`<section id="${escapeHtml(kelompok.id)}"><h2 style="font-size:22px;margin:24px 0 10px">${escapeHtml(kelompok.judul)}</h2><ul>`);
+      for (const p of kelompok.isi) {
+        parts.push(`<li><a href="${escapeHtml(pageHref(p.path))}">${escapeHtml(p.shortTitle || p.title)}</a>: ${escapeHtml(p.description)}</li>`);
+      }
+      parts.push(`</ul></section>`);
     }
   }
 

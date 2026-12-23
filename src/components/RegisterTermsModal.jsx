@@ -125,6 +125,7 @@ export default function RegisterTermsModal({ onClose, onContinue }) {
               <p style={paragraphStyle}>4.2 DANAWARGA berkomitmen untuk tidak menjual atau menyebarkan data komunitas kepada pihak ketiga tanpa izin.</p>
               <p style={paragraphStyle}>4.3 DANAWARGA berhak menggunakan data secara agregat dan anonim untuk keperluan pengembangan layanan.</p>
               <p style={paragraphStyle}>4.4 Admin Komunitas wajib memperoleh persetujuan dari anggota sebelum memasukkan data pribadi mereka ke dalam platform.</p>
+              <p style={paragraphStyle}>4.5 Penjelasan lengkapnya ada di <a href="/kebijakan-privasi/" target="_blank" rel="noopener" style={{ color: '#2563eb', fontWeight: 800 }}>Kebijakan Privasi</a>.</p>
             </section>
 
             <section>
@@ -170,7 +171,7 @@ export default function RegisterTermsModal({ onClose, onContinue }) {
             </section>
 
             <p style={{ ...paragraphStyle, fontStyle: 'italic', marginBottom: 0 }}>
-              Untuk sementara, pengembang DANAWARGA tidak menerima pertanyaan, masukan, atau kritikan karena sedang terlalu sibuk terlihat produktif. Namun, jika Anda tetap memaksa, Anda dapat menghubungi kami <a href={`mailto:${CONTACT_EMAIL}`} style={{ color: '#2563eb', fontWeight: 800 }}>di sini</a>.
+              Ada pertanyaan atau kendala? Hubungi pengembang DANAWARGA lewat <a href={`mailto:${CONTACT_EMAIL}`} style={{ color: '#2563eb', fontWeight: 800 }}>{CONTACT_EMAIL}</a>.
             </p>
 
             <label

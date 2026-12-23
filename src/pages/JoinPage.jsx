@@ -339,6 +339,10 @@ export default function JoinPage() {
               {submitting ? 'Mengirim...' : 'Kirim Permintaan Bergabung'}
             </button>
 
+            <p style={{ textAlign: 'center', margin: '10px 0 0', fontSize: 12, lineHeight: 1.6, color: '#64748b' }}>
+              Data ini dilihat oleh pengurus komunitas. Baca <a href="/kebijakan-privasi/" target="_blank" rel="noopener" style={{ color: '#2563eb', fontWeight: 700 }}>Kebijakan Privasi</a>.
+            </p>
+
             <div style={{ textAlign: 'center', marginTop: 20, fontSize: 13, color: '#64748b' }}>
               Sudah punya akun? <Link to="/login" style={{ color: '#2563eb', fontWeight: 700, textDecoration: 'none' }}>Masuk di sini</Link>
             </div>

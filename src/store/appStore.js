@@ -2979,7 +2979,8 @@ const useAppStore = create((set, get) => ({
     };
     const stopWriteListener = subscribeFinancialWrites(({ tenantId, pending, error }) => {
       if (tenantId !== id || get().activeCommunityId !== id) return;
-      if (error && !error.shownByCaller) alert('Perubahan keuangan belum tersimpan. Data akan dimuat ulang dari server. Periksa koneksi dan coba lagi.');
+      // Penolakan kunci (SQL 46) sudah punya pesan sendiri di AppLayout.
+      if (error && !error.shownByCaller && error.hint !== 'kunci_uang') alert('Perubahan keuangan belum tersimpan. Data akan dimuat ulang dari server. Periksa koneksi dan coba lagi.');
       if (!pending) scheduleRefresh();
     });
     const unsubscribe = subscribeToChanges(id, (table, eventType, newRow, oldRow) => {

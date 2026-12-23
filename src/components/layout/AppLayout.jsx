@@ -14,6 +14,7 @@ import { platformInfo } from '../../lib/passwordAuth';
 import PasswordReminderBanner from '../PasswordReminderBanner';
 import IdentityBanner from '../IdentityBanner';
 import IdentityGate from '../IdentityGate';
+import { EVENT_DITOLAK } from '../../lib/penolakanServer';
 import { hiddenTabIds, isSimpananSaja } from '../../lib/fiturKomunitas';
 import CatatFab from '../CatatFab';
 import { readFabPref, readPfActive } from '../../lib/keuanganPribadi';
@@ -329,6 +330,25 @@ export default function AppLayout() {
   // Banner kartu identitas (Fase B Tahap 1); saat tampil, pengingat password ditahan dulu.
   const [identityBannerVisible, setIdentityBannerVisible] = useState(false);
   const [identityGateVisible, setIdentityGateVisible] = useState(false);
+
+  // Simpanan ditolak server (kunci tabel uang, SQL 46): beri tahu sekali, lalu muat ulang data
+  // supaya yang belum tersimpan tidak terlihat seolah-olah sudah masuk.
+  useEffect(() => {
+    let timer = null;
+    const ditolak = (event) => {
+      if (timer) return;
+      timer = window.setTimeout(() => {
+        timer = null;
+        alert(event.detail?.pesan || 'Belum tersimpan: ditolak server.');
+        Promise.resolve(useAppStore.getState().refreshCommunityFromCloud?.()).catch(() => {});
+      }, 600);
+    };
+    window.addEventListener(EVENT_DITOLAK, ditolak);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener(EVENT_DITOLAK, ditolak);
+    };
+  }, []);
 
   const [dismissedBcs, setDismissedBcs] = useState(() => {
     try {

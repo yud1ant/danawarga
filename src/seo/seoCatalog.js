@@ -63,7 +63,7 @@ export const HOME_COMPARISON_TABLE = {
 export const LANDING_FAQS = [
   [
     'Apakah ada aplikasi iuran RT gratis yang bisa dipakai tanpa biaya langganan?',
-    'Ya. DANAWARGA adalah aplikasi iuran RT gratis untuk fitur inti seperti pencatatan iuran warga, kas masuk-keluar, daftar tunggakan, laporan PDF dengan tanda tangan QR, data warga, arisan, dan simpan pinjam komunitas. Tidak ada biaya langganan wajib untuk memulai.',
+    'Ya. DANAWARGA adalah aplikasi iuran RT gratis untuk semua fitur, termasuk pencatatan iuran warga, kas masuk-keluar, daftar tunggakan, laporan PDF dengan tanda tangan QR, data warga, arisan, dan simpan pinjam komunitas. Tidak ada biaya langganan.',
   ],
   [
     'Kenapa DANAWARGA gratis? Apakah ada jebakan biaya atau pinjol?',
@@ -326,6 +326,7 @@ export const SEO_PAGES = [
     comparisonTable: HOME_COMPARISON_TABLE,
     faqs: LANDING_FAQS,
     related: [
+      '/panduan',
       '/aplikasi-iuran-kas-rt-rw',
       '/aplikasi-iuran-online',
       '/aplikasi-iuran-bulanan-warga',
@@ -381,7 +382,7 @@ export const SEO_PAGES = [
     faqs: [
       [
         'Apakah aplikasi iuran bulanan DANAWARGA gratis untuk RT/RW?',
-        'Ya. Fitur inti pencatatan pembayaran iuran warga, tagihan bulanan, daftar tunggakan, kas RT/RW, dan laporan PDF bertanda tangan QR di DANAWARGA gratis (Rp 0) tanpa biaya langganan, tanpa batas anggota, dan tanpa biaya transaksi/MDR.',
+        'Ya. Pencatatan pembayaran iuran warga, tagihan bulanan, daftar tunggakan, kas RT/RW, dan laporan PDF bertanda tangan QR di DANAWARGA gratis (Rp 0) tanpa biaya langganan, tanpa batas anggota, dan tanpa biaya transaksi/MDR.',
       ],
       [
         'Apakah pembayaran iuran warga lewat transfer atau QRIS terverifikasi otomatis?',
@@ -467,7 +468,7 @@ export const SEO_PAGES = [
     faqs: [
       [
         'Apakah download aplikasi RT DANAWARGA benar-benar gratis?',
-        'Ya, memasang DANAWARGA di Android, iPhone, maupun laptop 100% gratis tanpa biaya langganan untuk fitur inti komunitas.',
+        'Ya, memasang DANAWARGA di Android, iPhone, maupun laptop 100% gratis tanpa biaya langganan.',
       ],
       [
         'Apakah DANAWARGA tersedia di Google Play Store atau App Store?',
@@ -550,7 +551,7 @@ export const SEO_PAGES = [
     faqs: [
       [
         'Apakah aplikasi iuran IPL dan perumahan DANAWARGA benar-benar gratis tanpa biaya per rumah?',
-        'Ya. DANAWARGA gratis (Rp 0) tanpa biaya langganan bulanan, tanpa biaya per rumah/unit, tanpa batas jumlah KK maupun transaksi, dan tanpa masa uji coba (trial). Seluruh fitur inti seperti tagihan IPL, keamanan, sampah, tunggakan, Multi Payment, dan laporan PDF bertanda tangan QR bisa dipakai penuh.',
+        'Ya. DANAWARGA gratis (Rp 0) tanpa biaya langganan bulanan, tanpa biaya per rumah/unit, tanpa batas jumlah KK maupun transaksi, dan tanpa masa uji coba (trial). Semua fitur, termasuk tagihan IPL, keamanan, sampah, tunggakan, Multi Payment, dan laporan PDF bertanda tangan QR bisa dipakai penuh.',
       ],
       [
         'Apakah pembayaran transfer atau QRIS di aplikasi iuran IPL terverifikasi otomatis?',
@@ -631,7 +632,7 @@ export const SEO_PAGES = [
     faqs: [
       [
         'Apakah aplikasi kas masjid DANAWARGA benar-benar gratis?',
-        'Ya. Takmir masjid dan mushola dapat memakai fitur inti pencatatan kas, donasi, pengeluaran dengan bukti, inventaris, dan laporan PDF gratis tanpa biaya langganan.',
+        'Ya. Takmir masjid dan mushola dapat memakai pencatatan kas, donasi, pengeluaran dengan bukti, inventaris, dan laporan PDF gratis tanpa biaya langganan.',
       ],
       [
         'Apakah masjid wajib memakai fitur iuran bulanan atau simpan pinjam?',
@@ -715,6 +716,8 @@ export const SEO_PAGES = [
       ],
     ],
     related: [
+      '/contoh-laporan-pertanggungjawaban-bendahara-rt',
+      '/tugas-bendahara-rt',
       '/aplikasi-bendahara-rt-rw-terlengkap',
       '/buku-kas-rt-excel',
       '/aplikasi-iuran-kas-rt-rw',
@@ -861,6 +864,7 @@ export const SEO_PAGES = [
       ],
     ],
     related: [
+      '/cara-mengatasi-warga-menunggak-iuran-rt',
       '/aplikasi-pengingat-tagihan-iuran-otomatis',
       '/aplikasi-iuran-bulanan-warga',
       '/contoh-laporan-kas-rt-bulanan',
@@ -913,7 +917,7 @@ export const SEO_PAGES = [
         ['Lampiran bukti transfer / nota', 'Harus disimpan di folder terpisah', 'Langsung menempel di transaksi'],
         ['Transparansi mandiri ke warga', 'Perlu ekspor & kirim manual', 'Warga bisa cek status dari akun'],
         ['Fitur arisan & simpan pinjam', 'Buat sheet terpisah rumit', 'Sudah terintegrasi opsional'],
-        ['Biaya', 'Gratis (Sheets)', 'Gratis untuk fitur inti'],
+        ['Biaya', 'Gratis (Sheets)', 'Gratis untuk semua fitur'],
       ],
     },
     faqs: [
@@ -1030,7 +1034,7 @@ export const SEO_PAGES = [
         ['Pantau cicilan telat', 'Cek satu per satu', 'Penanda tunggakan & kunci pinjaman'],
         ['Transparansi sisa pinjaman', 'Tanya bendahara tiap bulan', 'Anggota cek Kartu Pinjaman dari HP'],
         ['Laporan keuangan rapat anggota', 'Rekap ulang beberapa hari', 'Rekap & ekspor PDF bertanda tangan QR'],
-        ['Biaya aplikasi', 'Gratis', 'Gratis untuk fitur inti'],
+        ['Biaya aplikasi', 'Gratis', 'Gratis untuk semua fitur'],
       ],
     },
     faqs: [
@@ -1048,6 +1052,7 @@ export const SEO_PAGES = [
       ],
     ],
     related: [
+      '/contoh-perhitungan-bunga-simpan-pinjam-rt',
       '/aplikasi-simpan-pinjam-warga',
       '/danawarga-bukan-aplikasi-pinjol',
       '/aplikasi-kas-paguyuban-gratis',
@@ -1104,7 +1109,7 @@ export const SEO_PAGES = [
     faqs: [
       [
         'Apakah aplikasi kas paguyuban DANAWARGA gratis?',
-        'Ya. Fitur inti pencatatan anggota, iuran, kas kegiatan, arisan, donasi, polling, dan laporan PDF dapat dipakai gratis.',
+        'Ya. Pencatatan anggota, iuran, kas kegiatan, arisan, donasi, polling, dan laporan PDF dapat dipakai gratis.',
       ],
       [
         'Bisakah istilah "Warga" diganti sesuai jenis paguyuban?',
@@ -1116,6 +1121,7 @@ export const SEO_PAGES = [
       ],
     ],
     related: [
+      '/aplikasi-kas-pkk-dasawisma',
       '/aplikasi-iuran-anggota',
       '/aplikasi-arisan-gratis',
       '/aplikasi-kocok-arisan-online',
@@ -1237,6 +1243,9 @@ export const SEO_PAGES = [
       ],
     ],
     related: [
+      '/aplikasi-rt-gratis-proyek-sosial',
+      '/tugas-bendahara-rt',
+      '/contoh-laporan-pertanggungjawaban-bendahara-rt',
       '/pencatatan-inventaris-barang-rt',
       '/aplikasi-pengingat-tagihan-iuran-otomatis',
       '/danaku-aplikasi-catatan-keuangan-pribadi',
@@ -1363,6 +1372,7 @@ export const SEO_PAGES = [
       ],
     ],
     related: [
+      '/cara-mengatasi-warga-menunggak-iuran-rt',
       '/contoh-pesan-tagih-iuran-rt-wa',
       '/aplikasi-iuran-bulanan-warga',
       '/aplikasi-bendahara-rt-rw-terlengkap',
@@ -1608,12 +1618,859 @@ export const SEO_PAGES = [
       isi: 'Masuk dengan akun demo, lalu buka menu Inventaris untuk melihat tampilannya. Bisa dicoba dari HP Android, iPhone, maupun laptop.',
     },
     related: [
+      '/contoh-berita-acara-serah-terima-bendahara-rt',
       '/aplikasi-bendahara-rt-rw-terlengkap',
       '/contoh-laporan-kas-rt-bulanan',
       '/aplikasi-data-warga-rt-digital',
       '/sistem-informasi-manajemen-rt',
       '/aplikasi-kas-masjid-gratis',
       '/aplikasi-iuran-kas-rt-rw',
+    ],
+  },
+  {
+    path: '/contoh-laporan-pertanggungjawaban-bendahara-rt',
+    group: 'Panduan',
+    type: 'article',
+    title: 'Contoh Laporan Pertanggungjawaban Bendahara RT (LPJ)',
+    shortTitle: 'Contoh LPJ Bendahara RT',
+    description:
+      'Contoh laporan pertanggungjawaban bendahara RT akhir tahun: susunan isi, tabel rekap kas setahun, naskah siap salin, dan cara menyiapkannya dari HP.',
+    datePublished: '2026-12-23',
+    dateModified: '2026-12-23',
+    changefreq: 'weekly',
+    priority: '0.9',
+    eyebrow: 'LPJ Bendahara RT',
+    tldr:
+      'Laporan pertanggungjawaban bendahara RT berisi saldo awal tahun, total pemasukan, total pengeluaran, saldo akhir, tunggakan iuran, dan bukti pendukung selama satu masa laporan. Rumusnya: saldo awal ditambah pemasukan dikurangi pengeluaran harus sama dengan uang yang benar-benar ada di kas dan rekening. Contoh tabel dan naskahnya bisa disalin di halaman ini.',
+    sections: [
+      {
+        heading: 'Apa Bedanya LPJ dengan Laporan Kas Bulanan?',
+        paragraphs: [
+          'Laporan kas bulanan menjawab pertanyaan "bulan ini uangnya ke mana". LPJ merangkum satu masa penuh, biasanya satu tahun atau satu periode kepengurusan, lalu disampaikan di depan warga untuk disetujui.',
+          'Karena dibaca banyak orang dalam waktu singkat, LPJ sebaiknya ringkas. Rincian setiap transaksi cukup menjadi lampiran.',
+        ],
+      },
+      {
+        heading: 'Isi LPJ Bendahara RT',
+        daftarFitur: true,
+        bullets: [
+          'Pembuka: nama RT, masa laporan, dan nama bendahara.',
+          'Saldo awal: uang yang diterima di awal masa laporan, dipisah antara kas tunai dan rekening.',
+          'Pemasukan: jumlah per sumber, misalnya iuran bulanan, donasi, dan pemasukan lain.',
+          'Pengeluaran: jumlah per keperluan, misalnya keamanan, kebersihan, dan kegiatan 17 Agustus.',
+          'Saldo akhir: hasil hitungan, dicocokkan dengan uang tunai dan saldo rekening pada tanggal yang sama.',
+          'Tunggakan dan kewajiban: iuran yang belum masuk serta tagihan yang belum dibayar RT.',
+          'Lampiran: rincian transaksi, foto nota, dan cetakan mutasi rekening.',
+          'Pengesahan: tanda tangan bendahara dan ketua RT, ditambah saksi kalau diperlukan.',
+        ],
+      },
+      {
+        heading: 'Cara Menyusun LPJ Bendahara RT',
+        steps: [
+          'Tentukan tanggal tutup buku, misalnya 31 Desember. Transaksi setelah tanggal itu masuk laporan berikutnya.',
+          'Hitung uang tunai dan cek saldo rekening pada tanggal tersebut.',
+          'Jumlahkan pemasukan dan pengeluaran per kelompok, bukan per transaksi.',
+          'Hitung saldo akhir, lalu cocokkan dengan uang yang ada. Kalau berbeda, cari sebabnya sebelum laporan dibagikan.',
+          'Tulis tunggakan dalam jumlah total. Nama warganya cukup dibahas dengan pengurus atau langsung dengan yang bersangkutan.',
+          'Minta satu orang selain bendahara memeriksa hitungan dan notanya.',
+          'Bagikan ringkasannya ke warga beberapa hari sebelum rapat, supaya ada waktu untuk membaca.',
+        ],
+      },
+      {
+        heading: 'Naskah LPJ Bendahara RT Siap Salin',
+        paragraphs: ['Ganti bagian dalam kurung siku dengan data RT Anda. Angkanya mengikuti contoh tabel di halaman ini.'],
+        quoteBoxes: [
+          {
+            title: 'Contoh Naskah LPJ Akhir Tahun',
+            tombol: 'Salin Naskah',
+            text: `LAPORAN PERTANGGUNGJAWABAN BENDAHARA
+RT [05] RW [03], [Nama Lingkungan]
+Masa laporan: 1 Januari s.d. 31 Desember 2026
+
+Bapak/Ibu warga RT [05] yang kami hormati,
+
+Bersama ini kami sampaikan laporan keuangan RT selama tahun 2026:
+
+Saldo awal 1 Januari 2026: Rp4.250.000
+Total pemasukan: Rp26.900.000
+Total pengeluaran: Rp24.900.000
+Saldo akhir 31 Desember 2026: Rp6.250.000
+
+Saldo akhir tersimpan di:
+- Rekening RT: Rp5.500.000
+- Kas tunai: Rp750.000
+
+Iuran warga yang belum diterima per 31 Desember 2026: Rp1.200.000.
+
+Rincian transaksi dan bukti nota terlampir dan dapat diperiksa warga.
+Demikian laporan ini kami buat dengan sebenarnya. Atas kepercayaan Bapak/Ibu, kami ucapkan terima kasih.
+
+[Kota], [tanggal]
+
+Bendahara RT              Mengetahui, Ketua RT
+
+
+([Nama])                  ([Nama])`,
+          },
+        ],
+      },
+      {
+        heading: 'Menyiapkan Bahan LPJ di DANAWARGA',
+        paragraphs: [
+          'Kalau transaksi sudah dicatat sepanjang tahun, bahan LPJ tinggal diambil dari menu Laporan:',
+        ],
+        steps: [
+          'Buka menu Laporan, pilih laporan kas, lalu pilih periode "Tahun ini". Rentang bulan juga bisa ditentukan sendiri.',
+          'Periksa saldo awal, pemasukan, pengeluaran, dan saldo akhir setiap dompet dana.',
+          'Buka laporan tunggakan untuk melihat iuran yang belum diterima.',
+          'Unduh PDF ringkas untuk warga dan PDF rinci sebagai lampiran.',
+          'Kalau RT punya arisan atau simpan pinjam, unduh laporannya terpisah. Keduanya tidak digabung ke laporan kas.',
+        ],
+      },
+      {
+        heading: 'Kesalahan yang Sering Membuat LPJ Dipertanyakan',
+        bullets: [
+          'Saldo di laporan tidak dicocokkan dengan uang tunai dan rekening.',
+          'Dana arisan atau tabungan warga dihitung sebagai uang kas RT. Itu uang milik anggota, jadi harus dipisah.',
+          'Pengeluaran besar hanya ditulis "kegiatan" tanpa rincian dan nota.',
+          'Pindah uang dari kas tunai ke rekening dicatat sebagai pemasukan, sehingga totalnya membengkak.',
+        ],
+      },
+    ],
+    comparisonTable: {
+      caption: 'Contoh Rekap Kas RT Setahun untuk LPJ (Ilustrasi)',
+      polos: true,
+      headers: ['Uraian', 'Jumlah', 'Keterangan'],
+      rows: [
+        ['Saldo awal 1 Januari', 'Rp4.250.000', 'Kas tunai dan rekening'],
+        ['Iuran bulanan warga', 'Rp22.800.000', '40 rumah, Rp50.000 per bulan, belum masuk Rp1.200.000'],
+        ['Donasi kegiatan 17 Agustus', 'Rp3.500.000', 'Dari warga dan sponsor'],
+        ['Sewa tenda dan kursi', 'Rp600.000', 'Barang milik RT'],
+        ['Total pemasukan', 'Rp26.900.000', ''],
+        ['Honor petugas keamanan', 'Rp12.000.000', 'Rp1.000.000 per bulan'],
+        ['Kebersihan dan sampah', 'Rp6.000.000', 'Rp500.000 per bulan'],
+        ['Kegiatan 17 Agustus', 'Rp4.100.000', 'Nota terlampir'],
+        ['Perbaikan lampu jalan', 'Rp1.350.000', 'Nota terlampir'],
+        ['Santunan warga', 'Rp1.200.000', 'Sakit dan duka'],
+        ['Administrasi', 'Rp250.000', 'Fotokopi dan alat tulis'],
+        ['Total pengeluaran', 'Rp24.900.000', ''],
+        ['Saldo akhir 31 Desember', 'Rp6.250.000', 'Saldo awal + pemasukan - pengeluaran'],
+      ],
+    },
+    faqs: [
+      [
+        'Kapan LPJ bendahara RT dibuat?',
+        'Umumnya di akhir tahun, di akhir masa jabatan, atau setelah kegiatan besar. Ikuti kesepakatan di RT masing-masing.',
+      ],
+      [
+        'Bagaimana kalau saldo di catatan berbeda dengan uang yang ada?',
+        'Jangan mengubah angka supaya cocok. Cek lagi transaksi yang belum dicatat, tercatat dua kali, atau salah nominal. Kalau selisihnya tetap tidak ditemukan, tulis apa adanya di laporan dan bahas bersama pengurus.',
+      ],
+      [
+        'Apakah nama warga yang menunggak perlu ditulis di LPJ?',
+        'Sebaiknya tidak. Cukup tulis jumlah totalnya. Rincian nama dibahas di antara pengurus atau disampaikan langsung ke warga yang bersangkutan.',
+      ],
+      [
+        'Siapa yang menandatangani LPJ bendahara RT?',
+        'Biasanya bendahara sebagai pembuat laporan dan ketua RT yang mengetahui. Beberapa RT menambahkan tanda tangan pemeriksa atau perwakilan warga.',
+      ],
+      [
+        'Apakah laporan tahunan di DANAWARGA bisa diunduh gratis?',
+        'Ya. Laporan kas dapat diunduh dalam bentuk PDF tanpa biaya, dengan periode satu bulan, tiga bulan, tahun berjalan, atau rentang yang dipilih sendiri.',
+      ],
+    ],
+    ctaPanel: {
+      judul: 'Mau LPJ Tahun Depan Lebih Ringan?',
+      isi: 'Masuk dengan akun demo, buka menu Laporan, lalu pilih periode "Tahun ini" untuk melihat hasilnya dari data contoh.',
+    },
+    related: [
+      '/contoh-berita-acara-serah-terima-bendahara-rt',
+      '/tugas-bendahara-rt',
+      '/contoh-laporan-kas-rt-bulanan',
+      '/cara-mengatasi-warga-menunggak-iuran-rt',
+      '/pencatatan-inventaris-barang-rt',
+      '/aplikasi-bendahara-rt-rw-terlengkap',
+    ],
+  },
+  {
+    path: '/contoh-berita-acara-serah-terima-bendahara-rt',
+    group: 'Panduan',
+    type: 'article',
+    title: 'Contoh Berita Acara Serah Terima Bendahara RT',
+    shortTitle: 'Serah Terima Bendahara RT',
+    description:
+      'Contoh berita acara serah terima bendahara RT siap salin, daftar yang harus diserahkan, dan langkah pindah pegang kas supaya tidak ada selisih.',
+    datePublished: '2026-12-23',
+    dateModified: '2026-12-23',
+    changefreq: 'weekly',
+    priority: '0.9',
+    eyebrow: 'Serah Terima Bendahara RT',
+    tldr:
+      'Serah terima bendahara RT sebaiknya dilakukan dengan menghitung uang bersama, mencocokkannya dengan catatan, lalu menuliskan hasilnya di berita acara yang ditandatangani bendahara lama, bendahara baru, dan ketua RT. Yang diserahkan bukan hanya uang, tetapi juga buku kas, nota, akses rekening, daftar tunggakan, dan kewajiban yang belum selesai.',
+    sections: [
+      {
+        heading: 'Kenapa Serah Terima Bendahara Perlu Tertulis?',
+        paragraphs: [
+          'Berita acara melindungi dua pihak. Bendahara lama punya bukti bahwa tanggung jawabnya sudah selesai, dan bendahara baru punya titik awal yang jelas. Kalau nanti ada selisih, mudah diketahui apakah itu terjadi sebelum atau sesudah pergantian.',
+        ],
+      },
+      {
+        heading: 'Langkah Serah Terima Bendahara RT',
+        steps: [
+          'Sepakati tanggal tutup buku. Setelah tanggal itu, bendahara lama tidak lagi menerima atau mengeluarkan uang.',
+          'Bendahara lama menyelesaikan catatan sampai tanggal tersebut dan menyiapkan laporan akhirnya.',
+          'Hitung uang tunai bersama-sama, lalu cek saldo rekening pada hari yang sama.',
+          'Cocokkan hasilnya dengan saldo di buku kas. Tulis selisihnya kalau ada.',
+          'Periksa daftar tunggakan, uang titipan, dan tagihan yang belum dibayar.',
+          'Serahkan buku, nota, dan kunci kas. Untuk rekening, urus penggantian nama atau pemegang kuasa di bank.',
+          'Tanda tangani berita acara, minimal rangkap dua, lalu umumkan pergantiannya ke warga.',
+        ],
+      },
+      {
+        heading: 'Contoh Berita Acara Siap Salin',
+        paragraphs: ['Ganti bagian dalam kurung siku sesuai kondisi RT Anda.'],
+        quoteBoxes: [
+          {
+            title: 'Berita Acara Serah Terima Bendahara RT',
+            tombol: 'Salin Naskah',
+            text: `BERITA ACARA SERAH TERIMA BENDAHARA
+RT [05] RW [03], [Nama Lingkungan]
+
+Pada hari ini, [hari], tanggal [tanggal lengkap], bertempat di [tempat], kami yang bertanda tangan di bawah ini:
+
+1. Nama: [Nama bendahara lama]
+   Jabatan: Bendahara RT masa bakti [tahun]
+   Selanjutnya disebut PIHAK PERTAMA.
+
+2. Nama: [Nama bendahara baru]
+   Jabatan: Bendahara RT masa bakti [tahun]
+   Selanjutnya disebut PIHAK KEDUA.
+
+PIHAK PERTAMA menyerahkan kepada PIHAK KEDUA, dan PIHAK KEDUA menerima:
+
+a. Kas tunai sebesar Rp[jumlah] ([terbilang])
+b. Saldo rekening [bank dan nomor rekening] sebesar Rp[jumlah] ([terbilang])
+c. Buku kas dan rekap iuran sampai dengan tanggal [tanggal tutup buku]
+d. Nota dan bukti transaksi periode [periode]
+e. Daftar tunggakan iuran sebesar Rp[jumlah]
+f. Kewajiban yang belum dibayar: [sebutkan, atau tulis "tidak ada"]
+g. Lain-lain: [kunci kas, stempel, buku tabungan, dan sebagainya]
+
+Uang tersebut sudah dihitung bersama dan [sesuai / berbeda Rp...] dengan catatan pembukuan.
+Transaksi setelah tanggal tutup buku menjadi tanggung jawab PIHAK KEDUA.
+
+Demikian berita acara ini dibuat dengan sebenarnya dalam rangkap [dua].
+
+PIHAK PERTAMA             PIHAK KEDUA
+
+
+([Nama])                  ([Nama])
+
+Mengetahui, Ketua RT      Saksi
+
+
+([Nama])                  ([Nama])`,
+          },
+        ],
+      },
+      {
+        heading: 'Kalau Pencatatannya Sudah di DANAWARGA',
+        paragraphs: [
+          'Bendahara baru tidak perlu menyalin buku dari awal. Data iuran, kas, dan bukti transaksi tetap di komunitas yang sama, jadi yang berganti hanya orang yang memegang aksesnya.',
+        ],
+        steps: [
+          'Unduh laporan kas sampai tanggal tutup buku sebagai lampiran berita acara.',
+          'Admin membuka data warga milik bendahara baru, lalu menyalakan peran Bendahara.',
+          'Setelah serah terima ditandatangani, admin mematikan peran Bendahara di data bendahara lama. Akunnya sebagai warga tetap bisa dipakai.',
+          'Simpan foto atau PDF berita acara di menu Kearsipan. Pilih khusus pengurus kalau memuat nomor rekening.',
+          'Perbarui nama bendahara, nomor rekening, dan QRIS di Setting kalau ikut berganti.',
+        ],
+      },
+      {
+        heading: 'Yang Sering Terlewat',
+        bullets: [
+          'Memakai akun dan password bendahara lama. Setiap pengurus sebaiknya memakai akunnya sendiri, supaya jelas siapa yang mencatat.',
+          'Rekening masih atas nama pengurus lama. Umumkan ke warga kapan rekening baru mulai dipakai.',
+          'Iuran yang sudah diterima tetapi belum dicatat, terutama yang dititipkan lewat koordinator.',
+          'Uang arisan atau tabungan warga tercampur dengan kas RT. Hitung dan tulis terpisah.',
+        ],
+      },
+    ],
+    comparisonTable: {
+      caption: 'Daftar Cek Serah Terima Bendahara RT',
+      polos: true,
+      headers: ['Yang Diserahkan', 'Cara Mengecek'],
+      rows: [
+        ['Kas tunai', 'Hitung bersama di tempat, lalu tulis jumlahnya'],
+        ['Saldo rekening', 'Buka mutasi atau cetak buku tabungan di hari yang sama'],
+        ['Buku kas atau file catatan', 'Saldo akhirnya sama dengan jumlah kas tunai dan rekening'],
+        ['Nota dan bukti transfer', 'Ambil beberapa pengeluaran terbesar, cocokkan dengan notanya'],
+        ['Daftar tunggakan', 'Pastikan pembayaran terakhir sudah masuk catatan'],
+        ['Tagihan yang belum dibayar', 'Tanyakan ke petugas keamanan, kebersihan, dan panitia kegiatan'],
+        ['Barang milik RT', 'Cocokkan dengan daftar inventaris'],
+        ['Kunci, stempel, dan akses rekening', 'Serahkan langsung, lalu catat di berita acara'],
+      ],
+    },
+    faqs: [
+      [
+        'Siapa saja yang menandatangani berita acara serah terima bendahara RT?',
+        'Bendahara lama, bendahara baru, dan ketua RT. Menambahkan satu atau dua saksi dari pengurus lain akan membuatnya lebih kuat.',
+      ],
+      [
+        'Apakah berita acara serah terima harus memakai meterai?',
+        'Untuk urusan internal RT umumnya cukup tanda tangan para pihak dan saksi. Pakai meterai kalau pengurus menyepakatinya, misalnya karena jumlah uangnya besar.',
+      ],
+      [
+        'Bagaimana kalau ditemukan selisih saat serah terima?',
+        'Tulis selisihnya di berita acara beserta penyelesaian yang disepakati. Jangan ditutup dengan uang pribadi tanpa catatan, karena sebabnya jadi sulit ditelusuri.',
+      ],
+      [
+        'Apakah riwayat transaksi di DANAWARGA hilang kalau bendahara diganti?',
+        'Tidak. Mengganti peran bendahara hanya mengubah siapa yang boleh mencatat. Transaksi dan saldo tetap seperti sebelumnya.',
+      ],
+    ],
+    ctaPanel: {
+      judul: 'Mau Serah Terima Berikutnya Lebih Mudah?',
+      isi: 'Catat kas di satu tempat yang bisa diteruskan ke pengurus berikutnya. Coba dulu dengan akun demo dari HP atau laptop.',
+    },
+    related: [
+      '/contoh-laporan-pertanggungjawaban-bendahara-rt',
+      '/tugas-bendahara-rt',
+      '/pencatatan-inventaris-barang-rt',
+      '/contoh-laporan-kas-rt-bulanan',
+      '/panduan-migrasi-excel-ke-danawarga',
+      '/aplikasi-bendahara-rt-rw-terlengkap',
+    ],
+  },
+  {
+    path: '/cara-mengatasi-warga-menunggak-iuran-rt',
+    group: 'Panduan',
+    type: 'article',
+    title: 'Cara Mengatasi Warga yang Menunggak Iuran RT',
+    shortTitle: 'Mengatasi Tunggakan Iuran RT',
+    description:
+      'Cara mengatasi warga yang menunggak iuran RT tanpa merusak hubungan: kenali sebabnya, langkah menagih bertahap, contoh pesan, dan pilihan keringanan.',
+    datePublished: '2026-12-23',
+    dateModified: '2026-12-23',
+    changefreq: 'weekly',
+    priority: '0.9',
+    eyebrow: 'Tunggakan Iuran RT',
+    tldr:
+      'Mulailah dengan memastikan catatannya benar, lalu cari tahu alasan warga belum membayar. Setelah itu tagih bertahap: pengingat umum, pesan pribadi, lalu bicara langsung. Untuk tunggakan yang sudah menumpuk, tawarkan cicilan yang jelas jumlah dan jadwalnya. Keringanan atau sanksi sebaiknya diputuskan lewat musyawarah, bukan oleh bendahara sendiri.',
+    sections: [
+      {
+        heading: 'Cari Tahu Dulu Sebabnya',
+        paragraphs: ['Tidak semua penunggak menolak membayar. Penyebabnya berbeda, jadi cara menanganinya juga berbeda.'],
+        daftarFitur: true,
+        bullets: [
+          'Lupa: warga sebenarnya bersedia, tetapi tidak ada yang mengingatkan. Biasanya selesai dengan pengingat rutin.',
+          'Sulit bertemu: koordinator datang saat rumah kosong. Sediakan pilihan transfer atau QRIS.',
+          'Sudah bayar tetapi belum tercatat: ini kesalahan catatan, bukan tunggakan. Minta buktinya, lalu perbaiki.',
+          'Kondisi ekonomi: warga sedang kesulitan. Tawarkan cicilan atau keringanan.',
+          'Tidak merasa perlu: misalnya rumah jarang ditempati, atau warga tidak tahu iuran dipakai untuk apa. Perlihatkan laporan kas dan bicarakan aturannya.',
+        ],
+      },
+      {
+        heading: 'Langkah Menagih Tunggakan Secara Bertahap',
+        steps: [
+          'Cek ulang catatan, termasuk uang yang dititipkan ke koordinator dan bukti transfer yang belum diperiksa.',
+          'Kirim pengingat umum di grup tanpa menyebut nama.',
+          'Kirim pesan pribadi yang menyebut bulan dan jumlahnya dengan jelas.',
+          'Kalau belum ada jawaban, datangi rumahnya bersama satu pengurus lain. Bicarakan di tempat yang nyaman, bukan di depan tetangga.',
+          'Sepakati jalan keluarnya: dibayar penuh, dicicil, atau diajukan keringanan.',
+          'Catat kesepakatannya dan cek lagi pada tanggal yang dijanjikan.',
+        ],
+      },
+      {
+        heading: 'Contoh Pesan untuk Tunggakan yang Menumpuk',
+        paragraphs: ['Untuk pengumuman bulanan dan pengingat biasa, contohnya ada di artikel contoh pesan tagih iuran RT. Dua pesan berikut khusus untuk tunggakan beberapa bulan.'],
+        quoteBoxes: [
+          {
+            title: 'Menawarkan Cicilan',
+            text: `Assalamu'alaikum / Selamat sore, Pak/Bu [Nama].
+
+Mohon maaf mengganggu. Menurut catatan kami, iuran RT bulan [Agustus sampai November] sebesar Rp[200.000] belum kami terima. Kalau sebenarnya sudah dibayar, mohon kirimkan buktinya supaya catatannya kami perbaiki.
+
+Kalau terasa berat dibayar sekaligus, boleh dicicil. Misalnya Rp[100.000] bulan ini dan sisanya bulan depan, di luar iuran berjalan. Silakan kabari mana yang lebih nyaman untuk Bapak/Ibu.
+
+Terima kasih.
+[Nama], Bendahara RT [05]`,
+          },
+          {
+            title: 'Mengajak Bertemu',
+            text: `Selamat sore, Pak/Bu [Nama].
+
+Ada yang ingin kami bicarakan mengenai iuran RT yang belum tercatat beberapa bulan ini. Barangkali ada kendala yang bisa kita carikan jalan keluarnya bersama.
+
+Apakah Bapak/Ibu ada waktu hari [Sabtu] sore? Kami bisa mampir sebentar, atau silakan pilih waktu lain yang lebih longgar.
+
+Terima kasih.
+[Nama], Pengurus RT [05]`,
+          },
+        ],
+      },
+      {
+        heading: 'Soal Keringanan dan Sanksi',
+        bullets: [
+          'Putuskan lewat musyawarah dan berlaku sama untuk semua warga dengan kondisi serupa.',
+          'Tulis aturannya: siapa yang bisa mendapat keringanan, berapa lama, dan siapa yang menyetujui.',
+          'Jangan mengumumkan nama penunggak di grup atau papan pengumuman. Cara itu lebih sering menimbulkan sakit hati daripada pembayaran.',
+          'Sebaiknya jangan mengaitkan tunggakan dengan pelayanan surat pengantar atau urusan administrasi warga.',
+          'Kalau tunggakan lama diputuskan dihapus, catat keputusannya di notulen supaya pengurus berikutnya tidak menagih lagi.',
+        ],
+      },
+      {
+        heading: 'Memantau Tunggakan dengan DANAWARGA',
+        daftarFitur: true,
+        bullets: [
+          'Daftar tunggakan: terlihat siapa yang belum membayar, untuk iuran apa, dan bulan berapa.',
+          'Pesan siap kirim: di laporan tunggakan, setiap warga punya teks pengingat yang bisa disalin atau dibuka langsung di WhatsApp.',
+          'Pengingat otomatis: warga yang iuran bulan ini belum tercatat diingatkan lewat aplikasi pada tanggal yang dipilih pengurus.',
+          'Bayar beberapa bulan sekaligus: pelunasan beberapa bulan dicatat dalam satu kali simpan.',
+          'Mulai ditagih per warga: warga baru tidak ikut tercatat menunggak untuk bulan sebelum mereka pindah.',
+          'Warga bisa mengecek sendiri: status iurannya terlihat dari akun masing-masing, jadi salah paham lebih cepat ketahuan.',
+        ],
+      },
+      {
+        heading: 'Yang Perlu Diketahui Sebelum Memakai',
+        bullets: [
+          'Ketepatan daftar tunggakan bergantung pada catatan. Pembayaran tunai perlu dicatat, dan bukti transfer perlu disetujui pengurus.',
+          'Pengingat otomatis dikirim lewat aplikasi, bukan WhatsApp, dan hanya untuk bulan berjalan.',
+          'DANAWARGA tidak menghitung denda. Keputusan soal denda atau keringanan tetap di tangan pengurus dan warga.',
+        ],
+      },
+    ],
+    comparisonTable: {
+      caption: 'Langkah Sesuai Lama Tunggakan',
+      polos: true,
+      headers: ['Lama Tunggakan', 'Yang Dilakukan', 'Siapa'],
+      rows: [
+        ['Belum lewat 1 bulan', 'Pengingat umum di grup atau pengingat otomatis', 'Bendahara'],
+        ['1 sampai 2 bulan', 'Pesan pribadi yang menyebut bulan dan jumlah', 'Bendahara atau koordinator'],
+        ['3 sampai 5 bulan', 'Bertemu langsung dan menawarkan cicilan', 'Bendahara dan satu pengurus'],
+        ['6 bulan atau lebih', 'Dibahas di rapat pengurus: cicilan khusus atau keringanan', 'Ketua RT dan pengurus'],
+      ],
+    },
+    faqs: [
+      [
+        'Apakah RT boleh memberi denda untuk iuran yang terlambat?',
+        'Iuran dan dendanya didasarkan pada kesepakatan warga. Kalau warga menyetujui denda dalam musyawarah, tulis aturannya dengan jelas. Tanpa kesepakatan, sebaiknya jangan diterapkan.',
+      ],
+      [
+        'Bagaimana kalau warga tetap tidak mau membayar?',
+        'Ajak bicara bersama ketua RT dan dengarkan keberatannya. Kalau tetap tidak ada titik temu, bawa ke musyawarah warga. Hindari menagih dengan ancaman.',
+      ],
+      [
+        'Apakah rumah kosong tetap harus membayar iuran?',
+        'Tergantung kesepakatan. Banyak lingkungan tetap menarik iuran keamanan karena rumahnya ikut dijaga, tetapi membebaskan iuran sampah. Tetapkan aturannya supaya tidak diperdebatkan setiap bulan.',
+      ],
+      [
+        'Bagaimana mencegah tunggakan menumpuk lagi?',
+        'Ingatkan rutin di tanggal yang sama, sediakan cara bayar yang mudah, dan bagikan laporan kas setiap bulan. Tunggakan satu bulan jauh lebih ringan diselesaikan daripada enam bulan.',
+      ],
+    ],
+    ctaPanel: {
+      judul: 'Mau Lihat Daftar Tunggakannya?',
+      isi: 'Masuk dengan akun demo, lalu buka menu Tunggakan dan Laporan untuk melihat contohnya dari HP atau laptop.',
+    },
+    related: [
+      '/contoh-pesan-tagih-iuran-rt-wa',
+      '/aplikasi-pengingat-tagihan-iuran-otomatis',
+      '/tugas-bendahara-rt',
+      '/aplikasi-iuran-bulanan-warga',
+      '/contoh-laporan-pertanggungjawaban-bendahara-rt',
+      '/aplikasi-ipl-perumahan',
+    ],
+  },
+  {
+    path: '/tugas-bendahara-rt',
+    group: 'Panduan',
+    type: 'article',
+    title: 'Tugas Bendahara RT dan Contoh Pembukuan Kasnya',
+    shortTitle: 'Tugas Bendahara RT',
+    description:
+      'Apa saja tugas bendahara RT? Simak rincian tugas harian sampai tahunan, contoh pembukuan kas RT sederhana, dan panduan minggu pertama untuk bendahara baru.',
+    datePublished: '2026-12-23',
+    dateModified: '2026-12-23',
+    changefreq: 'weekly',
+    priority: '0.9',
+    eyebrow: 'Tugas Bendahara RT',
+    tldr:
+      'Tugas bendahara RT adalah menerima dan menyimpan uang RT, mencatat setiap pemasukan dan pengeluaran, menyimpan buktinya, memantau iuran, dan melaporkannya ke warga secara berkala. Pembukuan paling sederhana cukup memakai lima kolom: tanggal, uraian, masuk, keluar, dan saldo. Contohnya ada di halaman ini.',
+    sections: [
+      {
+        heading: 'Tugas Utama Bendahara RT',
+        daftarFitur: true,
+        bullets: [
+          'Menerima uang: iuran warga, donasi, dan pemasukan lain, disertai tanda terima atau bukti transfer.',
+          'Menyimpan uang: di kas tunai secukupnya, sisanya di rekening yang disepakati pengurus.',
+          'Membayar pengeluaran: sesuai persetujuan, lalu menyimpan notanya.',
+          'Mencatat: semua uang masuk dan keluar pada hari yang sama, sekecil apa pun.',
+          'Memantau iuran: siapa yang sudah membayar, siapa yang belum, dan untuk bulan apa.',
+          'Melapor: laporan kas berkala untuk warga dan pertanggungjawaban di akhir tahun atau akhir masa jabatan.',
+        ],
+      },
+      {
+        heading: 'Pembagian Tugas dengan Ketua RT',
+        paragraphs: [
+          'Bendahara memegang dan mencatat uang, sedangkan keputusan memakai uang sebaiknya tidak dipegang bendahara sendirian. Biasanya ketua RT atau rapat pengurus yang menyetujui, lalu bendahara membayar dan mencatat.',
+          'Pemisahan ini melindungi bendahara. Kalau ada pertanyaan soal pengeluaran, jelas siapa yang menyetujui dan mana buktinya. Sepakati juga batas belanja kecil yang boleh dibayar langsung tanpa menunggu persetujuan.',
+        ],
+      },
+      {
+        heading: 'Yang Dikerjakan Bendahara Baru di Minggu Pertama',
+        steps: [
+          'Lakukan serah terima tertulis dan hitung uangnya bersama bendahara lama.',
+          'Catat saldo awal, dipisah antara kas tunai, rekening, dan dana khusus.',
+          'Minta daftar warga, besaran iuran, dan tunggakan terakhir.',
+          'Tanyakan pengeluaran rutin, misalnya honor keamanan dan sampah, beserta tanggal bayarnya.',
+          'Tentukan tempat mencatat: buku, Excel, atau aplikasi. Pilih satu saja supaya tidak ada dua versi.',
+          'Umumkan ke warga cara membayar iuran dan kapan laporan akan dibagikan.',
+        ],
+      },
+      {
+        heading: 'Aturan Sederhana supaya Pembukuan Tidak Selisih',
+        bullets: [
+          'Pisahkan uang RT dari uang pribadi, termasuk rekeningnya kalau memungkinkan.',
+          'Jangan memakai uang iuran untuk belanja sebelum pemasukannya dicatat.',
+          'Pisahkan dana arisan dan tabungan warga dari kas RT.',
+          'Cocokkan catatan dengan uang tunai dan rekening minimal sebulan sekali.',
+          'Kalau salah catat, perbaiki dan beri keterangan. Jangan menutup selisih dengan angka karangan.',
+        ],
+      },
+      {
+        heading: 'Mengerjakan Tugas Bendahara di DANAWARGA',
+        paragraphs: [
+          'DANAWARGA adalah aplikasi pencatatan gratis untuk pengurus RT dan komunitas. Saldo dihitung dari transaksi, jadi bendahara cukup mencatat uang masuk dan keluar.',
+        ],
+        bullets: [
+          'Pemasukan dan pengeluaran dicatat dari HP, lengkap dengan foto nota.',
+          'Uang bisa dipisah ke beberapa dompet dana, misalnya Kas RT, Keamanan, dan Dana Sosial.',
+          'Iuran yang belum dibayar langsung terlihat di menu Tunggakan.',
+          'Laporan kas dapat diunduh sebagai PDF, lalu dibagikan ke grup warga.',
+          'Uangnya tetap di kas atau rekening RT. Aplikasi hanya mencatat, tidak menyimpan uang.',
+        ],
+      },
+    ],
+    comparisonTable: {
+      caption: 'Contoh Pembukuan Kas RT Sederhana (Ilustrasi)',
+      polos: true,
+      headers: ['Tanggal', 'Uraian', 'Masuk', 'Keluar', 'Saldo'],
+      rows: [
+        ['1 Des', 'Saldo awal', '', '', 'Rp2.000.000'],
+        ['3 Des', 'Iuran Desember, 18 rumah', 'Rp900.000', '', 'Rp2.900.000'],
+        ['5 Des', 'Honor petugas kebersihan', '', 'Rp500.000', 'Rp2.400.000'],
+        ['10 Des', 'Iuran Desember, 12 rumah', 'Rp600.000', '', 'Rp3.000.000'],
+        ['14 Des', 'Beli 3 lampu jalan', '', 'Rp135.000', 'Rp2.865.000'],
+        ['28 Des', 'Santunan warga sakit', '', 'Rp200.000', 'Rp2.665.000'],
+      ],
+    },
+    faqs: [
+      [
+        'Apakah bendahara RT harus paham akuntansi?',
+        'Tidak. Pembukuan RT cukup mencatat uang masuk, uang keluar, dan saldo. Yang lebih penting adalah teliti, mencatat tepat waktu, dan menyimpan bukti.',
+      ],
+      [
+        'Apakah bendahara RT mendapat gaji?',
+        'Umumnya bersifat sukarela. Beberapa lingkungan memberi uang lelah atau pengganti transportasi berdasarkan kesepakatan warga.',
+      ],
+      [
+        'Berapa lama nota dan bukti transaksi perlu disimpan?',
+        'Paling sedikit sampai laporan pertanggungjawaban periode itu diterima warga. Lebih aman disimpan beberapa tahun, minimal dalam bentuk foto.',
+      ],
+      [
+        'Bolehkah ketua RT merangkap bendahara?',
+        'Sebaiknya dipisah, supaya orang yang menyetujui pengeluaran berbeda dengan yang memegang uang. Kalau terpaksa merangkap, minta satu pengurus lain memeriksa catatannya setiap bulan.',
+      ],
+      [
+        'Apa yang harus dicatat kalau iuran dibayar untuk beberapa bulan sekaligus?',
+        'Catat tanggal uang diterima dan bulan iuran yang dibayar. Uangnya masuk kas di tanggal diterima, sedangkan status lunasnya mengikuti bulan yang dibayar.',
+      ],
+    ],
+    ctaPanel: {
+      judul: 'Baru Ditunjuk Jadi Bendahara RT?',
+      isi: 'Coba dulu dengan akun demo. Datanya hanya contoh, jadi bebas dipakai belajar mencatat iuran dan pengeluaran.',
+    },
+    related: [
+      '/contoh-berita-acara-serah-terima-bendahara-rt',
+      '/contoh-laporan-pertanggungjawaban-bendahara-rt',
+      '/cara-mengatasi-warga-menunggak-iuran-rt',
+      '/contoh-laporan-kas-rt-bulanan',
+      '/aplikasi-bendahara-rt-rw-terlengkap',
+      '/buku-kas-rt-excel',
+    ],
+  },
+  {
+    path: '/aplikasi-kas-pkk-dasawisma',
+    group: 'Komunitas',
+    type: 'article',
+    title: 'Aplikasi Kas PKK dan Dasawisma Gratis dari HP',
+    shortTitle: 'Aplikasi Kas PKK & Dasawisma',
+    description:
+      'Aplikasi kas PKK dan dasawisma gratis: catat iuran anggota, setoran tiap dasawisma, arisan, tabungan, dan laporan PDF langsung dari HP.',
+    datePublished: '2026-12-23',
+    dateModified: '2026-12-23',
+    changefreq: 'weekly',
+    priority: '0.9',
+    eyebrow: 'Kas PKK & Dasawisma',
+    tldr:
+      'DANAWARGA bisa dipakai gratis untuk mencatat kas PKK dan dasawisma. Setiap dasawisma punya koordinator yang mengumpulkan iuran anggotanya, lalu menyetorkannya ke bendahara lewat aplikasi. Arisan, tabungan, dan kas PKK dicatat terpisah, sehingga uang anggota tidak tercampur dengan uang kegiatan.',
+    sections: [
+      {
+        heading: 'Kenapa Uang PKK Mudah Tercampur?',
+        paragraphs: [
+          'Dalam satu pertemuan PKK, bendahara bisa menerima iuran wajib, setoran arisan, tabungan, dan titipan dari anggota yang tidak hadir. Kalau semuanya masuk satu amplop dan satu buku, sulit memastikan mana uang kas dan mana uang milik anggota.',
+          'Dasawisma menambah satu lapis lagi. Setiap kelompok kecil mengumpulkan iurannya sendiri, lalu menyerahkannya ke bendahara. Tanpa catatan serah terima, jumlah yang dikumpulkan dan yang diterima mudah berbeda.',
+        ],
+      },
+      {
+        heading: 'Yang Bisa Dicatat untuk PKK dan Dasawisma',
+        daftarFitur: true,
+        bullets: [
+          'Iuran anggota: buat beberapa jenis iuran, misalnya iuran wajib dan dana sosial, lalu lihat siapa yang belum membayar.',
+          'Setoran dasawisma: koordinator mencatat iuran kelompoknya, kemudian menyetorkannya ke bendahara.',
+          'Arisan: atur peserta, pantau setoran, kocok pemenang, dan catat pencairannya.',
+          'Tabungan: setoran dan penarikan setiap anggota tercatat di buku tabungannya sendiri.',
+          'Pengeluaran kegiatan: konsumsi, lomba, atau kunjungan sosial, lengkap dengan foto nota.',
+          'Laporan: unduh PDF kas untuk dibacakan di pertemuan berikutnya.',
+        ],
+      },
+      {
+        heading: 'Cara Kerja Setoran dari Dasawisma ke Bendahara',
+        steps: [
+          'Admin menunjuk satu koordinator untuk setiap dasawisma dan mengelompokkan anggotanya.',
+          'Koordinator mencatat iuran yang diterima dari anggotanya. Uang ini masuk kas dasawisma dulu, belum menambah saldo kas utama.',
+          'Setelah terkumpul, koordinator mengirim setoran ke bendahara lewat aplikasi dan menyerahkan uangnya.',
+          'Bendahara mencocokkan uang dengan rinciannya, lalu menerima atau menolak setoran itu.',
+          'Begitu diterima, saldo kas bertambah dan iuran anggota tercatat lunas.',
+        ],
+      },
+      {
+        heading: 'Cara Mulai Memakainya untuk PKK',
+        steps: [
+          'Daftarkan komunitas baru, misalnya "PKK RT 05". Kalau RT sudah memakai DANAWARGA, PKK boleh dibuat terpisah supaya kasnya tidak bercampur.',
+          'Ubah sebutan "Warga" menjadi "Anggota" dan "Koordinator" menjadi "Ketua Dasawisma" di Setting.',
+          'Isi saldo awal sesuai buku kas terakhir.',
+          'Undang anggota lewat tautan WhatsApp, impor dari Excel, atau isi manual untuk yang tidak memakai HP.',
+          'Buat jenis iuran, lalu buka arisan kalau ada.',
+        ],
+      },
+      {
+        heading: 'Yang Perlu Diketahui Sebelum Memakai',
+        bullets: [
+          'DANAWARGA mencatat keuangan dan data anggota. Buku administrasi PKK lain yang diminta kelurahan atau desa tetap diisi seperti biasa.',
+          'Uang tidak disimpan di aplikasi. Kas tetap dipegang bendahara atau disimpan di rekening kelompok.',
+          'Anggota yang tidak memakai HP tetap bisa dicatat oleh bendahara atau koordinatornya.',
+          'Laporan kas, arisan, dan simpan pinjam diunduh terpisah, tidak digabung dalam satu berkas.',
+        ],
+      },
+    ],
+    comparisonTable: {
+      caption: 'Contoh Memisahkan Uang PKK dalam Satu Pertemuan (Ilustrasi)',
+      polos: true,
+      headers: ['Pos', 'Diterima', 'Milik Siapa', 'Dicatat di'],
+      rows: [
+        ['Iuran wajib, 30 anggota x Rp5.000', 'Rp150.000', 'Kas PKK', 'Iuran'],
+        ['Dana sosial, 30 anggota x Rp2.000', 'Rp60.000', 'Kas sosial', 'Iuran, dompet terpisah'],
+        ['Arisan, 30 anggota x Rp20.000', 'Rp600.000', 'Pemenang arisan', 'Arisan'],
+        ['Tabungan 12 anggota', 'Rp480.000', 'Anggota yang menabung', 'Simpan Pinjam'],
+      ],
+    },
+    faqs: [
+      [
+        'Apakah aplikasi kas PKK ini benar-benar gratis?',
+        'Ya. DANAWARGA adalah proyek sosial yang gratis untuk PKK, dasawisma, RT/RW, dan komunitas lain, tanpa batas jumlah anggota atau transaksi.',
+      ],
+      [
+        'Apakah satu orang bisa ikut PKK dan RT sekaligus?',
+        'Bisa. Satu akun dapat bergabung ke beberapa komunitas, dan data keuangannya tetap terpisah.',
+      ],
+      [
+        'Apakah PKK harus memakai simpan pinjam?',
+        'Tidak. Kalau PKK hanya punya iuran dan arisan, fitur simpan pinjam bisa dimatikan. Kalau hanya ingin tabungan tanpa pinjaman, itu juga bisa diatur.',
+      ],
+      [
+        'Siapa yang bisa melihat kas dasawisma?',
+        'Koordinator melihat catatan kelompoknya. Admin dan bendahara memeriksa setoran yang dikirim, lalu menerima atau menolaknya.',
+      ],
+      [
+        'Apakah aplikasi ini resmi dari Tim Penggerak PKK?',
+        'Bukan. DANAWARGA dikembangkan secara mandiri sebagai alat bantu pencatatan keuangan, bukan aplikasi resmi PKK atau pemerintah.',
+      ],
+    ],
+    ctaPanel: {
+      judul: 'Mau Coba untuk PKK di Lingkungan Anda?',
+      isi: 'Masuk dengan akun demo untuk melihat iuran, arisan, dan laporannya. Bisa dibuka dari HP Android, iPhone, maupun laptop.',
+    },
+    related: [
+      '/aplikasi-rt-gratis-proyek-sosial',
+      '/aplikasi-kas-paguyuban-gratis',
+      '/aplikasi-arisan-gratis',
+      '/aplikasi-kocok-arisan-online',
+      '/iuran-jimpitan-rt-digital',
+      '/contoh-perhitungan-bunga-simpan-pinjam-rt',
+      '/aplikasi-simpan-pinjam-warga',
+      '/tugas-bendahara-rt',
+    ],
+  },
+  {
+    path: '/contoh-perhitungan-bunga-simpan-pinjam-rt',
+    group: 'Panduan',
+    type: 'article',
+    title: 'Contoh Perhitungan Bunga Simpan Pinjam RT',
+    shortTitle: 'Perhitungan Bunga Simpan Pinjam RT',
+    description:
+      'Contoh perhitungan bunga simpan pinjam RT dengan cara flat dan menurun, lengkap dengan tabel angsuran, pembagian hasil, dan contoh aturan siap salin.',
+    datePublished: '2026-12-23',
+    dateModified: '2026-12-23',
+    changefreq: 'weekly',
+    priority: '0.9',
+    eyebrow: 'Bunga Simpan Pinjam RT',
+    tldr:
+      'Ada dua cara yang umum dipakai. Bunga flat dihitung dari pinjaman awal: Rp1.200.000 dengan bunga 1% per bulan selama 6 bulan menghasilkan Rp12.000 per bulan, total Rp72.000. Bunga menurun dihitung dari sisa pinjaman, sehingga totalnya Rp42.000. Flat lebih mudah dicatat, sedangkan menurun lebih ringan bagi peminjam. Besarnya ditentukan lewat kesepakatan anggota.',
+    sections: [
+      {
+        heading: 'Cara Menghitung Bunga Flat',
+        paragraphs: [
+          'Rumusnya: bunga per bulan = pinjaman awal x persen bunga. Jumlahnya sama setiap bulan sampai lunas.',
+          'Contoh: warga meminjam Rp1.200.000 dengan bunga 1% per bulan, dicicil 6 kali.',
+        ],
+        bullets: [
+          'Pokok per bulan: Rp1.200.000 : 6 = Rp200.000',
+          'Bunga per bulan: Rp1.200.000 x 1% = Rp12.000',
+          'Angsuran per bulan: Rp200.000 + Rp12.000 = Rp212.000',
+          'Total bunga: Rp12.000 x 6 = Rp72.000',
+          'Total yang dibayar: Rp1.272.000',
+        ],
+      },
+      {
+        heading: 'Cara Menghitung Bunga Menurun',
+        paragraphs: [
+          'Rumusnya: bunga per bulan = sisa pinjaman x persen bunga. Karena sisa pinjaman berkurang, bunganya ikut mengecil.',
+          'Dengan pinjaman dan persen yang sama:',
+        ],
+        bullets: [
+          'Bulan 1: Rp1.200.000 x 1% = Rp12.000, angsuran Rp212.000',
+          'Bulan 2: Rp1.000.000 x 1% = Rp10.000, angsuran Rp210.000',
+          'Bulan 3: Rp800.000 x 1% = Rp8.000, angsuran Rp208.000',
+          'Begitu seterusnya sampai bulan 6: Rp200.000 x 1% = Rp2.000, angsuran Rp202.000',
+          'Total bunga: Rp42.000, total yang dibayar Rp1.242.000',
+        ],
+      },
+      {
+        heading: 'Lebih Baik Flat atau Menurun?',
+        daftarFitur: true,
+        bullets: [
+          'Flat: angsuran sama setiap bulan, mudah dihitung dan mudah dijelaskan. Kekurangannya, bunga tetap dihitung dari pinjaman awal walaupun sebagian sudah dikembalikan.',
+          'Menurun: lebih ringan bagi peminjam dan mengikuti uang yang benar-benar masih dipinjam. Kekurangannya, angsuran berubah setiap bulan sehingga perlu dicatat lebih teliti.',
+          'Perbandingan persennya: flat 1% per bulan untuk 6 bulan kira-kira setara dengan bunga menurun 1,7% per bulan. Jadi jangan membandingkan dua persen itu begitu saja.',
+        ],
+      },
+      {
+        heading: 'Contoh Membagi Hasil Bunga di Akhir Tahun',
+        paragraphs: [
+          'Misalnya bunga yang terkumpul setahun Rp1.200.000. Anggota sepakat membaginya: 40% untuk penabung, 40% untuk menambah modal, 10% untuk dana sosial, dan 10% untuk pengurus.',
+          'Bagian penabung dibagi menurut besar tabungannya. Kalau total tabungan Rp12.000.000 dan Bu Sari menabung Rp1.000.000, bagiannya adalah Rp1.000.000 : Rp12.000.000 x Rp480.000 = Rp40.000.',
+        ],
+        bullets: [
+          'Penabung 40%: Rp480.000',
+          'Tambahan modal 40%: Rp480.000',
+          'Dana sosial 10%: Rp120.000',
+          'Pengurus 10%: Rp120.000',
+        ],
+      },
+      {
+        heading: 'Contoh Aturan Simpan Pinjam Siap Salin',
+        paragraphs: ['Ubah angkanya sesuai hasil musyawarah di lingkungan Anda.'],
+        quoteBoxes: [
+          {
+            title: 'Aturan Simpan Pinjam Warga',
+            tombol: 'Salin Aturan',
+            text: `ATURAN SIMPAN PINJAM WARGA RT [05]
+
+1. Peminjam adalah warga RT [05] yang sudah menjadi anggota minimal [3] bulan.
+2. Pinjaman paling banyak Rp[2.000.000] dan dicicil paling lama [10] bulan.
+3. Bunga [1]% per bulan, dihitung dari [pinjaman awal / sisa pinjaman].
+4. Angsuran dibayar paling lambat tanggal [10] setiap bulan.
+5. Pinjaman baru dapat diajukan setelah pinjaman lama lunas.
+6. Kalau dilunasi lebih cepat, bunga [tetap dibayar penuh / dihitung sampai bulan pelunasan].
+7. Kalau peminjam mengalami kesulitan, jadwalnya dibicarakan dengan pengurus sebelum jatuh tempo.
+8. Hasil bunga dibagi setiap akhir tahun: penabung [40]%, modal [40]%, dana sosial [10]%, pengurus [10]%.
+9. Perubahan aturan diputuskan dalam musyawarah anggota.
+
+Disepakati di [tempat], tanggal [tanggal].`,
+          },
+        ],
+      },
+      {
+        heading: 'Menghitung Bunga Otomatis di DANAWARGA',
+        paragraphs: ['DANAWARGA memakai cara flat. Pengurus mengisi persennya sesuai kesepakatan, lalu aplikasi menghitung setiap pinjaman baru.'],
+        steps: [
+          'Masuk sebagai admin, buka Setting, lalu cari aturan pinjaman.',
+          'Nyalakan bunga pinjaman dan isi persen per bulan.',
+          'Saat warga mengajukan pinjaman, bunga per bulan dan totalnya langsung terlihat sebelum dikirim.',
+          'Setiap angsuran dicatat, pokok dan bunganya dipisahkan. Bunga masuk ke dompet Pendapatan Bunga.',
+          'Warga melihat sisa pokok dan bunganya sendiri di Kartu Pinjaman.',
+        ],
+      },
+      {
+        heading: 'Yang Perlu Diketahui Sebelum Memakai',
+        bullets: [
+          'Bunga mati sejak awal. Tanpa dinyalakan, pinjaman tercatat tanpa bunga.',
+          'Yang tersedia hanya bunga flat. Untuk bunga menurun, hitungannya masih perlu dibuat sendiri.',
+          'Bunga per bulan dibulatkan ke atas ke kelipatan Rp100, dan tetap dibayar penuh walaupun pinjaman dilunasi lebih cepat.',
+          'Mengubah persen hanya berlaku untuk pinjaman baru. Pinjaman yang sudah ada tetap memakai kesepakatan lamanya.',
+          'DANAWARGA bukan aplikasi pinjol. Uang, persetujuan, dan aturannya dipegang pengurus dan anggota komunitas.',
+        ],
+      },
+    ],
+    comparisonTable: {
+      caption: 'Pinjaman Rp1.200.000, Bunga 1% per Bulan, 6 Kali Angsuran',
+      polos: true,
+      headers: ['Bulan', 'Pokok', 'Bunga Flat', 'Bunga Menurun', 'Sisa Pinjaman'],
+      rows: [
+        ['1', 'Rp200.000', 'Rp12.000', 'Rp12.000', 'Rp1.000.000'],
+        ['2', 'Rp200.000', 'Rp12.000', 'Rp10.000', 'Rp800.000'],
+        ['3', 'Rp200.000', 'Rp12.000', 'Rp8.000', 'Rp600.000'],
+        ['4', 'Rp200.000', 'Rp12.000', 'Rp6.000', 'Rp400.000'],
+        ['5', 'Rp200.000', 'Rp12.000', 'Rp4.000', 'Rp200.000'],
+        ['6', 'Rp200.000', 'Rp12.000', 'Rp2.000', 'Rp0'],
+        ['Total', 'Rp1.200.000', 'Rp72.000', 'Rp42.000', ''],
+      ],
+    },
+    faqs: [
+      [
+        'Berapa bunga simpan pinjam RT yang wajar?',
+        'Tidak ada angka yang berlaku untuk semua RT. Tentukan lewat musyawarah dengan melihat tujuannya: cukup untuk menjaga modal dan memberi hasil bagi penabung, tetapi tidak memberatkan peminjam.',
+      ],
+      [
+        'Apakah simpan pinjam RT boleh tanpa bunga?',
+        'Boleh. Banyak kelompok memilih tanpa bunga, termasuk karena pertimbangan agama. Biaya pencatatan bisa ditutup dari kas atau infak sukarela, sesuai kesepakatan anggota.',
+      ],
+      [
+        'Apa bedanya bunga dengan biaya admin?',
+        'Bunga dihitung per bulan selama masa pinjaman. Biaya admin dipungut satu kali per pinjaman. Di DANAWARGA keduanya diatur terpisah dan bisa dimatikan.',
+      ],
+      [
+        'Bagaimana kalau angsuran terlambat?',
+        'Ikuti aturan yang sudah disepakati. Tanyakan dulu kendalanya, lalu atur ulang jadwal kalau perlu. Hindari menambah denda yang tidak pernah disepakati di awal.',
+      ],
+      [
+        'Apakah simpan pinjam RT perlu izin?',
+        'Halaman ini hanya membahas kelompok kecil yang uangnya dari dan untuk anggotanya sendiri. Kalau kegiatannya membesar atau melayani orang di luar anggota, tanyakan ke dinas koperasi setempat mengenai bentuk badan usaha yang sesuai.',
+      ],
+    ],
+    ctaPanel: {
+      judul: 'Mau Lihat Kartu Pinjamannya?',
+      isi: 'Masuk dengan akun demo, lalu buka menu SIMPIN (Simpan Pinjam) untuk melihat contoh pinjaman, angsuran, dan buku tabungan.',
+    },
+    related: [
+      '/aplikasi-simpan-pinjam-warga',
+      '/aplikasi-koperasi-simpan-pinjam-gratis',
+      '/danawarga-bukan-aplikasi-pinjol',
+      '/aplikasi-kas-pkk-dasawisma',
+      '/tugas-bendahara-rt',
+      '/contoh-laporan-pertanggungjawaban-bendahara-rt',
     ],
   },
   {
@@ -1660,6 +2517,7 @@ export const SEO_PAGES = [
       ],
     ],
     related: [
+      '/tugas-bendahara-rt',
       '/aplikasi-bendahara-rt-rw-terlengkap',
       '/aplikasi-iuran-bulanan-warga',
       '/contoh-laporan-kas-rt-bulanan',
@@ -1747,6 +2605,7 @@ export const SEO_PAGES = [
       ],
     ],
     related: [
+      '/aplikasi-rt-gratis-proyek-sosial',
       '/aplikasi-iuran-kas-rt-rw',
       '/aplikasi-iuran-online',
       '/aplikasi-manajemen-iuran-warga',
@@ -2067,6 +2926,7 @@ export const SEO_PAGES = [
       ],
     ],
     related: [
+      '/contoh-perhitungan-bunga-simpan-pinjam-rt',
       '/danawarga-bukan-aplikasi-pinjol',
       '/aplikasi-iuran-kas-rt-rw',
       '/aplikasi-arisan-gratis',
@@ -2111,6 +2971,7 @@ export const SEO_PAGES = [
       ],
     ],
     related: [
+      '/aplikasi-kas-pkk-dasawisma',
       '/buku-kas-rt-excel',
       '/aplikasi-iuran-kas-rt-rw',
       '/aplikasi-simpan-pinjam-warga',
@@ -2159,6 +3020,7 @@ export const SEO_PAGES = [
       ],
     ],
     related: [
+      '/tugas-bendahara-rt',
       '/aplikasi-bendahara-rt-rw-terlengkap',
       '/aplikasi-iuran-bulanan-warga',
       '/aplikasi-iuran-kas-rt-rw',
@@ -2288,43 +3150,210 @@ export const SEO_PAGES = [
     ],
   },
   {
+    path: '/aplikasi-rt-gratis-proyek-sosial',
+    group: 'Brand',
+    type: 'article',
+    title: 'Aplikasi RT Gratis dari Proyek Sosial Indonesia',
+    shortTitle: 'Proyek Sosial DANAWARGA',
+    description:
+      'DANAWARGA adalah proyek sosial kemasyarakatan: aplikasi RT gratis untuk iuran, kas, dan arisan. Simak siapa pembuatnya, kenapa gratis, dan batasannya.',
+    datePublished: '2026-12-23',
+    dateModified: '2026-12-23',
+    changefreq: 'weekly',
+    priority: '0.9',
+    eyebrow: 'Proyek Sosial Kemasyarakatan',
+    tldr:
+      'DANAWARGA adalah proyek sosial nonkomersial dari aktivis kemasyarakatan Indonesia. Bentuknya aplikasi untuk mencatat iuran, kas, arisan, dan administrasi RT/RW atau komunitas. Semua fiturnya gratis, tanpa langganan, tanpa batas anggota, dan tanpa potongan transaksi. Uang warga tidak lewat aplikasi, melainkan tetap di kas atau rekening komunitas.',
+    sections: [
+      {
+        heading: 'Kenapa DANAWARGA Dibuat sebagai Proyek Sosial?',
+        paragraphs: [
+          'Banyak pengurus RT bekerja sukarela. Mereka mengumpulkan iuran, membayar petugas, lalu membuat laporan di sela pekerjaan utama. Uang yang dikelola milik bersama, tetapi alat mencatatnya sering hanya buku tulis dan ingatan.',
+          'DANAWARGA berawal dari kebutuhan mencatat kas di lingkungan sendiri. Setelah terasa manfaatnya, aplikasi ini dibagikan supaya lingkungan lain tidak perlu memulai dari nol. Kas RT sebaiknya dipakai untuk warga, bukan untuk membayar langganan aplikasi.',
+        ],
+      },
+      {
+        heading: 'Apa Artinya "Gratis" di DANAWARGA?',
+        daftarFitur: true,
+        bullets: [
+          'Tanpa langganan: tidak ada tagihan bulanan atau tahunan untuk komunitas maupun warga.',
+          'Tanpa paket berbayar: laporan PDF, arisan, simpan pinjam, dan fitur lainnya terbuka untuk semua.',
+          'Tanpa batas anggota: RT kecil dan perumahan besar memakai aplikasi yang sama.',
+          'Tanpa potongan: iuran yang ditransfer warga masuk ke rekening komunitas, tidak melewati DANAWARGA.',
+          'Tanpa kartu kredit: mendaftar cukup dari HP atau laptop.',
+        ],
+      },
+      {
+        heading: 'Siapa yang Boleh Memakai?',
+        bullets: [
+          'RT, RW, dan pengelola perumahan.',
+          'PKK, dasawisma, dan karang taruna.',
+          'Pengurus masjid, mushola, dan kelompok pengajian.',
+          'Paguyuban, kelompok arisan, dan komunitas hobi.',
+          'Koperasi kecil atau kelompok simpan pinjam yang dananya dari dan untuk anggotanya sendiri.',
+        ],
+      },
+      {
+        heading: 'Manfaat yang Ingin Dicapai',
+        daftarFitur: true,
+        bullets: [
+          'Kas lebih terbuka: warga bisa melihat laporan tanpa harus menunggu rapat.',
+          'Pengurus lebih terlindungi: setiap pengeluaran punya catatan dan bisa disertai foto nota.',
+          'Pergantian pengurus lebih mudah: catatan tidak ikut hilang bersama buku atau HP pengurus lama.',
+          'Warga yang tidak memakai HP tetap ikut: iurannya bisa dicatat oleh pengurus atau koordinator.',
+        ],
+      },
+      {
+        heading: 'Yang Perlu Diketahui dengan Jujur',
+        bullets: [
+          'DANAWARGA dikembangkan secara mandiri. Ini bukan aplikasi resmi pemerintah, kelurahan, atau desa.',
+          'DANAWARGA bukan bank, bukan dompet digital, dan bukan aplikasi pinjol. Aplikasi hanya mencatat.',
+          'Pembayaran transfer dan QRIS tetap diperiksa pengurus. Aplikasi tidak mengecek rekening secara otomatis.',
+          'Aplikasi dibuka lewat danawarga.id dan bisa dipasang ke layar utama HP. Belum tersedia di Play Store atau App Store.',
+          'Simpan laporan PDF secara berkala. Kebiasaan ini baik untuk catatan digital apa pun.',
+        ],
+      },
+      {
+        heading: 'Cara Ikut Membantu Proyek Ini',
+        steps: [
+          'Pakai di lingkungan Anda, lalu ceritakan bagian yang masih menyulitkan.',
+          'Bantu pengurus lain yang belum terbiasa mencatat lewat HP.',
+          'Bagikan danawarga.id ke RT, PKK, masjid, atau paguyuban yang membutuhkan.',
+          `Kirim saran atau laporan kendala ke ${CONTACT_EMAIL}.`,
+        ],
+      },
+    ],
+    comparisonTable: {
+      caption: 'DANAWARGA Dibandingkan Aplikasi Berlangganan pada Umumnya',
+      polos: true,
+      headers: ['Hal', 'DANAWARGA', 'Aplikasi Berlangganan'],
+      rows: [
+        ['Tujuan', 'Proyek sosial nonkomersial', 'Usaha komersial'],
+        ['Biaya', 'Rp0 untuk semua fitur', 'Umumnya per bulan, per unit, atau per paket'],
+        ['Jumlah anggota', 'Tidak dibatasi', 'Biasanya mengikuti paket'],
+        ['Uang warga', 'Langsung ke kas atau rekening komunitas', 'Tergantung layanan, ada yang lewat penyedia pembayaran'],
+        ['Pencocokan pembayaran', 'Diperiksa pengurus dari bukti transfer', 'Sebagian menyediakan pencocokan otomatis'],
+        ['Bantuan', 'Lewat email dan panduan di situs', 'Umumnya ada tim layanan pelanggan'],
+      ],
+    },
+    faqs: [
+      [
+        'Apakah DANAWARGA benar-benar gratis?',
+        'Ya. Semua fitur bisa dipakai tanpa langganan, tanpa biaya per anggota, dan tanpa potongan transaksi.',
+      ],
+      [
+        'Siapa yang membuat DANAWARGA?',
+        'DANAWARGA adalah proyek sosial dari aktivis kemasyarakatan Indonesia. Awalnya dibuat untuk mencatat kas di lingkungan sendiri, lalu dibagikan dan terus dikembangkan untuk komunitas lain.',
+      ],
+      [
+        'Apakah DANAWARGA aplikasi milik pemerintah?',
+        'Bukan. DANAWARGA adalah inisiatif masyarakat yang dikembangkan secara mandiri. Data yang diminta kelurahan atau desa tetap disampaikan lewat jalur resminya.',
+      ],
+      [
+        'Kalau gratis, apakah data warga dijual?',
+        'Tidak. DANAWARGA berkomitmen tidak menjual atau menyebarkan data komunitas kepada pihak ketiga tanpa izin. Data setiap komunitas juga dicatat terpisah.',
+      ],
+      [
+        'Apakah uang iuran disimpan oleh DANAWARGA?',
+        'Tidak. Uang tetap di kas atau rekening komunitas. DANAWARGA hanya menyimpan catatannya.',
+      ],
+    ],
+    ctaPanel: {
+      judul: 'Mau Mencobanya di Lingkungan Anda?',
+      isi: 'Lihat dulu isinya dengan akun demo. Kalau cocok, daftarkan komunitas Anda sendiri tanpa biaya.',
+    },
+    related: [
+      '/apa-itu-danawarga',
+      '/about',
+      '/kebijakan-privasi',
+      '/danawarga-bukan-aplikasi-pinjol',
+      '/aplikasi-bendahara-rt-rw-terlengkap',
+      '/aplikasi-kas-pkk-dasawisma',
+      '/aplikasi-kas-paguyuban-gratis',
+      '/aplikasi-kas-masjid-gratis',
+    ],
+  },
+  {
     path: '/apa-itu-danawarga',
     group: 'Brand',
     type: 'article',
-    title: 'Apa Itu DANAWARGA? Platform Pencatatan Keuangan Komunitas untuk Warga',
+    title: 'Apa Itu DANAWARGA? Proyek Sosial Aplikasi Kas RT Gratis',
     shortTitle: 'Apa Itu DANAWARGA?',
     description:
-      'Kenali apa itu DANAWARGA, fungsi utamanya untuk RT/RW, arisan, paguyuban, dan koperasi kecil, serta mengapa DANAWARGA bukan aplikasi pinjol.',
+      'DANAWARGA adalah proyek sosial nonkomersial: aplikasi gratis untuk mencatat iuran, kas, dan arisan RT/RW serta komunitas. Bukan bank dan bukan pinjol.',
     datePublished: '2026-05-12',
-    dateModified: DEFAULT_DATE_MODIFIED,
+    dateModified: '2026-12-23',
     changefreq: 'monthly',
-    priority: '0.7',
-    eyebrow: 'Profil Platform',
+    priority: '0.8',
+    eyebrow: 'Tentang DANAWARGA',
     tldr:
-      'DANAWARGA adalah aplikasi web (PWA) gratis untuk mencatat keuangan dan administrasi komunitas warga di Indonesia—bukan bank, bukan dompet digital penyimpan dana, dan bukan aplikasi pinjol.',
+      'DANAWARGA adalah proyek sosial nonkomersial dari Indonesia berupa aplikasi gratis untuk mencatat keuangan dan administrasi komunitas, seperti RT/RW, arisan, masjid, PKK, dan paguyuban. DANAWARGA bukan bank, bukan dompet digital, dan bukan aplikasi pinjol. Uang tetap dipegang komunitas masing-masing.',
     sections: [
       {
+        heading: 'DANAWARGA adalah Proyek Sosial',
+        paragraphs: [
+          'DANAWARGA dibuat oleh aktivis kemasyarakatan Indonesia. Berawal dari kebutuhan mencatat kas di lingkungan sendiri, aplikasi ini dibagikan gratis untuk komunitas lain dan terus dikembangkan. Tidak ada langganan, paket berbayar, atau potongan transaksi.',
+        ],
+      },
+      {
         heading: 'Apa Saja yang Bisa Dikelola di DANAWARGA?',
+        daftarFitur: true,
         bullets: [
-          'Iuran warga & iuran bulanan multi-jenis, tunggakan otomatis, Multi Payment bukti transfer/QRIS, dan koordinator wilayah (Dawis).',
-          'Kas masuk-keluar multi-dompet, pindah dana, pengeluaran dengan nota, dan laporan keuangan PDF bertanda tangan QR gratis.',
-          'Arisan digital multi-slot, kocokan transparan, serta simpan pinjam internal opsional (Buku Tabungan & Kartu Pinjaman).',
-          'Data warga, struktur keluarga, inventaris, arsip dokumen, pengumuman, notifikasi push, dan polling.',
-          'Multi-komunitas: satu akun dapat mengikuti atau mengelola banyak komunitas dengan data terpisah.',
+          'Iuran: beberapa jenis iuran, daftar tunggakan, bukti transfer atau QRIS, dan koordinator pengumpul iuran.',
+          'Kas: uang masuk dan keluar per dompet dana, foto nota, dan laporan PDF.',
+          'Arisan: peserta, setoran, kocokan, dan pencairan pemenang.',
+          'Simpan pinjam: tabungan, pinjaman, dan angsuran anggota. Fitur ini bisa dimatikan.',
+          'Administrasi: data warga, inventaris, arsip dokumen, pengumuman, dan polling.',
+          'Beberapa komunitas: satu akun bisa ikut atau mengelola lebih dari satu komunitas dengan data terpisah.',
+        ],
+      },
+      {
+        heading: 'DANAWARGA Hanya Mencatat, Tidak Mengelola Uang',
+        paragraphs: [
+          'DANAWARGA tidak menyimpan, menyalurkan, atau menjamin uang komunitas. Pembayaran warga langsung masuk ke kas atau rekening komunitasnya.',
+          'DANAWARGA juga bukan lembaga keuangan, koperasi, atau penyelenggara pinjaman. Kalau komunitas memakai fitur simpan pinjam, persetujuan, pencairan, dan aturannya ditentukan pengurus dan anggotanya sendiri.',
+        ],
+      },
+      {
+        heading: 'Siapa yang Bertanggung Jawab atas Data Komunitas?',
+        paragraphs: [
+          'Setiap komunitas punya admin yang mengelola akun, data anggota, dan catatan keuangannya. Admin perlu memastikan data yang dimasukkan benar serta menjaga kerahasiaan username dan password.',
+          'Data yang dimasukkan adalah milik komunitas. DANAWARGA berkomitmen tidak menjual atau menyebarkannya kepada pihak ketiga tanpa izin. Untuk pengembangan layanan, data dapat dipakai dalam bentuk gabungan dan anonim, tanpa menampilkan identitas anggota atau komunitas.',
+        ],
+      },
+      {
+        heading: 'Batasan Penggunaan',
+        bullets: [
+          'DANAWARGA hanya untuk pengelolaan komunitas yang sah, bukan untuk penipuan, penggelapan dana, atau kegiatan yang melanggar hukum.',
+          'Gangguan teknis, pemeliharaan, atau pembaruan sistem dapat terjadi sewaktu-waktu.',
+          'Kesalahan input, perselisihan internal, keputusan pinjaman, dan penggunaan dana menjadi tanggung jawab komunitas masing-masing.',
         ],
       },
     ],
     faqs: [
       [
         'Apakah DANAWARGA gratis tanpa biaya langganan?',
-        'Ya. DANAWARGA gratis (Rp 0) tanpa biaya langganan bulanan, tanpa batas anggota/KK, dan tanpa batas transaksi kas.',
+        'Ya. DANAWARGA gratis tanpa biaya langganan bulanan, tanpa batas anggota, dan tanpa batas transaksi kas.',
       ],
       [
         'Apakah DANAWARGA menyimpan uang warga?',
-        'Tidak. DANAWARGA adalah alat bantu pencatatan digital; uang transfer/QRIS warga langsung masuk ke rekening komunitas masing-masing.',
+        'Tidak. DANAWARGA adalah alat bantu pencatatan. Uang transfer atau QRIS warga langsung masuk ke rekening komunitas masing-masing.',
+      ],
+      [
+        'Apakah DANAWARGA proyek komersial?',
+        'Bukan. DANAWARGA adalah proyek sosial nonkomersial dari aktivis kemasyarakatan Indonesia untuk membantu pengurus RT/RW dan komunitas.',
+      ],
+      [
+        'Apakah DANAWARGA sama dengan aplikasi pinjol?',
+        'Tidak. DANAWARGA tidak memberi pinjaman kepada siapa pun dan tidak melakukan penagihan. Fitur simpan pinjam hanya mencatat dana milik anggota komunitas itu sendiri.',
       ],
     ],
+    ctaPanel: {
+      judul: 'Mau Melihat Langsung Isinya?',
+      isi: 'Masuk dengan akun demo untuk melihat iuran, kas, arisan, dan laporannya dari HP atau laptop.',
+    },
     related: [
+      '/aplikasi-rt-gratis-proyek-sosial',
       '/danaku-aplikasi-catatan-keuangan-pribadi',
       '/danawarga-bukan-aplikasi-pinjol',
       '/download-aplikasi-rt',
@@ -2369,6 +3398,7 @@ export const SEO_PAGES = [
       ],
     ],
     related: [
+      '/aplikasi-rt-gratis-proyek-sosial',
       '/apa-itu-danawarga',
       '/aplikasi-simpan-pinjam-warga',
       '/about',
@@ -2442,11 +3472,29 @@ export const SEO_PAGES = [
       },
     ],
     related: [
+      '/aplikasi-rt-gratis-proyek-sosial',
       '/apa-itu-danawarga',
       '/danawarga-bukan-aplikasi-pinjol',
       '/aplikasi-iuran-kas-rt-rw',
       '/download-aplikasi-rt',
     ],
+  },
+  {
+    path: '/panduan',
+    group: 'Utama',
+    type: 'website',
+    schemaType: 'CollectionPage',
+    title: 'Semua Panduan Kas, Iuran & Bendahara RT | DANAWARGA',
+    h1: 'Semua Panduan DANAWARGA',
+    shortTitle: 'Semua Panduan',
+    description:
+      'Kumpulan panduan gratis untuk pengurus RT/RW dan komunitas: iuran warga, kas, laporan bendahara, arisan, simpan pinjam, dan administrasi warga.',
+    datePublished: '2026-12-23',
+    dateModified: '2026-12-23',
+    changefreq: 'weekly',
+    priority: '0.8',
+    eyebrow: 'Panduan',
+    daftarPanduan: true,
   },
   {
     path: '/syarat-ketentuan',
@@ -2464,7 +3512,102 @@ export const SEO_PAGES = [
     h1: 'Syarat & Ketentuan DANAWARGA',
     tldr:
       'DANAWARGA adalah alat bantu pencatatan digital. Seluruh dana, aturan komunitas, dan keputusan transaksi sepenuhnya berada di bawah tanggung jawab pengurus dan anggota masing-masing komunitas.',
-    related: ['/about', '/danawarga-bukan-aplikasi-pinjol'],
+    related: ['/kebijakan-privasi', '/about', '/danawarga-bukan-aplikasi-pinjol'],
+  },
+  {
+    path: '/kebijakan-privasi',
+    group: 'Legal',
+    type: 'website',
+    schemaType: 'WebPage',
+    title: 'Kebijakan Privasi DANAWARGA',
+    shortTitle: 'Kebijakan Privasi',
+    description:
+      'Kebijakan privasi DANAWARGA: data warga yang dicatat, siapa yang bisa melihatnya, dan cara meminta data diperbaiki atau dihapus.',
+    datePublished: '2026-12-23',
+    dateModified: '2026-12-23',
+    changefreq: 'monthly',
+    priority: '0.5',
+    eyebrow: 'Data dan Privasi',
+    labelRingkasan: 'Ringkasan',
+    tanpaCta: true,
+    tldr:
+      'DANAWARGA hanya mencatat data yang diperlukan untuk mengelola komunitas. Data itu milik komunitas dan warganya, tidak dijual, dan tidak dipakai untuk iklan. Warga bisa meminta datanya diperbaiki atau dihapus lewat pengurus komunitas atau email pengembang.',
+    sections: [
+      {
+        heading: 'Data yang Dicatat',
+        daftarFitur: true,
+        bullets: [
+          'Data akun: nama, username atau nomor HP, dan password untuk masuk.',
+          'Data warga: alamat, foto, dan keterangan lain yang diisi warga atau pengurus sesuai kebutuhan komunitas.',
+          'Catatan keuangan: iuran, pembayaran, tabungan, pinjaman, arisan, dan foto bukti transaksi.',
+          'Isi kegiatan komunitas: pengumuman, polling, inventaris, dan dokumen yang diunggah.',
+          'Catatan pribadi Danaku: hanya jika Anda sendiri mengisinya.',
+        ],
+      },
+      {
+        heading: 'Dipakai untuk Apa?',
+        bullets: [
+          'Mencatat iuran, kas, dan kegiatan komunitas.',
+          'Menampilkan status pembayaran dan laporan kepada warga serta pengurus.',
+          'Mengirim pemberitahuan ke HP, hanya jika Anda mengizinkannya.',
+          'Membantu memperbaiki kendala dan mengembangkan aplikasi. Untuk keperluan ini, data ringkasan dipakai tanpa menampilkan identitas warga.',
+        ],
+      },
+      {
+        heading: 'Siapa yang Bisa Melihat?',
+        daftarFitur: true,
+        bullets: [
+          'Warga: data miliknya sendiri dan informasi komunitas yang dibuka untuk anggota, misalnya daftar warga, pengumuman, dan laporan.',
+          'Koordinator: data yang diperlukan untuk mengumpulkan iuran kelompoknya.',
+          'Admin dan bendahara: data warga dan catatan keuangan komunitas yang mereka kelola.',
+          'Komunitas lain: aplikasi tidak menampilkan data komunitas Anda kepada komunitas lain.',
+          'Pengembang: hanya seperlunya, untuk memperbaiki kendala atau membantu permintaan pengguna.',
+        ],
+      },
+      {
+        heading: 'Yang Tidak Kami Lakukan',
+        bullets: [
+          'Tidak menjual data warga atau komunitas.',
+          'Tidak memasang iklan di aplikasi.',
+          'Tidak meminta akses daftar kontak atau lokasi HP Anda.',
+          'Tidak menyimpan uang warga. DANAWARGA hanya mencatat.',
+          'Tidak pernah meminta password lewat WhatsApp, telepon, atau email.',
+        ],
+      },
+      {
+        heading: 'Penyimpanan dan Keamanan Data',
+        paragraphs: [
+          'Data disimpan secara online dengan bantuan penyedia layanan yang diperlukan untuk menjalankan aplikasi. Catatan setiap komunitas dipisahkan.',
+          'Kami terus berusaha menjaga keamanannya, tetapi tidak ada layanan online yang sepenuhnya bebas risiko. Karena itu, jangan membagikan password dan hindari mengunggah dokumen yang tidak diperlukan, misalnya foto KTP.',
+        ],
+      },
+      {
+        heading: 'Hak Anda atas Data',
+        steps: [
+          'Lihat data Anda di aplikasi. Kalau ada yang salah, minta pengurus komunitas memperbaikinya.',
+          'Kalau ingin data dihapus atau keluar dari komunitas, sampaikan ke admin komunitas.',
+          `Kalau tidak bisa diselesaikan bersama pengurus, kirim email ke ${CONTACT_EMAIL} dengan menyebutkan nama komunitas dan permintaan Anda. Jangan sertakan password.`,
+        ],
+        catatan:
+          'Sebagian catatan keuangan mungkin tetap disimpan komunitas sebagai bagian dari pembukuan bersama, misalnya riwayat iuran yang sudah masuk kas.',
+      },
+      {
+        heading: 'Tanggung Jawab Pengurus',
+        bullets: [
+          'Minta izin warga sebelum mencatat data pribadinya. Untuk data anak, minta izin orang tua atau walinya.',
+          'Catat yang diperlukan saja.',
+          'Jangan menyebarkan data warga di luar keperluan komunitas.',
+          'Cabut akses pengurus lama setelah masa tugasnya selesai.',
+        ],
+      },
+      {
+        heading: 'Perubahan Kebijakan',
+        paragraphs: [
+          'Kebijakan ini berlaku sejak DANAWARGA mulai live pada 30 Juni 2026 dan dapat diperbarui mengikuti perkembangan aplikasi. Versi terbaru selalu ada di halaman ini.',
+        ],
+      },
+    ],
+    related: ['/syarat-ketentuan', '/about', '/aplikasi-rt-gratis-proyek-sosial', '/danawarga-bukan-aplikasi-pinjol'],
   },
 ];
 

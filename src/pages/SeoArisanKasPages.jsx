@@ -62,7 +62,7 @@ const articles = {
       },
     ],
     faqs: [
-      ['Apakah aplikasi arisan DANAWARGA gratis?', 'DANAWARGA menyediakan layanan inti secara gratis, termasuk fitur pencatatan arisan komunitas. Buka halaman utama untuk mengenal fitur dan mencoba akun demo yang tersedia.'],
+      ['Apakah aplikasi arisan DANAWARGA gratis?', 'Ya. Semua fitur DANAWARGA gratis, termasuk fitur pencatatan arisan komunitas. Buka halaman utama untuk mengenal fitur dan mencoba akun demo yang tersedia.'],
       ['Apakah aplikasi ini menyediakan kelompok arisan untuk diikuti?', 'DANAWARGA merupakan alat bantu untuk mengelola kelompok arisan Anda sendiri. Pengumpulan dana, aturan kelompok, dan penyerahan uang dilakukan oleh pengurus serta peserta komunitas.'],
       ['Apakah bisa digunakan dari HP?', 'DANAWARGA dapat diakses melalui browser HP. Pengurus dapat membuka catatan arisan tanpa harus menunggu berada di depan komputer.'],
     ],
@@ -135,7 +135,7 @@ const articles = {
       ['Apakah buku kas RT Excel harus ditinggalkan?', 'Tidak. Excel tetap bisa dipakai jika sesuai kebutuhan dan dikelola dengan baik. DANAWARGA menjadi pilihan saat pengurus membutuhkan hubungan antara transaksi, status iuran, data warga, dan laporan dalam satu aplikasi.'],
       ['Apakah halaman ini menyediakan download template Excel?', 'Halaman ini berisi panduan dan alternatif pengelolaan buku kas melalui DANAWARGA, bukan file template Excel. Anda dapat mengenal aplikasi melalui halaman utama dan mencoba akun demo yang tersedia.'],
       ['Apakah semua data Excel bisa langsung diimpor?', 'Jangan menganggap seluruh sheet atau rumus bisa dipindahkan langsung. Gunakan fasilitas impor yang tersedia sesuai formatnya, lalu periksa hasilnya. Transaksi dan saldo pembuka perlu disiapkan sesuai alur pencatatan aplikasi.'],
-      ['Apakah DANAWARGA bisa digunakan tanpa biaya?', 'Layanan inti DANAWARGA tersedia gratis untuk membantu pencatatan keuangan komunitas. Pengurus dapat mulai dari fitur yang dibutuhkan lingkungannya.'],
+      ['Apakah DANAWARGA bisa digunakan tanpa biaya?', 'Bisa. Semua fitur DANAWARGA gratis untuk membantu pencatatan keuangan komunitas. Pengurus dapat mulai dari fitur yang dibutuhkan lingkungannya.'],
     ],
     ctaTitle: 'Rekap Kas Lebih Terarah, Pengurus Lebih Terbantu',
     ctaText: 'Lihat DANAWARGA untuk mengenal pencatatan iuran, pengeluaran, tunggakan, dan laporan komunitas. Coba alurnya melalui akun demo di halaman utama sebelum mulai mencatat data komunitas Anda.',

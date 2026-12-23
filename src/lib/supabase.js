@@ -1,9 +1,12 @@
 import { createClient } from '@supabase/supabase-js';
+import { fetchDenganPenolakan } from './penolakanServer';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  global: { fetch: fetchDenganPenolakan },
+});
 
 // Helper: check if we have a real Supabase connection
 export const isSupabaseConfigured = () => !!supabaseUrl && !!supabaseAnonKey;

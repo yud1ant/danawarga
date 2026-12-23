@@ -193,6 +193,12 @@ export default function LoginPage() {
             <Link to="/about/" style={{ color: '#fff', textDecoration: 'underline', textUnderlineOffset: 3 }}>
               Tentang DANAWARGA
             </Link>
+            <Link to="/syarat-ketentuan/" style={{ color: '#fff', textDecoration: 'underline', textUnderlineOffset: 3 }}>
+              Syarat &amp; Ketentuan
+            </Link>
+            <Link to="/kebijakan-privasi/" style={{ color: '#fff', textDecoration: 'underline', textUnderlineOffset: 3 }}>
+              Kebijakan Privasi
+            </Link>
           </div>
           <p style={{ margin: '10px 0 0', fontSize: 11.5, color: 'rgba(255,255,255,.8)' }}>
             100% gratis · Bukan pinjol · Data antar komunitas terpisah

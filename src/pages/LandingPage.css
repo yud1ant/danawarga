@@ -1621,3 +1621,39 @@
     gap: 2px;
   }
 }
+
+.dw-footer-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 24px;
+}
+
+.dw-footer-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #334155;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.dw-footer-nav a:hover {
+  color: #be123c;
+}
+
+.dw-panduan-link {
+  margin-top: 20px;
+  text-align: center;
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.dw-panduan-link a {
+  display: inline-block;
+  padding: 10px 4px;
+  color: #be123c;
+  font-weight: 800;
+}

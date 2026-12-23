@@ -17,7 +17,9 @@ const RegisterPage = lazy(() => import('./pages/RegisterPage'));
 const SeoArticlePage = lazy(() => import('./pages/SeoArticlePage'));
 const SeoRtPintarPage = lazy(() => import('./pages/SeoRtPintarPage'));
 const SeoRtRwResmiPage = lazy(() => import('./pages/SeoRtRwResmiPage'));
-const SeoApaItuDanawargaPage = lazy(() => import('./pages/SeoApaItuDanawargaPage'));
+const SeoApaItuDanawargaPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoApaItuDanawargaPage })));
+const SeoProyekSosialPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoProyekSosialPage })));
+const KebijakanPrivasiPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.KebijakanPrivasiPage })));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
 const SeoArisanGratisPage = lazy(() => import('./pages/SeoArisanKasPages').then(m => ({ default: m.SeoArisanGratisPage })));
 const SeoBukuKasExcelPage = lazy(() => import('./pages/SeoArisanKasPages').then(m => ({ default: m.SeoBukuKasExcelPage })));
@@ -47,6 +49,12 @@ const SeoIuranOnlinePage = lazy(() => import('./pages/SeoPillarPages').then(m =>
 const SeoIuranAnggotaPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoIuranAnggotaPage })));
 const SeoPengingatTagihanPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoPengingatTagihanPage })));
 const SeoInventarisRtPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoInventarisRtPage })));
+const SeoLpjBendaharaPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoLpjBendaharaPage })));
+const SeoSerahTerimaBendaharaPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoSerahTerimaBendaharaPage })));
+const SeoTunggakanIuranPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoTunggakanIuranPage })));
+const SeoTugasBendaharaPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoTugasBendaharaPage })));
+const SeoKasPkkPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoKasPkkPage })));
+const SeoBungaSimpanPinjamPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoBungaSimpanPinjamPage })));
 const SeoDanakuPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoDanakuPage })));
 const SeoBendaharaRtRwPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoBendaharaRtRwPage })));
 
@@ -82,6 +90,7 @@ const InvitePage = lazy(() => import('./pages/InvitePage'));
 const JoinPage = lazy(() => import('./pages/JoinPage'));
 const SHUPage = lazy(() => import('./pages/SHUPage'));
 const SimpanPinjamPage = lazy(() => import('./pages/SimpanPinjamPage'));
+const PanduanPage = lazy(() => import('./pages/PanduanPage'));
 const SyaratKetentuanPage = lazy(() => import('./pages/SyaratKetentuanPage'));
 const SinomanPage = lazy(() => import('./pages/SinomanPage'));
 const SinomanMovedPage = lazy(() => import('./pages/SinomanMovedPage'));
@@ -97,12 +106,15 @@ const SuperAdminNotifications = lazy(() => import('./pages/superadmin/SuperAdmin
 const SuperAdminLanding = lazy(() => import('./pages/superadmin/SuperAdminLanding'));
 
 // ── Protected Route ────────────────────────────────────────────
-function ProtectedRoute({ children }) {
+// `publik`: halaman pengganti untuk pengunjung yang belum login, per alamat.
+function ProtectedRoute({ children, publik }) {
   const isLoggedIn = useAuthStore(s => s.isLoggedIn);
   const location = useLocation();
   // Tujuan hanya diingat bila halaman DIBUKA saat belum login, bukan saat pengguna menekan Keluar.
   const [dibukaSaatLogin] = React.useState(isLoggedIn);
   if (!isLoggedIn) {
+    const umum = !dibukaSaatLogin && publik?.[location.pathname.replace(/\/+$/, '')];
+    if (umum) return umum;
     const tujuan = dibukaSaatLogin ? '' : tujuanDariLokasi(location);
     return <Navigate to="/login" replace state={stateTujuan(tujuan)} />;
   }
@@ -268,9 +280,18 @@ export default function App() {
         <Route path="/aplikasi-pengingat-tagihan-iuran-otomatis" element={<SeoPengingatTagihanPage />} />
         <Route path="/danaku-aplikasi-catatan-keuangan-pribadi" element={<SeoDanakuPage />} />
         <Route path="/pencatatan-inventaris-barang-rt" element={<SeoInventarisRtPage />} />
+        <Route path="/contoh-laporan-pertanggungjawaban-bendahara-rt" element={<SeoLpjBendaharaPage />} />
+        <Route path="/contoh-berita-acara-serah-terima-bendahara-rt" element={<SeoSerahTerimaBendaharaPage />} />
+        <Route path="/cara-mengatasi-warga-menunggak-iuran-rt" element={<SeoTunggakanIuranPage />} />
+        <Route path="/tugas-bendahara-rt" element={<SeoTugasBendaharaPage />} />
+        <Route path="/aplikasi-kas-pkk-dasawisma" element={<SeoKasPkkPage />} />
+        <Route path="/contoh-perhitungan-bunga-simpan-pinjam-rt" element={<SeoBungaSimpanPinjamPage />} />
         <Route path="/aplikasi-rt-pintar" element={<SeoRtPintarPage />} />
         <Route path="/aplikasi-rt-rw-resmi-indonesia" element={<SeoRtRwResmiPage />} />
         <Route path="/apa-itu-danawarga" element={<SeoApaItuDanawargaPage />} />
+        <Route path="/aplikasi-rt-gratis-proyek-sosial" element={<SeoProyekSosialPage />} />
+        <Route path="/kebijakan-privasi" element={<KebijakanPrivasiPage />} />
+        <Route path="/panduan" element={<PanduanPage />} />
         <Route path="/about" element={<AboutPage />} />
         <Route path="/aplikasi-arisan-gratis" element={<SeoArisanGratisPage />} />
         <Route path="/buku-kas-rt-excel" element={<SeoBukuKasExcelPage />} />
@@ -296,7 +317,7 @@ export default function App() {
         <Route path="/hub" element={<ProtectedRoute><HubPage /></ProtectedRoute>} />
 
         {/* Protected — pakai AppLayout */}
-        <Route path="/" element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
+        <Route path="/" element={<ProtectedRoute publik={{ '/syarat-ketentuan': <SyaratKetentuanPage publik /> }}><AppLayout /></ProtectedRoute>}>
           <Route path="home" element={<HomePage />} />
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="transaksi" element={<TransaksiPage />} />

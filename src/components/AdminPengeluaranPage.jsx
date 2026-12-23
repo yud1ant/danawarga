@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { fmt, fmtDate, resolveImageUrl, todayStr } from '../utils';
 import { uploadImage } from '../lib/mediaUpload';
 import { parseNominal } from '../lib/adminMultiPayment';
+import { EVENT_DITOLAK } from '../lib/penolakanServer';
 import {
   OTHER_EXPENSE_TYPE,
   buildPengeluaranPayload,
@@ -90,6 +91,18 @@ export default function AdminPengeluaranPage({
     body.style.overflow = 'hidden';
     body.style.overscrollBehavior = 'none';
     return () => { [html.style.overflow, body.style.overflow, body.style.overscrollBehavior] = previous; };
+  }, []);
+
+  // Layar sukses tampil sebelum server menjawab. Bila ternyata ditolak, kembali ke form (isian utuh).
+  useEffect(() => {
+    const ditolak = (event) => {
+      if (event.detail?.tabel !== 'transaksi') return;
+      setResult(null);
+      setError('Pengeluaran ditolak server. Tidak ada yang tersimpan.');
+      setStep('form');
+    };
+    window.addEventListener(EVENT_DITOLAK, ditolak);
+    return () => window.removeEventListener(EVENT_DITOLAK, ditolak);
   }, []);
 
   // Dompet bersaldo nol tidak ditampilkan (keputusan bos 12 Des).

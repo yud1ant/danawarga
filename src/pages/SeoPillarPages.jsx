@@ -32,7 +32,7 @@ function SeoQuoteBoxes({ boxes = [] }) {
               className="seo-copy-btn"
               onClick={() => handleCopy(box.title, box.text)}
             >
-              {copiedTitle === box.title ? 'Tersalin!' : 'Salin Pesan'}
+              {copiedTitle === box.title ? 'Tersalin!' : (box.tombol || 'Salin Pesan')}
             </button>
           </div>
           <pre>{box.text}</pre>
@@ -98,7 +98,7 @@ function SeoPillarArticle({ path, primaryCta, secondaryCta, audience, topic }) {
         </aside>
 
         <div className="seo-article-content">
-          <SeoTldr text={page.tldr} />
+          <SeoTldr text={page.tldr} label={page.labelRingkasan} />
 
           {page.sections?.map((section) => (
             <section key={section.heading}>
@@ -117,6 +117,7 @@ function SeoPillarArticle({ path, primaryCta, secondaryCta, audience, topic }) {
                   {section.steps.map((item) => <li key={item}>{item}</li>)}
                 </ol>
               )}
+              {section.catatan && <p>{section.catatan}</p>}
               {section.quoteBoxes && <SeoQuoteBoxes boxes={section.quoteBoxes} />}
             </section>
           ))}
@@ -129,19 +130,21 @@ function SeoPillarArticle({ path, primaryCta, secondaryCta, audience, topic }) {
 
           <SeoFaqSection faqs={page.faqs} id={`${path.slice(1)}-faq`} />
 
-          <section className="seo-cta-panel">
-            <h2>{page.ctaPanel?.judul || 'Siap Mencoba Aplikasi Iuran RT Gratis?'}</h2>
-            <p>
-              {page.ctaPanel?.isi || 'Masuk dengan akun demo untuk mencoba pencatatan iuran warga, iuran bulanan, kas RT/RW, arisan, dan simpan pinjam dari HP Android, iPhone, maupun laptop.'}
-            </p>
-            <div>
-              <Link to="/login" className="seo-button seo-button-primary">Coba Akun Demo</Link>
-              <Link to="/#install-app" className="seo-button seo-button-secondary">Pasang di HP</Link>
-            </div>
-          </section>
+          {!page.tanpaCta && (
+            <section className="seo-cta-panel">
+              <h2>{page.ctaPanel?.judul || 'Siap Mencoba Aplikasi Iuran RT Gratis?'}</h2>
+              <p>
+                {page.ctaPanel?.isi || 'Masuk dengan akun demo untuk mencoba pencatatan iuran warga, iuran bulanan, kas RT/RW, arisan, dan simpan pinjam dari HP Android, iPhone, maupun laptop.'}
+              </p>
+              <div>
+                <Link to="/login" className="seo-button seo-button-primary">Coba Akun Demo</Link>
+                <Link to="/#install-app" className="seo-button seo-button-secondary">Pasang di HP</Link>
+              </div>
+            </section>
+          )}
 
           <section className="seo-related-links" aria-labelledby={`${path.slice(1)}-related`}>
-            <h2 id={`${path.slice(1)}-related`}>Artikel Terkait</h2>
+            <h2 id={`${path.slice(1)}-related`}>{page.tanpaCta ? 'Halaman Terkait' : 'Artikel Terkait'}</h2>
             <div>
               {page.related?.map((relPath) => {
                 const rel = getSeoPage(relPath);
@@ -152,6 +155,7 @@ function SeoPillarArticle({ path, primaryCta, secondaryCta, audience, topic }) {
                   </Link>
                 );
               })}
+              <Link to="/panduan/">Lihat Semua Panduan</Link>
             </div>
           </section>
         </div>
@@ -372,6 +376,114 @@ export function SeoInventarisRtPage() {
       audience="Pengurus RT/RW, sekretaris, dan seksi perlengkapan"
       primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
       secondaryCta={{ to: '/aplikasi-bendahara-rt-rw-terlengkap/', label: 'Lihat Fitur Lain' }}
+    />
+  );
+}
+
+export function SeoLpjBendaharaPage() {
+  return (
+    <SeoPillarArticle
+      path="/contoh-laporan-pertanggungjawaban-bendahara-rt"
+      topic="Laporan pertanggungjawaban bendahara RT: isi, contoh tabel & naskah"
+      audience="Bendahara dan pengurus RT/RW"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/contoh-laporan-kas-rt-bulanan/', label: 'Contoh Laporan Bulanan' }}
+    />
+  );
+}
+
+export function SeoSerahTerimaBendaharaPage() {
+  return (
+    <SeoPillarArticle
+      path="/contoh-berita-acara-serah-terima-bendahara-rt"
+      topic="Serah terima bendahara RT: langkah, daftar cek & berita acara"
+      audience="Bendahara lama, bendahara baru, dan ketua RT"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/contoh-laporan-pertanggungjawaban-bendahara-rt/', label: 'Lihat Contoh LPJ' }}
+    />
+  );
+}
+
+export function SeoTunggakanIuranPage() {
+  return (
+    <SeoPillarArticle
+      path="/cara-mengatasi-warga-menunggak-iuran-rt"
+      topic="Mengatasi tunggakan iuran RT: sebab, langkah menagih & contoh pesan"
+      audience="Bendahara, koordinator, dan pengurus RT/RW"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/contoh-pesan-tagih-iuran-rt-wa/', label: 'Lihat Contoh Pesan WA' }}
+    />
+  );
+}
+
+export function SeoTugasBendaharaPage() {
+  return (
+    <SeoPillarArticle
+      path="/tugas-bendahara-rt"
+      topic="Tugas bendahara RT dan contoh pembukuan kas sederhana"
+      audience="Bendahara RT/RW, terutama yang baru ditunjuk"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/aplikasi-bendahara-rt-rw-terlengkap/', label: 'Lihat Aplikasi Bendahara' }}
+    />
+  );
+}
+
+export function SeoKasPkkPage() {
+  return (
+    <SeoPillarArticle
+      path="/aplikasi-kas-pkk-dasawisma"
+      topic="Kas PKK dan dasawisma: iuran, setoran kelompok, arisan & tabungan"
+      audience="Bendahara PKK dan ketua dasawisma"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/aplikasi-arisan-gratis/', label: 'Lihat Fitur Arisan' }}
+    />
+  );
+}
+
+export function SeoBungaSimpanPinjamPage() {
+  return (
+    <SeoPillarArticle
+      path="/contoh-perhitungan-bunga-simpan-pinjam-rt"
+      topic="Perhitungan bunga simpan pinjam RT: flat, menurun & pembagian hasil"
+      audience="Pengurus simpan pinjam RT, PKK, dan koperasi kecil"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/aplikasi-simpan-pinjam-warga/', label: 'Lihat Fitur Simpan Pinjam' }}
+    />
+  );
+}
+
+export function SeoProyekSosialPage() {
+  return (
+    <SeoPillarArticle
+      path="/aplikasi-rt-gratis-proyek-sosial"
+      topic="Proyek sosial DANAWARGA: pembuat, alasan gratis & batasannya"
+      audience="Pengurus RT/RW, PKK, masjid, dan komunitas di Indonesia"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/about/', label: 'Tentang DANAWARGA' }}
+    />
+  );
+}
+
+export function SeoApaItuDanawargaPage() {
+  return (
+    <SeoPillarArticle
+      path="/apa-itu-danawarga"
+      topic="Pengertian, fungsi, data, dan tanggung jawab"
+      audience="Pengurus komunitas dan warga pengguna DANAWARGA"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/aplikasi-rt-gratis-proyek-sosial/', label: 'Kenapa Gratis?' }}
+    />
+  );
+}
+
+export function KebijakanPrivasiPage() {
+  return (
+    <SeoPillarArticle
+      path="/kebijakan-privasi"
+      topic="Data warga: apa yang dicatat, siapa yang melihat, dan hak Anda"
+      audience="Warga dan pengurus komunitas"
+      primaryCta={{ to: '/syarat-ketentuan/', label: 'Syarat & Ketentuan' }}
+      secondaryCta={{ to: '/about/', label: 'Hubungi Kami' }}
     />
   );
 }

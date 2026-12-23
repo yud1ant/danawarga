@@ -649,7 +649,7 @@ export default function LandingPage() {
             <p>
               DANAWARGA adalah proyek sosial nonkomersial dari aktivis kemasyarakatan Indonesia. Berawal dari kebutuhan mencatat kas di lingkungan sendiri, aplikasi ini dibagikan gratis untuk pengurus RT/RW dan komunitas di seluruh Indonesia, dan terus dikembangkan.
             </p>
-            <Link to="/about/">Tentang DANAWARGA</Link>
+            <Link to="/aplikasi-rt-gratis-proyek-sosial/">Kenapa DANAWARGA gratis?</Link>
           </div>
           <ul>
             <li><b>Rp0 untuk semua fitur</b>Tanpa langganan dan tanpa batas anggota.</li>
@@ -919,6 +919,9 @@ export default function LandingPage() {
               </details>
             ))}
           </div>
+          <div className="dw-panduan-link">
+            Butuh contoh laporan, naskah, atau cara mencatat? <Link to="/panduan/">Lihat semua panduan</Link>
+          </div>
         </div>
       </section>
 
@@ -1108,43 +1111,10 @@ export default function LandingPage() {
             <div style={{ fontSize: 13, color: '#475569', lineHeight: 1.6, textAlign: 'center' }}>
               Kalau Danawarga membantu, bantu aku mengabarkan agar makin banyak yang terbantu.
             </div>
-            <nav aria-label="Panduan dan artikel DANAWARGA" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '8px 14px', fontSize: 12, lineHeight: 1.6, maxWidth: 860 }}>
-              <Link to="/aplikasi-iuran-kas-rt-rw/" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi Iuran RT Gratis</Link>
-              <Link to="/aplikasi-bendahara-rt-rw-terlengkap/" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi Bendahara RT RW</Link>
-              <Link to="/aplikasi-pengingat-tagihan-iuran-otomatis/" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Pengingat Tagihan Otomatis</Link>
-              <Link to="/danaku-aplikasi-catatan-keuangan-pribadi/" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Catatan Keuangan Pribadi</Link>
-              <Link to="/pencatatan-inventaris-barang-rt/" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Inventaris Barang RT</Link>
-              <Link to="/aplikasi-rt-online-gratis/" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi RT Online</Link>
-              <Link to="/aplikasi-iuran-online/" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi Iuran Online</Link>
-              <Link to="/aplikasi-iuran-bulanan-warga/" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi Iuran Bulanan</Link>
-              <Link to="/aplikasi-iuran-anggota/" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi Iuran Anggota</Link>
-              <Link to="/download-aplikasi-rt/" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Download Aplikasi RT</Link>
-              <Link to="/aplikasi-ipl-perumahan/" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi IPL Perumahan</Link>
-              <Link to="/aplikasi-kas-masjid-gratis/" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi Kas Masjid</Link>
-              <Link to="/aplikasi-koperasi-simpan-pinjam-gratis/" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Koperasi Simpan Pinjam</Link>
-              <Link to="/aplikasi-kas-paguyuban-gratis/" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Aplikasi Kas Paguyuban</Link>
-              <Link to="/contoh-laporan-kas-rt-bulanan/" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Contoh Laporan Kas RT</Link>
-              <Link to="/aplikasi-kocok-arisan-online/" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Kocok Arisan Online</Link>
-              <Link to="/contoh-pesan-tagih-iuran-rt-wa/" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>Contoh Pesan Tagih Iuran</Link>
-              <Link to="/aplikasi-manajemen-iuran-warga/" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Manajemen Iuran Warga</Link>
-              <Link to="/aplikasi-iuran-lingkungan-digital/" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Iuran Lingkungan Digital</Link>
-              <Link to="/iuran-jimpitan-rt-digital/" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Jimpitan RT Digital</Link>
-              <Link to="/aplikasi-simpan-pinjam-warga/" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Simpan Pinjam Warga</Link>
-              <Link to="/aplikasi-arisan-gratis/" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Aplikasi Arisan Gratis</Link>
-              <Link to="/buku-kas-rt-excel/" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Buku Kas RT Excel</Link>
-              <Link to="/aplikasi-kas-rt-vs-excel/" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Kas RT vs Excel</Link>
-              <Link to="/panduan-migrasi-excel-ke-danawarga/" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Migrasi dari Excel</Link>
-              <Link to="/aplikasi-android-pencatatan-kas-iuran-laporan-rt/" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Aplikasi Android Kas RT</Link>
-              <Link to="/aplikasi-rt-pintar/" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Aplikasi RT Pintar</Link>
-              <Link to="/aplikasi-data-warga-rt-digital/" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Data Warga RT</Link>
-              <Link to="/sistem-informasi-manajemen-rt/" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Sistem Informasi RT</Link>
-              <Link to="/aplikasi-rt-rw-resmi-indonesia/" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Aplikasi RT/RW Indonesia</Link>
-              <Link to="/aplikasi-sapa-warga-rt-digital/" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Komunikasi RT Digital</Link>
-              <Link to="/aplikasi-sayang-warga-rt-digital/" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Pendataan RT Digital</Link>
-              <Link to="/apa-itu-danawarga/" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Apa Itu DANAWARGA?</Link>
-              <Link to="/danawarga-bukan-aplikasi-pinjol/" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Bukan Aplikasi Pinjol</Link>
-              <Link to="/about/" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Tentang Kami</Link>
-              <Link to="/syarat-ketentuan/" style={{ color: '#475569', fontWeight: 500, textDecoration: 'none' }}>Syarat &amp; Ketentuan</Link>
+            <nav className="dw-footer-nav" aria-label="Tentang dan kebijakan">
+              <Link to="/about/">Tentang</Link>
+              <Link to="/syarat-ketentuan/">Syarat &amp; Ketentuan</Link>
+              <Link to="/kebijakan-privasi/">Kebijakan Privasi</Link>
             </nav>
             <div style={{ fontSize: 12, color: '#64748b', textAlign: 'center', lineHeight: 1.6 }}>
               <div>Proyek sosial nonkomersial untuk RT/RW dan komunitas di Indonesia</div>

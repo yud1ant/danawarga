@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { CONTACT_EMAIL } from '../lib/kontak';
+import { BRAND_NAME, LOGO_SRC } from '../constants';
 import { useSeoHead } from '../seo/useSeoHead';
+import './SeoArticlePage.css';
 
 const sectionTitleStyle = {
   color: '#0f172a',
@@ -28,7 +31,9 @@ const listItemStyle = {
   marginBottom: 8,
 };
 
-export default function SyaratKetentuanPage() {
+// `publik`: dibuka tanpa login (dari footer landing / Google): berkepala halaman artikel,
+// lagu tidak diputar otomatis.
+export default function SyaratKetentuanPage({ publik = false }) {
   useSeoHead('/syarat-ketentuan');
   const audioRef = useRef(null);
   const [needsPlayTap, setNeedsPlayTap] = useState(false);
@@ -70,7 +75,7 @@ export default function SyaratKetentuanPage() {
 
     audio.addEventListener('play', handlePlay);
     audio.addEventListener('pause', handlePause);
-    audio.play().catch(() => setNeedsPlayTap(true));
+    if (!publik) audio.play().catch(() => setNeedsPlayTap(true));
 
     return () => {
       audio.removeEventListener('play', handlePlay);
@@ -78,11 +83,12 @@ export default function SyaratKetentuanPage() {
       audio.pause();
       audio.currentTime = 0;
     };
-  }, []);
+  }, [publik]);
 
-  return (
-    <div className="page">
-      <audio ref={audioRef} src="/DANAWARGA.mp3" loop preload="auto" />
+  const JudulIsi = publik ? 'h2' : 'h1';
+  const isi = (
+    <div className="page" style={publik ? { maxWidth: 860, margin: '0 auto' } : undefined}>
+      <audio ref={audioRef} src="/DANAWARGA.mp3" loop preload={publik ? 'none' : 'auto'} />
       <div className="card" style={{ padding: 22 }}>
         <div style={{ marginBottom: 20 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 14 }}>
@@ -126,9 +132,9 @@ export default function SyaratKetentuanPage() {
               {isPlaying ? '❚❚' : '▶'}
             </button>
           </div>
-          <h1 style={{ color: '#0f172a', fontSize: 22, fontWeight: 900, margin: '0 0 8px' }}>
+          <JudulIsi style={{ color: '#0f172a', fontSize: 22, fontWeight: 900, margin: '0 0 8px' }}>
             Apa, Siapa, dan Bagaimana Danawarga?
-          </h1>
+          </JudulIsi>
           <div style={{ color: '#64748b', fontSize: 13, lineHeight: 1.6 }}>
             Danawarga dikembangkan oleh aktivis kemasyarakatan Indonesia sebagai alat bantu untuk membantu komunitas kecil mencatat dan mengelola administrasi keuangan. Supaya tidak salah paham, berikut hal-hal penting yang perlu diketahui warga dan pengurus.
           </div>
@@ -178,6 +184,7 @@ export default function SyaratKetentuanPage() {
             <p style={paragraphStyle}>4.3 DANAWARGA berhak menggunakan data secara agregat dan anonim untuk keperluan pengembangan layanan.</p>
             <p style={paragraphStyle}>4.4 Admin Komunitas wajib memperoleh persetujuan dari anggota sebelum memasukkan data pribadi mereka ke dalam platform.</p>
             <p style={paragraphStyle}>4.5 Data setiap komunitas dikelola secara terpisah. Informasi anggota, transaksi, iuran, simpanan, pinjaman, dan data administrasi dari satu komunitas tidak tercampur dengan komunitas lain, serta hanya dapat diakses oleh anggota atau admin komunitas yang bersangkutan.</p>
+            <p style={paragraphStyle}>4.6 Penjelasan tentang data yang dicatat, siapa yang bisa melihatnya, dan cara meminta perbaikan atau penghapusan ada di <Link to="/kebijakan-privasi/" style={{ color: '#2563eb', fontWeight: 800 }}>Kebijakan Privasi</Link>.</p>
           </section>
 
           <section>
@@ -223,10 +230,40 @@ export default function SyaratKetentuanPage() {
           </section>
 
           <p style={{ ...paragraphStyle, fontStyle: 'italic', marginBottom: 0 }}>
-            Untuk sementara, pengembang DANAWARGA tidak menerima pertanyaan, masukan, atau kritikan karena sedang terlalu sibuk terlihat produktif. Namun, jika Anda tetap memaksa, Anda dapat menghubungi kami <a href={`mailto:${CONTACT_EMAIL}`} style={{ color: '#2563eb', fontWeight: 800 }}>di sini</a>.
+            Ada pertanyaan, saran, atau kendala? Hubungi pengembang DANAWARGA lewat <a href={`mailto:${CONTACT_EMAIL}`} style={{ color: '#2563eb', fontWeight: 800 }}>{CONTACT_EMAIL}</a>.
           </p>
         </div>
       </div>
     </div>
+  );
+
+  if (!publik) return isi;
+
+  return (
+    <main className="seo-article-page">
+      <header className="seo-article-hero">
+        <nav className="seo-article-nav" aria-label="Navigasi halaman">
+          <Link to="/" className="seo-brand">
+            <img src={LOGO_SRC} alt="Logo DANAWARGA" />
+            <span>{BRAND_NAME}</span>
+          </Link>
+          <div className="seo-nav-actions">
+            <Link to="/login" className="seo-nav-primary">Masuk</Link>
+          </div>
+        </nav>
+        <section className="seo-hero-content">
+          <p className="seo-eyebrow">Ketentuan Layanan</p>
+          <h1>Syarat &amp; Ketentuan DANAWARGA</h1>
+          <p className="seo-lead">
+            Aturan pemakaian dan batasan peran DANAWARGA. Bisa dibaca sebelum mendaftarkan komunitas.
+          </p>
+          <div className="seo-hero-cta">
+            <Link to="/kebijakan-privasi/" className="seo-button seo-button-primary">Kebijakan Privasi</Link>
+            <Link to="/about/" className="seo-button seo-button-secondary">Tentang DANAWARGA</Link>
+          </div>
+        </section>
+      </header>
+      {isi}
+    </main>
   );
 }

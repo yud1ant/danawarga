@@ -1,8 +1,8 @@
-export function SeoTldr({ text }) {
+export function SeoTldr({ text, label = 'Jawaban Singkat' }) {
   if (!text) return null;
   return (
-    <aside className="seo-tldr-box" aria-label="Jawaban singkat">
-      <strong className="seo-tldr-label">Jawaban Singkat</strong>
+    <aside className="seo-tldr-box" aria-label={label}>
+      <strong className="seo-tldr-label">{label}</strong>
       <p>{text}</p>
     </aside>
   );
