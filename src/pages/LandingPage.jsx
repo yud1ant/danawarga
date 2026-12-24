@@ -1,5 +1,7 @@
 ﻿import { useEffect, useMemo, useState } from 'react';
 import KembaliTutup from '../components/KembaliTutup';
+import PanduanPasangIos from '../components/PanduanPasangIos';
+import { isIos } from '../lib/pasangIos';
 import { Link, useNavigate } from 'react-router-dom';
 import { useRef } from 'react';
 import { LOGO_SRC, BRAND_NAME, BRAND_TAGLINE, BRAND_COPYRIGHT } from '../constants';
@@ -231,6 +233,7 @@ export default function LandingPage() {
   const navigate = useNavigate();
   const [installPrompt, setInstallPrompt] = useState(() => Boolean(window.__danawargaPwaPrompt));
   const [installNotice, setInstallNotice] = useState(null);
+  const [panduanIos, setPanduanIos] = useState(false);
   const [showRegisterInfo, setShowRegisterInfo] = useState(false);
   const [showRegisterTerms, setShowRegisterTerms] = useState(false);
   const [selectedAudience, setSelectedAudience] = useState(null);
@@ -243,7 +246,7 @@ export default function LandingPage() {
     () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true,
     []
   );
-  const isIOS = useMemo(() => /iPad|iPhone|iPod/.test(window.navigator.userAgent), []);
+  const isIOS = useMemo(() => isIos(), []);
 
   useEffect(() => {
     const syncPrompt = () => setInstallPrompt(Boolean(window.__danawargaPwaPrompt));
@@ -298,10 +301,7 @@ export default function LandingPage() {
     }
 
     if (isIOS) {
-      setInstallNotice({
-        title: 'Pasang di iPhone / iPad',
-        body: 'Buka Danawarga lewat Safari, lalu pilih Share > Add to Home Screen.',
-      });
+      setPanduanIos(true);
       return;
     }
 
@@ -313,10 +313,7 @@ export default function LandingPage() {
 
   const handleIOSGuide = () => {
     if (isStandalone) return;
-    setInstallNotice({
-      title: 'Pasang di iPhone / iPad',
-      body: 'Buka Danawarga lewat Safari, lalu pilih Share > Add to Home Screen.',
-    });
+    setPanduanIos(true);
   };
 
   const handleRegisterIntent = () => setShowRegisterInfo(true);
@@ -1135,6 +1132,8 @@ export default function LandingPage() {
           </div>
         </div>
       </footer>
+
+      {panduanIos && <PanduanPasangIos onTutup={() => setPanduanIos(false)} />}
 
       {installNotice && (
         <div

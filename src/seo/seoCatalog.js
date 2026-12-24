@@ -440,10 +440,10 @@ export const SEO_PAGES = [
         heading: 'Cara Pasang di iPhone / iPad (Safari)',
         steps: [
           'Buka browser Safari di iPhone atau iPad lalu kunjungi https://danawarga.id.',
-          'Ketuk ikon Bagikan (kotak dengan panah ke atas) di bagian bawah layar Safari.',
-          'Pilih menu "Tambahkan ke Layar Utama" (Add to Home Screen).',
-          'Ketuk "Tambah" di pojok kanan atas.',
-          'Ikon DANAWARGA langsung siap dipakai dari layar utama iPhone/iPad.',
+          'Ketuk tombol Bagikan (kotak dengan panah ke atas). Bila tidak terlihat, ketuk dulu tombol menu di samping kolom alamat.',
+          'Pilih "Tambah ke Layar Utama" (Add to Home Screen). Geser daftarnya ke bawah bila belum terlihat.',
+          'Bila ada pilihan "Buka sebagai App Web", biarkan menyala, lalu ketuk "Tambah".',
+          'Buka DANAWARGA dari ikon di layar utama dan masuk sekali lagi dengan akun yang sama.',
         ],
       },
       {

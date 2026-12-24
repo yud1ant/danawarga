@@ -19,34 +19,26 @@ const tulis = (key, value) => {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* penyimpanan penuh: kartu muncul lagi nanti */ }
 };
 
-// iPhone/iPad hanya mendukung notifikasi bila aplikasi dipasang ke layar utama.
-const isIosBelumDipasang = () => /iPhone|iPad|iPod/.test(navigator.userAgent)
-  && navigator.standalone !== true && !window.matchMedia?.('(display-mode: standalone)').matches;
-
 function TombolTutup({ onClick, label }) {
   return (
     <button type="button" onClick={onClick} aria-label={label} style={{ width: 36, height: 36, marginRight: -8, flexShrink: 0, border: 'none', background: 'none', color: '#64748b', fontSize: 20, lineHeight: 1, cursor: 'pointer' }}>×</button>
   );
 }
 
+// iPhone/iPad baru bisa menerima notifikasi setelah dipasang ke layar utama: lihat AjakanPasangIos.
 function AjakanNotifikasi() {
   const { pushStatus, pushBusy, enablePush } = useOutletContext() || {};
   const [tutup, setTutup] = useState(() => Date.now() - Number(baca(KEY_AJAKAN, 0)) < JEDA_AJAKAN);
   const bisa = ['default', 'ready', 'needs_update'].includes(pushStatus) && enablePush;
-  const ios = !bisa && pushStatus === 'unsupported' && isIosBelumDipasang();
-  if (tutup || (!bisa && !ios)) return null;
+  if (tutup || !bisa) return null;
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 16, padding: '10px 14px' }}>
       <div style={{ flex: 1, minWidth: 0, fontSize: 13, color: '#334155', lineHeight: 1.45 }}>
-        {ios
-          ? 'Mau diingatkan lewat iPhone? Pasang dulu DANAWARGA: tombol Bagikan, lalu Tambah ke Layar Utama. Buka dari sana dan nyalakan notifikasi.'
-          : 'Mau diingatkan lewat HP?'}
+        Mau diingatkan lewat HP?
       </div>
-      {bisa && (
-        <button type="button" onClick={enablePush} disabled={pushBusy} style={{ padding: '10px 12px', borderRadius: 12, border: 'none', background: '#2563eb', color: '#fff', fontSize: 13, fontWeight: 800, cursor: 'pointer', whiteSpace: 'nowrap' }}>
-          {pushBusy ? 'Menyalakan...' : 'Nyalakan notifikasi'}
-        </button>
-      )}
+      <button type="button" onClick={enablePush} disabled={pushBusy} style={{ padding: '10px 12px', borderRadius: 12, border: 'none', background: '#2563eb', color: '#fff', fontSize: 13, fontWeight: 800, cursor: 'pointer', whiteSpace: 'nowrap' }}>
+        {pushBusy ? 'Menyalakan...' : 'Nyalakan notifikasi'}
+      </button>
       <TombolTutup label="Tutup ajakan notifikasi" onClick={() => { tulis(KEY_AJAKAN, Date.now()); setTutup(true); }} />
     </div>
   );

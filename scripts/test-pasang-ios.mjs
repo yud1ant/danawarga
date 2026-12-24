@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import { browserIos, isIos } from '../src/lib/pasangIos.js';
+const dasar = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)';
+const mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15';
+assert.equal(browserIos(`${dasar} Version/18.5 Mobile/15E148 Safari/604.1`), 'safari');
+assert.equal(browserIos(mac), 'safari');
+assert.equal(browserIos(`${dasar} CriOS/138.0.0.0 Mobile/15E148 Safari/604.1`), 'chrome');
+for (const x of ['Mobile/15E148 Instagram 390.0', 'Mobile/15E148 [FBAN/FBIOS;FBAV/500.0]', 'Mobile/15E148', 'FxiOS/140.0 Mobile/15E148 Safari/605.1.15', 'Version/18.5 Mobile/15E148 Safari/604.1 WhatsApp/2.25']) assert.equal(browserIos(`${dasar} ${x}`), 'lain', x);
+assert.equal(isIos({ userAgent: dasar, maxTouchPoints: 5 }), true);
+assert.equal(isIos({ userAgent: mac, maxTouchPoints: 5 }), true, 'iPad modern');
+assert.equal(isIos({ userAgent: mac, maxTouchPoints: 0 }), false, 'Mac');
+assert.equal(isIos({ userAgent: 'Mozilla/5.0 (Linux; Android 15) Chrome/138 Mobile Safari/537.36', maxTouchPoints: 5 }), false);
+console.log('Panduan pasang iPhone: OK');

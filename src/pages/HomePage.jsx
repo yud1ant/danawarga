@@ -10,6 +10,7 @@ import useAuthStore from '../store/authStore';
 import { BRAND_NAME, DEFAULT_JENIS_IURAN } from '../constants';
 import OnboardingCard from '../components/OnboardingCard';
 import PengingatSaya from '../components/PengingatSaya';
+import AjakanPasangIos from '../components/AjakanPasangIos';
 import SapaWargaCard from '../components/SapaWargaCard';
 import { findUserWarga, fmt, fmtMonth, getArisanHistoryMonth, getIuranStartMonth, resolveImageUrl, resolveIuranNominal } from '../utils';
 import KembaliTutup from '../components/KembaliTutup';
@@ -428,6 +429,8 @@ export default function HomePage() {
           )}
         </div>
       )}
+
+      <AjakanPasangIos />
 
       {showPaymentQuickAction && (
         <>
