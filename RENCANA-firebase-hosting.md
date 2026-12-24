@@ -2,7 +2,7 @@
 
 Status 2026-12-24: salinan uji terpasang di https://danawarga-id.web.app (proyek `danawarga-id`, build `20261224162810025`),
 sudah dicoba pemilik: lancar. Paket Blaze tersambung ke akun penagihan yang sama dengan WebPajak. `danawarga.id` dan `www`
-terdaftar di Firebase (belum dialihkan), menunggu 3 catatan TXT dari pemilik.
+terdaftar di Firebase (belum dialihkan), 3 catatan TXT ditambahkan pemilik 2026-12-24.
 Status dan catatan DNS yang diminta: `node scripts/domain-firebase.mjs`.
 danawarga.id tetap dilayani Netlify. DNS, Netlify, dan Supabase tidak diubah.
 
@@ -75,6 +75,8 @@ DNS danawarga.id dikelola Netlify DNS; nameserver tidak dipindah dulu.
 6. Uji: beranda, artikel, login, `sw.js`, `version.json`, email masuk dan keluar.
 
 ## Kembali ke Netlify
+
+Catatan asli sebelum pindah, keduanya jenis NETLIFY: `danawarga.id` dan `www.danawarga.id` → `dynamic-naiad-14b20e.netlify.app`.
 
 Selama situs Netlify belum dihapus: hapus catatan A Firebase, pasang lagi catatan NETLIFY untuk `danawarga.id` dan `www`.
 Situs Netlify perlu tetap berisi build yang sama barunya sebelum pindah; kalau tidak, kembali berarti kembali ke versi 22 Des.
