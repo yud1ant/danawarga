@@ -1,10 +1,12 @@
 # Rencana pindah hosting: Netlify → Firebase Hosting
 
-Status 2026-12-24: salinan uji terpasang di https://danawarga-id.web.app (proyek `danawarga-id`, build `20261224162810025`),
+**2026-12-25 00.50 WIB: `danawarga.id` dipindah pemilik ke Firebase (A → 199.36.158.100), diuji lancar.** `www` masih di Netlify (alih 301).
+
+Riwayat 2026-12-24: salinan uji terpasang di https://danawarga-id.web.app (proyek `danawarga-id`, build `20261224162810025`),
 sudah dicoba pemilik: lancar. Paket Blaze tersambung ke akun penagihan yang sama dengan WebPajak. `danawarga.id` dan `www`
 terdaftar di Firebase (belum dialihkan), 3 catatan TXT ditambahkan pemilik 2026-12-24.
 Status dan catatan DNS yang diminta: `node scripts/domain-firebase.mjs`.
-danawarga.id tetap dilayani Netlify. DNS, Netlify, dan Supabase tidak diubah.
+Supabase tidak diubah. Situs Netlify masih ada sebagai cadangan (build 22 Des).
 
 ## Keadaan
 
