@@ -1,0 +1,38 @@
+// Uji teks & sumber link bukti setoran (tanpa server).
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createServer } from 'vite';
+
+globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true, include: [] } });
+try {
+  const m = await vite.ssrLoadModule('/src/lib/linkBukti.js');
+  assert.equal(m.urlBukti('abc'), 'https://danawarga.id/bukti/abc'); assert.equal(m.urlBukti(''), '');
+
+  // Hanya setoran masuk dari admin gabungan atau transfer yang disetujui.
+  assert.deepEqual(m.sumberBukti({ jenis: 'MASUK', metadata: { source_admin_batch: 'AMP-1' } }), { sumber: 'AMP', ref: 'AMP-1' });
+  assert.deepEqual(m.sumberBukti({ jenis: 'MASUK', keterangan: 'Iuran [TR:mx1]' }), { sumber: 'TR', ref: 'mx1' });
+  assert.deepEqual(m.sumberBukti({ jenis: 'MASUK', source_report_id: 'mx2' }), { sumber: 'TR', ref: 'mx2' });
+  for (const t of [null, { jenis: 'MASUK', keterangan: 'Iuran manual' }, { jenis: 'KELUAR', keterangan: 'x [TR:mx1]' }]) assert.equal(m.sumberBukti(t), null);
+
+  const isi = { nama: 'Sukarti, Se.', tanggal: '2026-12-24', metode: 'cash', total: 510000, kode: 'AMP-3456b6e0', baris: [{ label: 'Angsuran: Usaha', jumlah: 500000 }, { label: 'Biaya Admin Pelunasan', jumlah: 10000 }] };
+  const dengan = m.teksBukti({ ...isi, url: 'https://danawarga.id/bukti/aa' });
+  assert.ok(dengan.endsWith('\n\nCek keaslian bukti:\nhttps://danawarga.id/bukti/aa'));
+  assert.equal(m.teksBukti({ ...isi, url: '' }), dengan.split('\n\nCek keaslian')[0]);
+  assert.match(dengan, /^Bukti setoran - Sukarti, Se\.\n24 Des 2026 · Tunai\n\n- Angsuran: Usaha: Rp\s?500\.000\n/);
+  assert.equal(m.labelItemBukti({ jenis: 'Angsuran pinjaman', nama: '', bulan: [] }), 'Angsuran pinjaman');
+  assert.match(m.labelItemBukti({ jenis: 'Iuran', nama: 'Kas RT', bulan: ['2026-12'] }), /^Iuran: Kas RT \(Des/);
+
+  const wa = new URL(m.linkKirimWa('62812', dengan));
+  assert.equal(wa.pathname, '/62812'); assert.equal(wa.searchParams.get('text'), dengan);
+  // Kode yang bentuknya salah tidak pernah dikirim ke server.
+  for (const k of ['', 'abc', '../x', 'A'.repeat(20)]) assert.deepEqual(await m.lihatBukti(k), { ada: false });
+} finally { await vite.close(); }
+
+const baca = f => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
+assert.match(baca('App.jsx'), /path="\/bukti\/:kode" element=\{<BuktiPage \/>\}/);
+assert.match(baca('pages/BuktiPage.jsx'), /noindex/);
+assert.doesNotMatch(baca('lib/linkBukti.js') + baca('components/BagikanBukti.jsx'), /addTxn|updateFund|\.insert\(|\.update\(|\.upsert\(/);
+// Kedua jendela Rincian Transaksi punya tombol bagikan.
+for (const f of ['components/TxnDetailModal.jsx', 'pages/TransaksiPage.jsx']) assert.match(baca(f), /<BagikanBukti key=/, f);
+console.log('OK link bukti');

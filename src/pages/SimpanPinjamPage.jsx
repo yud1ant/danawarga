@@ -1,11 +1,18 @@
-import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import SimpananPage from './SimpananPage';
 import PinjamanPage from './PinjamanPage';
 import useAppStore from '../store/appStore';
 import { isPinjamanAktif } from '../lib/fiturKomunitas';
 
 export default function SimpanPinjamPage() {
-  const [activeTab, setActiveTab] = useState('simpanan');
+  // Pilihan tab disimpan di alamat, jadi muat ulang tidak kembali ke Simpanan.
+  const [cari, setCari] = useSearchParams();
+  const activeTab = cari.get('tab') === 'pinjaman' ? 'pinjaman' : 'simpanan';
+  const setActiveTab = (tab) => setCari(prev => {
+    const baru = new URLSearchParams(prev);
+    if (tab === 'pinjaman') baru.set('tab', 'pinjaman'); else baru.delete('tab');
+    return baru;
+  }, { replace: true });
   const settings = useAppStore(s => s.settings);
   const pinjamanOn = isPinjamanAktif(settings);
 

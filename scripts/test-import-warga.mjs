@@ -106,6 +106,17 @@ try {
   assert.equal(res.familiesCreated, 1); assert.equal(res.familyWarnings.length, 1);
   assert.equal(server.kirim.filter(k => k[0] === 'family_groups').length, 1);
 
+  // No HP boleh kosong; dua yang kosong bukan duplikat, tetapi nomor yang sama tetap ditolak.
+  server.gagal = () => false;
+  res = await s().importWarga([
+    { nama: 'Mbah Satu', username: 'mbah01', no_hp: '' },
+    { nama: 'Mbah Dua', username: 'mbah02' },
+    { nama: 'Nomor Sama', username: 'mbah03', no_hp: '6281200000001' },
+    { nama: 'Budi', username: 'budi01', no_hp: '' },
+  ]);
+  assert.deepEqual([res.added, res.updated, res.skipped], [2, 1, 1]);
+  assert.equal(s().wargaList.find(w => w.id === 'w1').hp2, '6281200000001', 'No HP lama tidak terhapus oleh kolom kosong');
+
   // Semua gagal: daftar di HP tetap.
   const sebelum = s().wargaList.length;
   server.gagal = () => true;

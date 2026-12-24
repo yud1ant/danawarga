@@ -21,6 +21,56 @@ type PushPayload = {
   badgeCount?: number;
 };
 
+const PENGURUS = ['admin', 'bendahara', 'koordinator', 'kolektor'];
+const PESAN_TANPA_KARTU = 'Notifikasi belum terkirim: HP ini perlu konfirmasi password dulu. Tutup lalu buka lagi aplikasinya, masukkan password, kemudian ulangi.';
+const PESAN_BUKAN_ANGGOTA = 'Notifikasi tidak dikirim: akun ini bukan anggota aktif komunitas tersebut.';
+const PESAN_TIDAK_BERHAK = 'Notifikasi tidak dikirim: peran Anda tidak bisa mengirim notifikasi ini.';
+
+type Pengirim = { roles: string[]; warga_id: string | null };
+
+// Siapa yang mengirim diambil dari kartu identitas (JWT) dan memberships, BUKAN dari isi permintaan.
+// Kunci anon ada di dalam aplikasi, jadi memegang kunci itu saja tidak cukup.
+async function kenaliPengirim(supabase: any, req: Request, tenantId: string): Promise<{ pengirim?: Pengirim; error?: string }> {
+  const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim();
+  if (!token) return { error: PESAN_TANPA_KARTU };
+  const { data, error } = await supabase.auth.getUser(token);
+  const accountId = String(data?.user?.app_metadata?.account_id || '').trim();
+  if (error || !accountId) return { error: PESAN_TANPA_KARTU };
+
+  const { data: rows, error: memberError } = await supabase
+    .from('memberships')
+    .select('warga_id, roles, aktif, status')
+    .eq('account_id', accountId)
+    .eq('tenant_id', tenantId);
+  if (memberError) throw new Error(`Gagal memeriksa pengirim: ${memberError.message}`);
+  const aktif = (rows || []).filter((m: any) => m.aktif !== false
+    && !['pending', 'pending_join', 'rejected', 'ditolak'].includes(m.status || 'approved'));
+  if (aktif.length === 0) return { error: PESAN_BUKAN_ANGGOTA };
+  return {
+    pengirim: {
+      roles: [...new Set<string>(aktif.flatMap((m: any) => m.roles || ['warga']))],
+      warga_id: aktif[0].warga_id || null,
+    },
+  };
+}
+
+// Aturan sama dengan tombol di aplikasi:
+//   semua warga (pengumuman, polling)  : admin, bendahara
+//   warga tertentu (pengingat iuran)   : admin, bendahara, koordinator
+//   ke pengurus (pengajuan baru)       : semua anggota aktif
+function bolehKirim(roles: string[], targetMode: string, targetRoles: string[]) {
+  const punya = (...daftar: string[]) => daftar.some(role => roles.includes(role));
+  if (punya('admin', 'bendahara')) return true;
+  if (targetMode === 'user_ids') return punya('koordinator');
+  if (targetMode === 'roles') return targetRoles.every(role => PENGURUS.includes(role));
+  return false;
+}
+
+// Hanya halaman di dalam aplikasi, supaya notifikasi tidak bisa dipakai membuka situs lain.
+const halamanAplikasi = (url?: string) => (
+  typeof url === 'string' && /^\/(?![\/\\])/.test(url) ? url : '/'
+);
+
 async function createInternalBroadcast(
   supabase: any,
   payload: PushPayload,
@@ -102,7 +152,14 @@ Deno.serve(async (req: Request) => {
 
     let internalCount = 0;
 
-    const supabase = createClient(supabaseUrl, supabaseKey);
+    const supabase = createClient(supabaseUrl, supabaseKey, { auth: { persistSession: false, autoRefreshToken: false } });
+
+    // Diperiksa sebelum apa pun dibaca atau ditulis. Status 200 supaya pesannya terbaca di aplikasi.
+    const { pengirim, error: penolakan } = await kenaliPengirim(supabase, req, tenantId);
+    if (!pengirim) return json({ ok: false, error: penolakan });
+    if (!bolehKirim(pengirim.roles, targetMode, payload.roles || [])) return json({ ok: false, error: PESAN_TIDAK_BERHAK });
+    const url = halamanAplikasi(payload.url);
+
     let query = supabase
       .from('push_subscriptions')
       .select('id, tenant_id, user_id, endpoint, subscription')
@@ -157,12 +214,12 @@ Deno.serve(async (req: Request) => {
       .from('notification_broadcasts')
       .insert({
         tenant_id: tenantId,
-        sender_id: payload.sender_id || null,
-        sender_role: payload.sender_role || null,
+        sender_id: pengirim.warga_id,
+        sender_role: PENGURUS.find(role => pengirim.roles.includes(role)) || 'warga',
         type: payload.type || 'announcement',
         title,
         body,
-        url: payload.url || '/',
+        url,
         target_mode: targetMode,
         target_count: targets.length,
       })
@@ -185,7 +242,7 @@ Deno.serve(async (req: Request) => {
     const notification = JSON.stringify({
       title,
       body,
-      url: payload.url || '/',
+      url,
       type: payload.type || 'announcement',
       icon: '/logo.webp',
       badge: '/logo.webp',

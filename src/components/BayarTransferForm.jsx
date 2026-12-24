@@ -3,16 +3,19 @@ import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { fmt, uid, resolveImageUrl } from '../utils';
-import { uploadImage } from '../lib/mediaUpload';
+import useUnggahBukti from '../lib/useUnggahBukti';
 import { notifyApprovers } from '../lib/pushNotifications';
 import { bungaJatuhTempo } from '../lib/bungaPinjaman';
 
 export default function BayarTransferForm({ items, total, onClose }) {
-  const { settings, setTransferReports, activeCommunityId, loans } = useAppStore(useShallow(s => ({ settings: s.settings, setTransferReports: s.setTransferReports, activeCommunityId: s.activeCommunityId, loans: s.loans })));
+  const { settings, kirimLaporanTransfer, activeCommunityId, loans } = useAppStore(useShallow(s => ({ settings: s.settings, kirimLaporanTransfer: s.kirimLaporanTransfer, activeCommunityId: s.activeCommunityId, loans: s.loans })));
   const { user, tenant_id: authTenantId } = useAuthStore();
   const [step, setStep] = useState('qris'); // qris -> upload
-  const [bukti, setBukti] = useState('');
+  const { bukti, mengunggah, galatUnggah, pilihFoto, batalkanUnggah } = useUnggahBukti('danawarga/bukti');
   const [loading, setLoading] = useState(false);
+  const [galatKirim, setGalatKirim] = useState('');
+  // Id tetap selama form terbuka, supaya menekan Kirim lagi tidak membuat laporan dobel.
+  const [laporanId] = useState(() => uid());
 
   const realWargaId = user?.warga_id || user?.id;
   const currentTenantId = authTenantId && authTenantId !== 'default' && authTenantId !== 'local' ? authTenantId : activeCommunityId;
@@ -45,13 +48,15 @@ export default function BayarTransferForm({ items, total, onClose }) {
     setNominalInput(n);
   };
 
-  const submitBukti = () => {
+  const submitBukti = async () => {
+    if (loading || mengunggah) return;
     if (!currentTenantId || currentTenantId === 'default' || currentTenantId === 'local') {
       return alert('Komunitas belum terbaca. Silakan kembali ke Hub lalu buka komunitas lagi sebelum mengirim bukti transfer.');
     }
     if (!bukti) return alert('Upload foto bukti transfer terlebih dahulu');
     setLoading(true);
-    const id = uid();
+    setGalatKirim('');
+    const id = laporanId;
     
     // Siapkan item untuk laporan
     const finalItems = [...items.filter(it => it.jenis !== 'biaya_admin' && it.jenis !== 'bunga')]; // Bersihkan biaya admin & bunga lama
@@ -77,7 +82,9 @@ export default function BayarTransferForm({ items, total, onClose }) {
       created_at: new Date().toISOString(),
       submitted_at: new Date().toISOString()
     };
-    setTransferReports(p => [rec, ...p]);
+    const hasil = await kirimLaporanTransfer(rec);
+    setLoading(false);
+    if (!hasil.success) return setGalatKirim(hasil.msg);
     notifyApprovers({
       tenantId: currentTenantId,
       sender: user,
@@ -91,7 +98,7 @@ export default function BayarTransferForm({ items, total, onClose }) {
 
   if (step === 'success') {
     return (
-      <div style={{ textAlign: 'center', padding: '20px 0' }}>
+      <div data-selesai style={{ textAlign: 'center', padding: '20px 0' }}>
         <div style={{ fontSize: 60, marginBottom: 16 }}>✅</div>
         <h2 style={{ fontSize: 18, fontWeight: 800, color: '#1e293b', marginBottom: 8 }}>Bukti Terkirim!</h2>
         <p style={{ fontSize: 14, color: '#64748b', lineHeight: 1.6, marginBottom: 24 }}>
@@ -191,33 +198,30 @@ export default function BayarTransferForm({ items, total, onClose }) {
   }
 
   return (
-    <div>
+    <div data-sibuk={loading}>
       <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 12 }}>📎 Upload Bukti Transfer</h2>
-      {bukti && <img src={resolveImageUrl(bukti, 'thumb')} style={{ width: '100%', maxWidth: 300, height: 'auto', borderRadius: 8, marginBottom: 12, display: 'block' }} alt="Bukti" />}
+      {bukti && !mengunggah && <img src={resolveImageUrl(bukti, 'thumb')} style={{ width: '100%', maxWidth: 300, height: 'auto', borderRadius: 8, marginBottom: 12, display: 'block' }} alt="Bukti" />}
       <label style={{ display: 'block', border: '2px dashed #e2e8f0', borderRadius: 8, padding: '20px', textAlign: 'center', cursor: 'pointer', marginBottom: 12 }}>
         <div style={{ fontSize: 24, marginBottom: 4 }}>📷</div>
-        <div style={{ fontSize: 13, color: '#64748b' }}>{bukti ? 'Ganti foto bukti' : 'Foto bukti transfer'}</div>
-        <input type="file" accept="image/*" style={{ display: 'none' }} onChange={async e => {
-          const file = e.target.files[0]; if (!file) return;
-          try {
-            const media = await uploadImage(file, { folder: 'danawarga/bukti', maxW: 1000, maxH: 1000 });
-            setBukti(media);
-          } catch { alert('Gagal mengupload bukti'); }
-        }} />
+        <div style={{ fontSize: 13, color: '#64748b' }}>{mengunggah ? 'Mengunggah foto...' : (bukti ? 'Ganti foto bukti' : 'Foto bukti transfer')}</div>
+        <input type="file" accept="image/*" style={{ display: 'none' }} disabled={loading} onChange={e => pilihFoto(e)} />
       </label>
+      {(galatUnggah || galatKirim) && (
+        <div className="alert-w" role="alert" style={{ fontSize: 12, lineHeight: 1.5, marginBottom: 12 }}>{galatUnggah || galatKirim}</div>
+      )}
       <button 
         className="btn-primary btn-block" 
         onClick={submitBukti} 
-        disabled={loading || !bukti}
+        disabled={loading || mengunggah || !bukti}
         style={{ 
-          opacity: (loading || !bukti) ? 0.5 : 1, 
-          cursor: (loading || !bukti) ? 'not-allowed' : 'pointer',
-          filter: (loading || !bukti) ? 'grayscale(0.5)' : 'none'
+          opacity: (loading || mengunggah || !bukti) ? 0.5 : 1, 
+          cursor: (loading || mengunggah || !bukti) ? 'not-allowed' : 'pointer',
+          filter: (loading || mengunggah || !bukti) ? 'grayscale(0.5)' : 'none'
         }}
       >
-        {loading ? 'Memproses...' : !bukti ? 'Silakan Upload Bukti' : 'Kirim Bukti Transfer'}
+        {loading ? 'Mengirim...' : mengunggah ? 'Tunggu foto selesai...' : !bukti ? 'Silakan Upload Bukti' : 'Kirim Bukti Transfer'}
       </button>
-      <button className="btn-ghost btn-block" style={{ marginTop: 4 }} onClick={() => setStep('qris')} disabled={loading}>← Kembali</button>
+      <button className="btn-ghost btn-block" style={{ marginTop: 4 }} onClick={() => { batalkanUnggah(); setGalatKirim(''); setStep('qris'); }} disabled={loading}>← Kembali</button>
     </div>
   );
 }

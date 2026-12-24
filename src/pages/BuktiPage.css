@@ -1,0 +1,29 @@
+.bukti { min-height: 100dvh; background: #f1f5f9; color: #0f172a; }
+.bukti-isi { max-width: 440px; min-height: 100dvh; margin: 0 auto; padding: 18px 16px calc(20px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; box-sizing: border-box; }
+.bukti-merek { display: flex; align-items: center; gap: 9px; margin-bottom: 16px; font-size: 15px; font-weight: 800; color: #1e3a8a; }
+.bukti-merek img { width: 28px; height: 28px; border-radius: 7px; }
+.bukti-kartu { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; }
+.bukti-status { display: flex; align-items: center; gap: 11px; padding: 14px 16px; }
+.bukti-status > span { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 50%; color: #fff; }
+.bukti-status h1 { margin: 0; font-size: 16px; font-weight: 800; line-height: 1.35; }
+.bukti-status p { margin: 0; font-size: 13px; line-height: 1.4; color: #475569; }
+.bukti-asli { background: #f0fdf4; } .bukti-asli > span { background: #15803d; } .bukti-asli h1 { color: #166534; }
+.bukti-kosong { background: #fef2f2; } .bukti-kosong > span { background: #b91c1c; } .bukti-kosong h1 { color: #991b1b; }
+.bukti-total { padding: 18px 16px 14px; text-align: center; border-bottom: 1px dashed #cbd5e1; }
+.bukti-total small { font-size: 13px; color: #64748b; }
+.bukti-total strong { display: block; margin-top: 3px; font-size: 32px; line-height: 1.2; letter-spacing: -.5px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.bukti-data { margin: 0; padding: 10px 16px; }
+.bukti-data + .bukti-data { border-top: 1px dashed #cbd5e1; }
+.bukti-data > div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; font-size: 14px; line-height: 1.45; }
+.bukti-data dt { color: #64748b; min-width: 0; overflow-wrap: anywhere; }
+.bukti-data dd { margin: 0; font-weight: 600; text-align: right; min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.bukti-item dt { color: #0f172a; } .bukti-item dt small { display: block; font-size: 12.5px; color: #64748b; }
+.bukti-item dd { white-space: nowrap; flex: none; }
+.bukti-item .bukti-jumlah { font-size: 15px; } .bukti-jumlah dt, .bukti-jumlah dd { font-weight: 800; }
+.bukti-ket { margin: 13px 4px 24px; font-size: 13px; line-height: 1.55; color: #64748b; }
+.bukti-sebab { padding: 14px 16px 16px; font-size: 14px; line-height: 1.6; color: #334155; }
+.bukti-sebab p { margin: 0; } .bukti-sebab ul { margin: 6px 0 12px; padding-left: 20px; list-style: disc; } .bukti-sebab p:last-child { font-weight: 600; }
+.bukti-tunggu { padding: 40px 16px; text-align: center; font-size: 14px; line-height: 1.6; color: #475569; }
+.bukti-tombol { display: block; box-sizing: border-box; width: 100%; min-height: 46px; margin-top: 10px; padding: 12px; border: 1px solid #1d4ed8; border-radius: 12px; background: #fff; color: #1d4ed8; font: inherit; font-size: 14px; font-weight: 700; text-align: center; text-decoration: none; cursor: pointer; }
+.bukti-tombol:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+.bukti-kaki { margin-top: auto; padding-top: 24px; font-size: 13px; line-height: 1.5; text-align: center; color: #64748b; }

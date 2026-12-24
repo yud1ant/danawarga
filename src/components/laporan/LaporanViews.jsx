@@ -3,6 +3,7 @@ import { fmt, fmtDate, fmtMonth } from '../../utils';
 import TalanganSpCard from '../TalanganSpCard';
 import BukuTabunganModal from '../BukuTabungan';
 import { buildPengingatGrup, buildPengingatWarga } from '../../lib/tunggakanIuran';
+import { nomorWa } from '../../lib/daftarWarga';
 
 // Tampilan 4 jenis laporan (ANALISIS-REDESIGN-LAPORAN-2026-12-21.md). Hanya menampilkan data.
 
@@ -217,13 +218,6 @@ export function SpView({ sp, txns, withdrawals, financeFunds, kasSp, isAdmin, on
 }
 
 // ── Tunggakan ──
-const waNumber = (hp) => {
-  const digits = String(hp || '').replace(/\D/g, '');
-  if (!digits) return '';
-  if (digits.startsWith('0')) return `62${digits.slice(1)}`;
-  return digits;
-};
-
 async function copyText(text) {
   try {
     await navigator.clipboard.writeText(text);
@@ -289,7 +283,7 @@ export function TunggakanView({ rows, jenisIuran, scopeLabel, sampaiLabel, organ
         {shown.map(w => {
           const isOpen = open === w.id;
           const text = isOpen ? buildPengingatWarga({ warga: w, organizationName, fmtMonth, fmtRupiah: fmt }) : '';
-          const wa = waNumber(w.hp || w.no_hp || w.telepon);
+          const wa = nomorWa(w);
           const bulan = w.tPerJenis.reduce((s, j) => s + j.tunggakan.length, 0);
           return (
             <div key={w.id}>

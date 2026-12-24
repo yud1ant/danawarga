@@ -14,6 +14,7 @@ const AppLayout = lazy(() => import('./components/layout/AppLayout'));
 const LandingPage = lazy(() => import('./pages/LandingPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const RegisterPage = lazy(() => import('./pages/RegisterPage'));
+const BuktiPage = lazy(() => import('./pages/BuktiPage'));
 const SeoArticlePage = lazy(() => import('./pages/SeoArticlePage'));
 const SeoRtPintarPage = lazy(() => import('./pages/SeoRtPintarPage'));
 const SeoRtRwResmiPage = lazy(() => import('./pages/SeoRtRwResmiPage'));
@@ -213,7 +214,7 @@ export default function App() {
       if (window.location.pathname === '/') return; // Jangan muncul di Landing Page
       
       setTimeout(() => {
-        if (deferredPrompt && !window.matchMedia('(display-mode: standalone)').matches && !document.getElementById('pwa-banner')) {
+        if (deferredPrompt && !window.matchMedia('(display-mode: standalone)').matches && !document.getElementById('pwa-banner') && !window.location.pathname.startsWith('/bukti/')) {
           const banner = document.createElement('div');
           banner.id = 'pwa-banner';
           banner.style.cssText = 'position:fixed;bottom:70px;left:12px;right:12px;background:#1e293b;color:#fff;border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:12px;z-index:9999;box-shadow:0 4px 20px rgba(0,0,0,.3);font-family:Arial,sans-serif;font-size:13px;';
@@ -315,6 +316,7 @@ export default function App() {
         <Route path="/sinoman/anggota/" element={<SinomanMovedPage />} />
         <Route path="/sinoman" element={<SinomanMovedPage />} />
         <Route path="/sinoman/" element={<SinomanMovedPage />} />
+        <Route path="/bukti/:kode" element={<BuktiPage />} />
         <Route path="/login" element={<PublicRoute><LoginPage /></PublicRoute>} />
         <Route path="/register" element={<PublicRoute><RegisterPage /></PublicRoute>} />
         <Route path="/register-community" element={<ProtectedRoute><RegisterPage /></ProtectedRoute>} />

@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import useAppStore from '../store/appStore';
 import { changedColumns } from '../lib/changedRows';
 import { useShallow } from 'zustand/react/shallow';
 import { JENIS_KOMUNITAS_OPTS, SEBUTAN_ANGGOTA_OPTS, SEBUTAN_KOORDINATOR_OPTS } from '../constants';
-import { fmt, mergeFundSettingsWithoutSaldo, resolveImageUrl } from '../utils';
+import { fmt, resolveImageUrl } from '../utils';
 import { uploadImage } from '../lib/mediaUpload';
 import CustomSelect from '../components/CustomSelect';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
@@ -20,8 +20,10 @@ import PengurusSection from '../components/PengurusSection';
 import { PengingatForm } from '../components/PengingatOtomatis';
 import { ringkasanPengingat } from '../lib/pengingatTagihan';
 import usePengingatSiap from '../lib/usePengingatSiap';
+import usePenjagaPerubahan from '../lib/usePenjagaPerubahan';
 import { showIuranFamilyScope } from '../lib/familySavings';
 import { BUNGA_FUND_NAMA, hitungBunga, normalisasiPersen, setaraSisaPinjaman } from '../lib/bungaPinjaman';
+import KembaliTutup from '../components/KembaliTutup';
 
 const SHOW_HIDDEN_SETTINGS_SECTIONS = false;
 
@@ -327,7 +329,7 @@ export default function SettingsPage() {
 }
 
 function SettingsForm() {
-  const { settings, setSettings, activeCommunityId, funds, setFunds, setToast, setModal, closeModal, getFin, txns, familyGroups, loans } = useAppStore(useShallow(s => ({ settings: s.settings, setSettings: s.setSettings, activeCommunityId: s.activeCommunityId, funds: s.funds, setFunds: s.setFunds, setToast: s.setToast, setModal: s.setModal, closeModal: s.closeModal, getFin: s.getFin, txns: s.txns, familyGroups: s.familyGroups, loans: s.loans, withdrawals: s.withdrawals, arisans: s.arisans })));
+  const { settings, simpanPengaturan, activeCommunityId, funds, setToast, setModal, closeModal, getFin, txns, familyGroups, loans } = useAppStore(useShallow(s => ({ settings: s.settings, simpanPengaturan: s.simpanPengaturan, activeCommunityId: s.activeCommunityId, funds: s.funds, setToast: s.setToast, setModal: s.setModal, closeModal: s.closeModal, getFin: s.getFin, txns: s.txns, familyGroups: s.familyGroups, loans: s.loans, withdrawals: s.withdrawals, arisans: s.arisans })));
   
   const [f, setF] = useState({
     // ... (existing state)
@@ -445,6 +447,15 @@ function SettingsForm() {
     if (!value && !window.confirm('Matikan pinjaman? Menu dan pengajuan pinjaman disembunyikan; tabungan tetap jalan seperti biasa.')) return;
     setPinjamanOn(value);
   };
+  // Link bukti publik (SQL 49): saklarnya hanya muncul & tersimpan setelah kolomnya ada.
+  const [linkBuktiSiap, setLinkBuktiSiap] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    supabase.from('settings').select('bukti_link_aktif').limit(1)
+      .then(({ error }) => { if (alive) setLinkBuktiSiap(!error); })
+      .catch(() => { if (alive) setLinkBuktiSiap(false); });
+    return () => { alive = false; };
+  }, []);
   // Jasa admin dipotong saat cair: pilihan hanya muncul & tersimpan setelah SQL 37.
   const [feeWaktu, setFeeWaktu] = useState(settings?.admin_fee_waktu === 'awal' ? 'awal' : 'akhir');
   const [jasaAwalSiap, setJasaAwalSiap] = useState(false);
@@ -462,6 +473,7 @@ function SettingsForm() {
     admin_fee_persen: Number(f.admin_fee_persen),
     admin_fee_minimal: Number(f.admin_fee_minimal),
     ...(saklarPinjamanSiap ? { pinjaman_aktif: pinjamanOn !== false } : {}),
+    ...(linkBuktiSiap ? { bukti_link_aktif: f.bukti_link_aktif !== false } : {}),
     // Berlaku untuk pengajuan berikutnya; pinjaman yang sudah diajukan tetap.
     ...(jasaAwalSiap ? { admin_fee_waktu: feeWaktu === 'awal' ? 'awal' : 'akhir' } : {}),
     // Bunga flat: berlaku untuk pengajuan berikutnya saja (pinjaman berjalan tetap).
@@ -492,7 +504,8 @@ function SettingsForm() {
     sinoman_integration: sinomanInt.enabled ? sinomanInt : { enabled: false, iuran_id: '', per_family_member: false, require_sinoman_member_no: false },
   });
 
-  const saveSettings = () => {
+  // Mengembalikan 'ok', 'ditolak' (isian perlu dibetulkan), atau 'gagal' (belum diterima server).
+  const saveSettings = async () => {
     const fin = getFin();
     const invalidReserve = (myFunds || []).find(nextFund => {
       const prevFund = (funds || []).find(item => item.id === nextFund.id) || {};
@@ -512,7 +525,7 @@ function SettingsForm() {
     if (talangan.total > 0) {
       if (settings?.sp_aktif === true && f.sp_aktif !== true) {
         setToast(`Modul Simpan Pinjam belum bisa dimatikan. SP masih punya talangan ${fmt(talangan.total)} yang belum kembali ke dompet lain.`, 'error');
-        return;
+        return 'ditolak';
       }
       const lockedFund = Object.keys(talangan.byFund).find(fundId => {
         const next = (myFunds || []).find(item => item.id === fundId);
@@ -521,7 +534,7 @@ function SettingsForm() {
       if (lockedFund) {
         const name = (funds || []).find(item => item.id === lockedFund)?.nama || lockedFund;
         setToast(`Dompet ${name} belum bisa dihapus atau diarsip. Masih ada talangan ${fmt(talangan.byFund[lockedFund].sisa)} yang belum kembali dari SP.`, 'error');
-        return;
+        return 'ditolak';
       }
     }
 
@@ -534,7 +547,7 @@ function SettingsForm() {
         `Cadangan ${invalidReserve.nama || invalidReserve.id} tidak bisa dinaikkan. Kas efektif ${fmt(kasEfektif)}, cadangan baru butuh ${fmt(cadanganBaru)}.`,
         'error'
       );
-      return;
+      return 'ditolak';
     }
 
     // 1. Save Settings: hanya yang diubah di form ini, supaya perubahan dari HP lain
@@ -547,31 +560,41 @@ function SettingsForm() {
       const kosong = v => v === undefined || v === null || v === '';
       if (kosong(tersimpan[key]) && !kosong(value)) perubahan[key] = value;
     });
-    if (Object.keys(perubahan).length) setSettings(prev => ({ ...prev, ...perubahan }), perubahan);
 
-    // 2. Save Funds (Wallet)
-    setFunds(mergeFundSettingsWithoutSaldo(myFunds, funds));
-    // Dompet Jasa Admin / Pendapatan Bunga dibuat (saldo 0) bila belum ada di server.
-    useAppStore.getState().ensureSystemFunds?.();
-
-    // 3. Show Toast Notification
-    setToast('Pengaturan berhasil disimpan!');
-    return true;
+    // 2. Kirim ke server. Isian yang diketik selama menunggu tetap dihitung belum disimpan.
+    if (menyimpanRef.current) return 'gagal';
+    menyimpanRef.current = true;
+    setMenyimpan(true);
+    setGalatSimpan('');
+    const hasil = await simpanPengaturan(perubahan, myFunds);
+    menyimpanRef.current = false;
+    setMenyimpan(false);
+    if (hasil.success) {
+      setBaseline(draftJson);
+      setKeluar(null);
+      setToast('Pengaturan berhasil disimpan!');
+      return 'ok';
+    }
+    if (hasil.bagian === 'dompet') {
+      // Pengaturan sudah masuk; yang tersisa hanya perubahan dompet.
+      setBaseline(JSON.stringify({ ...JSON.parse(draftJson), myFunds: JSON.parse(baseline).myFunds }));
+    }
+    setGalatSimpan(hasil.error?.hint === 'kunci_uang'
+      ? hasil.error.message
+      : `${hasil.bagian === 'dompet' ? 'Perubahan dompet' : 'Pengaturan'} BELUM tersimpan ke server. Isian masih ada di sini. Periksa sinyal, lalu coba lagi.`);
+    return 'gagal';
   };
 
   // ── Deteksi perubahan belum disimpan ──
   const draftValue = { f, pengumuman, slides, koord, faq, customFields, badgeDefs, jenisIuran, myFunds, sinomanInt, pinjamanOn, feeWaktu };
   const draftJson = JSON.stringify(draftValue);
   const [baseline, setBaseline] = useState(() => draftJson);
-  const [leaveConfirm, setLeaveConfirm] = useState(false);
+  const [menyimpan, setMenyimpan] = useState(false);
+  const [galatSimpan, setGalatSimpan] = useState('');
+  const menyimpanRef = useRef(false);
+  const [keluar, setKeluar] = useState(null); // { lanjut } = perpindahan yang ditahan
   const isDirty = draftJson !== baseline;
-
-  useEffect(() => {
-    if (!isDirty) return undefined;
-    const warn = event => { event.preventDefault(); event.returnValue = ''; };
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [isDirty]);
+  usePenjagaPerubahan(isDirty, lanjut => setKeluar({ lanjut }));
 
   const restoreDraft = json => {
     const v = JSON.parse(json);
@@ -580,19 +603,31 @@ function SettingsForm() {
     setFundDraft({ tenantId: activeCommunityId, funds: v.myFunds }); setSinomanInt(v.sinomanInt);
     setPinjamanOn(v.pinjamanOn); setFeeWaktu(v.feeWaktu);
   };
-  const handleSave = () => {
-    if (saveSettings()) setBaseline(draftJson);
+  const discardChanges = () => { setGalatSimpan(''); restoreDraft(baseline); };
+  const buangLaluLanjut = () => {
+    const { lanjut } = keluar;
+    discardChanges();
+    setKeluar(null);
+    lanjut();
   };
-  const discardChanges = () => restoreDraft(baseline);
+  const simpanLaluLanjut = async () => {
+    const { lanjut } = keluar;
+    const hasil = await saveSettings();
+    if (hasil === 'gagal') return; // pilihan tetap terbuka dengan keterangan gagal
+    setKeluar(null);
+    if (hasil === 'ok') lanjut();
+  };
   const openSection = next => { setSection(next); window.scrollTo({ top: 0 }); };
   const goHome = () => {
-    if (isDirty) { setLeaveConfirm(true); return; }
+    if (isDirty) { setKeluar({ lanjut: () => openSection(null) }); return; }
     openSection(null);
   };
 
   // List helpers
   const addItem = (setter, emptyObj) => setter(p => [emptyObj, ...p]);
-  const updateItem = (setter, i, field, val) => setter(p => { const n=[...p]; if(field) n[i][field]=val; else n[i]=val; return n; });
+  // Selalu membuat salinan: objek ini berasal dari store, jadi mengubahnya langsung membuat
+  // perubahan dompet tampak "tidak berubah" dan tidak pernah dikirim ke server.
+  const updateItem = (setter, i, field, val) => setter(p => { const n=[...p]; n[i] = field ? { ...n[i], [field]: val } : val; return n; });
   const removeItem = (setter, i) => setter(p => p.filter((_, idx) => idx !== i));
 
   // "+ Buat dompet baru" dari pilihan dompet iuran: dompet baru saldo 0 masuk draf dompet,
@@ -726,6 +761,14 @@ function SettingsForm() {
               checked={f.gunakan_koordinator}
               onChange={value => setF({ ...f, gunakan_koordinator: value })}
             />
+            {linkBuktiSiap && (
+              <ToggleRow
+                title="Link bukti setoran"
+                desc="Bukti yang dikirim lewat WA dilengkapi link untuk mengecek keasliannya tanpa login. Nama disamarkan; saldo dan sisa pinjaman tidak ditampilkan. Jika dimatikan, semua link yang sudah dikirim ikut tidak bisa dibuka."
+                checked={f.bukti_link_aktif !== false}
+                onChange={value => setF({ ...f, bukti_link_aktif: value })}
+              />
+            )}
           </div>
         </div>
       )}
@@ -1710,10 +1753,10 @@ function SettingsForm() {
       {section && isDirty && (
         <>
           <div style={{ height: 76 }} aria-hidden="true" />
-          <div className="settings-savebar">
-            <span style={{ flex: 1, fontSize: 13, fontWeight: 700, color: '#b45309' }}>● Ada perubahan belum disimpan</span>
-            <button type="button" className="btn-ghost" onClick={discardChanges} style={{ margin: 0 }}>Batal</button>
-            <button type="button" className="btn-primary" onClick={handleSave} style={{ margin: 0 }}>Simpan</button>
+          <div className="settings-savebar" style={galatSimpan ? { flexWrap: 'wrap', justifyContent: 'flex-end' } : undefined}>
+            <span role={galatSimpan ? 'alert' : undefined} style={{ flex: galatSimpan ? '1 0 100%' : 1, minWidth: 0, fontSize: galatSimpan ? 12 : 13, lineHeight: 1.4, fontWeight: 700, color: galatSimpan ? '#b91c1c' : '#b45309' }}>{galatSimpan || '● Ada perubahan belum disimpan'}</span>
+            <button type="button" className="btn-ghost" onClick={discardChanges} disabled={menyimpan} style={{ margin: 0 }}>Batal</button>
+            <button type="button" className="btn-primary" onClick={saveSettings} disabled={menyimpan} style={{ margin: 0, opacity: menyimpan ? 0.6 : 1 }}>{menyimpan ? 'Menyimpan...' : (galatSimpan ? 'Coba Lagi' : 'Simpan')}</button>
           </div>
         </>
       )}
@@ -1724,6 +1767,7 @@ function SettingsForm() {
         const sudahAktif = f.bunga_aktif;
         return (
           <div className="modal-bg" onClick={() => setBungaInfo(false)}>
+            <KembaliTutup onTutup={() => setBungaInfo(false)} />
             <div className="modal" onClick={e => e.stopPropagation()} style={{ maxWidth: 460, maxHeight: '88vh', overflowY: 'auto', fontSize: 13, color: '#334155', lineHeight: 1.6 }}>
               <h3 style={{ fontSize: 17, fontWeight: 900, color: '#0f172a', margin: '0 0 8px' }}>Tentang bunga pinjaman</h3>
               <p style={{ margin: '0 0 10px' }}>
@@ -1762,15 +1806,18 @@ function SettingsForm() {
         );
       })()}
 
-      {leaveConfirm && (
-        <div className="modal-bg" onClick={() => setLeaveConfirm(false)}>
-          <div className="modal" onClick={e => e.stopPropagation()} style={{ maxWidth: 420 }}>
-            <h3 style={{ fontSize: 17, fontWeight: 900, color: '#0f172a', margin: '0 0 6px' }}>Simpan perubahan dulu?</h3>
+      {keluar && (
+        <div className="modal-bg">
+          <KembaliTutup onTutup={() => { if (!menyimpan) setKeluar(null); }} />
+          <div className="modal" role="dialog" aria-modal="true" aria-labelledby="judul-keluar-setting" style={{ maxWidth: 420 }}>
+            <h3 id="judul-keluar-setting" style={{ fontSize: 17, fontWeight: 900, color: '#0f172a', margin: '0 0 6px' }}>Simpan perubahan dulu?</h3>
             <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 16px', lineHeight: 1.6 }}>Perubahan di halaman ini belum disimpan.</p>
+            {galatSimpan && <div className="alert-w" role="alert" style={{ fontSize: 12, lineHeight: 1.5, marginBottom: 12 }}>{galatSimpan}</div>}
             <div style={{ display: 'flex', gap: 8 }}>
-              <button type="button" className="btn-ghost" style={{ flex: 1, margin: 0 }} onClick={() => { discardChanges(); setLeaveConfirm(false); openSection(null); }}>Buang</button>
-              <button type="button" className="btn-primary" style={{ flex: 1, margin: 0 }} onClick={() => { setLeaveConfirm(false); if (saveSettings()) { setBaseline(draftJson); openSection(null); } }}>Simpan</button>
+              <button type="button" className="btn-ghost" style={{ flex: 1, margin: 0 }} disabled={menyimpan} onClick={buangLaluLanjut}>Buang</button>
+              <button type="button" className="btn-primary" style={{ flex: 1, margin: 0, opacity: menyimpan ? 0.6 : 1 }} disabled={menyimpan} onClick={simpanLaluLanjut}>{menyimpan ? 'Menyimpan...' : (galatSimpan ? 'Coba Lagi' : 'Simpan')}</button>
             </div>
+            <button type="button" className="btn-ghost btn-block" style={{ marginTop: 8 }} disabled={menyimpan} onClick={() => setKeluar(null)}>Tetap di sini</button>
           </div>
         </div>
       )}

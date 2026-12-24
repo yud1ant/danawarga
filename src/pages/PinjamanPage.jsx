@@ -214,7 +214,7 @@ export default function PinjamanPage() {
               )}
             </div>
             <button className="btn-primary" onClick={() => navigate('/transaksi', { state: { mode: 'tabungan' } })} style={{ background: '#ca8a04', borderColor: '#ca8a04' }}>
-              💰 Ke Menu Simpanan
+              💰 Setor Tabungan
             </button>
           </div>
         ) : blockingLoan ? (
@@ -237,16 +237,6 @@ export default function PinjamanPage() {
       {isAdmin && settings?.pinjaman_aktif !== false && (
         <button className="btn-primary btn-block" onClick={() => setModal({ type: 'pinjaman_atas_nama' })}>
           + Ajukan Pinjaman Atas Nama Warga
-        </button>
-      )}
-
-      {isAdmin && (
-        <button
-          className="btn-ghost btn-block"
-          onClick={() => setModal({ type: 'pinjaman_awal_info' })}
-          style={{ border: '1.5px dashed #dc2626', color: '#dc2626', background: '#fff' }}
-        >
-          + Input Pinjaman Awal
         </button>
       )}
 
@@ -531,6 +521,17 @@ export default function PinjamanPage() {
           </>
         )}
       </div>
+      )}
+
+      {/* Hanya untuk memindahkan pinjaman dari buku, jadi sengaja kecil dan di bawah daftar. */}
+      {isAdmin && (
+        <button
+          type="button"
+          onClick={() => setModal({ type: 'pinjaman_awal_info' })}
+          style={{ alignSelf: 'center', display: 'block', margin: '0 auto', padding: '12px 16px', minHeight: 44, border: 'none', background: 'transparent', color: '#64748b', fontSize: 12, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer' }}
+        >
+          Catat pinjaman lama dari buku
+        </button>
       )}
 
       <KartuPinjamanModal

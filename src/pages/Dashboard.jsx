@@ -6,6 +6,7 @@ import { fmt, fmtNum, todayStr } from '../utils';
 import { getTalanganOutstanding } from '../lib/withdrawalLiquidity';
 import { getRingkasanTunggakan } from '../lib/tunggakanPinjaman';
 import SapaWargaCard from '../components/SapaWargaCard';
+import KembaliTutup from '../components/KembaliTutup';
 
 function DashIcon({ children, size = 17, bg = '#fff1f2', color = '#dc2626' }) {
   return (
@@ -173,7 +174,7 @@ export default function Dashboard() {
           <h2 style={{ fontSize: 18, fontWeight: 900, color: '#0f172a', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 10, letterSpacing: '-0.5px' }}>
             {dashboardIcons.titleChart} Ringkasan Keuangan
           </h2>
-          <div className="stat-grid" style={{ display: 'grid', gridTemplateColumns: statCards.length === 1 ? '1fr' : 'repeat(2, 1fr)', gap: 16 }}>
+          <div className="stat-grid" style={{ display: 'grid', gridTemplateColumns: statCards.length === 1 ? '1fr' : 'repeat(2, minmax(0, 1fr))', gap: 16 }}>
             {statCards.map(s => (
               <div key={s.label} className="stat-card" style={{ 
                 background: `linear-gradient(135deg, ${s.color}24 0%, rgba(255, 255, 255, 0.78) 50%, ${s.color}18 100%)`, 
@@ -188,24 +189,24 @@ export default function Dashboard() {
               }}>
                 {/* Background Glow */}
                 <div style={{ position: 'absolute', top: -10, right: -10, width: 60, height: 60, background: s.color, filter: 'blur(40px)', opacity: 0.15, pointerEvents: 'none' }}></div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10, position: 'relative', zIndex: 2 }}>
+                <div className="stat-kepala" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10, position: 'relative', zIndex: 2 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     {s.icon}
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <div style={{ fontSize: 10, fontWeight: 900, color: s.color, textTransform: 'uppercase', letterSpacing: '0.5px', background: s.bg, padding: '4px 8px', borderRadius: 8 }}>
+                  <div className="stat-kepala-kanan" style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 6, minWidth: 0 }}>
+                    <div className="stat-label" style={{ minWidth: 0, overflowWrap: 'anywhere', fontSize: 10, fontWeight: 900, color: s.color, textTransform: 'uppercase', letterSpacing: '0.5px', background: s.bg, padding: '4px 8px', borderRadius: 8 }}>
                       {s.label}
                     </div>
                     <button 
                       onClick={() => setShowInfo(s.label)}
-                      style={{ width: 22, height: 22, borderRadius: '50%', background: '#f1f5f9', border: '1px solid #cbd5e1', color: '#64748b', fontSize: 11, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontWeight: 900 }}
+                      style={{ width: 22, height: 22, flexShrink: 0, padding: 0, borderRadius: '50%', background: '#f1f5f9', border: '1px solid #cbd5e1', color: '#64748b', fontSize: 11, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontWeight: 900 }}
                       title="Klik untuk info"
                     >
                       ?
                     </button>
                   </div>
                 </div>
-                <div style={{ fontSize: 20, fontWeight: 950, color: '#0f172a', letterSpacing: '-0.5px' }}>{s.value}</div>
+                <div style={{ fontSize: 'clamp(16px, 5.2vw, 20px)', fontWeight: 950, color: '#0f172a', letterSpacing: '-0.5px' }}>{s.value}</div>
                 <div style={{ fontSize: 10, fontWeight: 600, color: '#94a3b8', marginTop: 4 }}>{s.sub}</div>
               </div>
             ))}
@@ -213,9 +214,10 @@ export default function Dashboard() {
 
           {/* Info Modal */}
           {showInfo && showInfo !== 'FUND_BALANCES' && (
-            <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(4px)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+            <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(4px)', zIndex: 1050, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+              <KembaliTutup onTutup={() => setShowInfo(null)} />
               <div style={{ background: '#fff', borderRadius: 24, padding: 24, width: '100%', maxWidth: 360, boxShadow: '0 20px 40px rgba(0,0,0,0.2)', position: 'relative' }}>
-                <button onClick={() => setShowInfo(null)} style={{ position: 'absolute', top: 16, right: 16, width: 30, height: 30, borderRadius: '50%', background: '#f1f5f9', border: 'none', color: '#64748b', fontSize: 16, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>?</button>
+                <button onClick={() => setShowInfo(null)} style={{ position: 'absolute', top: 16, right: 16, width: 30, height: 30, borderRadius: '50%', background: '#f1f5f9', border: 'none', color: '#64748b', fontSize: 16, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }} aria-label="Tutup">×</button>
                 <div style={{ marginBottom: 12 }}>{dashboardIcons.lightbulb}</div>
                 <h3 style={{ fontSize: 18, fontWeight: 900, color: '#0f172a', marginBottom: 8, marginTop: 0 }}>Info: {showInfo}</h3>
                 <p style={{ fontSize: 14, color: '#475569', lineHeight: 1.6, margin: 0 }}>
@@ -231,7 +233,8 @@ export default function Dashboard() {
       )}
 
       {showInfo === 'FUND_BALANCES' && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(4px)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(4px)', zIndex: 1050, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+          <KembaliTutup onTutup={() => setShowInfo(null)} />
           <div style={{ background: '#fff', borderRadius: 24, padding: 22, width: '100%', maxWidth: 380, maxHeight: '78vh', overflowY: 'auto', boxShadow: '0 20px 40px rgba(0,0,0,0.2)', position: 'relative' }}>
             <button onClick={() => setShowInfo(null)} style={{ position: 'absolute', top: 16, right: 16, width: 30, height: 30, borderRadius: '50%', background: '#f1f5f9', border: 'none', color: '#64748b', fontSize: 16, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>x</button>
             <div style={{ marginBottom: 12 }}>{dashboardIcons.lightbulb}</div>

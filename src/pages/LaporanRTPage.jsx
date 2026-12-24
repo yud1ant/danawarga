@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import { fmt, fmtDate, fmtMonth, fmtNum } from '../utils';
+import KembaliTutup from '../components/KembaliTutup';
 
 function DashIcon({ children, size = 17, bg = '#fff1f2', color = '#dc2626' }) {
   return (
@@ -161,7 +162,8 @@ export default function LaporanRTPage() {
 
         {/* Info Modal */}
         {showInfo && showInfo !== 'FUND_BALANCES' && (
-          <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(4px)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+          <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(4px)', zIndex: 1050, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+            <KembaliTutup onTutup={() => setShowInfo(null)} />
             <div style={{ background: '#fff', borderRadius: 24, padding: 24, width: '100%', maxWidth: 360, boxShadow: '0 20px 40px rgba(0,0,0,0.2)', position: 'relative' }}>
               <button onClick={() => setShowInfo(null)} style={{ position: 'absolute', top: 16, right: 16, width: 30, height: 30, borderRadius: '50%', background: '#f1f5f9', border: 'none', color: '#64748b', fontSize: 16, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>✕</button>
               <div style={{ marginBottom: 12 }}>{dashboardIcons.lightbulb}</div>
@@ -178,7 +180,8 @@ export default function LaporanRTPage() {
       </div>
 
       {showInfo === 'FUND_BALANCES' && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(4px)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(4px)', zIndex: 1050, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+          <KembaliTutup onTutup={() => setShowInfo(null)} />
           <div style={{ background: '#fff', borderRadius: 24, padding: 22, width: '100%', maxWidth: 380, maxHeight: '78vh', overflowY: 'auto', boxShadow: '0 20px 40px rgba(0,0,0,0.2)', position: 'relative' }}>
             <button onClick={() => setShowInfo(null)} style={{ position: 'absolute', top: 16, right: 16, width: 30, height: 30, borderRadius: '50%', background: '#f1f5f9', border: 'none', color: '#64748b', fontSize: 16, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>x</button>
             <div style={{ marginBottom: 12 }}>{dashboardIcons.lightbulb}</div>

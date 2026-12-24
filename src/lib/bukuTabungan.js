@@ -86,6 +86,46 @@ export const getBukuTabungan = (txns = [], withdrawals = [], wargaId = '', optio
   return result;
 };
 
+// Bagian satu warga dalam sebuah penarikan. Penarikan keluarga dibagi lewat allocation, jadi yang
+// berkurang adalah tabungan anggota yang dipilih, bukan selalu tabungan yang mengajukan.
+export const bagianPenarikan = (wd = {}, wargaId = '') => {
+  if (!wargaId) return 0;
+  const allocation = Array.isArray(wd?.allocation) ? wd.allocation : [];
+  if (allocation.length === 0) return wd?.warga_id === wargaId ? toAmount(wd.jumlah) : 0;
+  return allocation
+    .filter(item => item?.warga_id === wargaId)
+    .reduce((sum, item) => sum + toAmount(item.jumlah), 0);
+};
+
+// Penarikan yang sedang diproses menahan pengajuan baru dari pengaju dan dari anggota yang tabungannya dipakai.
+export const penarikanMenyangkut = (wd = {}, wargaId = '') => (
+  Boolean(wargaId) && (wd?.warga_id === wargaId || bagianPenarikan(wd, wargaId) > 0)
+);
+
+// Ringkasan tabungan satu warga untuk Beranda dan SIMPIN. Angkanya dari buku yang sama dengan Riwayat:
+// tercatat = isi buku; ditarik = yang sudah cair; menungguCair = sudah disetujui tetapi uangnya belum keluar.
+// Penarikan mengurangi tabungan pribadi dulu, baru kontribusi keluarga.
+export const getRingkasanTabungan = (txns = [], withdrawals = [], wargaId = '') => {
+  const buku = getBukuTabungan(txns, withdrawals, wargaId);
+  const menungguCair = buku.menunggu
+    .filter(wd => wd.status === 'DISETUJUI')
+    .reduce((sum, wd) => sum + toAmount(wd.jumlah), 0);
+  const setorKeluarga = buku.rows.filter(row => row.keluarga).reduce((sum, row) => sum + row.setor, 0);
+  const setorPribadi = buku.totalSetor - setorKeluarga;
+  const terpakai = buku.totalTarik + menungguCair;
+  const pribadi = Math.max(0, setorPribadi - terpakai);
+  const keluarga = Math.max(0, setorKeluarga - Math.max(0, terpakai - setorPribadi));
+  return {
+    tercatat: Math.max(0, buku.saldo),
+    tersedia: pribadi + keluarga,
+    pribadi,
+    keluarga,
+    menungguCair,
+    ditarik: buku.totalTarik,
+    setor: buku.totalSetor,
+  };
+};
+
 // Saldo tabungan beberapa warga sekaligus (misal seluruh anggota keluarga untuk kepala keluarga).
 // Dipakai untuk syarat "minimal saldo tabungan" saat mengajukan pinjaman.
 // Sama dengan saldo buku tabungan: angsuran dan pencairan pinjaman tidak ikut.

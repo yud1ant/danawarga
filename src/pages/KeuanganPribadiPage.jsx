@@ -26,6 +26,8 @@ import {
   displayCategory, groupByDay, monthEntries, resolveBudget, summarizeMonth, todayLocal,
 } from '../lib/keuanganPribadi';
 import { findUserWarga, fmt, fmtDate, fmtMonth, uid } from '../utils';
+import KembaliTutup from '../components/KembaliTutup';
+import KembaliTutupForm from '../components/KembaliTutupForm';
 
 function toNumber(value) {
   return Number(String(value || '').replace(/[^\d]/g, '')) || 0;
@@ -475,6 +477,7 @@ export default function KeuanganPribadiPage() {
 
       {showAutoInfo && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 1500, background: 'rgba(15,23,42,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }} onClick={() => setShowAutoInfo(false)}>
+          <KembaliTutup onTutup={() => setShowAutoInfo(false)} />
           <div role="dialog" aria-modal="true" onClick={e => e.stopPropagation()} style={{ ...card, maxWidth: 360, width: '100%', boxSizing: 'border-box' }}>
             <div style={{ fontWeight: 900, color: C.ink, marginBottom: 8 }}>🔄 DANAWARGA Otomatis</div>
             <div style={{ fontSize: 13, color: C.ink, lineHeight: 1.55 }}>
@@ -560,6 +563,7 @@ export default function KeuanganPribadiPage() {
 
       {sheet && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 1500, background: 'rgba(15,23,42,0.45)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }} onClick={closeSheet}>
+          <KembaliTutupForm onTutup={closeSheet} />
           <form
             onSubmit={submitEntry}
             onClick={e => e.stopPropagation()}

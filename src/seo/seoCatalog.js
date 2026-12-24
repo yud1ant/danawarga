@@ -79,7 +79,7 @@ export const LANDING_FAQS = [
   ],
   [
     'Bagaimana cara mendaftarkan warga atau anggota ke dalam komunitas?',
-    'Ada 3 cara praktis yang bisa dipilih pengurus: (1) Undangan WhatsApp — bagikan tautan undangan ke grup WA atau warga langsung, lalu warga mengisi pendaftaran sendiri dan admin tinggal menyetujui; (2) Import Excel/CSV — unduh Template Import dari menu Warga, isi data di Microsoft Excel atau Google Sheets (kolom wajib: nama, username, dan no_hp), simpan sebagai CSV, lalu unggah sekaligus dengan pratinjau sebelum disimpan; (3) Input manual — tambahkan warga satu per satu lewat tombol Tambah Warga (cocok untuk komunitas kecil atau warga yang tidak memakai HP).',
+    'Ada 3 cara praktis yang bisa dipilih pengurus: (1) Undangan WhatsApp — bagikan tautan undangan ke grup WA atau warga langsung, lalu warga mengisi pendaftaran sendiri dan admin tinggal menyetujui; (2) Import Excel/CSV — unduh Template Import dari menu Warga, isi data di Microsoft Excel atau Google Sheets (kolom wajib: nama dan username), simpan sebagai CSV, lalu unggah sekaligus dengan pratinjau sebelum disimpan; (3) Input manual — tambahkan warga satu per satu lewat tombol Tambah Warga (cocok untuk komunitas kecil atau warga yang tidak memakai HP).',
   ],
   [
     'Bagaimana jika ada warga atau anggota yang tidak punya HP atau kesulitan memakai aplikasi?',
@@ -2523,7 +2523,7 @@ Disepakati di [tempat], tanggal [tanggal].`,
         paragraphs: ['Cocok kalau warganya banyak atau datanya sudah ada di Excel.'],
         steps: [
           'Buka menu Warga sebagai admin, ketuk titik tiga, pilih Import / Export, lalu unduh templatenya.',
-          'Isi templatenya di Excel. Kolom nama, username, dan nomor HP wajib diisi. Alamat, tanggal lahir, dan koordinator boleh menyusul.',
+          'Isi templatenya di Excel. Kolom nama dan username wajib diisi. Nomor HP, alamat, tanggal lahir, dan koordinator boleh menyusul.',
           'Simpan file dalam format CSV, bukan XLSX. Di Excel, pilih Save As lalu CSV.',
           'Unggah file, periksa daftar yang tampil, lalu simpan. Tunggu sampai muncul keterangan bahwa semuanya sudah tersimpan.',
         ],
@@ -2671,7 +2671,7 @@ Pengurus RT [05]`,
           'Mulai catat pembayaran. Status iuran dan tunggakan diperbarui otomatis.',
         ],
         catatan:
-          'Setiap warga yang didaftarkan tetap membutuhkan username dan nomor HP yang berbeda. Data ini dipakai sebagai identitas dan baru berguna untuk login kalau suatu saat warganya ingin ikut memakai aplikasi.',
+          'Saat menambah warga, centang "Warga ini tidak memakai aplikasi". Username dan password tidak perlu diisi, sedangkan alamat dan nomor HP boleh dikosongkan.',
       },
       {
         heading: 'Pinjaman dan Penarikan Tabungan Atas Nama Warga',
@@ -2710,7 +2710,7 @@ Pengurus RT [05]`,
       {
         heading: 'Warga Bisa Menyusul Kapan Saja',
         paragraphs: [
-          'Kalau nanti ada warga yang ingin melihat iurannya sendiri, pengurus tinggal memberikan username dan password awalnya. Catatan yang sudah ada langsung terlihat, tidak perlu diisi ulang. Warga lain tetap boleh tidak memakai aplikasi.',
+          'Kalau nanti ada warga yang ingin melihat iurannya sendiri, admin tinggal menghilangkan centang "Warga ini tidak memakai aplikasi" di Edit Warga, lalu mengisi username dan password. Catatan yang sudah ada langsung terlihat, tidak perlu diisi ulang. Warga lain tetap boleh tidak memakai aplikasi.',
           'Kalau komunitas Anda hanya butuh catatan uang masuk dan keluar tanpa daftar anggota, tersedia juga mode Kas Saja.',
         ],
       },

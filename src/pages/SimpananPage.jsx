@@ -7,7 +7,7 @@ import useAuthStore from '../store/authStore';
 import { fmt, fmtDate, stripBatchMarker } from '../utils';
 import TxnDetailModal from '../components/TxnDetailModal';
 import BukuTabunganModal, { BukuTabunganList } from '../components/BukuTabungan';
-import { getBukuTabungan } from '../lib/bukuTabungan';
+import { getBukuTabungan, getRingkasanTabungan, penarikanMenyangkut } from '../lib/bukuTabungan';
 import { ADMIN_MULTI_PAYMENT_ENABLED } from '../config/featureFlags';
 
 const WDPILL = {
@@ -102,37 +102,18 @@ export default function SimpananPage() {
   if (!canManageSimpanan) {
     const wargaId = user?.warga_id || user?.id;
     
-    // 1. Ambil data setoran (Hanya yang MASUK & Punya ID kita)
-    const myDeposits = txns.filter(t => t.jenis_txn === 'SIMPANAN' && t.warga_id === wargaId && t.jenis === 'MASUK');
-    const totalPribadiMasuk = myDeposits.filter(t => t.jenis_simpanan !== 'keluarga').reduce((s, t) => s + t.jumlah, 0);
-    const totalKeluargaMasuk = myDeposits.filter(t => t.jenis_simpanan === 'keluarga').reduce((s, t) => s + t.jumlah, 0);
+    // Angka dari buku tabungan yang sama dengan Mutasi di bawah dan rekap admin.
+    const tabungan = getRingkasanTabungan(txns, withdrawals, wargaId);
+    const saldoPribadi = tabungan.pribadi;
+    const adaMutasi = tabungan.setor > 0 || tabungan.ditarik > 0;
 
-    // 2. Ambil data penarikan (Yang sudah APPROVED/CAIR + Yang masih DISETUJUI)
-    const myWd = withdrawals.filter(w => w.warga_id === wargaId);
-    const totalTarikCair = myWd.filter(w => w.status === 'APPROVED').reduce((s, w) => s + w.jumlah, 0);
-    const totalTarikPending = myWd.filter(w => w.status === 'DISETUJUI').reduce((s, w) => s + w.jumlah, 0);
-    const totalDeduction = totalTarikCair + totalTarikPending;
-
-    // 3. Gabungkan untuk Mutasi (Tampilan Riwayat)
-    const myTxns = [
-      ...myDeposits,
-      ...txns.filter(t => t.jenis_txn === 'PENARIKAN' && t.warga_id === wargaId)
-    ].sort((a, b) => (b.tanggal || '').localeCompare(a.tanggal || ''));
-
-    // 4. Waterfall Logic (Bapak Dulu Baru Keluarga)
-    const saldoPribadi = Math.max(0, totalPribadiMasuk - totalDeduction);
-    const sisaTarik = Math.max(0, totalDeduction - totalPribadiMasuk);
-    const saldoKeluarga = Math.max(0, totalKeluargaMasuk - sisaTarik);
-    
-    const totalSaldo = saldoPribadi + saldoKeluarga;
-    
     const myFamily = familyGroups.find(f => f.anggota.some(a => a.id === wargaId));
     const wargaData = wargaList.find(w => w.id === wargaId);
     const namaTabungan = wargaData?.nama_tabungan || '';
     const targetNominal = wargaData?.target_nominal || 0;
     const progPct = targetNominal > 0 ? Math.min(100, Math.round(saldoPribadi / targetNominal * 100)) : 0;
     
-    const pendingWd = myWd.find(w => w.status === 'PENDING');
+    const pendingWd = withdrawals.find(w => w.status === 'PENDING' && penarikanMenyangkut(w, wargaId));
 
     const WDPILL = { PENDING: 'pill pill-yellow', DISETUJUI: 'pill pill-blue', APPROVED: 'pill pill-green', DITOLAK: 'pill pill-gray' };
 
@@ -164,7 +145,12 @@ export default function SimpananPage() {
         <div className="card" style={{ padding: 0, overflow: 'hidden', border: '1px solid #e2e8f0' }}>
           <div style={{ padding: '20px', background: 'linear-gradient(135deg, #16a34a 0%, #15803d 100%)', color: '#fff' }}>
             <div style={{ fontSize: 12, opacity: 0.9, fontWeight: 600, marginBottom: 4 }}>TOTAL SALDO SIMPANAN</div>
-            <div style={{ fontSize: 28, fontWeight: 900 }}>{fmt(totalSaldo)}</div>
+            <div style={{ fontSize: 28, fontWeight: 900 }}>{fmt(tabungan.tercatat)}</div>
+            {tabungan.menungguCair > 0 && (
+              <div style={{ fontSize: 12, lineHeight: 1.6, marginTop: 6 }}>
+                Menunggu pencairan {fmt(tabungan.menungguCair)}<br />Tersedia {fmt(tabungan.tersedia)}
+              </div>
+            )}
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
             <div style={{ padding: '16px', borderRight: '1px solid #f1f5f9' }}>
@@ -174,25 +160,25 @@ export default function SimpananPage() {
             </div>
             <div style={{ padding: '16px' }}>
               <div style={{ fontSize: 10, color: '#64748b', fontWeight: 800, textTransform: 'uppercase', marginBottom: 4 }}>🏠 Kontribusi Keluarga</div>
-              <div style={{ fontSize: 15, fontWeight: 800, color: '#2563eb' }}>{fmt(saldoKeluarga)}</div>
+              <div style={{ fontSize: 15, fontWeight: 800, color: '#2563eb' }}>{fmt(tabungan.keluarga)}</div>
               <div style={{ fontSize: 10, color: '#94a3b8', marginTop: 2 }}>Aset bersama</div>
             </div>
           </div>
           <div style={{ padding: '10px 16px', background: '#f8fafc', borderTop: '1px solid #f1f5f9', fontSize: 11, color: '#64748b', textAlign: 'center' }}>
-            Total Setor: {fmt(totalPribadiMasuk + totalKeluargaMasuk)} · Ditarik: {fmt(totalDeduction)}
+            Total Setor: {fmt(tabungan.setor)} · Sudah ditarik: {fmt(tabungan.ditarik)}
           </div>
         </div>
 
         {/* Motivational Card */}
-        <div className="card" style={{ background: myTxns.length === 0 ? 'linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)' : 'linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)', border: 'none', padding: '16px 20px' }}>
+        <div className="card" style={{ background: !adaMutasi ? 'linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)' : 'linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)', border: 'none', padding: '16px 20px' }}>
           <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
-            <div style={{ fontSize: 28 }}>{myTxns.length === 0 ? '🌱' : '🚀'}</div>
+            <div style={{ fontSize: 28 }}>{!adaMutasi ? '🌱' : '🚀'}</div>
             <div style={{ flex: 1 }}>
               <div style={{ fontSize: 14, fontWeight: 800, color: '#0f172a', marginBottom: 4 }}>
-                {myTxns.length === 0 ? `Ayo mulai menabung di komunitas ${communityName}!` : 'Wah, tabunganmu makin oke!'}
+                {!adaMutasi ? `Ayo mulai menabung di komunitas ${communityName}!` : 'Wah, tabunganmu makin oke!'}
               </div>
               <div style={{ fontSize: 12, color: '#475569', lineHeight: 1.5 }}>
-                {myTxns.length === 0 
+                {!adaMutasi 
                   ? 'Menabung sedikit demi sedikit lama-lama jadi bukit (atau jadi Honda Beat). Dana simpananmu aman, bisa diambil kapan saja, dan bisa membantu putaran dana untuk warga lain.'
                   : 'Yuk, rutin menabung tiap bulan biar makin cepat mencapai targetmu. Sedikit demi sedikit, lama-lama menjadi Honda Beat! 🛵💨'}
               </div>
@@ -298,14 +284,11 @@ export default function SimpananPage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       {/* Satu pintu: setoran tabungan admin/bendahara lewat Multi Payment (form lama bila flag mati). */}
       {ADMIN_MULTI_PAYMENT_ENABLED && canManageSimpanan ? (
-        <button className="btn-success btn-block" onClick={() => setModal({ type: 'multi_admin' })}>
-          🧾 Setoran Tabungan lewat Multi Payment
-          <span style={{ display: 'block', fontSize: 11, fontWeight: 600, opacity: 0.85, marginTop: 2 }}>Pilih warga, isi Tabungan, bisa sekalian iuran & angsuran</span>
-        </button>
+        <button className="btn-success btn-block" onClick={() => setModal({ type: 'multi_admin' })}>+ Input Simpanan</button>
       ) : (
-        <button className="btn-success btn-block" onClick={() => setModal({ type: 'simpanan' })}>+ Input Simpanan Warga</button>
+        <button className="btn-success btn-block" onClick={() => setModal({ type: 'simpanan' })}>+ Input Simpanan</button>
       )}
-      <button className="btn-danger btn-block" onClick={() => setModal({ type: 'tarik_atas_nama' })}>− Tarik Tabungan Atas Nama Warga</button>
+      <button className="btn-danger btn-block" onClick={() => setModal({ type: 'tarik_atas_nama' })}>− Tarik Simpanan</button>
 
       <div className="card">
         <div className="sec-title">Rekap Simpanan per Warga</div>

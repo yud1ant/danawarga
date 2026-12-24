@@ -5,7 +5,9 @@ import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { fmt, fmtDate, genMonths, genMonthsForYear, getIuranStartMonth, uid, compressImage, resolveImageUrl, resolveIuranNominal, getArisanParticipantDue, getArisanParticipantSlots, isLoanAdminFeePaid } from '../utils';
-import { uploadImage } from '../lib/mediaUpload';
+import useUnggahBukti from '../lib/useUnggahBukti';
+import { setoranDariItem } from '../lib/laporanTransfer';
+import ConfirmActionModal from '../components/ConfirmActionModal';
 import { DEFAULT_JENIS_IURAN } from '../constants';
 import { notifyApprovers } from '../lib/pushNotifications';
 import CustomSelect from '../components/CustomSelect';
@@ -13,6 +15,7 @@ import IuranMonthPicker from '../components/IuranMonthPicker';
 import { payableIuranSelection } from '../lib/iuranMonthSelection';
 import './TransferPaymentPage.css';
 import RupiahInput from '../components/RupiahInput';
+import KembaliTutup from '../components/KembaliTutup';
 
 const PaymentIcon = ({ type }) => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}>
@@ -43,7 +46,7 @@ const isReportTxn = (txn, reportId) => {
 };
 
 export default function TransferPaymentPage() {
-  const { txns, loans, payments, settings, transferReports, setTransferReports, deleteTransferReport, wargaList, familyGroups, arisans, activeCommunityId } = useAppStore(useShallow(s => ({ txns: s.txns, loans: s.loans, payments: s.payments, settings: s.settings, transferReports: s.transferReports, setTransferReports: s.setTransferReports, deleteTransferReport: s.deleteTransferReport, wargaList: s.wargaList, familyGroups: s.familyGroups, arisans: s.arisans, activeCommunityId: s.activeCommunityId })));
+  const { txns, loans, payments, settings, transferReports, simpanDrafLaporan, kirimLaporanTransfer, deleteTransferReport, wargaList, familyGroups, arisans, activeCommunityId } = useAppStore(useShallow(s => ({ txns: s.txns, loans: s.loans, payments: s.payments, settings: s.settings, transferReports: s.transferReports, simpanDrafLaporan: s.simpanDrafLaporan, kirimLaporanTransfer: s.kirimLaporanTransfer, deleteTransferReport: s.deleteTransferReport, wargaList: s.wargaList, familyGroups: s.familyGroups, arisans: s.arisans, activeCommunityId: s.activeCommunityId })));
   const { user, tenant_id: authTenantId } = useAuthStore();
   const location = useLocation();
   const spAktif = settings?.sp_aktif !== false;
@@ -57,8 +60,12 @@ export default function TransferPaymentPage() {
   const [loanPayments, setLoanPayments] = useState({}); // { [loanId]: nominalString }
   const [donationAmount, setDonationAmount] = useState('');
   const [donationDescription, setDonationDescription] = useState('');
-  const [bukti, setBukti] = useState('');
+  const { bukti, mengunggah, galatUnggah, pilihFoto, pasangBukti, batalkanUnggah } = useUnggahBukti('danawarga/bukti');
   const [draftId, setDraftId] = useState(null);
+  const [mengubah, setMengubah] = useState(false); // sedang mengubah isi draf yang sudah ada
+  const [mengirim, setMengirim] = useState(false);
+  const [galatKirim, setGalatKirim] = useState('');
+  const [hapusId, setHapusId] = useState(null);
   const [selectedTr, setSelectedTr] = useState(null);
   const currentYear = new Date().getFullYear();
   const [paymentYear, setPaymentYear] = useState(currentYear);
@@ -66,7 +73,8 @@ export default function TransferPaymentPage() {
   const TrDetailModal = ({ item, onClose }) => {
     if (!item) return null;
     return (
-      <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.5)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.5)', zIndex: 1050, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+        <KembaliTutup onTutup={onClose} />
         <div className="card" style={{ width: '100%', maxWidth: 360, padding: 20 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16 }}>
             <div style={{ fontWeight: 800, fontSize: 16 }}>Rincian Laporan</div>
@@ -185,7 +193,8 @@ export default function TransferPaymentPage() {
 
   // Load draft
   const loadDraft = r => {
-    setDraftId(r.id); setItems(r.items || []); setBukti(r.bukti || '');
+    setDraftId(r.id); setItems(r.items || []); pasangBukti(r.bukti || '');
+    setMengubah(false); setGalatKirim('');
     const sm = {};
     (r.items || []).filter(it => it.jenis === 'iuran').forEach(it => {
       const key = it.meta?.selection_key || `${it.meta?.target_warga_id || realWargaId}__${it.meta?.jenis_id}`;
@@ -200,12 +209,53 @@ export default function TransferPaymentPage() {
     const draftYears = Object.values(sm).flat().map(month => Number(String(month).slice(0, 4))).filter(Number.isInteger);
     setPaymentYear(draftYears.some(year => year === currentYear + 1) ? currentYear + 1 : currentYear);
     setLoanPayments(lp);
+    setMemberSavings(setoranDariItem(r.items));
     setDonationAmount(donationItem ? String(Number(donationItem.nominal) || '') : '');
     setDonationDescription(donationItem?.meta?.keterangan || '');
-    setStep(r.items?.length > 0 ? 'qris' : 'pilih');
+    const adaItem = r.items?.length > 0;
+    if (!adaItem) setMengubah(true);
+    // Fotonya sudah ada: tinggal dikirim, jadi langsung ke langkah terakhir.
+    setStep(!adaItem ? 'pilih' : (r.bukti ? 'upload' : 'qris'));
+  };
+
+  const kosongkanForm = () => {
+    setStep('pilih');
+    setMengubah(false);
+    setGalatKirim('');
+    setItems([]);
+    pasangBukti('');
+    setSelMonths({});
+    setMemberSavings({});
+    setLoanPayments({});
+    setDonationAmount('');
+    setDonationDescription('');
+    setDraftId(null);
+  };
+
+  const mulaiUbah = () => {
+    const punyaLain = items.some(it => ['iuran', 'angsuran', 'donasi'].includes(it.jenis));
+    if (spAktif && !punyaLain) setViewMode('tabungan');
+    else if (!isAnak) setViewMode('multi');
+    setMengubah(true);
+    setStep('pilih');
+  };
+
+  const hapusLaporan = () => {
+    const id = hapusId;
+    setHapusId(null);
+    if (!id) return;
+    deleteTransferReport(id);
+    if (id === draftId) kosongkanForm();
   };
 
   const total = items.reduce((s, it) => s + it.nominal, 0);
+
+  const isiLaporan = (id, daftarItem) => ({
+    id, warga_id: realWargaId, nama: user.nama, items: daftarItem, bukti,
+    total: daftarItem.reduce((s, it) => s + it.nominal, 0),
+    created_at: transferReports.find(r => r.id === id)?.created_at || new Date().toISOString(),
+    tenant_id: currentTenantId,
+  });
 
   const saveDraft = (extraFields = {}) => {
     const id = draftId || uid();
@@ -213,17 +263,14 @@ export default function TransferPaymentPage() {
     const validItems = currentItems.filter(it => it.nominal > 0);
     const tot = validItems.reduce((s, it) => s + it.nominal, 0);
     if (tot === 0 && !extraFields.bukti) return draftId || id;
-    const rec = { 
-      id, warga_id: realWargaId, nama: user.nama, items: validItems, 
-      bukti: extraFields.bukti || bukti, total: tot, status: 'DRAFT', 
-      created_at: new Date().toISOString(), tenant_id: currentTenantId, ...extraFields 
-    };
-    setTransferReports(p => draftId ? p.map(r => r.id === id ? rec : r) : [rec, ...p.filter(r => r.id !== id)]);
+    simpanDrafLaporan({ ...isiLaporan(id, validItems), bukti: extraFields.bukti || bukti });
     setDraftId(id);
     return id;
   };
 
-  const submitBukti = () => {
+  const submitBukti = async () => {
+    if (mengirim || mengunggah) return;
+    setGalatKirim('');
     if (!currentTenantId || currentTenantId === 'default' || currentTenantId === 'local') {
       return alert('Komunitas belum terbaca. Silakan kembali ke Hub lalu buka komunitas lagi sebelum mengirim bukti transfer.');
     }
@@ -262,7 +309,15 @@ export default function TransferPaymentPage() {
       ));
     });
     if (blockedItem) return alert('Ada iuran yang sudah dibayar atau sedang menunggu approval. Refresh halaman lalu pilih ulang bulan yang tersedia.');
-    saveDraft({ bukti, status: 'MENUNGGU_KONFIRMASI', submitted_at: new Date().toISOString() });
+    const id = draftId || uid();
+    setDraftId(id);
+    setMengirim(true);
+    const hasil = await kirimLaporanTransfer({
+      ...isiLaporan(id, items.filter(it => it.nominal > 0)),
+      submitted_at: new Date().toISOString(),
+    });
+    setMengirim(false);
+    if (!hasil.success) return setGalatKirim(hasil.msg);
     notifyApprovers({
       tenantId: currentTenantId,
       sender: user,
@@ -272,15 +327,9 @@ export default function TransferPaymentPage() {
       url: '/transaksi',
     });
     
-    // Reset states and go back to main view (which will show the pending report + game)
-    setStep('pilih');
-    setItems([]);
-    setBukti('');
-    setSelMonths({});
-    setLoanPayments({});
-    setDonationAmount('');
-    setDonationDescription('');
-    setDraftId(null);
+    // Kembali ke daftar, yang sekarang menampilkan laporan ini sebagai "Menunggu".
+    kosongkanForm();
+    useAppStore.getState().setToast('Laporan terkirim. Menunggu konfirmasi pengurus.');
   };
 
   const iuranTargets = (() => {
@@ -474,7 +523,7 @@ export default function TransferPaymentPage() {
     // Add Member Savings (Pribadi)
     if (spAktif) {
       Object.entries(memberSavings).forEach(([key, val]) => {
-        if (key === 'keluarga' || key.startsWith('goal_')) return;
+        if (key === 'keluarga' || key.startsWith('goal_') || myFamily?.goals?.some(g => g.id === key)) return;
         const nom = parseNominal(val);
         if (nom > 0) {
           const targetWarga = wargaList.find(w => w.id === key);
@@ -515,13 +564,25 @@ export default function TransferPaymentPage() {
   // Step 'done' skipped to show game immediately
 
   const hasActiveDraft = myDrafts.length > 0 || myPending.length > 0;
+  // Selama satu draf dibuka (diubah, dibayar, diunggah), daftar laporan disembunyikan.
+  const sedangMengisi = mengubah || step !== 'pilih';
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <TrDetailModal item={selectedTr} onClose={() => setSelectedTr(null)} />
 
+      <ConfirmActionModal
+        open={Boolean(hapusId)}
+        title="Hapus laporan ini?"
+        message="Isian dan foto buktinya ikut terhapus. Uang yang sudah ditransfer tidak terpengaruh, tetapi pengurus tidak akan menerima laporannya."
+        confirmLabel="Ya, Hapus"
+        cancelLabel="Batal"
+        onConfirm={hapusLaporan}
+        onCancel={() => setHapusId(null)}
+      />
+
       {/* Existing drafts & pending */}
-      {hasActiveDraft && (
+      {hasActiveDraft && !sedangMengisi && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {[...myPending, ...myDrafts].map(r => {
             const isRejected = r.catatan_admin && r.catatan_admin.trim() !== '';
@@ -574,6 +635,12 @@ export default function TransferPaymentPage() {
                   </div>
                 )}
 
+                {r.status === 'DRAFT' && !isRejected && r.bukti && (
+                  <div className="alert-w" style={{ fontSize: 12, lineHeight: 1.5, marginBottom: 14 }}>
+                    Fotonya sudah ada, tetapi laporan ini <b>belum dikirim</b> ke pengurus. Tekan Lanjutkan, lalu Kirim.
+                  </div>
+                )}
+
                 <div style={{ display: 'flex', gap: 10 }}>
                   {r.status === 'DRAFT' && !isRejected && (
                     <button className="btn-primary" style={{ flex: 2, padding: '12px', borderRadius: 14, fontSize: 13, fontWeight: 700 }} onClick={() => loadDraft(r)}>Lanjutkan</button>
@@ -591,7 +658,7 @@ export default function TransferPaymentPage() {
                         background: isRejected ? '#ef4444' : '#fff', 
                         border: isRejected ? 'none' : '1.5px solid #fee2e2' 
                       }} 
-                      onClick={() => deleteTransferReport(r.id)}
+                      onClick={() => setHapusId(r.id)}
                     >
                       {isRejected ? "Hapus & Buat Laporan Baru" : "Hapus Laporan"}
                     </button>
@@ -616,12 +683,21 @@ export default function TransferPaymentPage() {
       )}
 
       {/* New draft form OR notice */}
-      {hasActiveDraft ? (
+      {hasActiveDraft && !sedangMengisi ? (
         <></>
       ) : (
         <>
           {step === 'pilih' && (
             <>
+              {mengubah && (
+                <div className="card" style={{ padding: '12px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                  <span style={{ fontSize: 13, fontWeight: 700, color: '#1e293b' }}>Mengubah isi laporan</span>
+                  <button type="button" className="btn-ghost" style={{ fontSize: 12, padding: '8px 12px' }} onClick={() => {
+                    const draf = myDrafts.find(r => r.id === draftId);
+                    if (draf?.items?.length) loadDraft(draf); else kosongkanForm();
+                  }}>Batal Ubah</button>
+                </div>
+              )}
               {/* Toggle Mode (Hanya muncul untuk non-anak) */}
               {!isAnak && (
                 <div style={{ display: 'flex', background: '#f1f5f9', padding: 4, borderRadius: 20, marginBottom: 20, border: '1px solid #e2e8f0' }}>
@@ -1033,6 +1109,7 @@ export default function TransferPaymentPage() {
                       const its = buildItems();
                       setItems(its);
                       saveDraft({ items: its });
+                      setMengubah(false);
                       setStep('qris');
                     }}
                   >
@@ -1102,32 +1179,31 @@ export default function TransferPaymentPage() {
           <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
             <button className="btn-ghost" style={{ flex: 1, fontSize: 12, padding: '10px' }} onClick={() => {
               saveDraft({ items });
-              setStep('pilih');
+              kosongkanForm();
             }}>💾 Simpan & Bayar Nanti</button>
             
-            <button className="btn-ghost" style={{ flex: 1, fontSize: 12, padding: '10px' }} onClick={() => setStep('pilih')}>← Ubah Item</button>
+            <button className="btn-ghost" style={{ flex: 1, fontSize: 12, padding: '10px' }} onClick={mulaiUbah}>← Ubah Item</button>
           </div>
+          <button type="button" className="btn-ghost btn-block" style={{ marginTop: 8, fontSize: 12, padding: '10px', color: '#dc2626' }} onClick={() => setHapusId(draftId)}>Hapus Laporan</button>
         </div>
       )}
 
       {step === 'upload' && (
         <div className="card" style={{ padding: 20 }}>
           <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 12 }}>📎 Upload Bukti Transfer</div>
-          {bukti && <img src={resolveImageUrl(bukti, 'thumb')} style={{ width: '100%', maxWidth: 300, height: 'auto', borderRadius: 8, marginBottom: 12, display: 'block' }} alt="Bukti" />}
-          <label style={{ display: 'block', border: '2px dashed #e2e8f0', borderRadius: 8, padding: '20px', textAlign: 'center', cursor: 'pointer', marginBottom: 12 }}>
+          {bukti && !mengunggah && <img src={resolveImageUrl(bukti, 'thumb')} style={{ width: '100%', maxWidth: 300, height: 'auto', borderRadius: 8, marginBottom: 12, display: 'block' }} alt="Bukti" />}
+          <label style={{ display: 'block', border: '2px dashed #e2e8f0', borderRadius: 8, padding: '20px', textAlign: 'center', cursor: mengirim ? 'not-allowed' : 'pointer', marginBottom: 12 }}>
             <div style={{ fontSize: 24, marginBottom: 4 }}>📷</div>
-            <div style={{ fontSize: 13, color: '#64748b' }}>{bukti ? 'Ganti foto bukti' : 'Foto bukti transfer'}</div>
-            <input type="file" accept="image/*" style={{ display: 'none' }} onChange={async (e) => {
-              const file = e.target.files[0]; if (!file) return;
-              try {
-                const media = await uploadImage(file, { folder: 'danawarga/bukti', maxW: 1000, maxH: 1000 });
-                setBukti(media);
-                saveDraft({ bukti: media });
-              } catch { alert('Gagal mengupload bukti'); }
-            }} />
+            <div style={{ fontSize: 13, color: '#64748b' }}>{mengunggah ? 'Mengunggah foto...' : (bukti ? 'Ganti foto bukti' : 'Foto bukti transfer')}</div>
+            <input type="file" accept="image/*" disabled={mengirim} style={{ display: 'none' }} onChange={e => pilihFoto(e, media => saveDraft({ bukti: media }))} />
           </label>
-          <button className="btn-primary btn-block" onClick={submitBukti}>Kirim Bukti Transfer</button>
-          <button className="btn-ghost btn-block" style={{ marginTop: 4 }} onClick={() => setStep('qris')}>← Kembali</button>
+          {(galatUnggah || galatKirim) && (
+            <div className="alert-w" role="alert" style={{ fontSize: 12, lineHeight: 1.5, marginBottom: 12 }}>{galatUnggah || galatKirim}</div>
+          )}
+          <button className="btn-primary btn-block" onClick={submitBukti} disabled={mengunggah || mengirim || !bukti} style={{ opacity: (mengunggah || mengirim || !bukti) ? 0.5 : 1 }}>
+            {mengunggah ? 'Tunggu foto selesai...' : (mengirim ? 'Mengirim...' : 'Kirim Bukti Transfer')}
+          </button>
+          <button className="btn-ghost btn-block" style={{ marginTop: 4 }} disabled={mengirim} onClick={() => { batalkanUnggah(); setGalatKirim(''); setStep('qris'); }}>← Kembali</button>
         </div>
       )}
       

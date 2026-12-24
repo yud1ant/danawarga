@@ -3,6 +3,7 @@ import { fmt } from '../utils';
 import CustomSelect from './CustomSelect';
 import { getWithdrawalCapacity } from '../lib/withdrawalLiquidity';
 import RupiahInput from './RupiahInput';
+import { bagianPenarikan, penarikanMenyangkut } from '../lib/bukuTabungan';
 
 export default function TarikSimpananForm({ user, fin, txns, withdrawals, familyGroups, wargaList, onSubmit, onClose, atasNama = '' }) {
   // Find family members
@@ -26,9 +27,9 @@ export default function TarikSimpananForm({ user, fin, txns, withdrawals, family
     return familyMembers.map(m => {
        const mTxns = txns.filter(t => t.jenis_txn === 'SIMPANAN' && t.warga_id === m.id && t.jenis === 'MASUK' && (t.jenis_simpanan || 'reguler') === sumberDana);
        const totalM = mTxns.reduce((s, t) => s + t.jumlah, 0);
-       const totalT = withdrawals.filter(w => w.warga_id === m.id && w.status === 'APPROVED' && (w.jenis_simpanan || 'reguler') === sumberDana).reduce((s, w) => s + w.jumlah, 0);
+       const totalT = withdrawals.filter(w => w.status === 'APPROVED' && (w.jenis_simpanan || 'reguler') === sumberDana).reduce((s, w) => s + bagianPenarikan(w, m.id), 0);
        const activeWithdrawal = withdrawals.find(w => (
-         w.warga_id === m.id
+         penarikanMenyangkut(w, m.id)
          && ['PENDING', 'DISETUJUI'].includes(w.status)
          && (w.jenis_simpanan || 'reguler') === sumberDana
        ));

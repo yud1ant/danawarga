@@ -3,18 +3,20 @@ import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { fmt, uid, resolveImageUrl } from '../utils';
-import { uploadImage } from '../lib/mediaUpload';
+import useUnggahBukti from '../lib/useUnggahBukti';
 import RupiahInput from '../components/RupiahInput';
 
 export default function DonasiWargaPage() {
-  const { settings, transferReports, setTransferReports } = useAppStore(useShallow(s => ({ settings: s.settings, transferReports: s.transferReports, setTransferReports: s.setTransferReports })));
+  const { settings, transferReports, kirimLaporanTransfer, deleteTransferReport } = useAppStore(useShallow(s => ({ settings: s.settings, transferReports: s.transferReports, kirimLaporanTransfer: s.kirimLaporanTransfer, deleteTransferReport: s.deleteTransferReport })));
   const { user } = useAuthStore();
 
   const [step, setStep] = useState('input'); // input → qris → upload → done
   const [nominal, setNominal] = useState('');
   const [keterangan, setKeterangan] = useState('');
-  const [bukti, setBukti] = useState('');
-  const [reportId] = useState(() => uid());
+  const { bukti, mengunggah, galatUnggah, pilihFoto, pasangBukti, batalkanUnggah } = useUnggahBukti('danawarga/donations');
+  const [mengirim, setMengirim] = useState(false);
+  const [galatKirim, setGalatKirim] = useState('');
+  const [reportId, setReportId] = useState(() => uid());
 
   const realWargaId = user?.warga_id || user?.id;
   const namaKomunitas = settings?.nama_komunitas || 'Komunitas';
@@ -26,7 +28,8 @@ export default function DonasiWargaPage() {
     (r.items || []).some(it => it.jenis === 'donasi')
   );
 
-  const submitDonasi = () => {
+  const submitDonasi = async () => {
+    if (mengirim || mengunggah) return;
     if (!bukti) return alert('Upload foto bukti transfer terlebih dahulu');
     if (!nominal || +nominal <= 0) return alert('Masukkan nominal donasi');
 
@@ -50,13 +53,17 @@ export default function DonasiWargaPage() {
       created_at: new Date().toISOString(),
     };
 
-    setTransferReports(p => [rec, ...p.filter(r => r.id !== reportId)]);
+    setGalatKirim('');
+    setMengirim(true);
+    const hasil = await kirimLaporanTransfer(rec);
+    setMengirim(false);
+    if (!hasil.success) return setGalatKirim(hasil.msg);
     setStep('done');
   };
 
   const hapusPending = (id) => {
     if (!window.confirm('Hapus laporan donasi yang belum dikonfirmasi ini?')) return;
-    setTransferReports(p => p.filter(r => r.id !== id));
+    deleteTransferReport(id);
   };
 
   return (
@@ -252,7 +259,7 @@ export default function DonasiWargaPage() {
                 Upload foto bukti transfer agar Admin dapat memverifikasi donasi Anda sebesar <strong style={{ color: '#d97706' }}>{fmt(+nominal)}</strong>.
               </div>
 
-              {bukti && (
+              {bukti && !mengunggah && (
                 <div style={{ marginBottom: 16, borderRadius: 14, overflow: 'hidden', border: '2px solid #fde68a' }}>
                   <img src={resolveImageUrl(bukti, 'thumb')} style={{ width: '100%', display: 'block' }} alt="Bukti" />
                 </div>
@@ -264,22 +271,20 @@ export default function DonasiWargaPage() {
                 background: bukti ? '#fffbeb' : '#f8fafc', transition: 'all 0.2s'
               }}>
                 <div style={{ fontSize: 36, marginBottom: 8 }}>📷</div>
-                <div style={{ fontSize: 14, fontWeight: 700, color: '#475569' }}>{bukti ? 'Ganti Foto Bukti' : 'Pilih Foto Bukti Transfer'}</div>
+                <div style={{ fontSize: 14, fontWeight: 700, color: '#475569' }}>{mengunggah ? 'Mengunggah foto...' : (bukti ? 'Ganti Foto Bukti' : 'Pilih Foto Bukti Transfer')}</div>
                 <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 4 }}>JPG, PNG, maks. 2MB</div>
-                <input type="file" accept="image/*" style={{ display: 'none' }} onChange={async e => {
-                  const file = e.target.files[0];
-                  if (!file) return;
-                  if (file.size > 2 * 1024 * 1024) return alert('Foto terlalu besar, maks 2MB');
-                  try {
-                    const media = await uploadImage(file, { folder: 'danawarga/donations', maxW: 1000, maxH: 1000 });
-                    setBukti(media);
-                  } catch { alert('Gagal mengupload gambar'); }
+                <input type="file" accept="image/*" style={{ display: 'none' }} disabled={mengirim} onChange={e => {
+                  if (e.target.files[0]?.size > 2 * 1024 * 1024) { e.target.value = ''; return alert('Foto terlalu besar, maks 2MB'); }
+                  pilihFoto(e);
                 }} />
               </label>
 
+              {(galatUnggah || galatKirim) && (
+                <div className="alert-w" role="alert" style={{ fontSize: 12, lineHeight: 1.5, marginBottom: 12 }}>{galatUnggah || galatKirim}</div>
+              )}
               <button
                 className="btn-primary btn-block"
-                disabled={!bukti}
+                disabled={!bukti || mengunggah || mengirim}
                 style={{
                   padding: '16px', borderRadius: 16, fontWeight: 800,
                   background: bukti ? 'linear-gradient(135deg, #f59e0b, #d97706)' : '#e2e8f0',
@@ -290,9 +295,9 @@ export default function DonasiWargaPage() {
                 }}
                 onClick={submitDonasi}
               >
-                {bukti ? '🤲 Kirim Laporan Donasi' : 'Silakan Upload Bukti Dulu'}
+                {mengirim ? 'Mengirim...' : mengunggah ? 'Tunggu foto selesai...' : bukti ? '🤲 Kirim Laporan Donasi' : 'Silakan Upload Bukti Dulu'}
               </button>
-              <button className="btn-ghost btn-block" onClick={() => setStep('qris')}>← Kembali</button>
+              <button className="btn-ghost btn-block" disabled={mengirim} onClick={() => { batalkanUnggah(); setGalatKirim(''); setStep('qris'); }}>← Kembali</button>
             </div>
           )}
         </>
@@ -331,7 +336,7 @@ export default function DonasiWargaPage() {
               padding: '12px 30px', borderRadius: 14, fontWeight: 800,
               background: 'linear-gradient(135deg, #f59e0b, #d97706)', border: 'none', color: '#fff'
             }}
-            onClick={() => { setStep('input'); setBukti(''); setNominal(''); setKeterangan(''); }}
+            onClick={() => { setStep('input'); setReportId(uid()); pasangBukti(''); setNominal(''); setKeterangan(''); }}
           >
             Kembali ke Halaman Donasi
           </button>

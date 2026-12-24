@@ -3,6 +3,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import useAdminMode from '../lib/useAdminMode';
+import { getRingkasanTabungan } from '../lib/bukuTabungan';
 import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
@@ -11,6 +12,7 @@ import OnboardingCard from '../components/OnboardingCard';
 import PengingatSaya from '../components/PengingatSaya';
 import SapaWargaCard from '../components/SapaWargaCard';
 import { findUserWarga, fmt, fmtMonth, getArisanHistoryMonth, getIuranStartMonth, resolveImageUrl, resolveIuranNominal } from '../utils';
+import KembaliTutup from '../components/KembaliTutup';
 
 function HomeIcon({ children, size = 18, bg = '#eef2ff', color = '#4f46e5' }) {
   return (
@@ -118,6 +120,7 @@ function QrisPreviewModal({ open, imageUrl, bankName, accountNumber, onClose }) 
         backdropFilter: 'blur(6px)',
       }}
     >
+      <KembaliTutup onTutup={onClose} />
       <div
         role="dialog"
         aria-modal="true"
@@ -251,25 +254,7 @@ export default function HomePage() {
     const wargaId = currentWarga?.id || user?.warga_id || user?.id || '';
     if (!wargaId) return null;
 
-    const personalDeposits = (txns || []).filter(t =>
-      t.jenis_txn === 'SIMPANAN' &&
-      t.warga_id === wargaId &&
-      t.jenis === 'MASUK'
-    );
-    const totalPribadiMasuk = personalDeposits
-      .filter(t => t.jenis_simpanan !== 'keluarga')
-      .reduce((sum, t) => sum + Number(t.jumlah || 0), 0);
-    const totalKeluargaMasuk = personalDeposits
-      .filter(t => t.jenis_simpanan === 'keluarga')
-      .reduce((sum, t) => sum + Number(t.jumlah || 0), 0);
-    const myWithdrawals = (withdrawals || []).filter(w => w.warga_id === wargaId);
-    const totalTarik = myWithdrawals
-      .filter(w => ['APPROVED', 'DISETUJUI'].includes(w.status))
-      .reduce((sum, w) => sum + Number(w.jumlah || 0), 0);
-    const saldoPribadi = Math.max(0, totalPribadiMasuk - totalTarik);
-    const sisaTarik = Math.max(0, totalTarik - totalPribadiMasuk);
-    const saldoKeluarga = Math.max(0, totalKeluargaMasuk - sisaTarik);
-    const totalTabungan = saldoPribadi + saldoKeluarga;
+    const totalTabungan = getRingkasanTabungan(txns, withdrawals, wargaId).tercatat;
 
     const sisaPinjaman = (loans || [])
       .filter(l => l.warga_id === wargaId && ['AKTIF', 'TERLAMBAT'].includes(l.status))
@@ -573,6 +558,7 @@ export default function HomePage() {
 
       {showPaymentInfo && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', backdropFilter: 'blur(4px)', zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onClick={() => setShowPaymentInfo(false)}>
+          <KembaliTutup onTutup={() => setShowPaymentInfo(false)} />
           <div className="card" style={{ width: '100%', maxWidth: 380, padding: 20, borderRadius: 22, boxShadow: '0 20px 45px rgba(15,23,42,0.18)' }} onClick={e => e.stopPropagation()}>
             <div style={{ width: 50, height: 50, borderRadius: 18, background: '#eff6ff', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 14 }}>
               <HomeIcon size={20} bg="transparent" color="#2563eb">

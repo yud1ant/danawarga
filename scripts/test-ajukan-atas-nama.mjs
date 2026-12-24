@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import {
   bisaAjukanPenarikanWarga, bisaAjukanPinjamanWarga, calonPeminjam, calonPenarik, catatanPengurus, syaratPinjamanWarga,
 } from '../src/lib/pengajuanPengurus.js';
+import { bagianPenarikan, penarikanMenyangkut } from '../src/lib/bukuTabungan.js';
 
 const setor = (warga_id, jumlah) => ({ id: `s-${warga_id}-${jumlah}`, warga_id, jumlah, dana: 'SP', jenis_txn: 'SIMPANAN', jenis: 'MASUK', tanggal: '2026-01-05' });
 const tarik = (warga_id, jumlah) => ({ id: `t-${warga_id}`, warga_id, jumlah, dana: 'SP', jenis_txn: 'PENARIKAN', jenis: 'KELUAR', tanggal: '2026-02-05' });
@@ -63,6 +64,15 @@ const kunci = { kunci_pinjaman_telat: true, kunci_pinjaman_telat_batas: 2 };
 assert.match(cek('budi', kunci, { loans: telat }).alasan, /terkunci/);
 assert.equal(cek('budi', {}, { loans: telat }).boleh, true);
 assert.equal(cek('budi', kunci, { loans: telat, unlocks: [{ warga_id: 'budi', tanggal: '2026-12-23', created_at: '2026-12-23T00:00:00Z' }] }).boleh, true);
+
+// Penarikan keluarga: yang berkurang tabungan anggota yang dipilih, bukan selalu pengajunya.
+const dariAnak = { warga_id: 'kk', jumlah: 150000, allocation: [{ warga_id: 'anak', jumlah: 150000 }] };
+const dibagi = { warga_id: 'kk', jumlah: 150000, allocation: [{ warga_id: 'kk', jumlah: 100000 }, { warga_id: 'anak', jumlah: 50000 }] };
+const lama = { warga_id: 'budi', jumlah: 40000, allocation: null };
+assert.deepEqual([bagianPenarikan(dariAnak, 'kk'), bagianPenarikan(dariAnak, 'anak')], [0, 150000]);
+assert.deepEqual([bagianPenarikan(dibagi, 'kk'), bagianPenarikan(dibagi, 'anak')], [100000, 50000]);
+assert.deepEqual([bagianPenarikan(lama, 'budi'), bagianPenarikan(lama, 'ani'), bagianPenarikan(lama, '')], [40000, 0, 0]);
+assert.deepEqual(['kk', 'anak', 'budi', ''].map(id => penarikanMenyangkut(dariAnak, id)), [true, true, false, false]);
 
 // Catatan pengaju
 assert.equal(catatanPengurus('', { nama: 'Sri' }), 'Diajukan oleh Sri atas permintaan warga');

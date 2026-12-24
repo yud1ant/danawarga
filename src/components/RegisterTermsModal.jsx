@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CONTACT_EMAIL } from '../lib/kontak';
+import KembaliTutup from './KembaliTutup';
 
 const sectionTitleStyle = {
   color: '#0f172a',
@@ -51,6 +52,7 @@ export default function RegisterTermsModal({ onClose, onContinue }) {
         zIndex: 160,
       }}
     >
+      <KembaliTutup onTutup={onClose} />
       <div
         onClick={(e) => e.stopPropagation()}
         style={{
@@ -146,7 +148,7 @@ export default function RegisterTermsModal({ onClose, onContinue }) {
               <h3 style={sectionTitleStyle}>7. Penghentian Akun</h3>
               <p style={paragraphStyle}>7.1 Admin Komunitas dapat mengajukan penghentian akun kapan saja dengan menghubungi tim DANAWARGA.</p>
               <p style={paragraphStyle}>7.2 DANAWARGA berhak menonaktifkan akun komunitas apabila terdapat pelanggaran terhadap ketentuan ini, dengan pemberitahuan terlebih dahulu kecuali dalam kasus pelanggaran berat.</p>
-              <p style={paragraphStyle}>7.3 Setelah akun dinonaktifkan, data komunitas akan disimpan selama <strong>30 hari</strong> sebelum dihapus permanen, kecuali ada permintaan ekspor data sebelumnya.</p>
+              <p style={paragraphStyle}>7.3 Setelah akun dinonaktifkan, data komunitas tidak langsung dihapus. Admin Komunitas dapat meminta salinan data atau meminta data dihapus permanen dengan menghubungi tim DANAWARGA. Data yang sudah dihapus permanen tidak dapat dikembalikan.</p>
             </section>
 
             <section>

@@ -9,6 +9,7 @@ import {
   barisPencairan, belumCair, namaBulan, namaTanggal, pesanHasil, pesanPengingat, riwayatPemenang, setoranBulan, sisaTiket, tanggalKocok,
 } from '../../lib/arisanView';
 import { PilStatus, PilihBulan, RiwayatPemenang } from './ArisanParts';
+import KembaliTutup from '../KembaliTutup';
 
 const PIL_SETORAN = { paid: ['ok', 'Lunas'], pending: ['info', 'Menunggu'], unpaid: ['awas', 'Belum setor'] };
 
@@ -94,6 +95,7 @@ export default function ArisanAdmin({
           <button type="button" className="dw-btn ghost icon" aria-label="Menu lain" aria-expanded={menu} onClick={() => setMenu(v => !v)}>⋯</button>
           {menu && (
             <>
+              <KembaliTutup onTutup={() => setMenu(false)} />
               <button type="button" className="dw-menu-bg" aria-label="Tutup menu" onClick={() => setMenu(false)} />
               <div className="dw-menu">
                 {menuItem('Kelola peserta', onPeserta)}

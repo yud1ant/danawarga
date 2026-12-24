@@ -6,6 +6,7 @@ import { todayStr, resolveImageUrl } from '../utils';
 import { uploadImage } from '../lib/mediaUpload';
 import RupiahInput from '../components/RupiahInput';
 import useAdminMode from '../lib/useAdminMode';
+import KembaliTutup from '../components/KembaliTutup';
 
 const KONDISI_OPTS = ['Bagus', 'Perlu Perbaikan', 'Rusak', 'Hilang'];
 const KATEGORI_OPTS = ['Umum', 'Elektronik', 'Perabot', 'Kebersihan', 'Keamanan', 'Olahraga', 'Dapur', 'Lainnya'];
@@ -664,7 +665,8 @@ function ItemRow({ item, meta, note, badge, menu }) {
         </div>
       )}
       {zoom && (
-        <div onClick={() => setZoom(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,.8)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+        <div onClick={() => setZoom(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,.8)', zIndex: 1050, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+          <KembaliTutup onTutup={() => setZoom(false)} />
           <img src={resolveImageUrl(item.foto)} alt={item.nama} style={{ maxWidth: '100%', maxHeight: '85vh', borderRadius: 12 }} />
         </div>
       )}
@@ -674,7 +676,8 @@ function ItemRow({ item, meta, note, badge, menu }) {
 
 function ConfirmDialog({ title, message, confirmText, onCancel, onConfirm }) {
   return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.35)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 18 }}>
+    <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.35)', zIndex: 1050, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 18 }}>
+      <KembaliTutup onTutup={onCancel} />
       <div style={{ width: '100%', maxWidth: 340, background: '#fff', borderRadius: 12, boxShadow: '0 24px 60px rgba(15, 23, 42, 0.22)', overflow: 'hidden' }}>
         <div style={{ padding: '16px 18px 10px' }}>
           <div style={{ fontSize: 16, fontWeight: 900, color: '#0f172a' }}>{title}</div>
@@ -704,7 +707,8 @@ function BorrowRulesDialog({ onClose }) {
   ];
 
   return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.35)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 18 }}>
+    <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.35)', zIndex: 1050, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 18 }}>
+      <KembaliTutup onTutup={onClose} />
       <div style={{ width: '100%', maxWidth: 380, background: '#fff', borderRadius: 12, boxShadow: '0 24px 60px rgba(15, 23, 42, 0.22)', overflow: 'hidden' }}>
         <div style={{ padding: '18px 18px 10px' }}>
           <div style={{ fontSize: 16, fontWeight: 900, color: '#0f172a' }}>Aturan Pinjam Antar Warga</div>

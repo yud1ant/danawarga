@@ -3,6 +3,7 @@ import { fmt, todayStr, resolveImageUrl } from '../utils';
 import { uploadImage } from '../lib/mediaUpload';
 import CustomSelect from './CustomSelect';
 import RupiahInput from './RupiahInput';
+import KembaliTutupForm from './KembaliTutupForm';
 
 const OTHER_EXPENSE_TYPE = '__LAINNYA__';
 const ADD_EXPENSE_TYPE = '__TAMBAH__';
@@ -299,6 +300,7 @@ export default function PengeluaranForm({
 
       {showAddType && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 1300, background: 'rgba(15,23,42,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+          <KembaliTutupForm onTutup={() => setShowAddType(false)} />
           <div role="dialog" aria-modal="true" aria-labelledby="expense-type-title" style={{ width: '100%', maxWidth: 380, maxHeight: 'calc(100dvh - 40px)', overflowY: 'auto', background: '#fff', borderRadius: 16, padding: 20, boxShadow: '0 24px 60px rgba(15,23,42,0.25)' }}>
             <h3 id="expense-type-title" style={{ margin: '0 0 6px', fontSize: 16, fontWeight: 900, color: '#0f172a' }}>Kelola Jenis Pengeluaran</h3>
             <div style={{ marginBottom: 16, fontSize: 11, color: '#64748b' }}>Daftar ini tersedia untuk pengeluaran berikutnya.</div>

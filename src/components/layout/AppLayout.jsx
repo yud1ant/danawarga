@@ -4,6 +4,7 @@ import useAuthStore from '../../store/authStore';
 import useAppStore from '../../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import { LOGO_SRC, BRAND_NAME } from '../../constants';
+import useKembaliMenutup from '../../lib/useKembaliMenutup';
 // Modal (+14 form di dalamnya, ±100 KB) baru diunduh saat pertama kali ada modal
 // dibuka, bukan saat aplikasi dibuka. Isi dan perilaku modal tidak berubah.
 const Modal = lazy(() => import('../Modal'));
@@ -17,6 +18,7 @@ import IdentityGate from '../IdentityGate';
 import { EVENT_DITOLAK } from '../../lib/penolakanServer';
 import { hiddenTabIds, isSimpananSaja } from '../../lib/fiturKomunitas';
 import CatatFab from '../CatatFab';
+import { lewatPenjaga } from '../../lib/penjagaPerubahan';
 import { readFabPref, readPfActive } from '../../lib/keuanganPribadi';
 import { getPersonalFinanceOwnerKey } from '../../lib/personalFinanceDb';
 
@@ -315,6 +317,7 @@ export default function AppLayout() {
 
   const [activeMode, setActiveMode] = useState(null);
   const [showMore, setShowMore] = useState(false);
+  useKembaliMenutup(showMore, () => setShowMore(false));
   const [pushStatus, setPushStatus] = useState('checking');
   const [pushBusy, setPushBusy] = useState(false);
   // Info platform dari server: saklar pengingat password + pengumuman global superadmin.
@@ -446,6 +449,8 @@ export default function AppLayout() {
   // Menu fitur yang dimatikan ikut hilang (iuran, simpan pinjam, arisan).
   const hiddenFeatureTabs = hiddenTabIds(settings);
   tabs = tabs.filter(t => !hiddenFeatureTabs.has(t.id));
+  // Menu Support belum dibuka; disembunyikan daripada tampil redup tanpa penjelasan.
+  tabs = tabs.filter(t => t.id !== 'support');
   // Komunitas simpanan saja (SQL 38): menu SIMPIN berganti nama SIMPAN.
   if (isSimpananSaja(settings)) tabs = tabs.map(t => (t.id === 'simpan_pinjam' ? { ...t, label: 'SIMPAN' } : t));
   // Laporan warga aktif lagi setelah redesign 4 jenis laporan (21 Des 2026).
@@ -545,7 +550,10 @@ export default function AppLayout() {
   const unreadIuranReminders = visibleBroadcasts.filter(bc => bc.target === 'user_ids' && bc.tipe === 'warning').length;
 
   // â”€â”€ Current path â†’ active tab â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-  const currentPath = location.pathname;
+  // /pinjaman dan /simpanan (mis. dari pengingat) adalah isi menu SIMPIN bila menu itu ada.
+  const currentPath = ['/pinjaman', '/simpanan'].includes(location.pathname) && tabs.some(t => t.id === 'simpan_pinjam')
+    ? '/simpan-pinjam'
+    : location.pathname;
   const activeTabObj = (tabs || []).find(t => t.path === currentPath || currentPath.startsWith(t.path + '/')) || tabs?.[0] || { label: 'DanaWarga' };
   const isExternalInternalOnlyPath = isExternalPenabung && EXTERNAL_INTERNAL_ONLY_PATHS.some(path => currentPath === path || currentPath.startsWith(path + '/'));
 
@@ -585,10 +593,15 @@ export default function AppLayout() {
     setShowMore(false);
   };
 
-  const handleLogout = () => {
+  // Ditanya dulu bila ada pengaturan yang belum disimpan (sebelum mode/akun berganti).
+  const handleLogout = () => lewatPenjaga(() => {
     logout();
     navigate('/login');
-  };
+  });
+  const gantiMode = (modeId) => lewatPenjaga(() => {
+    setActiveMode(modeId);
+    navigate('/home');
+  });
 
   const handleEnablePush = async () => {
     if (pushBusy) return;
@@ -659,11 +672,11 @@ export default function AppLayout() {
     return (
       <button 
         className={`sidebar-tab${isActive ? ' active' : ''}`} 
-        onClick={() => { if (tab.id === 'support') return; handleNav(tab); }}
+        onClick={() => handleNav(tab)}
         title={isDisabled ? 'Sedang didesain ulang' : undefined}
         style={{
-          opacity: (tab.id === 'support' || isDisabled) ? 0.5 : 1,
-          cursor: (tab.id === 'support' || isDisabled) ? 'not-allowed' : 'pointer',
+          opacity: isDisabled ? 0.5 : 1,
+          cursor: isDisabled ? 'not-allowed' : 'pointer',
           filter: isDisabled ? 'grayscale(1)' : 'none',
         }}
       >
@@ -759,7 +772,7 @@ export default function AppLayout() {
           {availableModes.length > 1 && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
               {availableModes.map(m => (
-                <button key={m.id} onClick={() => { setActiveMode(m.id); navigate('/home'); }}
+                <button key={m.id} onClick={() => gantiMode(m.id)}
                   style={{ fontSize: 11, padding: '6px 12px', borderRadius: 100, border: 'none', cursor: 'pointer', fontWeight: 800, background: effectiveMode === m.id ? 'linear-gradient(135deg, #e11d48 0%, #be123c 100%)' : 'rgba(255,255,255,.1)', color: '#fff', transition: 'all 0.3s' }}>
                   {m.label}
                   {modeTaskCount(m) > 0 && (
@@ -815,7 +828,7 @@ export default function AppLayout() {
               return (
                 <span key={m.id} style={{ position: 'relative', display: 'inline-flex' }}>
                 <button
-                  onClick={() => { setActiveMode(m.id); navigate('/home'); }}
+                  onClick={() => gantiMode(m.id)}
                   aria-label={`Mode ${modeName(m)}`}
                   aria-pressed={active}
                   title={`Mode ${modeName(m)}`}
@@ -877,7 +890,7 @@ export default function AppLayout() {
           {adminTaskCount > 0 && currentPath === '/home' && !identityGateVisible && (
             <button
               type="button"
-              onClick={() => { setActiveMode('admin'); navigate('/home'); }}
+              onClick={() => gantiMode('admin')}
               style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', marginBottom: 14, borderRadius: 14, border: '1px solid #fde68a', background: '#fffbeb', color: '#92400e', fontSize: 13, fontWeight: 700, cursor: 'pointer', textAlign: 'left' }}
             >
               <span>🔑</span>
@@ -1034,10 +1047,10 @@ export default function AppLayout() {
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
                         {moreTabs.map(t => {
                           const isDisabled = isWargaLaporanDisabled(t);
-                          const isUnavailable = t.id === 'support' || isDisabled;
+                          const isUnavailable = isDisabled;
                           const isActive = !isDisabled && currentPath === t.path;
                           return (
-                          <button key={t.id} onClick={() => { if (t.id === 'support') return; setShowMore(false); handleNav(t); }}
+                          <button key={t.id} onClick={() => { setShowMore(false); handleNav(t); }}
                             title={isDisabled ? 'Sedang didesain ulang' : undefined}
                             style={{ 
                               display: 'flex', 
@@ -1132,7 +1145,9 @@ export default function AppLayout() {
           background: toast.type === 'error' ? '#ef4444' : (toast.type === 'info' ? '#3b82f6' : '#10b981'),
           color: '#fff',
           padding: '12px 24px',
-          borderRadius: 100,
+          borderRadius: 20,
+          width: 'max-content',
+          maxWidth: 'calc(100vw - 32px)',
           boxShadow: '0 10px 40px rgba(0,0,0,0.2)',
           zIndex: 10000,
           fontWeight: 700,

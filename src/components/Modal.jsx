@@ -51,6 +51,9 @@ import { getFundEffectiveCash } from '../lib/fundTransfer';
 import { postFundTransfer } from '../lib/fundTransferRpc';
 import RupiahInput from './RupiahInput';
 import { hasFamilyData } from '../lib/familySavings';
+import { tanpaAplikasi } from '../lib/wargaTanpaAplikasi';
+import { idPercobaan, simpanWargaBaru } from '../lib/simpanWargaBaru';
+import KembaliTutupForm from './KembaliTutupForm';
 
 // IuranWargaModal — admin view iuran satu warga
 function IuranWargaModal({ warga, txns, settings, onClose }) {
@@ -70,7 +73,7 @@ function IuranWargaModal({ warga, txns, settings, onClose }) {
     <div>
       <div style={{ marginBottom: 14 }}>
         <h2 style={{ fontSize: 16, fontWeight: 700 }}>{warga.nama}</h2>
-        <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>{warga.alamat || ''} · {warga.hp}</div>
+        <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>{[warga.alamat, tanpaAplikasi(warga) ? 'Tidak memakai aplikasi' : warga.hp].filter(Boolean).join(' · ')}</div>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 12 }}>
         {iuranStats.map(s => (
@@ -124,7 +127,7 @@ function WargaDetailModal({ warga, settings, wargaList, familyGroups, setModal, 
           {warga.foto ? <img src={resolveImageUrl(warga.foto, 'thumb')} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : '👤'}
         </div>
         <h2 style={{ fontSize: 18, fontWeight: 800, color: '#0f172a' }}>{warga.nama}</h2>
-        <div style={{ fontSize: 12, color: '#64748b' }}>{warga.hp}</div>
+        <div style={{ fontSize: 12, color: '#64748b' }}>{tanpaAplikasi(warga) ? 'Tidak memakai aplikasi' : warga.hp}</div>
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -323,7 +326,7 @@ function FamilyIuranManagerModal({ kepala, settings, wargaList, familyGroups, se
             <div key={w.id} className="card" style={{ padding: 14 }}>
               <div style={{ marginBottom: 10 }}>
                 <div style={{ fontSize: 14, fontWeight: 800, color: '#0f172a' }}>{w.nama}</div>
-                <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>{w.hp || 'Tanpa username'}</div>
+                <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>{tanpaAplikasi(w) ? 'Tidak memakai aplikasi' : (w.hp || 'Tanpa username')}</div>
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -721,7 +724,7 @@ function LainLainForm({ wargaList, onSubmit, onClose }) {
           placeholder="-- Pilih dari daftar warga --"
           searchable={true}
           searchPlaceholder="Cari nama warga..."
-          options={filteredWarga.map(w => ({ id: w.id, nama: w.nama, sub: w.hp }))}
+          options={filteredWarga.map(w => ({ id: w.id, nama: w.nama, sub: tanpaAplikasi(w) ? '' : w.hp }))}
           value={f.warga_id}
           onChange={val => {
             const w = wargaList.find(x => x.id === val);
@@ -932,6 +935,7 @@ export default function Modal() {
   const coordinatorUser = { ...user, dawis: coordinatorDawis };
   const [buktiCair, setBuktiCair] = useState('');
   const [confirmDialog, setConfirmDialog] = useState(null);
+  const [menyimpan, setMenyimpan] = useState(false); // selama true, tombol Kembali HP tidak menutup dialog
   const requestTransactionConfirm = (message = 'Apakah Anda sudah yakin data transaksi ini benar dan siap disimpan?', onConfirm) => {
     if (!(isAdmin || isBendahara || isKolektor)) return onConfirm?.();
     setConfirmDialog({ message, onConfirm });
@@ -1073,10 +1077,13 @@ export default function Modal() {
   const runConfirmedAction = async () => {
     const action = confirmDialog?.onConfirm;
     closeConfirmDialog();
+    setMenyimpan(true);
     try {
       await action?.();
     } catch (error) {
       alert(error?.message || 'Transaksi gagal disimpan.');
+    } finally {
+      setMenyimpan(false);
     }
   };
 
@@ -1172,6 +1179,8 @@ export default function Modal() {
     'pinjaman_awal',
     'pinjaman_detail',
     'tarik_simpanan',
+    'pinjaman_atas_nama',
+    'tarik_atas_nama',
     'warga_form',
     'bayar_transfer',
   ]);
@@ -1179,7 +1188,7 @@ export default function Modal() {
     if (explicitCloseTypes.has(modal.type)) return;
     closeModal();
   };
-  const mobileSafeTypes = new Set(['iuran', 'simpanan', 'setor_simpanan', 'angsuran_pilih', 'pengeluaran', 'lainlain', 'saldo_awal_admin', 'penyesuaian_saldo_admin', 'transfer_dana_admin', 'tarik_simpanan', 'pinjaman_detail']);
+  const mobileSafeTypes = new Set(['iuran', 'simpanan', 'pinjaman_atas_nama', 'tarik_atas_nama', 'setor_simpanan', 'angsuran_pilih', 'pengeluaran', 'lainlain', 'saldo_awal_admin', 'penyesuaian_saldo_admin', 'transfer_dana_admin', 'tarik_simpanan', 'pinjaman_detail']);
   const modalClassName = [
     'modal',
     modal.type === 'iuran' ? 'modal-iuran' : '',
@@ -1193,7 +1202,8 @@ export default function Modal() {
 
   return (
     <div className={modalBgClassName} onClick={closeFromBackdrop}>
-      <div className={modalClassName} onClick={e => e.stopPropagation()}>
+      <div className={modalClassName} data-sibuk={menyimpan} onClick={e => e.stopPropagation()}>
+        <KembaliTutupForm key={modal.type || 'isi'} onTutup={closeModal} hitungKlik={explicitCloseTypes.has(modal.type) && modal.type !== 'pinjaman_detail'} />
         <div className="modal-handle" />
 
         {/* Generic Content Support */}
@@ -1667,7 +1677,7 @@ export default function Modal() {
             editScope={modal.scope || 'community'}
             familyGroups={familyGroups}
             wargaList={wargaList}
-            onSubmit={async (d, isiAwal) => {
+            onSubmit={async (d, isiAwal, percobaanWarga) => {
               const isFamilyAdminScope = modal.scope === 'family_admin';
               if (isFamilyAdminScope && !isAdmin) {
                 const userId = user?.warga_id || user?.id;
@@ -1714,8 +1724,10 @@ export default function Modal() {
                 alert('Untuk mengatur ulang password warga, isi juga password Anda (admin) sebagai konfirmasi.');
                 return;
               }
+              // Warga baru yang tersimpan sebagian pada percobaan sebelumnya bukan duplikat dirinya sendiri.
+              const idSendiri = modal.data?.id || percobaanWarga?.get(cleanUsername)?.wargaId || null;
               const phoneDuplicate = cleanPhone && (wargaList || []).some(w =>
-                w.id !== modal.data?.id &&
+                w.id !== idSendiri &&
                 (store.normalizeUsername(w.hp) === cleanPhone || store.normalizeUsername(w.hp2) === cleanPhone)
               );
               if (phoneDuplicate) {
@@ -1733,7 +1745,7 @@ export default function Modal() {
                       .or(`hp.eq.${cleanPhone},hp2.eq.${cleanPhone}`)
                       .limit(5);
                     if (phoneErr) throw phoneErr;
-                    const hasRemoteDuplicate = (phoneMatches || []).some(row => row.id !== modal.data?.id);
+                    const hasRemoteDuplicate = (phoneMatches || []).some(row => row.id !== idSendiri);
                     if (hasRemoteDuplicate) {
                       alert('No HP sudah terdaftar. Gunakan No HP lain atau cek data warga yang sudah ada.');
                       return;
@@ -1771,7 +1783,7 @@ export default function Modal() {
                   alert('Gagal menyinkronkan akun global: ' + (err?.message || err));
                   return;
                 }
-              } else if (shouldValidateGlobalUsername && store.isUsernameTakenGlobal(cleanUsername, { excludeId: modal.data?.id || null })) {
+              } else if (shouldValidateGlobalUsername && store.isUsernameTakenGlobal(cleanUsername, { excludeId: idSendiri })) {
                 alert('Username sudah terdaftar di sistem.');
                 return;
               }
@@ -1849,9 +1861,11 @@ export default function Modal() {
                   }
                 }
               } else {
-                const newWargaId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-                const accountId = cleanUsername ? `acc_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}` : '';
-                const membershipId = `mem_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+                const percobaan = idPercobaan(percobaanWarga, cleanUsername, () => {
+                  const idBaru = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+                  return { wargaId: idBaru(), accountId: cleanUsername ? `acc_${idBaru()}` : '', membershipId: `mem_${idBaru()}` };
+                });
+                const { wargaId: newWargaId, accountId, membershipId } = percobaan;
                 const now = new Date().toISOString();
                 const newWarga = {
                   ...payload,
@@ -1886,30 +1900,29 @@ export default function Modal() {
                   updated_at: now,
                 } : null;
 
+                // Tunggu server dulu: warga yang ditolak server tidak boleh tampak tersimpan di HP ini.
+                const [{ accountsDb, membershipsDb, isSupabaseConfigured }, { sync }] = await Promise.all([
+                  import('../lib/supabase'),
+                  import('../lib/supabaseSync'),
+                ]);
+                if (isSupabaseConfigured()) {
+                  const hasil = await simpanWargaBaru(
+                    { account, membership, warga: newWarga, tenantId: newWarga.tenant_id, percobaan },
+                    { accountsDb, membershipsDb, sync },
+                  );
+                  if (!hasil.success) {
+                    alert(hasil.msg);
+                    return;
+                  }
+                }
                 if (account && membership) {
                   cacheAccount(account);
                   cacheMemberships([membership]);
-                  (async () => {
-                    try {
-                      const [{ accountsDb, membershipsDb, isSupabaseConfigured }, { sync }] = await Promise.all([
-                        import('../lib/supabase'),
-                        import('../lib/supabaseSync'),
-                      ]);
-                      if (!isSupabaseConfigured()) return;
-                      await accountsDb.upsert(account);
-                      await sync.warga([newWarga], store.activeCommunityId);
-                      await membershipsDb.upsert(membership);
-                    } catch (err) {
-                      console.warn('[WargaForm] Account/membership sync skipped:', err);
-                    }
-                  })();
-                } else {
-                  import('../lib/supabaseSync')
-                    .then(({ sync }) => sync.warga([newWarga], store.activeCommunityId))
-                    .catch(err => console.warn('[WargaForm] Single warga sync skipped:', err));
                 }
-
-                store.setWargaListLocal(p => [...p, newWarga]);
+                // Komunitas bisa berganti, dan warga ini bisa sudah masuk lewat realtime selama menunggu.
+                if (useAppStore.getState().activeCommunityId === newWarga.tenant_id) {
+                  store.setWargaListLocal(p => [...p.filter(w => w.id !== newWargaId), newWarga]);
+                }
               }
               closeModal();
             }}

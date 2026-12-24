@@ -3,6 +3,7 @@ import useAppStore from '../store/appStore';
 import useAuthStore from '../store/authStore';
 import { useShallow } from 'zustand/react/shallow';
 import { callPengurus, isPengurusReady, pengurusCandidates } from '../lib/pengurusRpc';
+import KembaliTutupForm from './KembaliTutupForm';
 
 const AKSI = {
   tambah: {
@@ -152,6 +153,7 @@ export default function PengurusSection() {
 
       {cfg && (
         <div className="modal-bg" onClick={close}>
+          <KembaliTutupForm onTutup={close} />
           <div className="modal" onClick={e => e.stopPropagation()} style={{ maxWidth: 440 }}>
             <h3 style={{ fontSize: 17, fontWeight: 900, color: '#0f172a', margin: '0 0 4px' }}>{cfg.ikon} {cfg.judul}</h3>
             <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 14px', lineHeight: 1.6 }}>{cfg.desc}</p>

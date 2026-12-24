@@ -1,4 +1,5 @@
 import { supabase, db, isSupabaseConfigured } from './supabase';
+import { denganBatasWaktu, tulisLaporanWarga } from './laporanTransfer';
 import { createOrderedWriter } from './orderedWrites';
 import { financialSyncToken, canApplyFinancialSnapshot, trackFinancialWrite } from './financialSyncState';
 import { LOAN_COLS, cleanLoanRow, loanAfterPayment } from './loanSyncDiff';
@@ -414,7 +415,10 @@ export const sync = {
           if (!missingColumn || !(missingColumn in send)) throw error;
           delete send[missingColumn];
         }
-        if (rows && !rows.length) await sync.settings({ ...settings, ...wanted }, targetTenantId);
+        if (rows && !rows.length) {
+          const utuh = await sync.settings({ ...settings, ...wanted }, targetTenantId);
+          if (!utuh?.success) throw utuh?.error || new Error('Pengaturan belum tersimpan');
+        }
         else if (rows && send.nama_komunitas) {
           const { error } = await supabase.from('komunitas').upsert({ id: targetTenantId, nama: send.nama_komunitas }, { onConflict: 'id' });
           if (error) console.error('[Sync] Komunitas name update error:', error.message);
@@ -430,12 +434,12 @@ export const sync = {
   },
 
   async settings(settings, tenant_id) {
-    if (!canSync()) return;
+    if (!canSync()) return { success: true, offline: true };
     try {
       console.log('[Sync] Syncing settings...');
 
       const targetTenantId = resolveTenantId(settings?.tenant_id, tenant_id, 'Settings', settings);
-      if (!targetTenantId) return;
+      if (!targetTenantId) return { success: false };
       const payload = { ...settings, tenant_id: targetTenantId };
       const skippedColumns = [];
       let error = null;
@@ -454,6 +458,7 @@ export const sync = {
 
       if (error) {
         console.error('[Sync] Settings upsert error:', error.message);
+        return { success: false, error };
       } else {
         if (skippedColumns.length > 0) {
           console.warn('[Sync] Settings skipped missing columns:', skippedColumns.join(', '));
@@ -469,13 +474,15 @@ export const sync = {
           if (commErr) console.error('[Sync] Komunitas name update error:', commErr.message);
         }
       }
+      return { success: true };
     } catch (err) {
       console.error('[Sync] Settings error:', err);
+      return { success: false, error: err };
     }
   },
 
   async funds(funds, tenant_id) {
-    if (!canSync()) return;
+    if (!canSync()) return { success: true, offline: true };
     try {
       console.log('[Sync] Syncing funds:', funds?.length || 0, 'items');
       const writes = (funds || []).map(f => {
@@ -498,8 +505,10 @@ export const sync = {
       const failed = results.find(result => result.status === 'rejected');
       if (failed) throw failed.reason;
       console.log('[Sync] ✓ Funds synced');
+      return { success: true };
     } catch (err) {
       console.error('[Sync] Funds error:', err);
+      return { success: false, error: err };
     }
   },
 
@@ -733,6 +742,20 @@ export const sync = {
       if (error) console.error('[Sync] TransferReport upsert error:', error.message, report);
     } catch (err) {
       console.error('[Sync] TransferReport error:', err);
+    }
+  },
+
+  // Draf & kiriman laporan milik warga: menunggu jawaban server, tidak pernah memundurkan status.
+  async laporanWarga(laporan, tenant_id) {
+    if (!canSync()) return { success: true, offline: true, status: laporan?.status };
+    try {
+      const targetTenantId = resolveTenantId(laporan?.tenant_id, tenant_id, 'LaporanWarga', laporan);
+      if (!targetTenantId) return { success: false };
+      const hasil = await denganBatasWaktu(tulisLaporanWarga(supabase, { ...laporan, tenant_id: targetTenantId }));
+      return { success: true, ...hasil };
+    } catch (error) {
+      console.error('[Sync] LaporanWarga error:', error?.message || error);
+      return { success: false, error };
     }
   },
 

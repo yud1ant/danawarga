@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { fmt, fmtDate } from '../utils';
+import KembaliTutup from './KembaliTutup';
 
 const dateOf = (value) => (value ? fmtDate(String(value).slice(0, 10)) : '-');
 
@@ -73,6 +74,7 @@ export function KunciPinjamanPopup({ status, open, onClose }) {
       className="kartu-sheet-bg"
       style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(6px)', zIndex: 90, display: 'flex', justifyContent: 'center' }}
     >
+      <KembaliTutup onTutup={onClose} />
       <div className="card" style={{ width: '100%', maxWidth: 460, maxHeight: '100%', display: 'flex', flexDirection: 'column', padding: 0, overflow: 'hidden', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}>
         <div style={{ padding: '10px 12px 0', display: 'flex', justifyContent: 'flex-end', background: '#fef2f2', flexShrink: 0 }}>
           <button type="button" aria-label="Tutup" onClick={onClose} style={{ background: '#fff', border: 'none', borderRadius: '50%', width: 32, height: 32, cursor: 'pointer', fontSize: 18, color: '#64748b' }}>×</button>

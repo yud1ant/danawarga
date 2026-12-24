@@ -1,4 +1,5 @@
 ﻿import { useEffect, useMemo, useState } from 'react';
+import KembaliTutup from '../components/KembaliTutup';
 import { Link, useNavigate } from 'react-router-dom';
 import { useRef } from 'react';
 import { LOGO_SRC, BRAND_NAME, BRAND_TAGLINE, BRAND_COPYRIGHT } from '../constants';
@@ -962,10 +963,10 @@ export default function LandingPage() {
           <div style={{ display: 'grid', justifyItems: 'center', gap: 12 }}>
             <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
               <Link className="dw-hover-lift" to="/login" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: '#fff', color: '#dc2626', padding: '8px 14px', borderRadius: 8, fontSize: 13, fontWeight: 900, textDecoration: 'none', boxShadow: '0 4px 16px rgba(0,0,0,.2)', minWidth: 108 }}>
-                Demo Dulu
+                Coba Akun Demo
               </Link>
               <button className="dw-hover-lift" type="button" onClick={handleRegisterIntent} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,.15)', color: '#fff', padding: '8px 14px', borderRadius: 8, fontSize: 13, fontWeight: 900, textDecoration: 'none', border: '1.5px solid rgba(255,255,255,.45)', minWidth: 108, cursor: 'pointer' }}>
-                Langsung Gas
+                Daftarkan Komunitas
               </button>
             </div>
             <div style={{ display: 'grid', justifyItems: 'center', gap: 8, marginTop: 2 }}>
@@ -1151,6 +1152,7 @@ export default function LandingPage() {
             zIndex: 120,
           }}
         >
+          <KembaliTutup onTutup={() => setInstallNotice(null)} />
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
@@ -1211,6 +1213,7 @@ export default function LandingPage() {
             zIndex: 140,
           }}
         >
+          <KembaliTutup onTutup={() => setSelectedShot(null)} />
           <div onClick={(e) => e.stopPropagation()} style={{ maxWidth: 'min(360px, 92vw)', width: '100%', textAlign: 'center' }}>
             <img
               src={selectedShot.src}
@@ -1247,6 +1250,7 @@ export default function LandingPage() {
             zIndex: 125,
           }}
         >
+          <KembaliTutup onTutup={() => setSelectedAudience(null)} />
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
@@ -1319,6 +1323,7 @@ export default function LandingPage() {
             zIndex: 130,
           }}
         >
+          <KembaliTutup onTutup={() => setShowRegisterInfo(false)} />
           <div
             onClick={(e) => e.stopPropagation()}
             style={{

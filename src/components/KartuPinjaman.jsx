@@ -3,6 +3,7 @@ import { fmt, fmtDate, resolveImageUrl, stripBatchMarker, todayStr } from '../ut
 import { getKartuPinjaman } from '../lib/kartuPinjaman';
 import { KunciPinjamanAdmin } from './KunciPinjaman';
 import { MASA_TENGGANG_HARI, getJadwalCicilan, getTanggalMulaiCicilan, getTanggalTampilPinjaman, getTunggakan } from '../lib/tunggakanPinjaman';
+import KembaliTutup from './KembaliTutup';
 
 // Keterangan status satu cicilan di jadwal: [teks, warna].
 const labelJadwal = (item) => {
@@ -219,6 +220,7 @@ export default function KartuPinjamanModal({ warga, loans, payments, txns, today
       className="kartu-sheet-bg"
         style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(6px)', zIndex: 90, display: 'flex', justifyContent: 'center' }}
     >
+      <KembaliTutup onTutup={onClose} />
       <div
         className="card"
         style={{ width: '100%', maxWidth: 520, maxHeight: '100%', display: 'flex', flexDirection: 'column', padding: 0, overflow: 'hidden', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}

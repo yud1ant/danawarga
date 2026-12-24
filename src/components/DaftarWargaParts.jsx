@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { resolveImageUrl } from '../utils';
 import { inisial, jabatanOf, warnaAvatar } from '../lib/daftarWarga';
+import useKembaliMenutup from '../lib/useKembaliMenutup';
 
 export function KotakCari({ value, onChange, placeholder }) {
   return (
@@ -53,6 +54,7 @@ export function FotoPenuh({ foto, onClose }) {
     window.addEventListener('keydown', tutup);
     return () => window.removeEventListener('keydown', tutup);
   }, [foto, onClose]);
+  useKembaliMenutup(Boolean(foto), onClose);
   if (!foto) return null;
   return createPortal(
     <button type="button" className="dw-photo" onClick={onClose} autoFocus>

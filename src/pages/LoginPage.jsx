@@ -1,4 +1,5 @@
 ﻿import { useState } from 'react';
+import KembaliTutup from '../components/KembaliTutup';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { bacaTujuan, stateTujuan } from '../lib/tujuanLogin';
 import useAuthStore from '../store/authStore';
@@ -114,6 +115,7 @@ export default function LoginPage() {
 
         {showRegisterInfo && (
           <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(5px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 110, padding: 20 }}>
+            <KembaliTutup onTutup={() => setShowRegisterInfo(false)} />
             <div style={{ background: '#fff', padding: 24, borderRadius: 24, width: '100%', maxWidth: 380, boxShadow: '0 25px 50px -12px rgba(0,0,0,0.5)' }}>
               <div style={{ color: '#0f172a', fontSize: 20, fontWeight: 900, marginBottom: 10 }}>Pendaftaran Komunitas Baru</div>
               <div style={{ color: '#475569', fontSize: 14, lineHeight: 1.7 }}>

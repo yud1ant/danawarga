@@ -1,4 +1,5 @@
 import { createPortal } from 'react-dom';
+import useKembaliMenutup from '../lib/useKembaliMenutup';
 
 export default function ConfirmActionModal({
   open,
@@ -9,6 +10,7 @@ export default function ConfirmActionModal({
   onConfirm,
   onCancel,
 }) {
+  useKembaliMenutup(Boolean(open), onCancel);
   if (!open) return null;
 
   const content = (

@@ -4,6 +4,7 @@ import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { compressImage, todayStr, uid, resolveImageUrl } from '../utils';
 import { uploadImage } from '../lib/mediaUpload';
+import KembaliTutup from '../components/KembaliTutup';
 
 const CATEGORY_OPTS = ['Kegiatan', 'Rapat', 'Kerja Bakti', 'Arisan', 'Perayaan', 'Pembangunan', 'Pengumuman', 'Lainnya'];
 
@@ -313,6 +314,7 @@ function AlbumDetail({ album, canManage, onBack, onEdit, onDelete, onOpenPhoto }
 function DeleteAlbumConfirm({ album, onClose, onConfirm }) {
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', backdropFilter: 'blur(4px)', zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <KembaliTutup onTutup={onClose} />
       <div className="card" style={{ width: '100%', maxWidth: 360, padding: 20, borderRadius: 20, boxShadow: '0 20px 40px rgba(15,23,42,0.18)' }}>
         <div style={{ fontSize: 18, fontWeight: 900, color: '#0f172a', marginBottom: 6 }}>Hapus Album</div>
         <div style={{ fontSize: 13, color: '#64748b', lineHeight: 1.55, marginBottom: 18 }}>
@@ -520,6 +522,7 @@ export default function GalleryPage() {
           onClick={() => setLightbox(null)}
           style={{ position: 'fixed', inset: 0, background: 'rgba(2,6,23,0.86)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 18 }}
         >
+          <KembaliTutup onTutup={() => setLightbox(null)} />
           <div onClick={e => e.stopPropagation()} style={{ width: 'min(100%, 1000px)', display: 'grid', gap: 14 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#fff', gap: 12 }}>
               <div>

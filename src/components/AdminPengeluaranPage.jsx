@@ -14,6 +14,7 @@ import {
 } from '../lib/adminPengeluaran';
 import './AdminMultiPaymentPage.css';
 import './AdminPengeluaranPage.css';
+import KembaliTutupForm from './KembaliTutupForm';
 
 // Dana Keluar halaman penuh, gaya sama dengan Multi Payment (Dana Masuk).
 // Penyimpanan tetap lewat onSave → store.addTxn('PENGELUARAN', …) seperti form lama.
@@ -38,6 +39,7 @@ function KelolaJenis({ types, onAdd, onUpdate, onDelete, onClose }) {
   };
   return (
     <div className="apg-sheet-bg" onClick={onClose}>
+      <KembaliTutupForm onTutup={onClose} terisi={Boolean(name.trim())} />
       <div className="apg-sheet" role="dialog" aria-modal="true" aria-labelledby="apg-kelola-title" onClick={e => e.stopPropagation()}>
         <h3 id="apg-kelola-title">Kelola jenis pengeluaran</h3>
         <p className="amp-note">Daftar ini tersedia untuk pengeluaran berikutnya.</p>
@@ -159,7 +161,12 @@ export default function AdminPengeluaranPage({
   const metodeLabel = m => (m === 'transfer' ? 'Transfer' : 'Cash');
 
   return (
-    <div className="amp-page" role="dialog" aria-modal="true" aria-label="Dana keluar">
+    <div className="amp-page" data-sibuk={busy} role="dialog" aria-modal="true" aria-label="Dana keluar">
+      <KembaliTutupForm
+        key={step}
+        onTutup={step === 'review' ? () => setStep('form') : onClose}
+        terisi={step === 'form' && Boolean(jumlah || form.ket || form.bukti)}
+      />
       {step === 'form' && (
         <>
           <header className="amp-bar">

@@ -9,7 +9,9 @@ import { cocokCari, jabatanOf, labelKeluarga, lencanaOf, namaKoordinator, nomorW
 import ConfirmActionModal from '../components/ConfirmActionModal';
 import ImportExportWarga from '../components/ImportExportWarga';
 import { AvatarWarga, FotoPenuh, KotakCari, PilihKoordinator, TagWarga } from '../components/DaftarWargaParts';
+import { kontakWarga, tanpaAplikasi } from '../lib/wargaTanpaAplikasi';
 import './DaftarWarga.css';
+import KembaliTutup from '../components/KembaliTutup';
 
 const PER_LOAD = 30;
 const TANPA_KOOR = '__tanpa__';
@@ -166,7 +168,8 @@ export default function WargaPage() {
   }, [activeCommunityId, isAdmin, setWargaListLocal]);
 
   const dasar = useMemo(() => (wargaList || [])
-    .filter(w => w && (w.roles || ['warga']).includes('warga'))
+    // Penabung lama ("Penabung saja") ikut tampil supaya datanya tetap bisa dibuka admin.
+    .filter(w => w && (w.roles || ['warga']).some(r => r === 'warga' || r === 'penabung'))
     .map(w => ({ w, status: statusWarga(w), koor: getEffectiveDawis(w, familyGroups, wargaList) }))
     .filter(x => !hanyaKelompok || x.koor === kelompokSaya), [wargaList, familyGroups, hanyaKelompok, kelompokSaya]);
 
@@ -229,6 +232,7 @@ export default function WargaPage() {
               </button>
               {menu && (
                 <>
+                  <KembaliTutup onTutup={() => setMenu(false)} />
                   <button type="button" className="dw-menu-bg" aria-label="Tutup menu" tabIndex={-1} onClick={() => setMenu(false)} />
                   <div className="dw-menu">
                     <button type="button" onClick={() => { setPanel('import'); setMenu(false); }}>Import / Export</button>
@@ -290,7 +294,7 @@ export default function WargaPage() {
             const isi = (
               <>
                 <span className="dw-name">{w.nama}</span>
-                <span className="dw-sub">{[pakaiKoor && k ? namaKoordinator(k, settings) : '', w.hp2 || w.hp].filter(Boolean).join(' · ')}</span>
+                <span className="dw-sub">{[pakaiKoor && k ? namaKoordinator(k, settings) : '', kontakWarga(w)].filter(Boolean).join(' · ')}</span>
                 {w.alamat && <span className="dw-sub">{w.alamat}</span>}
                 <TagWarga
                   roles={rolesOf(w).filter(r => r !== 'warga')}
@@ -318,7 +322,9 @@ export default function WargaPage() {
                     <button type="button" className="dw-btn ok" disabled={!!busyId} onClick={() => putuskan(w, 'approved', true)}>{busyId === w.id ? 'Menyimpan…' : 'Setujui'}</button>
                   </div>
                 )}
-                {isAdmin && buka && w.hp && w.hp2 && <p className="dw-user">Username: {w.hp}</p>}
+                {isAdmin && buka && (tanpaAplikasi(w)
+                  ? <p className="dw-user">Tidak memakai aplikasi</p>
+                  : w.hp && w.hp2 && <p className="dw-user">Username: {w.hp}</p>)}
                 {isAdmin && buka && (
                   <div className="dw-row-actions">
                     {!pending && <button type="button" className="dw-btn" onClick={() => setModal({ type: 'iuran_warga', data: w })}>Iuran</button>}

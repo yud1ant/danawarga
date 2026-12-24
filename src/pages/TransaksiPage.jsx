@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
-import { useOutletContext, useLocation } from 'react-router-dom';
+import { useOutletContext, useLocation, useNavigate } from 'react-router-dom';
 import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
@@ -22,6 +22,10 @@ import { supabase } from '../lib/supabase';
 import { transactionSearchParams } from '../lib/transactionSearch';
 import TalanganPlanPanel from '../components/TalanganPlanPanel';
 import { getWithdrawalShortfall, getWithdrawalTalanganPlan } from '../lib/withdrawalLiquidity';
+import KembaliTutup from '../components/KembaliTutup';
+import BagikanBukti, { DialogBuktiSiap } from '../components/BagikanBukti';
+import { siapkanBukti, sumberBukti } from '../lib/linkBukti';
+import KembaliTutupForm from '../components/KembaliTutupForm';
 
 const PER_PAGE = 10;
 const isReportTxn = (txn, reportId) => (
@@ -196,9 +200,11 @@ function TxnDetailModal({ item, wName, fundNames, onClose, isAdmin }) {
   const when = fmtTxnWhen(item.tanggal || item._date, item.created_at);
   const transferReportId = getTransferReportId(item);
   const fundTransfer = txnMetadata.fund_transfer || null;
+  const buktiPublik = sumberBukti({ ...item, metadata: txnMetadata });
   
   return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(4px)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+    <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(4px)', zIndex: 1050, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <KembaliTutup onTutup={onClose} />
       <div className="card" style={{ width: '100%', maxWidth: 400, padding: 0, overflow: 'hidden', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}>
         <div style={{ padding: '20px 24px', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800 }}>Rincian Transaksi</h3>
@@ -299,6 +305,8 @@ function TxnDetailModal({ item, wName, fundNames, onClose, isAdmin }) {
               </div>
             )}
             
+            {buktiPublik && <BagikanBukti key={buktiPublik.ref} sumber={buktiPublik.sumber} refId={buktiPublik.ref} wargaId={item.warga_id} />}
+
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 12 }}>
               {isAdmin && item._type === 'txn' && (
                 <button
@@ -367,6 +375,7 @@ function TransferDetailModal({ report, loans = [], onApprove, onReject, onClose 
   };
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(4px)', zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <KembaliTutup onTutup={onClose} />
       <div className="card" style={{ width: '100%', maxWidth: 400, padding: 0, overflow: 'hidden' }}>
         <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <h3 style={{ margin: 0, fontSize: 15, fontWeight: 800 }}>Verifikasi Transfer</h3>
@@ -505,6 +514,14 @@ export default function TransaksiPage() {
   const [selectedTr, setSelectedTr] = useState(null);
   const [buktiWdUpload, setBuktiWdUpload] = useState({});
   const [showWizard, setShowWizard] = useState(!!(loc.state?.openWizard || loc.state?.mode));
+  const navigate = useNavigate();
+  // Perintah "buka formulir" ikut dilepas, supaya muat ulang tidak membukanya lagi.
+  const tutupWizard = () => {
+    setShowWizard(false);
+    if (!loc.state?.openWizard && !loc.state?.mode) return;
+    const { openWizard: _buka, mode: _mode, ...sisa } = loc.state;
+    navigate({ pathname: loc.pathname, search: loc.search }, { replace: true, state: Object.keys(sisa).length ? sisa : null });
+  };
   const [dawisDepositForm, setDawisDepositForm] = useState(null);
   const [selectedDawisProof, setSelectedDawisProof] = useState(null);
   const [selectedDawisHistory, setSelectedDawisHistory] = useState(null);
@@ -1100,16 +1117,29 @@ export default function TransaksiPage() {
 
   };
 
+  // Setelah disetujui: tawarkan kirim bukti ke WA. Hanya muncul bila server memastikan setorannya
+  // sudah tercatat; bila belum/gagal, bukti tetap bisa dibagikan dari Rincian Transaksi.
+  const [buktiSiap, setBuktiSiap] = useState(null);
+  const tawarkanBukti = async (r) => {
+    const komunitas = useAppStore.getState().activeCommunityId;
+    const bukti = await siapkanBukti({ sumber: 'TR', ref: r.id, tenantId: komunitas, wargaId: r.warga_id, wargaList, coba: 4 });
+    if (bukti.teks && useAppStore.getState().activeCommunityId === komunitas) setBuktiSiap({ id: r.id, nama: wargaList.find(w => w.id === r.warga_id)?.nama || r.nama || '', ...bukti });
+  };
+
   const handleApproveTr = (r) => {
     if (!spAktif && reportHasSpItem(r)) {
       alert('Modul Simpan Pinjam sedang nonaktif.');
       return;
     }
-    requestTransactionConfirm('Apakah Anda sudah yakin bukti transfer ini benar dan siap diproses menjadi transaksi?', () => processApproveTr(r));
+    requestTransactionConfirm('Apakah Anda sudah yakin bukti transfer ini benar dan siap diproses menjadi transaksi?', async () => {
+      await processApproveTr(r);
+      tawarkanBukti(r);
+    });
   };
 
   const dawisHistoryModal = selectedDawisHistory && (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(4px)', zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '18px 16px' }}>
+      <KembaliTutup onTutup={() => setSelectedDawisHistory(null)} />
       <div className="card" style={{ width: '100%', maxWidth: 460, maxHeight: '82vh', padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
         <div style={{ padding: '14px 18px', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flex: '0 0 auto' }}>
           <div>
@@ -1150,6 +1180,7 @@ export default function TransaksiPage() {
 
   const dawisProofModal = selectedDawisProof && (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(4px)', zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <KembaliTutup onTutup={() => setSelectedDawisProof(null)} />
       <div className="card" style={{ width: '100%', maxWidth: 420, padding: 0, overflow: 'hidden' }}>
         <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <h3 style={{ margin: 0, fontSize: 15, fontWeight: 800 }}>Bukti Setoran Kas Dawis</h3>
@@ -1167,7 +1198,7 @@ export default function TransaksiPage() {
     if (showWizard) {
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <button className="btn-ghost btn-block" onClick={() => setShowWizard(false)} style={{ textAlign: 'left', padding: '10px 0', marginTop: 12 }}>← Kembali ke Riwayat</button>
+          <button className="btn-ghost btn-block" onClick={tutupWizard} style={{ textAlign: 'left', padding: '10px 0', marginTop: 12 }}>← Kembali ke Riwayat</button>
           <TransferPaymentPage />
         </div>
       );
@@ -1381,7 +1412,8 @@ export default function TransaksiPage() {
           </div>
         )}
         {dawisDepositForm && myDawisDraftView && (
-          <div className="modal-overlay" style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.45)', zIndex: 80, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+          <div className="modal-overlay" data-sibuk={Boolean(dawisDepositForm.submitting)} style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.45)', zIndex: 1050, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+            <KembaliTutupForm onTutup={() => setDawisDepositForm(null)} />
             <div className="card" style={{ width: '100%', maxWidth: 420, padding: 20, borderRadius: 20 }}>
               <div style={{ fontSize: 16, fontWeight: 900, marginBottom: 4 }}>Setor Kas Dawis ke Bendahara</div>
               <div style={{ fontSize: 12, color: '#64748b', marginBottom: 14 }}>
@@ -1771,7 +1803,8 @@ export default function TransaksiPage() {
 
       {/* Tolak WD modal */}
       {tolakWdId && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.5)', zIndex: 300, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.5)', zIndex: 1050, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+          <KembaliTutupForm onTutup={() => { setTolakWdId(null); setTolakAlasan(''); }} />
           <div style={{ background: '#fff', borderRadius: 16, padding: 20, width: '100%', maxWidth: 360 }}>
             <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 12 }}>⛔ Tolak Penarikan</div>
             <textarea value={tolakAlasan} onChange={e => setTolakAlasan(e.target.value)} placeholder="Alasan penolakan..." rows={3} style={{ width: '100%', padding: '8px', border: '1px solid #e2e8f0', borderRadius: 8, fontSize: 13, fontFamily: 'inherit', boxSizing: 'border-box' }} />
@@ -1785,7 +1818,8 @@ export default function TransaksiPage() {
 
       {/* Tolak TR modal */}
       {tolakTrId && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.5)', zIndex: 300, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.5)', zIndex: 1050, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+          <KembaliTutupForm onTutup={() => { setTolakTrId(null); setTolakAlasan(''); }} />
           <div style={{ background: '#fff', borderRadius: 16, padding: 20, width: '100%', maxWidth: 360 }}>
             <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 12 }}>⛔ Tolak Transfer</div>
             <textarea value={tolakAlasan} onChange={e => setTolakAlasan(e.target.value)} placeholder="Alasan penolakan..." rows={3} style={{ width: '100%', padding: '8px', border: '1px solid #e2e8f0', borderRadius: 8, fontSize: 13, fontFamily: 'inherit', boxSizing: 'border-box' }} />
@@ -1807,6 +1841,7 @@ export default function TransaksiPage() {
       />
       {selectedDawisHistory && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(4px)', zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '18px 16px' }}>
+          <KembaliTutup onTutup={() => setSelectedDawisHistory(null)} />
           <div className="card" style={{ width: '100%', maxWidth: 460, maxHeight: '82vh', padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
             <div style={{ padding: '14px 18px', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flex: '0 0 auto' }}>
               <div>
@@ -1846,6 +1881,7 @@ export default function TransaksiPage() {
       )}
       {selectedDawisProof && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(4px)', zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+          <KembaliTutup onTutup={() => setSelectedDawisProof(null)} />
           <div className="card" style={{ width: '100%', maxWidth: 420, padding: 0, overflow: 'hidden' }}>
             <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h3 style={{ margin: 0, fontSize: 15, fontWeight: 800 }}>Bukti Setoran Kas Dawis</h3>
@@ -1857,6 +1893,8 @@ export default function TransaksiPage() {
           </div>
         </div>
       )}
+      {buktiSiap && <DialogBuktiSiap key={buktiSiap.id} bukti={buktiSiap} onTutup={() => setBuktiSiap(null)} />}
+
       <ConfirmActionModal
         open={!!confirmDialog}
         title="Cek Sebelum Proses"

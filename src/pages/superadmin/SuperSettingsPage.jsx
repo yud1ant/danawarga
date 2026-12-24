@@ -42,7 +42,7 @@ export default function SuperSettingsPage() {
       )}
 
       <div style={{ background: 'linear-gradient(135deg, #1e1b4b, #312e81)', padding: '32px 24px', color: 'white', borderRadius: '0 0 32px 32px', marginBottom: 28, boxShadow: '0 10px 30px rgba(0,0,0,.2)' }}>
-        <div style={{ fontSize: 13, opacity: 0.8, marginBottom: 4, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '1px' }}>Total Pendapatan SaaS</div>
+        <div style={{ fontSize: 13, opacity: 0.8, marginBottom: 4, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '1px' }}>Total Dukungan Diterima</div>
         <div style={{ fontSize: 36, fontWeight: 900 }}>{fmt(totalDukungan)}</div>
         <div style={{ fontSize: 12, marginTop: 8, opacity: 0.7 }}>Akumulasi dari {platformDonations.length} dukungan warga</div>
       </div>

@@ -8,10 +8,12 @@ import { fmt, fmtMonth, genMonths, IURAN_MULAI_KEY, getEffectiveDawis, getUserEf
 import { DEFAULT_JENIS_IURAN } from '../constants';
 import { sendPushBroadcast } from '../lib/pushNotifications';
 import PengingatOtomatisCard from '../components/PengingatOtomatis';
+import KembaliTutupForm from '../components/KembaliTutupForm';
 
 function ReminderConfirmModal({ count, message, onMessageChange, onClose, onConfirm, loading }) {
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', backdropFilter: 'blur(4px)', zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <KembaliTutupForm onTutup={onClose} />
       <div className="card" style={{ width: '100%', maxWidth: 380, padding: 20, borderRadius: 20, boxShadow: '0 20px 40px rgba(15,23,42,0.18)' }}>
         <div style={{ fontSize: 18, fontWeight: 900, color: '#0f172a', marginBottom: 6 }}>Kirim Pengingat Iuran</div>
         <div style={{ fontSize: 13, color: '#64748b', lineHeight: 1.55, marginBottom: 18 }}>

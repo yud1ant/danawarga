@@ -4,6 +4,8 @@ import { createServer } from 'vite';
 import react from '@vitejs/plugin-react';
 import { getBukuTabungan, getSaldoTabunganGabungan } from '../src/lib/bukuTabungan.js';
 
+// Rincian Transaksi memuat store aplikasi, yang membaca localStorage saat dimuat.
+globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
 let passed = 0;
 const eq = (a, b, msg) => { assert.deepEqual(a, b, msg); passed++; };
 

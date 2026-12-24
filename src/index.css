@@ -368,7 +368,8 @@
     position: fixed;
     inset: 0;
     background: rgba(15, 23, 42, 0.4);
-    z-index: 100;
+    /* Di atas header & menu bawah (1000) supaya tombol tidak tertutup dan latar tidak bisa diketuk. */
+    z-index: 1150;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -385,6 +386,7 @@
     width: 100%;
     max-width: 480px;
     max-height: 90vh;
+    max-height: 90dvh;
     overflow-y: auto;
     box-shadow: 0 40px 80px -20px rgba(0, 0, 0, 0.3);
     border: 1px solid rgba(255, 255, 255, 0.8);
@@ -394,6 +396,7 @@
   .modal.modal-iuran {
     max-width: 560px;
     max-height: 94vh;
+    max-height: 94dvh;
   }
 
   .modal.modal-angsuran-pilih {
@@ -410,6 +413,7 @@
 
     .modal.modal-mobile-safe {
       max-height: calc(100vh - 156px);
+      max-height: calc(100dvh - 156px);
     }
 
     .modal.modal-angsuran-pilih {
@@ -650,6 +654,13 @@
   textarea {
     font-size: 16px !important;
   }
+}
+
+/* Kartu Ringkasan Keuangan di HP: label turun ke baris sendiri supaya tidak patah di tengah kata */
+@media (max-width: 430px) {
+  .stat-kepala { flex-wrap: wrap; }
+  .stat-kepala-kanan { display: contents !important; }
+  .stat-kepala .stat-label { order: 3; flex: 0 0 100%; margin-top: 8px; padding: 0 !important; background: none !important; }
 }
 
 /* Bar simpan halaman Setting (muncul bila ada perubahan) */

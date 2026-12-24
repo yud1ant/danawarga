@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import RupiahInput from '../RupiahInput';
 import { STATUS_ARISAN, geserBulan, namaBulan } from '../../lib/arisanView';
+import KembaliTutupForm from '../KembaliTutupForm';
 
 export function PilStatus({ status }) {
   return <span className={`ar-pil ${status === 'ACTIVE' ? 'ok' : status === 'RECRUITING' ? 'info' : ''}`}>{STATUS_ARISAN[status] || 'Berjalan'}</span>;
@@ -46,9 +47,10 @@ export function RiwayatPemenang({ grup, wargaId = '' }) {
   );
 }
 
-export function Lembar({ label, onSubmit, children }) {
+export function Lembar({ label, onSubmit, onClose, children }) {
   return createPortal(
     <div className="ar-lembar dw-lembar" role="dialog" aria-modal="true" aria-label={label}>
+      <KembaliTutupForm onTutup={onClose} />
       <form onSubmit={e => { e.preventDefault(); onSubmit(); }}>{children}</form>
     </div>,
     document.body,
@@ -75,7 +77,7 @@ export function FormGrup({ awal = null, adaSetoran = false, onSimpan, onClose })
     });
   };
   return (
-    <Lembar label={awal ? 'Edit grup arisan' : 'Buat grup arisan'} onSubmit={simpan}>
+    <Lembar label={awal ? 'Edit grup arisan' : 'Buat grup arisan'} onSubmit={simpan} onClose={onClose}>
       <h2>{awal ? 'Edit grup arisan' : 'Buat grup arisan'}</h2>
       <div className="field">
         <label className="lbl" htmlFor="ar-nama">Nama grup</label>

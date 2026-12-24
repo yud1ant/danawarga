@@ -70,7 +70,7 @@ export default function FundTransferForm({
   };
 
   return (
-    <div>
+    <div data-sibuk={submitting}>
       <h2 style={{ fontSize: 16, fontWeight: 900, marginBottom: 6, color: '#0f172a' }}>
         Transfer Dompet
       </h2>

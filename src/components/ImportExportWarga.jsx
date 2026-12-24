@@ -82,7 +82,7 @@ export default function ImportExportWarga({ onClose }) {
         const username = getVal('username') || getVal('nik') || getVal('hp');
         const noHp = getVal('no_hp') || getVal('hp2') || getVal('nomor_hp');
 
-        if (!nama || !username || !noHp) continue;
+        if (!nama || !username) continue;
 
         parsed.push({
           nama,
@@ -95,7 +95,7 @@ export default function ImportExportWarga({ onClose }) {
         });
       }
       if (parsed.length === 0) {
-        alert('Tidak ada baris valid. Pastikan kolom wajib nama, username, dan no_hp sudah terisi.');
+        alert('Tidak ada baris valid. Pastikan kolom wajib nama dan username sudah terisi.');
         e.target.value = '';
         return;
       }
@@ -150,7 +150,7 @@ export default function ImportExportWarga({ onClose }) {
               <thead><tr><th>Nama</th><th>Username</th><th>No HP</th><th>Alamat</th><th>Tanggal lahir</th></tr></thead>
               <tbody>
                 {wargaPreview.map((r, i) => (
-                  <tr key={i}><td>{r.nama}</td><td>{r.username}</td><td>{r.no_hp}</td><td>{r.alamat || '-'}</td><td>{r.tanggal_lahir || '-'}</td></tr>
+                  <tr key={i}><td>{r.nama}</td><td>{r.username}</td><td>{r.no_hp || '-'}</td><td>{r.alamat || '-'}</td><td>{r.tanggal_lahir || '-'}</td></tr>
                 ))}
               </tbody>
             </table>
@@ -164,7 +164,7 @@ export default function ImportExportWarga({ onClose }) {
         </>
       ) : (
         <>
-          <p>Isi template, lalu unggah filenya. Kolom wajib: <b>nama</b>, <b>username</b>, dan <b>no_hp</b>.</p>
+          <p>Isi template, lalu unggah filenya. Kolom wajib: <b>nama</b> dan <b>username</b>. No HP boleh dikosongkan.</p>
           <div className="dw-actions">
             <button type="button" className="dw-btn ghost" onClick={() => window.open('/template_import_warga.csv', '_blank', 'noopener,noreferrer')}>Unduh template</button>
             <button type="button" className="dw-btn" onClick={() => fileRef.current.click()}>Unggah file terisi</button>

@@ -1,4 +1,7 @@
 import { fmt, fmtTxnWhen, normalizeTxnMetadata, resolveImageUrl, stripBatchMarker } from '../utils';
+import KembaliTutup from './KembaliTutup';
+import BagikanBukti from './BagikanBukti';
+import { sumberBukti } from '../lib/linkBukti';
 
 const getTransferReportId = (item = {}) => {
   if (item.source_report_id) return item.source_report_id;
@@ -29,9 +32,11 @@ export default function TxnDetailModal({ item, wName, onClose }) {
     : inputByRoles;
   const when = fmtTxnWhen(item.tanggal || item._date, item.created_at);
   const transferReportId = getTransferReportId(item);
+  const buktiPublik = isWd ? null : sumberBukti({ ...item, metadata: txnMetadata });
   
   return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(6px)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+    <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(6px)', zIndex: 1050, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <KembaliTutup onTutup={onClose} />
       <div className="card" style={{ width: '100%', maxWidth: 400, padding: 0, overflow: 'hidden', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)', animation: 'slideUp 0.3s ease-out' }}>
         <div style={{ padding: '20px 24px', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#fff' }}>
           <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800 }}>Rincian Transaksi</h3>
@@ -137,6 +142,8 @@ export default function TxnDetailModal({ item, wName, onClose }) {
                 </div>
               </div>
             )}
+
+            {buktiPublik && <BagikanBukti key={buktiPublik.ref} sumber={buktiPublik.sumber} refId={buktiPublik.ref} wargaId={item.warga_id} />}
 
             <button onClick={onClose} className="btn-block" style={{ marginTop: 8, background: '#f1f5f9', color: '#475569', fontWeight: 700, border: 'none', padding: '12px', borderRadius: 12, fontSize: 14 }}>Tutup</button>
           </div>

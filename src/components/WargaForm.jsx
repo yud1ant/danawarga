@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { DEFAULT_JENIS_IURAN } from '../constants';
 import CustomSelect from './CustomSelect';
 import { IURAN_MULAI_KEY, fmt, fmtMonth, getBirthdayValue, getWargaIuranMulai, getJenisIuranMulai, localDateStr, resolveImageUrl, resolveIuranNominal, getEffectiveDawis } from '../utils';
 import { uploadImage } from '../lib/mediaUpload';
 import RupiahInput from './RupiahInput';
+import { passwordAcak, tanpaAplikasi, usernameOtomatis } from '../lib/wargaTanpaAplikasi';
 
 export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin = false, isSelf = false, editScope = 'community', familyGroups = [], wargaList = [] }) {
   const ji = settings?.jenis_iuran || DEFAULT_JENIS_IURAN;
@@ -65,6 +66,12 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
   });
 
   const isPenabung = !isFamilyAdminEdit && (f.roles || []).includes('penabung') && !(f.roles || []).includes('warga');
+  // Hanya untuk warga baru, atau warga yang memang didaftarkan tanpa aplikasi. Akun warga lain tidak berubah.
+  const awalTanpaApp = tanpaAplikasi(data);
+  const [centangTanpaApp, setCentangTanpaApp] = useState(awalTanpaApp);
+  const bisaTanpaApp = canManageCommunityFields && !isPenabung && (!data?.id || awalTanpaApp);
+  const tanpaApp = bisaTanpaApp && centangTanpaApp;
+  const awalPenabung = !!data?.id && (data.roles || []).includes('penabung') && !(data.roles || []).includes('warga');
   const setAccessType = (type) => {
     setF(prev => {
       if (type === 'penabung_only') return { ...prev, roles: ['penabung'] };
@@ -131,15 +138,37 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
   // Isi form saat dibuka: pembanding supaya hanya yang diubah yang disimpan.
   const [isiAwal] = useState(() => susunIsi(f, iuranMulai));
 
-  const submit = () => {
+  // Tetap sama selama form terbuka, supaya menekan Simpan lagi setelah gagal tidak membuat warga dobel.
+  const percobaan = useRef(new Map());
+  const akunOtomatis = useRef(null);
+  const [menyimpan, setMenyimpan] = useState(false);
+
+  const submit = async () => {
+    if (menyimpan) return;
     if (!f.nama.trim()) return alert('Masukkan nama');
-    if (!isPenabung && !f.hp.trim()) return alert('Masukkan username');
-    if (!isPenabung && canManageCommunityFields && !f.hp2.trim()) return alert('Masukkan No HP');
-    onSubmit(susunIsi(f, iuranMulai), isiAwal);
+    if (!isPenabung && !tanpaApp && !f.hp.trim()) return alert('Masukkan username');
+    let isi = f;
+    // Penabung tanpa username juga butuh username otomatis: server menolak username kosong yang kedua.
+    if (!data?.id && (tanpaApp || (isPenabung && !f.hp.trim()))) {
+      akunOtomatis.current ||= { hp: usernameOtomatis(f.nama), password: passwordAcak() };
+      isi = { ...f, ...akunOtomatis.current, custom_values: { ...f.custom_values, tanpa_aplikasi: true } };
+    } else if (awalTanpaApp && bisaTanpaApp && !tanpaApp) {
+      // Password lamanya acak dan tidak diketahui siapa pun, jadi harus diisi yang baru.
+      if (f.password.trim().length < 6) return alert('Isi password baru (min. 6 karakter) supaya warga ini bisa login.');
+      isi = { ...f, custom_values: { ...f.custom_values, tanpa_aplikasi: false } };
+    } else if (awalTanpaApp && isPenabung && f.password) {
+      isi = { ...f, custom_values: { ...f.custom_values, tanpa_aplikasi: false } };
+    }
+    setMenyimpan(true);
+    try {
+      await onSubmit(susunIsi(isi, iuranMulai), isiAwal, percobaan.current);
+    } finally {
+      setMenyimpan(false);
+    }
   };
 
   return (
-    <div>
+    <div data-sibuk={menyimpan}>
       <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 16 }}>{data?.id ? '✏️ Edit' : '+ Tambah'} {isPenabung ? 'Penabung' : 'Warga'}</h2>
 
       {/* Foto Profile Upload */}
@@ -173,7 +202,8 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
 
       <div className="field"><label className="lbl">Nama *</label><input type="text" value={f.nama} onChange={e => setF(p => ({ ...p, nama: e.target.value }))} placeholder="Nama warga..." /></div>
 
-      {canManageCommunityFields && (
+      {/* "Penabung saja" disembunyikan (24 Des 2026, hampir tidak terpakai). Data penabung lama tetap bisa diedit. */}
+      {canManageCommunityFields && awalPenabung && (
         <div className="field">
           <label className="lbl">Jenis Akses</label>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
@@ -219,9 +249,23 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
         </div>
       )}
 
+      {bisaTanpaApp && (
+        <div className="field">
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+            <input type="checkbox" id="tanpa-app-cb" checked={centangTanpaApp} onChange={e => setCentangTanpaApp(e.target.checked)} style={{ marginTop: 2 }} />
+            <label htmlFor="tanpa-app-cb" style={{ fontSize: 13, cursor: 'pointer', fontWeight: 600 }}>Warga ini tidak memakai aplikasi</label>
+          </div>
+          <div style={{ fontSize: 11, color: '#64748b', marginTop: 4, paddingLeft: 26, lineHeight: 1.5 }}>
+            {awalTanpaApp
+              ? 'Hilangkan centang untuk memberi akses, lalu isi username dan password baru.'
+              : 'Username dan password tidak perlu diisi. Iuran, tunggakan, tabungan, dan pinjamannya tetap dicatat pengurus seperti biasa.'}
+          </div>
+        </div>
+      )}
+
       {!isPenabung && (
         <>
-          {canManageCommunityFields ? (
+          {tanpaApp ? null : canManageCommunityFields ? (
             <div className="field"><label className="lbl">Username *</label><input type="text" value={f.hp} onChange={e => setF(p => ({ ...p, hp: e.target.value }))} placeholder="Username" /></div>
           ) : (
             <div className="field">
@@ -229,12 +273,12 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
               <input type="text" value={f.hp} disabled />
             </div>
           )}
-          <div className="field"><label className="lbl">Alamat</label><input type="text" value={f.alamat} onChange={e => setF(p => ({ ...p, alamat: e.target.value }))} placeholder="Alamat..." /></div>
+          <div className="field"><label className="lbl">Alamat{canManageCommunityFields ? ' (boleh kosong)' : ''}</label><input type="text" value={f.alamat} onChange={e => setF(p => ({ ...p, alamat: e.target.value }))} placeholder="Alamat..." /></div>
           <div className="field">
-            <label className="lbl">No HP {canManageCommunityFields && <span style={{ color: '#dc2626' }}>*</span>}</label>
+            <label className="lbl">No HP{canManageCommunityFields ? ' (boleh kosong)' : ''}</label>
             <input type="tel" inputMode="numeric" value={f.hp2} onChange={e => setF(p => ({ ...p, hp2: e.target.value }))} placeholder="08xxxxxxxxxx" />
             {canManageCommunityFields && (
-              <div style={{ fontSize: 11, color: '#64748b', marginTop: 3 }}>No HP harus unik untuk mencegah pendaftaran warga yang sama berulang.</div>
+              <div style={{ fontSize: 11, color: '#64748b', marginTop: 3 }}>Kalau diisi, tidak boleh sama dengan warga lain.</div>
             )}
           </div>
           {canManageCommunityFields && (
@@ -419,14 +463,14 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
 
       {isPenabung && (
         <>
-          <div className="field"><label className="lbl">Username</label><input type="text" value={f.hp} onChange={e => setF(p => ({ ...p, hp: e.target.value }))} placeholder="Username" /></div>
+          <div className="field"><label className="lbl">Username (boleh kosong)</label><input type="text" value={f.hp} onChange={e => setF(p => ({ ...p, hp: e.target.value }))} placeholder="Username" /></div>
           <div className="field"><label className="lbl">Alamat</label><input type="text" value={f.alamat} onChange={e => setF(p => ({ ...p, alamat: e.target.value }))} placeholder="Alamat..." /></div>
           <div className="field"><label className="lbl">Tujuan Menabung</label><input type="text" value={f.nama_tabungan} onChange={e => setF(p => ({ ...p, nama_tabungan: e.target.value }))} placeholder="Beli motor, liburan..." /></div>
           <div className="field"><label className="lbl">Target Nominal (opsional)</label><RupiahInput inputMode="numeric" value={f.target_nominal} onChange={e => setF(p => ({ ...p, target_nominal: e.target.value }))} placeholder="0" /></div>
         </>
       )}
 
-      {canManageCommunityFields && (
+      {canManageCommunityFields && !tanpaApp && (
         <div className="field">
           <label className="lbl">{data?.id ? 'Atur Ulang Password (opsional)' : 'Password Login'}</label>
           <input
@@ -469,11 +513,11 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
       )}
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 20 }}>
-        <button className="btn-ghost" onClick={onClose}>Batal</button>
+        <button className="btn-ghost" onClick={onClose} disabled={menyimpan}>Batal</button>
         {(() => {
           const hasName = f.nama.trim() !== '';
-          const hasHp = isPenabung || f.hp.trim() !== '';
-          const canSubmit = hasName && hasHp;
+          const hasHp = isPenabung || tanpaApp || f.hp.trim() !== '';
+          const canSubmit = hasName && hasHp && !menyimpan;
           return (
             <button 
               className="btn-primary" 
@@ -485,7 +529,7 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
                 filter: canSubmit ? 'none' : 'grayscale(0.5)'
               }}
             >
-              Simpan
+              {menyimpan ? 'Menyimpan…' : 'Simpan'}
             </button>
           );
         })()}

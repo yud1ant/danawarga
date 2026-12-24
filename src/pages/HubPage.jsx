@@ -19,6 +19,7 @@ import {
   persistTenantSession,
   resolveTenantSessionFromCache,
 } from '../lib/accountMembership';
+import KembaliTutup from '../components/KembaliTutup';
 
 const readCommunities = () => {
   try { return JSON.parse(localStorage.getItem('dw_communities') || '[]'); } catch { return []; }
@@ -427,6 +428,7 @@ export default function HubPage() {
             padding: 20
           }}
         >
+          <KembaliTutup onTutup={() => setShowRegisterInfo(false)} />
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
@@ -490,6 +492,7 @@ export default function HubPage() {
             padding: 20
           }}
         >
+          <KembaliTutup onTutup={() => setShowDemoRestriction(false)} />
           <div
             onClick={(e) => e.stopPropagation()}
             style={{

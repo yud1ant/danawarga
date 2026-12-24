@@ -9,6 +9,7 @@ import { RincianTelat } from './KunciPinjaman';
 import RupiahInput from './RupiahInput';
 import { bungaJatuhTempo, ringkasBunga } from '../lib/bungaPinjaman';
 import { createAdminBatchId } from '../lib/adminMultiPayment';
+import KembaliTutupForm from './KembaliTutupForm';
 
 const PILL_CLS = {
   PENDING: 'pill pill-yellow', MENUNGGU_BENDAHARA: 'pill pill-blue',
@@ -38,7 +39,8 @@ const getAdminFeeDue = (loan = {}, settings = {}, payments = [], txns = []) => {
 function TolakModal({ judul, onConfirm, onClose }) {
   const [alasan, setAlasan] = useState('');
   return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.5)', zIndex: 300, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.5)', zIndex: 1050, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <KembaliTutupForm onTutup={onClose} />
       <div style={{ background: '#fff', borderRadius: 16, padding: 20, width: '100%', maxWidth: 360 }}>
         <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 4, color: '#b91c1c' }}>⛔ {judul}</div>
         <div style={{ fontSize: 12, color: '#64748b', marginBottom: 14 }}>Masukkan alasan penolakan.</div>
@@ -66,7 +68,8 @@ function RestructureModal({ loan, settings, onConfirm, onClose }) {
   const cicilan = Math.max(1, Number(form.jumlah_cicilan) || 1);
   const saran = isAngsur ? Math.ceil((Number(loan?.sisa) || 0) / cicilan) : Number(loan?.sisa) || 0;
   return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.5)', zIndex: 300, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.5)', zIndex: 1050, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <KembaliTutupForm onTutup={onClose} hitungKlik />
       <div style={{ background: '#fff', borderRadius: 16, padding: 20, width: '100%', maxWidth: 380 }}>
         <div style={{ fontWeight: 900, fontSize: 15, marginBottom: 4, color: '#0f172a' }}>Ubah Skema Pembayaran</div>
         <div style={{ fontSize: 12, color: '#64748b', marginBottom: 14 }}>Perubahan ini hanya mengatur komitmen pembayaran ke depan. Sisa pinjaman dan riwayat pembayaran tidak diubah.</div>

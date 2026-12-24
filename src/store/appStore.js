@@ -15,6 +15,7 @@ import {
   getArisanPayoutDue,
   getArisanHistoryMonth,
   getArisanDrawTickets,
+  mergeFundSettingsWithoutSaldo,
 } from '../utils';
 import { INIT_SETTINGS, DEFAULT_JENIS_IURAN } from '../constants';
 import { scheduleFinancialSnapshotComparison } from '../lib/financialSnapshotMonitor';
@@ -28,6 +29,8 @@ import {
   getWithdrawalTalanganPlan,
   validateTalanganPlan,
 } from '../lib/withdrawalLiquidity';
+import { penarikanMenyangkut } from '../lib/bukuTabungan';
+import { usernameOtomatis } from '../lib/wargaTanpaAplikasi';
 import { cairkanPenarikan, cairkanPenarikanTalangan, lunasiTalanganSp } from '../lib/talanganRpc';
 import { applyFinancialRealtimeEvent, mergeFinancialFundDefaults } from '../lib/financialRealtime';
 import { canApplyFinancialSnapshot, financialServerError, financialSyncToken, observeFinancialChange, subscribeFinancialWrites, trackFinancialWrite } from '../lib/financialSyncState';
@@ -39,6 +42,7 @@ import { BUNGA_FUND_ID, BUNGA_FUND_NAMA, bungaJatuhTempo, bungaUntukEdit, bungaU
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { ambilDataBackup, hitungBaris, TIDAK_TERMASUK } from '../lib/backupLengkap';
 import { laporanUntukCache } from '../lib/cacheLaporan';
+import { PESAN_LAPORAN_BELUM_TERKIRIM, denganBatasWaktu, pasangLaporan } from '../lib/laporanTransfer';
 import { changedColumns, pickChangedRows, pickRowPatches } from '../lib/changedRows';
 import { insertKataWarga, insertKataSaya, updateKataSaya, fetchKataWargaTerbaru, fetchKataSaya, gabungBelumTerkirim } from '../lib/kataDb';
 
@@ -321,8 +325,10 @@ const useAppStore = create((set, get) => ({
   toast: null, // { msg: string, type: 'success' | 'error' | 'info' }
 
   setToast: (msg, type = 'success') => {
-    set({ toast: { msg, type } });
-    setTimeout(() => set({ toast: null }), 3000);
+    const toast = { msg, type };
+    set({ toast });
+    // Hanya menutup pesan miliknya sendiri, supaya pesan yang lebih baru tampil penuh 3 detik.
+    setTimeout(() => { if (get().toast === toast) set({ toast: null }); }, 3000);
   },
 
   isSpEnabled: () => get().settings?.sp_aktif === true,
@@ -390,6 +396,48 @@ const useAppStore = create((set, get) => ({
   setSettings: (s, changes = null) => {
     const prevSettings = get().settings;
     const newSettings = typeof s === 'function' ? s(prevSettings) : s;
+    get().pasangSettingsLokal(newSettings);
+    // Hanya yang berubah, supaya pengaturan yang baru diubah dari HP lain tidak tertimpa.
+    const patch = changes || changedColumns(prevSettings, newSettings);
+    if (Object.keys(patch).length) sync.settingsPatch(patch, newSettings, get().activeCommunityId);
+  },
+
+  // Halaman Setting: server dulu, baru HP. HP tidak menampilkan "tersimpan" sebelum server menerima.
+  // Mengembalikan { success, bagian }; bagian 'dompet' = pengaturan sudah tersimpan, dompetnya belum.
+  simpanPengaturan: async (perubahan, dompetForm) => {
+    const komunitas = get().activeCommunityId;
+    const pindah = () => get().activeCommunityId !== komunitas;
+    const kirim = async (janji) => {
+      try { return await denganBatasWaktu(janji); } catch (error) { return { success: false, error }; }
+    };
+
+    if (Object.keys(perubahan || {}).length) {
+      const hasil = await kirim(sync.settingsPatch(perubahan, { ...get().settings, ...perubahan }, komunitas));
+      if (!hasil?.success) return { success: false, bagian: 'pengaturan', error: hasil?.error };
+      if (pindah()) return { success: false, pindah: true };
+      get().pasangSettingsLokal({ ...get().settings, ...perubahan });
+    }
+
+    const susunDompet = () => reconcileFundsFromLedger(mergeFundSettingsWithoutSaldo(dompetForm, get().funds), get().txns);
+    const sebelum = get().funds || [];
+    const berubah = susunDompet().filter(fund => {
+      const lama = sebelum.find(item => item.id === fund.id);
+      return !lama || JSON.stringify(lama) !== JSON.stringify(fund);
+    });
+    if (berubah.length) {
+      const hasil = await kirim(sync.funds(berubah, komunitas));
+      if (!hasil?.success) return { success: false, bagian: 'dompet', error: hasil?.error };
+      if (pindah()) return { success: false, pindah: true };
+    }
+    const dompet = susunDompet();
+    ls.s('funds', dompet);
+    set({ funds: dompet });
+    // Dompet Jasa Admin / Pendapatan Bunga dibuat (saldo 0) bila belum ada di server.
+    get().ensureSystemFunds();
+    return { success: true };
+  },
+
+  pasangSettingsLokal: (newSettings) => {
     ls.s('settings', newSettings);
     
     // Sinkronkan daftar Akun Dana (agar Jasa Admin muncul jika aktif)
@@ -413,9 +461,6 @@ const useAppStore = create((set, get) => ({
     }
     
     set({ settings: newSettings, funds: newFunds });
-    // Hanya yang berubah, supaya pengaturan yang baru diubah dari HP lain tidak tertimpa.
-    const patch = changes || changedColumns(prevSettings, newSettings);
-    if (Object.keys(patch).length) sync.settingsPatch(patch, newSettings, get().activeCommunityId);
   },
 
   setSuperSettings: (s) => {
@@ -1317,10 +1362,10 @@ const useAppStore = create((set, get) => ({
     const activeWd = (get().withdrawals || []).find(w => (
       ['PENDING', 'DISETUJUI'].includes(w.status)
       && (w.jenis_simpanan || 'reguler') === jenis_simpanan
-      && targets.some(t => t.warga_id === w.warga_id)
+      && targets.some(t => penarikanMenyangkut(w, t.warga_id))
     ));
     if (activeWd) {
-      const lockedName = activeWd.nama_penarik || activeWd.nama || targets.find(t => t.warga_id === activeWd.warga_id)?.nama || 'rekening ini';
+      const lockedName = activeWd.nama_penarik || activeWd.nama || targets.find(t => penarikanMenyangkut(activeWd, t.warga_id))?.nama || 'rekening ini';
       const msg = `${lockedName} masih punya penarikan yang sedang diproses. Tunggu selesai dulu sebelum mengajukan penarikan baru.`;
       alert(msg);
       return { success: false, msg };
@@ -1505,6 +1550,46 @@ const useAppStore = create((set, get) => ({
     }
     const changedReports = pickChangedRows('transfer_reports', prevReports, safeReports);
     if (changedReports.length) sync.transferReports(changedReports, tenantId);
+  },
+
+  pasangLaporanLokal: (laporan) => {
+    const daftar = pasangLaporan(get().transferReports, laporan);
+    ls.s('transfer_reports', laporanUntukCache(daftar));
+    set({ transferReports: daftar });
+  },
+
+  // Draf laporan warga: langsung tampil di HP, dikirim ke server di belakang.
+  simpanDrafLaporan: (laporan) => {
+    const tenantId = getReliableTenantId(get().activeCommunityId);
+    const komunitas = get().activeCommunityId;
+    const draf = { ...laporan, status: 'DRAFT', tenant_id: isValidTenantId(laporan?.tenant_id) ? laporan.tenant_id : tenantId };
+    get().pasangLaporanLokal(draf);
+    if (!isValidTenantId(draf.tenant_id)) return;
+    sync.laporanWarga(draf, draf.tenant_id).then(hasil => {
+      if (!hasil?.sudahAda || get().activeCommunityId !== komunitas) return;
+      // Sudah dikirim dari HP lain: tampilkan status server.
+      const lokal = (get().transferReports || []).find(r => r.id === draf.id);
+      if (lokal?.status === 'DRAFT') get().pasangLaporanLokal({ id: draf.id, status: hasil.status });
+    });
+  },
+
+  // Kirim laporan ke pengurus. Baru tampil "Menunggu" setelah server menerimanya.
+  kirimLaporanTransfer: async (laporan) => {
+    const tenantId = getReliableTenantId(get().activeCommunityId);
+    const komunitas = get().activeCommunityId;
+    const kiriman = {
+      ...laporan,
+      status: 'MENUNGGU_KONFIRMASI',
+      tenant_id: isValidTenantId(laporan?.tenant_id) ? laporan.tenant_id : tenantId,
+    };
+    if (!isValidTenantId(kiriman.tenant_id)) return { success: false, msg: 'Komunitas belum terbaca. Kembali ke Hub, buka komunitas lagi, lalu kirim ulang.' };
+    const hasil = await sync.laporanWarga(kiriman, kiriman.tenant_id);
+    if (!hasil?.success) {
+      const ditolak = hasil?.error?.hint === 'kunci_uang' && hasil.error.message;
+      return { success: false, msg: ditolak || PESAN_LAPORAN_BELUM_TERKIRIM };
+    }
+    if (get().activeCommunityId === komunitas) get().pasangLaporanLokal({ ...kiriman, status: hasil.status || kiriman.status });
+    return { success: true, status: hasil.status };
   },
 
   updateTransferReport: (reportId, patch) => {
@@ -2618,7 +2703,9 @@ const useAppStore = create((set, get) => ({
     const newWarga = {
       id: subAccountId,
       nama: namaAnak,
-      hp: '',
+      // Server hanya menerima satu username kosong per komunitas, jadi akun anak diberi penanda unik.
+      hp: usernameOtomatis(namaAnak),
+      custom_values: { tanpa_aplikasi: true },
       is_sub_account: true,
       parent_id: adminId,
       roles: ['warga'],
@@ -3424,7 +3511,8 @@ const useAppStore = create((set, get) => ({
         ...(tanggalLahir ? { tanggal_lahir: tanggalLahir } : {}),
       };
 
-      if (!nama || cleanUsername === '' || cleanPhone === '') {
+      // No HP boleh kosong (warga yang tidak memakai aplikasi). Yang kosong tidak dibandingkan.
+      if (!nama || cleanUsername === '') {
         skipped++;
         return;
       }
@@ -3434,7 +3522,7 @@ const useAppStore = create((set, get) => ({
       let wargaNama = nama;
 
       if (existsIdx > -1) {
-        const phoneUsed = newWarga.some((w, idx) => idx !== existsIdx && (
+        const phoneUsed = cleanPhone !== '' && newWarga.some((w, idx) => idx !== existsIdx && (
           get().normalizeUsername(w.hp) === cleanPhone || get().normalizeUsername(w.hp2) === cleanPhone
         ));
         if (phoneUsed) {
@@ -3452,7 +3540,7 @@ const useAppStore = create((set, get) => ({
         wargaId = newWarga[existsIdx].id;
         wargaNama = newWarga[existsIdx].nama;
       } else {
-        const phoneUsed = newWarga.some(w =>
+        const phoneUsed = cleanPhone !== '' && newWarga.some(w =>
           get().normalizeUsername(w.hp) === cleanPhone || get().normalizeUsername(w.hp2) === cleanPhone
         );
         if (get().isUsernameTakenGlobal(cleanUsername) || phoneUsed) {

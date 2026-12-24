@@ -30,7 +30,7 @@ export default function SuperAdminDashboard() {
         <div>
           <h1 style={{ fontSize: 24, fontWeight: 800, color: '#f8fafc', margin: 0 }}>Dashboard</h1>
           <p style={{ fontSize: 13, color: '#94a3b8', marginTop: 4 }}>
-            Ringkasan sistem SaaS DANAWARGA{data?.generated_at ? ` · data per ${new Date(data.generated_at).toLocaleString('id-ID')}` : ''}.
+            Ringkasan sistem DANAWARGA{data?.generated_at ? ` · data per ${new Date(data.generated_at).toLocaleString('id-ID')}` : ''}.
           </p>
         </div>
         <button onClick={reload} disabled={loading} style={{ background: 'rgba(255,255,255,.08)', color: '#e2e8f0', border: '1px solid rgba(255,255,255,.1)', borderRadius: 8, padding: '8px 12px', fontSize: 12, fontWeight: 600, cursor: loading ? 'wait' : 'pointer' }}>
@@ -60,7 +60,7 @@ export default function SuperAdminDashboard() {
           <div style={sub}>{fmtNumber(s.transaksi_30_hari)} dalam 30 hari terakhir</div>
         </div>
         <div style={card}>
-          <div style={label}>Pendapatan SaaS</div>
+          <div style={label}>Dukungan Diterima</div>
           <div style={{ ...big, color: '#fca5a5' }}>{loading && !data ? '…' : fmtRupiah(s.donasi_total)}</div>
           <div style={sub}>Total dari {fmtNumber(s.donasi_jumlah)} dukungan</div>
         </div>

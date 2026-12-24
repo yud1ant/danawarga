@@ -81,6 +81,7 @@
 .amp-receipt-code { font-family: ui-monospace, monospace; font-size: 12px; }
 .amp-receipt .amp-summary-row:last-of-type { border-bottom: none; }
 .amp-receipt .amp-summary-total { border-top: 1px dashed #cbd5e1; }
-.amp-copy { width: 100%; margin-top: 12px; }
+.amp-kirim { margin-top: 12px; }
+.amp-kirim-tunggu { min-height: 46px; display: grid; place-items: center; font-size: 13px; color: #64748b; }
 .amp-done .amp-note { text-align: center; }
 @media (min-width: 561px) { .amp-page { top: 16px; bottom: 16px; border-radius: 18px; overflow: hidden; } }

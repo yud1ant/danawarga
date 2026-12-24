@@ -23,7 +23,12 @@ import {
   validateAdminMultiItems,
 } from '../lib/adminMultiPayment';
 import { postAdminMultiPayment } from '../lib/adminMultiPaymentRpc';
+import { tanpaAplikasi } from '../lib/wargaTanpaAplikasi';
 import './AdminMultiPaymentPage.css';
+import KembaliTutupForm from './KembaliTutupForm';
+import { TombolKirimBukti } from './BagikanBukti';
+import { buatLinkBukti, teksBukti } from '../lib/linkBukti';
+import { nomorWa } from '../lib/daftarWarga';
 
 const fmtInput = value => {
   const n = parseNominal(value);
@@ -110,21 +115,19 @@ export default function AdminMultiPaymentPage({
       [html.style.overflow, body.style.overflow, body.style.overscrollBehavior] = previous;
     };
   }, []);
-  const [copied, setCopied] = useState(false);
-
-  const copyReceipt = async () => {
-    if (!result) return;
-    const lines = [
-      `Bukti setoran - ${result.warga?.nama || ''}`,
-      `${fmtDate(result.date)} · ${result.method === 'transfer' ? 'Transfer' : 'Tunai'}`,
-      '',
-      ...result.items.map(item => `- ${item.label}${item.jenis === 'iuran' ? ` (${item.meta.bulan.map(fmtMonth).join(', ')})` : ''}: ${fmt(item.nominal)}`),
-      '',
-      `Total: ${fmt(result.total)}`,
-      ...(result.batchId ? [`Kode: ${String(result.batchId).slice(0, 12)}`] : []),
-    ];
-    try { await navigator.clipboard.writeText(lines.join(String.fromCharCode(10))); setCopied(true); } catch { setCopied(false); }
-  };
+  // Link bukti publik (SQL 49), disiapkan setelah setoran tersimpan. null = masih disiapkan.
+  // Gagal dibuat tidak apa-apa: teks bukti tetap bisa dikirim tanpa link.
+  const [linkBukti, setLinkBukti] = useState({ batchId: '', url: '' });
+  const linkSiap = !result?.batchId || linkBukti.batchId === result.batchId;
+  const teksHasil = result ? teksBukti({
+    nama: result.warga?.nama, tanggal: result.date, metode: result.method, total: result.total,
+    baris: result.items.map(item => ({
+      label: `${item.label}${item.jenis === 'iuran' ? ` (${item.meta.bulan.map(fmtMonth).join(', ')})` : ''}`,
+      jumlah: item.nominal,
+    })),
+    kode: result.batchId ? String(result.batchId).slice(0, 12) : '',
+    url: linkSiap ? linkBukti.url : '',
+  }) : '';
 
   const months = useMemo(() => adminIuranMonths(settings?.iuran_mulai, now), [settings?.iuran_mulai]); // eslint-disable-line react-hooks/exhaustive-deps
   const paidIndex = useMemo(() => buildIuranPaidIndex(txns), [txns]);
@@ -230,6 +233,7 @@ export default function AdminMultiPaymentPage({
       });
       setResult({ data, items, total, warga, date: form.date, method: form.method, batchId, hasProof: !!form.proof, actorName: user?.nama || user?.name || '' });
       setStep('done');
+      buatLinkBukti({ tenantId, sumber: 'AMP', ref: batchId, wargaId, coba: 2 }).then(link => setLinkBukti({ batchId, url: link.url }));
       try { await onRefresh?.(); } catch (refreshError) { console.warn('[Setoran gabungan] Muat ulang gagal', refreshError); }
     } catch (saveError) {
       const message = String(saveError?.message || 'Setoran gagal disimpan.');
@@ -252,7 +256,12 @@ export default function AdminMultiPaymentPage({
   ].filter(Boolean).join(' · ') : '';
 
   return (
-    <div className="amp-page" role="dialog" aria-modal="true" aria-label={isDawis ? "Iuran warga ke Kas Dawis" : "Setoran gabungan warga"}>
+    <div className="amp-page" data-sibuk={busy} role="dialog" aria-modal="true" aria-label={isDawis ? "Iuran warga ke Kas Dawis" : "Setoran gabungan warga"}>
+      <KembaliTutupForm
+        key={step}
+        onTutup={step === 'form' ? () => setStep('warga') : step === 'review' ? () => setStep('form') : onClose}
+        terisi={step === 'form' && (items.length > 0 || Boolean(form.proof))}
+      />
       {/* ── Langkah 1: pilih warga ── */}
       {step === 'warga' && (
         <>
@@ -283,7 +292,7 @@ export default function AdminMultiPaymentPage({
               <button type="button" key={w.id} className="amp-warga" onClick={() => pickWarga(w.id)}>
                 <span className="amp-warga-main">
                   <strong>{w.nama}</strong>
-                  <small>{[dawisNama, w.no_rumah ? `No. ${w.no_rumah}` : '', w.hp].filter(Boolean).join(' · ') || '-'}</small>
+                  <small>{[dawisNama, w.no_rumah ? `No. ${w.no_rumah}` : '', tanpaAplikasi(w) ? '' : w.hp].filter(Boolean).join(' · ') || '-'}</small>
                 </span>
                 <span className="amp-warga-tags">
                   {getNonWargaLabel(w)
@@ -462,13 +471,17 @@ export default function AdminMultiPaymentPage({
               <div className="amp-summary-total"><span>Total diterima</span><strong>{fmt(result.total)}</strong></div>
             </div>
 
-            <button type="button" className="amp-secondary amp-copy" onClick={copyReceipt}>{copied ? '✓ Ringkasan tersalin' : '📋 Salin ringkasan untuk WA'}</button>
+            <div className="amp-kirim">
+              {linkSiap
+                ? <TombolKirimBukti key={result.batchId || 'dawis'} teks={teksHasil} nomor={nomorWa(result.warga)} />
+                : <div className="amp-kirim-tunggu" role="status">Menyiapkan link bukti…</div>}
+            </div>
             <p className="amp-note">{isDawis ? 'Tercatat di Kas Dawis. Setorkan ke bendahara supaya masuk saldo kas.' : 'Saldo kas dan laporan sudah ikut diperbarui.'}</p>
           </div>
           <footer className="amp-footer">
             <div className="amp-footer-row">
               <button type="button" className="amp-secondary" onClick={onClose}>Selesai</button>
-              <button type="button" className="amp-primary" onClick={() => { setWargaId(''); setForm(emptyForm()); setResult(null); setCopied(false); setStep('warga'); }}>Setoran warga lain</button>
+              <button type="button" className="amp-primary" onClick={() => { setWargaId(''); setForm(emptyForm()); setResult(null); setStep('warga'); }}>Setoran warga lain</button>
             </div>
           </footer>
         </>

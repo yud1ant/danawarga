@@ -6,6 +6,7 @@ import useAuthStore from '../store/authStore';
 import { todayStr } from '../utils';
 import { uploadArchiveFile } from '../lib/mediaUpload';
 import useAdminMode from '../lib/useAdminMode';
+import KembaliTutup from '../components/KembaliTutup';
 
 const CATEGORIES = ['Surat', 'Keuangan', 'Rapat', 'Legalitas', 'Kegiatan', 'Laporan', 'Proposal', 'Lainnya'];
 const ALLOWED_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
@@ -151,6 +152,7 @@ function ArchiveForm({ data, onSubmit, onClose, user }) {
 function DeleteConfirm({ item, onClose, onConfirm }) {
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', backdropFilter: 'blur(4px)', zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <KembaliTutup onTutup={onClose} />
       <div className="card" style={{ width: '100%', maxWidth: 360, padding: 20, borderRadius: 20 }}>
         <div style={{ fontSize: 18, fontWeight: 900, color: '#0f172a', marginBottom: 6 }}>Hapus Arsip</div>
         <div style={{ fontSize: 13, color: '#64748b', lineHeight: 1.55, marginBottom: 18 }}>

@@ -27,7 +27,7 @@ export default function ArisanCairkan({ arisan, baris, saldo, keyAwal = '', onSu
   };
 
   return (
-    <Lembar label="Cairkan dana arisan" onSubmit={kirim}>
+    <Lembar label="Cairkan dana arisan" onSubmit={kirim} onClose={onClose}>
       <h2>Cairkan ke pemenang</h2>
       <p className="ar-ket">{arisan.nama}, saldo arisan {fmt(saldo)}</p>
       {bisa.length > 1 ? bisa.map(r => (

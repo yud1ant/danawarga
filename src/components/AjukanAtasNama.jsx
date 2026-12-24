@@ -21,13 +21,13 @@ export default function AjukanAtasNama({
     : null;
   const formTampil = Boolean(warga) && (!pinjaman || syarat.boleh);
 
-  // Tinggi minimal saat belum memilih supaya daftar nama tidak terpotong tepi jendela.
+  // Tinggi minimal saat belum memilih supaya daftar nama muat tanpa menggulir jendela.
   return (
-    <div style={{ minHeight: formTampil ? undefined : 460, display: 'flex', flexDirection: 'column' }}>
-      <h2 style={{ fontSize: 16, fontWeight: 800, marginBottom: 6 }}>
+    <div style={{ minHeight: formTampil ? undefined : 420, display: 'flex', flexDirection: 'column' }}>
+      <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 4 }}>
         {pinjaman ? 'Pinjaman Atas Nama Warga' : 'Penarikan Atas Nama Warga'}
       </h2>
-      <p style={{ fontSize: 12, color: '#64748b', lineHeight: 1.5, marginBottom: 14 }}>
+      <p style={{ fontSize: 12, color: '#64748b', lineHeight: 1.5, marginBottom: 16 }}>
         Untuk warga yang tidak memakai aplikasi. Saldo belum berubah sampai pengajuan disetujui dan dicairkan.
       </p>
 
@@ -38,8 +38,10 @@ export default function AjukanAtasNama({
         searchPlaceholder="Cari nama warga..."
         options={calon.map(w => ({
           id: w.id,
-          nama: pinjaman ? w.nama : `${w.nama}${w.aktif === false ? ' (nonaktif)' : ''} · ${fmt(w.saldo)}`,
+          nama: w.nama,
+          sub: pinjaman ? w.alamat : `Saldo ${fmt(w.saldo)}${w.aktif === false ? ' · Nonaktif' : ''}`,
         }))}
+        dropdownMaxHeight={270}
         value={wargaId}
         onChange={setWargaId}
       />
@@ -51,7 +53,12 @@ export default function AjukanAtasNama({
         <div className="alert-w" role="alert" style={{ fontSize: 12, lineHeight: 1.5, marginBottom: 12 }}>{syarat.alasan}</div>
       )}
 
-      {!formTampil && <button type="button" className="btn-ghost btn-block" style={{ marginTop: 'auto' }} onClick={onClose}>Batal</button>}
+      {!formTampil && (
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 'auto', paddingTop: 20 }}>
+          <button type="button" className="btn-ghost" onClick={onClose}>Batal</button>
+          <button type="button" className={pinjaman ? 'btn-primary' : 'btn-danger'} disabled style={{ opacity: 0.5, cursor: 'not-allowed', filter: 'grayscale(0.5)' }}>{pinjaman ? 'Ajukan Sekarang' : 'Ajukan'}</button>
+        </div>
+      )}
       {formTampil && pinjaman && (
         <PinjamanForm
           key={warga.id} user={warga} atasNama={warga.nama} settings={settings} fin={fin}

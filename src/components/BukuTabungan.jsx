@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { fmt, fmtDate, fmtMonth, stripBatchMarker } from '../utils';
 import { getBukuTabungan } from '../lib/bukuTabungan';
 import TxnDetailModal from './TxnDetailModal';
+import KembaliTutup from './KembaliTutup';
 
 const dateOf = (value) => fmtDate(String(value || '').slice(0, 10));
 
@@ -95,6 +96,7 @@ export default function BukuTabunganModal({ warga, txns, withdrawals, wName, fun
         className="kartu-sheet-bg"
         style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(6px)', zIndex: 1000, display: 'flex', justifyContent: 'center' }}
       >
+        <KembaliTutup onTutup={onClose} />
         <div
           className="card"
           style={{ width: '100%', maxWidth: 520, maxHeight: '100%', display: 'flex', flexDirection: 'column', padding: 0, overflow: 'hidden', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)', animation: 'slideUp 0.3s ease-out' }}
