@@ -1,7 +1,9 @@
 # Rencana pindah hosting: Netlify → Firebase Hosting
 
 Status 2026-12-24: salinan uji terpasang di https://danawarga-id.web.app (proyek `danawarga-id`, build `20261224162810025`),
-menunggu dicoba pemilik.
+sudah dicoba pemilik: lancar. Paket Blaze tersambung ke akun penagihan yang sama dengan WebPajak. `danawarga.id` dan `www`
+terdaftar di Firebase (belum dialihkan), menunggu 3 catatan TXT dari pemilik.
+Status dan catatan DNS yang diminta: `node scripts/domain-firebase.mjs`.
 danawarga.id tetap dilayani Netlify. DNS, Netlify, dan Supabase tidak diubah.
 
 ## Keadaan
@@ -42,7 +44,7 @@ mati dan unggah foto gagal. Salinan uji memakai commit terakhir (`4a34f4c`) deng
 - Chrome asli: service worker aktif, simpanan luring terisi, manifest terbaca, halaman dalam terbuka, konsol tanpa galat.
   Panel browser aplikasi Claude menolak service worker, juga untuk danawarga.id; bukan masalah hosting.
 - Lebar HP: beranda rapi. Artikel dan login dicek di lebar sedang, tidak bergeser ke samping.
-- Belum diuji: login, unggah foto, notifikasi, pasang ke layar utama HP (dilakukan pemilik).
+- Pemilik melaporkan percobaannya (login, transaksi demo, unggah foto, notifikasi, pasang di HP) lancar.
 
 Perilaku lama yang dipertahankan: `/assets/<berkas yang tidak ada>` menjawab 200 berisi beranda dengan masa simpan setahun.
 Lebih aman 404; usul diperbaiki terpisah setelah pindah.
