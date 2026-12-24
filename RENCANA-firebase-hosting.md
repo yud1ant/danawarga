@@ -1,6 +1,7 @@
 # Rencana pindah hosting: Netlify → Firebase Hosting
 
-Status 2026-12-24: konfigurasi siap dan lolos uji lokal; alamat uji `<proyek>.web.app` menunggu proyek Google dibuat pemilik.
+Status 2026-12-24: salinan uji terpasang di https://danawarga-id.web.app (proyek `danawarga-id`, build `20261224162810025`),
+menunggu dicoba pemilik.
 danawarga.id tetap dilayani Netlify. DNS, Netlify, dan Supabase tidak diubah.
 
 ## Keadaan
@@ -14,7 +15,7 @@ danawarga.id tetap dilayani Netlify. DNS, Netlify, dan Supabase tidak diubah.
 
 ```
 npm run build
-node scripts/pasang-firebase.mjs <id-proyek>
+node scripts/pasang-firebase.mjs danawarga-id
 ```
 
 ## Variabel build
@@ -32,13 +33,16 @@ node scripts/pasang-firebase.mjs <id-proyek>
 mati dan unggah foto gagal. Salinan uji memakai commit terakhir (`4a34f4c`) dengan semua saklar menyala. Pemilik memilih ini
 (2026-12-24): ambil versi terakhir dari lokal, tanpa deploy Netlify dulu. Jadi yang setara adalah perilaku hosting, bukan versi aplikasi.
 
-## Hasil uji lokal (simulator Firebase, 36 alamat dibanding live)
+## Hasil uji di danawarga-id.web.app (dibanding live)
 
-29 sama persis (status, alih, masa simpan, header keamanan). Sisanya:
-
-- 4 berkas JSON/JS: hanya beda penulisan jenis berkas (`charset`, `text/javascript`).
-- `/_headers` dan `/_redirects`: 404 di Netlify; tidak ikut diunggah ke Firebase.
-- `/offline` (tanpa `.html`, tidak ditautkan): Netlify menampilkan halaman luring, Firebase membuka beranda.
+- 36 alamat: 31 sama persis (status, alih, masa simpan, header keamanan). Lima yang beda tidak mengganggu:
+  `/sw.js` (penulisan jenis berkas), `/_headers` dan `/_redirects` (404 → beranda; berkasnya tidak diunggah),
+  `/offline` tanpa `.html` (→ beranda), `/LOGIN` huruf besar (tidak dialihkan ke `/login/`).
+- 212/212 berkas isinya sama dengan hasil build; 49/49 alamat sitemap terbuka langsung dengan canonical danawarga.id.
+- Chrome asli: service worker aktif, simpanan luring terisi, manifest terbaca, halaman dalam terbuka, konsol tanpa galat.
+  Panel browser aplikasi Claude menolak service worker, juga untuk danawarga.id; bukan masalah hosting.
+- Lebar HP: beranda rapi. Artikel dan login dicek di lebar sedang, tidak bergeser ke samping.
+- Belum diuji: login, unggah foto, notifikasi, pasang ke layar utama HP (dilakukan pemilik).
 
 Perilaku lama yang dipertahankan: `/assets/<berkas yang tidak ada>` menjawab 200 berisi beranda dengan masa simpan setahun.
 Lebih aman 404; usul diperbaiki terpisah setelah pindah.
@@ -78,5 +82,5 @@ Setelah stabil 1–2 minggu baru putuskan nasib situs Netlify. Zona DNS dan situ
 ## Usulan pasang otomatis
 
 Sama seperti webpajak.id: pemicu Cloud Build pada branch `production` (push ke `main` tetap tidak memasang apa pun).
-Isinya `npm ci`, `npm run build`, `node scripts/pasang-firebase.mjs <id-proyek>`, lalu cek `version.json`. Nilai `VITE_*` disimpan
+Isinya `npm ci`, `npm run build`, `node scripts/pasang-firebase.mjs danawarga-id`, lalu cek `version.json`. Nilai `VITE_*` disimpan
 di pemicu. Akun layanan hanya diberi izin Firebase Hosting. Dikerjakan setelah alamat uji disetujui.
