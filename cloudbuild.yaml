@@ -1,0 +1,20 @@
+# Pemasangan otomatis: push ke branch `live` -> bangun -> pasang ke Firebase Hosting (danawarga.id).
+# Pemicu `pasang-danawarga` dan nilai _SUPABASE/_CLOUDINARY dibuat oleh scripts/siapkan-pasang-otomatis.mjs.
+# Gagal sebelum rilis = versi lama tetap tampil.
+steps:
+  - id: bangun
+    name: node:22-slim
+    entrypoint: bash
+    args: [-c, npm ci --no-audit --no-fund && npm run build]
+    env:
+      - VITE_SUPABASE_URL=$_SUPABASE_URL
+      - VITE_SUPABASE_ANON_KEY=$_SUPABASE_ANON_KEY
+      - VITE_CLOUDINARY_CLOUD_NAME=$_CLOUDINARY_CLOUD_NAME
+      - VITE_CLOUDINARY_UPLOAD_PRESET=$_CLOUDINARY_UPLOAD_PRESET
+  - id: pasang
+    name: node:22-slim
+    entrypoint: node
+    args: [scripts/pasang-firebase.mjs, $PROJECT_ID]
+options:
+  logging: CLOUD_LOGGING_ONLY
+timeout: 900s

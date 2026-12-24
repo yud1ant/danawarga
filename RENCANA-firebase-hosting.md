@@ -85,8 +85,14 @@ Situs Netlify perlu tetap berisi build yang sama barunya sebelum pindah; kalau t
 Untuk salah rilis saja, cukup Firebase → Hosting → riwayat rilis → Rollback.
 Setelah stabil 1–2 minggu baru putuskan nasib situs Netlify. Zona DNS dan situs sinoman masih di sana.
 
-## Usulan pasang otomatis
+## Pasang otomatis
 
-Sama seperti webpajak.id: pemicu Cloud Build pada branch `production` (push ke `main` tetap tidak memasang apa pun).
-Isinya `npm ci`, `npm run build`, `node scripts/pasang-firebase.mjs danawarga-id`, lalu cek `version.json`. Nilai `VITE_*` disimpan
-di pemicu. Akun layanan hanya diberi izin Firebase Hosting. Dikerjakan setelah alamat uji disetujui.
+Push ke branch `live` → Cloud Build menjalankan `cloudbuild.yaml`: `npm ci`, build, tolak bila kunci Supabase/Cloudinary tidak ada atau
+ditolak, pasang ke Firebase, lalu pastikan `version.json` sudah versi baru. Gagal sebelum rilis = versi lama tetap tampil.
+Push ke `main` tidak memasang apa pun. Jangan pakai `production`: Netlify masih memantaunya (15 kredit per deploy).
+
+Penyiapan sekali oleh pemilik:
+1. Hubungkan repo `yud1ant/danawarga` di Cloud Build proyek `danawarga-id`.
+2. `node scripts/siapkan-pasang-otomatis.mjs` di folder yang punya `.env.local` (nilai dibaca dari sana, tidak ditampilkan).
+
+Akun layanan `danawarga-pasang` hanya boleh merilis Firebase Hosting dan menulis log.

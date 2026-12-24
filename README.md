@@ -48,7 +48,13 @@ Kalau `.env.local` tidak terbaca, saklar fitur jadi mati. Akibatnya, misalnya, m
 npm run build
 ```
 
-Hasilnya ada di folder `dist/`. Unggah isinya ke hosting statis. `netlify.toml` sudah mengatur pengalihan semua rute ke `index.html`.
+Hasilnya ada di folder `dist/`. danawarga.id dilayani Firebase Hosting; aturan rute dan header ada di `firebase.json`.
+
+- Push ke `main` hanya menyimpan kode.
+- Push ke `live` memasang versi baru lewat Cloud Build (`cloudbuild.yaml`), setelah `scripts/siapkan-pasang-otomatis.mjs` dijalankan sekali.
+- Pasang dari komputer: `node scripts/pasang-firebase.mjs danawarga-id`.
+
+Rincian dan cara kembali ke Netlify: `RENCANA-firebase-hosting.md`.
 
 ## Database
 
