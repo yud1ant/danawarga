@@ -1,6 +1,7 @@
 # Rencana pindah hosting: Netlify → Firebase Hosting
 
-**2026-12-25 00.50 WIB: `danawarga.id` dipindah pemilik ke Firebase (A → 199.36.158.100), diuji lancar.** `www` masih di Netlify (alih 301).
+**2026-12-25 00.50 WIB: `danawarga.id` dipindah pemilik ke Firebase (A → 199.36.158.100), diuji lancar, termasuk login dan saldo oleh pemilik.** `www` masih di Netlify (alih 301).
+Pasang otomatis lewat branch `live` aktif dan teruji 2026-12-25 (1 menit, build `20261224180945015`).
 
 Riwayat 2026-12-24: salinan uji terpasang di https://danawarga-id.web.app (proyek `danawarga-id`, build `20261224162810025`),
 sudah dicoba pemilik: lancar. Paket Blaze tersambung ke akun penagihan yang sama dengan WebPajak. `danawarga.id` dan `www`
@@ -91,7 +92,7 @@ Push ke branch `live` → Cloud Build menjalankan `cloudbuild.yaml`: `npm ci`, b
 ditolak, pasang ke Firebase, lalu pastikan `version.json` sudah versi baru. Gagal sebelum rilis = versi lama tetap tampil.
 Push ke `main` tidak memasang apa pun. Jangan pakai `production`: Netlify masih memantaunya (15 kredit per deploy).
 
-Penyiapan sekali oleh pemilik:
+Penyiapan sekali oleh pemilik (selesai 2026-12-25; ulangi langkah 2 bila nilai kunci berubah):
 1. Hubungkan repo `yud1ant/danawarga` di Cloud Build proyek `danawarga-id`.
 2. `node scripts/siapkan-pasang-otomatis.mjs` di folder yang punya `.env.local` (nilai dibaca dari sana, tidak ditampilkan).
 

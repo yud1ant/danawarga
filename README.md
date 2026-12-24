@@ -4,6 +4,9 @@ Aplikasi keuangan komunitas untuk RT/RW: iuran warga, simpan pinjam, arisan, don
 
 **Coba langsung di [danawarga.id](https://danawarga.id)**: aplikasi iuran RT online gratis, tanpa biaya langganan.
 
+> **Hosting: Google (Firebase Hosting), bukan Netlify lagi.** danawarga.id pindah pada 25 Desember 2026.
+> Memasang versi baru = push ke branch `live`. Push ke `main` hanya menyimpan kode. Branch `production` milik Netlify lama, jangan dipakai.
+
 ## Fitur utama
 
 - **Iuran warga**: bayar iuran per bulan, daftar tunggakan, dan pengingat iuran. Bulan mulai ditagih bisa diatur per warga.
@@ -51,8 +54,10 @@ npm run build
 Hasilnya ada di folder `dist/`. danawarga.id dilayani Firebase Hosting; aturan rute dan header ada di `firebase.json`.
 
 - Push ke `main` hanya menyimpan kode.
-- Push ke `live` memasang versi baru lewat Cloud Build (`cloudbuild.yaml`), setelah `scripts/siapkan-pasang-otomatis.mjs` dijalankan sekali.
+- Push ke `live` memasang versi baru lewat Cloud Build (`cloudbuild.yaml`), sekitar 1 menit: `git push origin main:live`.
 - Pasang dari komputer: `node scripts/pasang-firebase.mjs danawarga-id`.
+
+Yang masih di Netlify: pengelolaan DNS danawarga.id, pengalihan `www`, situs `sinoman.danawarga.id`, dan situs lama sebagai cadangan. Jangan dihapus.
 
 Rincian dan cara kembali ke Netlify: `RENCANA-firebase-hosting.md`.
 
