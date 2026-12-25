@@ -1,0 +1,68 @@
+.tm-form { display: flex; flex-direction: column; gap: 14px; color: #0f172a; }
+.tm-isian { min-width: 0; }
+.tm-isian > label, .tm-isian > span { display: block; margin-bottom: 5px; font-size: 14px; font-weight: 700; color: #0f172a; }
+.tm-isian small { font-size: 13px; font-weight: 500; color: #64748b; }
+.tm-form input:not([type="checkbox"], [type="search"], [type="file"]), .tm-form select, .tm-form textarea { width: 100%; min-width: 0; min-height: 48px; box-sizing: border-box; border: 1px solid #cbd5e1; border-radius: 12px; padding: 10px 12px; background-color: #fff; color: #0f172a; font: inherit; font-size: 16px; font-weight: 500; }
+.tm-form textarea { resize: vertical; line-height: 1.45; }
+.tm-form :is(input, select, textarea, button):focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
+.tm-baris { display: flex; gap: 8px; }
+.tm-buang { flex: 0 0 48px; border: 1px solid #fecaca; border-radius: 12px; background: #fff; color: #b91c1c; font-size: 22px; cursor: pointer; }
+.tm-tambah { min-height: 46px; border: 1px dashed #1d4ed8; border-radius: 12px; background: #eff6ff; color: #1d4ed8; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.tm-anak { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tm-anak > span { margin: 0; }
+.tm-hitung { display: flex; align-items: center; gap: 4px; }
+.tm-hitung button { width: 44px; height: 44px; border: 1px solid #cbd5e1; border-radius: 12px; background: #fff; color: #0f172a; font-size: 20px; cursor: pointer; }
+.tm-hitung button:disabled { color: #cbd5e1; cursor: not-allowed; }
+.tm-hitung output { min-width: 34px; text-align: center; font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.tm-ktp p { margin: 0 0 8px; font-size: 13px; line-height: 1.5; color: #64748b; }
+.tm-ktp img { display: block; width: 100%; max-height: 260px; margin-bottom: 8px; object-fit: contain; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; }
+.tm-ktp label.tm-tambah { display: flex; align-items: center; justify-content: center; margin: 0; padding: 0 12px; color: #1d4ed8; text-align: center; }
+.tm-ktp input[type="file"] { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; overflow: hidden; }
+.tm-ktp label:has(+ input:focus-visible) { outline: 2px solid #1d4ed8; outline-offset: 2px; }
+.tm-ktp { position: relative; }
+.tm-ktp > small { display: block; margin-top: 6px; }
+.tm-dua { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tm-galat { margin: 0; padding: 10px 12px; border-radius: 10px; background: #fef2f2; color: #991b1b; font-size: 14px; line-height: 1.5; font-weight: 600; }
+.tm-aksi { display: flex; gap: 10px; }
+.tm-tombol { flex: 1; min-height: 48px; border: 1px solid #be123c; border-radius: 12px; background: #be123c; color: #fff; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+.tm-tombol.tepi { background: #fff; border-color: #cbd5e1; color: #334155; }
+.tm-tombol:disabled { opacity: .55; cursor: not-allowed; }
+@media (max-width: 340px) { .tm-dua { grid-template-columns: 1fr; } }
+
+/* ── Menu Tamu ── */
+.tm-atas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tm-atas .dw-btn { min-height: 48px; padding: 0 8px; }
+.dw-tag.tm-cek { background: #fef3c7; color: #92400e; }
+.dw-tag.tm-ok { background: #dcfce7; color: #166534; }
+.dw-tag.tm-no { background: #fee2e2; color: #b91c1c; }
+.dw-tag.tm-lama { background: #ffedd5; color: #9a3412; }
+.tm-rinci { margin: 0; padding: 0 14px 12px; font-size: 14px; line-height: 1.5; }
+.tm-rinci > div { display: flex; justify-content: space-between; gap: 14px; padding: 5px 0; }
+.tm-rinci dt { flex: none; color: #64748b; }
+.tm-rinci dd { margin: 0; min-width: 0; text-align: right; font-weight: 600; color: #0f172a; overflow-wrap: anywhere; white-space: pre-line; }
+.tm-tindakan { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 14px 14px; }
+.tm-tindakan .dw-btn { flex: 1 1 40%; padding: 0 10px; }
+.tm-pilih { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #bfdbfe; border-radius: 12px; background: #eff6ff; color: #0f172a; font-size: 15px; font-weight: 700; }
+.tm-pilih span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.tm-pilih small { display: block; font-size: 13px; font-weight: 500; color: #475569; }
+.tm-hasil { margin-top: 8px; max-height: 260px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 12px; }
+.tm-hasil button { display: block; width: 100%; min-height: 48px; padding: 8px 12px; border: none; border-bottom: 1px solid #f1f5f9; background: #fff; color: #0f172a; font: inherit; font-size: 15px; font-weight: 700; text-align: left; cursor: pointer; }
+.tm-hasil small { display: block; font-size: 13px; font-weight: 500; color: #64748b; }
+.tm-hasil p { margin: 0; padding: 12px; font-size: 14px; }
+.tm-teks { margin: 12px 0; padding: 12px; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; color: #334155; font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tm-panel h2 { margin: 0 0 4px; font-size: 17px; font-weight: 900; color: #0f172a; }
+.tm-panel > p { margin: 0 0 14px; font-size: 14px; }
+
+/* ── Halaman link (tanpa login) ── */
+.tm-kepala { padding: 16px; background: #fff1f2; border-bottom: 1px solid #fecdd3; }
+.tm-kepala h1 { margin: 0 0 3px; font-size: 19px; font-weight: 900; color: #0f172a; }
+.tm-kepala p { margin: 0; font-size: 14px; line-height: 1.5; color: #334155; }
+.tm-badan { padding: 16px; font-size: 14px; line-height: 1.6; color: #475569; }
+.tm-badan h1 { margin: 0 0 6px; font-size: 18px; font-weight: 800; color: #0f172a; }
+.tm-badan p { margin: 0; }
+.tm-himbauan { padding: 14px; border: 1px solid #fde68a; border-radius: 14px; background: #fffbeb; }
+.tm-himbauan h2 { margin: 0 0 8px; font-size: 15px; font-weight: 800; color: #78350f; }
+.tm-himbauan ol { margin: 0; padding-left: 20px; list-style: decimal; font-size: 14px; line-height: 1.55; color: #451a03; }
+.tm-himbauan li + li { margin-top: 5px; }
+.tm-setuju { display: flex; gap: 11px; align-items: flex-start; font-size: 14px; line-height: 1.5; color: #334155; cursor: pointer; }
+.tm-setuju input { flex: none; margin: 0; }

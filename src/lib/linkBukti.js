@@ -18,7 +18,7 @@ export const sumberBukti = (txn) => {
   return tr ? { sumber: 'TR', ref: tr } : null;
 };
 
-const panggil = async (fungsi, isi) => {
+export const panggil = async (fungsi, isi) => {
   let jam;
   try {
     const { data, error } = await Promise.race([

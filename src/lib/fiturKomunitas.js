@@ -19,6 +19,8 @@ export function hiddenTabIds(settings) {
   if (!isIuranAktif(settings)) ['iuran', 'tunggakan'].forEach(id => hidden.add(id));
   if (settings?.sp_aktif === false) ['simpan_pinjam', 'simpanan', 'shu'].forEach(id => hidden.add(id));
   if (settings?.arisan_aktif === false) hidden.add('arisan');
+  // Tamu menginap (SQL 50) kebalikannya: mati sampai admin menyalakannya.
+  if (settings?.tamu_aktif !== true) hidden.add('tamu');
   return hidden;
 }
 

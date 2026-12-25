@@ -4,7 +4,8 @@ import { isIuranAktif, isKasSaja, hiddenTabIds, KAS_SAJA_SETTINGS } from '../src
 
 let passed = 0;
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); passed++; };
-const ids = s => [...hiddenTabIds(s)].sort();
+// Menu 'tamu' mati secara bawaan (SQL 50), diuji di test-tamu-menginap.mjs.
+const ids = s => [...hiddenTabIds(s)].filter(id => id !== 'tamu').sort();
 
 eq(isIuranAktif({}), true, 'komunitas lama (kolom kosong) = iuran aktif');
 eq(isIuranAktif(null), true, 'settings belum terbaca = iuran aktif');

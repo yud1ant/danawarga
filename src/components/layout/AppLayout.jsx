@@ -2,6 +2,8 @@ import { useState, useEffect, lazy, Suspense } from 'react';
 import { Outlet, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import useAuthStore from '../../store/authStore';
 import useAppStore from '../../store/appStore';
+import useTamuStore from '../../store/tamuStore';
+import { perluDicek } from '../../lib/tamu';
 import { useShallow } from 'zustand/react/shallow';
 import { LOGO_SRC, BRAND_NAME } from '../../constants';
 import useKembaliMenutup from '../../lib/useKembaliMenutup';
@@ -80,6 +82,7 @@ const ICONS = {
   keluarga: <AppIcon><path d="M16.5 19a4.5 4.5 0 0 0-9 0" /><circle cx="12" cy="9" r="3" /><path d="M19 19a3.5 3.5 0 0 0-2.8-3.4" /><path d="M5 19a3.5 3.5 0 0 1 2.8-3.4" /></AppIcon>,
   arisan: <AppIcon><rect x="5" y="5" width="14" height="14" rx="3" /><circle cx="9" cy="9" r="1" fill="currentColor" stroke="none" /><circle cx="15" cy="9" r="1" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none" /><circle cx="9" cy="15" r="1" fill="currentColor" stroke="none" /><circle cx="15" cy="15" r="1" fill="currentColor" stroke="none" /></AppIcon>,
   warga: <AppIcon><path d="M16.5 19a4.5 4.5 0 0 0-9 0" /><circle cx="12" cy="9" r="3" /></AppIcon>,
+  tamu: <AppIcon><rect x="4" y="8" width="16" height="12" rx="2.5" /><path d="M9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" /><path d="M9 12v4" /><path d="M15 12v4" /></AppIcon>,
   inventaris: <AppIcon><path d="M3 7l9-4 9 4-9 4-9-4z" /><path d="M3 7v10l9 4 9-4V7" /><path d="M12 11v10" /></AppIcon>,
   nomorPenting: <AppIcon><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.4 2.6a2 2 0 0 1-.6 1.8L7 9.9a16 16 0 0 0 7.1 7.1l1.8-1.9a2 2 0 0 1 1.8-.6l2.6.4a2 2 0 0 1 1.7 2z" /></AppIcon>,
   kataWarga: <AppIcon><path d="M5 6h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H11l-4.5 3V17H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z" /></AppIcon>,
@@ -119,6 +122,7 @@ const ADMIN_TABS = [
   { id: 'keuangan_pribadi', icon: ICONS.keuanganPribadi, label: 'Danaku', path: '/keuangan-pribadi' },
   { id: 'arisan', icon: ICONS.arisan, label: 'Arisan', path: '/arisan' },
   { id: 'warga', icon: ICONS.warga, label: 'Warga', path: '/warga' },
+  { id: 'tamu', icon: ICONS.tamu, label: 'Tamu', path: '/tamu' },
   { id: 'tunggakan', icon: ICONS.tunggakan, label: 'Tunggakan', path: '/tunggakan' },
   { id: 'broadcast', icon: ICONS.broadcast, label: 'Broadcast', path: '/broadcast' },
   { id: 'inventaris', icon: ICONS.inventaris, label: 'Inventaris', path: '/inventaris' },
@@ -169,6 +173,7 @@ const KOORDINATOR_TABS = [
   { id: 'keuangan_pribadi', icon: ICONS.keuanganPribadi, label: 'Danaku', path: '/keuangan-pribadi' },
   { id: 'arisan', icon: ICONS.arisan, label: 'Arisan', path: '/arisan' },
   { id: 'warga', icon: ICONS.warga, label: 'Warga', path: '/warga' },
+  { id: 'tamu', icon: ICONS.tamu, label: 'Tamu', path: '/tamu' },
   { id: 'tunggakan', icon: ICONS.tunggakan, label: 'Tunggakan', path: '/tunggakan' },
   { id: 'laporan', icon: ICONS.laporan, label: 'Laporan', path: '/laporan' },
   { id: 'donasi_warga', icon: ICONS.donasi, label: 'Donasi', path: '/donasi-warga' },
@@ -197,6 +202,7 @@ const WARGA_TABS = [
   { id: 'laporan', icon: ICONS.laporan, label: 'Laporan', path: '/laporan' },
   { id: 'donasi_warga', icon: ICONS.donasi, label: 'Donasi', path: '/donasi-warga' },
   { id: 'direktori', icon: ICONS.warga, label: 'Warga', path: '/direktori' },
+  { id: 'tamu', icon: ICONS.tamu, label: 'Tamu', path: '/tamu' },
   { id: 'kata_warga', icon: ICONS.kataWarga, label: 'Kata Warga', path: '/kata-warga' },
   { id: 'nomor_penting', icon: ICONS.nomorPenting, label: 'No Penting', path: '/nomor-penting' },
   { id: 'polling', icon: ICONS.polling, label: 'Polling', path: '/polling' },
@@ -420,6 +426,25 @@ export default function AppLayout() {
     return () => { cancelled = true; };
   }, [user?.id, activeCommunityId, userRoles[0]]);
   
+  // Tamu menginap: pengurus perlu tahu ada laporan baru (termasuk yang diisi tamu lewat link).
+  const pantauTamu = settings?.tamu_aktif === true && (isAdmin || isKoordinator);
+  const akunTamu = user?.account_id || user?.id;
+  const tamuDaftar = useTamuStore(s => (s.kunci === `${activeCommunityId}|${akunTamu}` ? s.daftar : null));
+  const tamuHariIni = useTamuStore(s => s.hariIni);
+  useEffect(() => {
+    if (!pantauTamu) return undefined;
+    let terakhir = 0;
+    const muat = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - terakhir < 60000) return;
+      terakhir = Date.now();
+      useTamuStore.getState().muat(activeCommunityId, akunTamu);
+    };
+    muat();
+    document.addEventListener('visibilitychange', muat);
+    return () => document.removeEventListener('visibilitychange', muat);
+  }, [pantauTamu, activeCommunityId, akunTamu]);
+  const tamuPerluDicek = pantauTamu ? (tamuDaftar || []).filter(t => t.hak !== 'tuan' && perluDicek(t, tamuHariIni)).length : 0;
+
   const sebutan = settings?.sebutan_anggota || 'Warga';
   const sebutanKoor = settings?.sebutan_koordinator || 'Koordinator';
 
@@ -630,6 +655,7 @@ export default function AppLayout() {
     if (tabId === 'transaksi' && (effectiveMode === 'admin' || effectiveMode === 'bendahara') && (pendingTransfer + pendingDawisCollections) > 0) return pendingTransfer + pendingDawisCollections;
     if (tabId === 'transaksi' && effectiveMode === 'koordinator' && unreadRejectedDawisCollections > 0) return unreadRejectedDawisCollections;
     if (tabId === 'transaksi' && (effectiveMode === 'warga' || effectiveMode === 'penabung') && unreadReports > 0) return unreadReports;
+    if (tabId === 'tamu') return effectiveMode === 'admin' || effectiveMode === 'koordinator' ? tamuPerluDicek : 0;
     if (tabId === 'arisan' && pendingInvites > 0) return pendingInvites;
     if (tabId === 'warga' && effectiveMode === 'admin' && (pendingWarga + pendingPenabung) > 0) return pendingWarga + pendingPenabung;
     if (tabId === 'kata_warga' && (unreadKataWarga + unreadKataSaya) > 0) return unreadKataWarga + unreadKataSaya;

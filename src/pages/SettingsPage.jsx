@@ -25,6 +25,8 @@ import usePenjagaPerubahan from '../lib/usePenjagaPerubahan';
 import { showIuranFamilyScope } from '../lib/familySavings';
 import { BUNGA_FUND_NAMA, hitungBunga, normalisasiPersen, setaraSisaPinjaman } from '../lib/bungaPinjaman';
 import KembaliTutup from '../components/KembaliTutup';
+import { serverKtpSiap } from '../lib/fotoKtp';
+import { HIMBAUAN_BAWAAN, himbauanUntukSimpan } from '../lib/tamu';
 
 const SHOW_HIDDEN_SETTINGS_SECTIONS = false;
 
@@ -352,6 +354,10 @@ function SettingsForm() {
     bunga_aktif: settings?.bunga_aktif === true,
     bunga_persen: settings?.bunga_persen || '',
     iuran_aktif: settings?.iuran_aktif !== false,
+    ...(settings?.bukti_link_aktif === false ? { bukti_link_aktif: false } : {}),
+    ...(settings?.tamu_aktif === true ? { tamu_aktif: true } : {}),
+    ...(settings?.tamu_wajib_ktp === true ? { tamu_wajib_ktp: true } : {}),
+    ...(settings?.tamu_himbauan ? { tamu_himbauan: settings.tamu_himbauan } : {}),
     sp_aktif: settings?.sp_aktif === true,
     ll_aktif: settings?.ll_aktif === true,
     approval_2tahap: settings?.approval_2tahap || false,
@@ -457,6 +463,21 @@ function SettingsForm() {
       .catch(() => { if (alive) setLinkBuktiSiap(false); });
     return () => { alive = false; };
   }, []);
+  // Tamu menginap (SQL 50): mati secara bawaan.
+  const [tamuSiap, setTamuSiap] = useState(false);
+  const [ktpSiap, setKtpSiap] = useState(false);
+  const [cekKtp, setCekKtp] = useState('');
+  useEffect(() => {
+    let alive = true;
+    supabase.from('settings').select('tamu_aktif').limit(1)
+      .then(({ error }) => { if (alive) setTamuSiap(!error); })
+      .catch(() => { if (alive) setTamuSiap(false); });
+    // Foto KTP tamu: pilihannya hanya muncul setelah SQL 51.
+    supabase.from('settings').select('tamu_wajib_ktp').limit(1)
+      .then(({ error }) => { if (alive) setKtpSiap(!error); })
+      .catch(() => { if (alive) setKtpSiap(false); });
+    return () => { alive = false; };
+  }, []);
   // Jasa admin dipotong saat cair: pilihan hanya muncul & tersimpan setelah SQL 37.
   const [feeWaktu, setFeeWaktu] = useState(settings?.admin_fee_waktu === 'awal' ? 'awal' : 'akhir');
   const [jasaAwalSiap, setJasaAwalSiap] = useState(false);
@@ -475,6 +496,8 @@ function SettingsForm() {
     admin_fee_minimal: Number(f.admin_fee_minimal),
     ...(saklarPinjamanSiap ? { pinjaman_aktif: pinjamanOn !== false } : {}),
     ...(linkBuktiSiap ? { bukti_link_aktif: f.bukti_link_aktif !== false } : {}),
+    ...(tamuSiap ? { tamu_aktif: f.tamu_aktif === true, tamu_himbauan: himbauanUntukSimpan(f.tamu_himbauan) } : {}),
+    ...(ktpSiap ? { tamu_wajib_ktp: f.tamu_wajib_ktp === true } : {}),
     // Berlaku untuk pengajuan berikutnya; pinjaman yang sudah diajukan tetap.
     ...(jasaAwalSiap ? { admin_fee_waktu: feeWaktu === 'awal' ? 'awal' : 'akhir' } : {}),
     // Bunga flat: berlaku untuk pengajuan berikutnya saja (pinjaman berjalan tetap).
@@ -769,6 +792,48 @@ function SettingsForm() {
                 checked={f.bukti_link_aktif !== false}
                 onChange={value => setF({ ...f, bukti_link_aktif: value })}
               />
+            )}
+            {tamuSiap && (
+              <>
+                <ToggleRow
+                  title="Tamu menginap"
+                  desc={`${f.sebutan_anggota || 'Warga'} melaporkan tamu yang menginap, atau tamu mengisi sendiri lewat link. Data hanya dilihat tuan rumah, admin, dan ${(f.sebutan_koordinator || 'Koordinator').toLowerCase()} wilayahnya, lalu dihapus otomatis 90 hari setelah tamu pulang. Jika dimatikan, link yang sudah dikirim tidak bisa dibuka.`}
+                  checked={f.tamu_aktif === true}
+                  onChange={value => setF({ ...f, tamu_aktif: value })}
+                />
+                {f.tamu_aktif === true && ktpSiap && (
+                  <div style={{ margin: '0 0 14px 16px', borderLeft: '3px solid #fecdd3' }}>
+                    <ToggleRow
+                      title="Wajib foto KTP"
+                      desc="Tamu utama wajib melampirkan foto KTP. Foto dikecilkan, diberi tanda air, dan disimpan tertutup. Hanya pengurus yang bisa membukanya, setiap pembukaan dicatat, dan foto dihapus otomatis 7 hari setelah tamu pulang. Pengurus yang mencatat sendiri boleh tanpa foto."
+                      checked={f.tamu_wajib_ktp === true}
+                      disabled={cekKtp === 'cek'}
+                      note={cekKtp === 'gagal' ? 'Belum bisa dinyalakan: server foto KTP belum terpasang atau koneksi terputus.' : ''}
+                      onChange={async value => {
+                        if (value) {
+                          setCekKtp('cek');
+                          const siap = await serverKtpSiap();
+                          setCekKtp(siap ? '' : 'gagal');
+                          if (!siap) return;
+                        }
+                        setF(x => ({ ...x, tamu_wajib_ktp: value }));
+                      }}
+                    />
+                  </div>
+                )}
+                {f.tamu_aktif === true && (
+                  <div style={{ padding: '0 16px 16px' }}>
+                    <label htmlFor="tamu-himbauan" style={{ display: 'block', fontSize: 14, fontWeight: 800, color: '#0f172a', marginBottom: 4 }}>Himbauan untuk tamu</label>
+                    <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 8px', lineHeight: 1.5 }}>Tampil di formulir yang diisi tamu. Satu baris satu butir. Kosongkan untuk memakai himbauan bawaan.</p>
+                    <textarea
+                      id="tamu-himbauan" rows={9} maxLength={2000}
+                      value={f.tamu_himbauan ?? HIMBAUAN_BAWAAN.join('\n')}
+                      onChange={e => setF({ ...f, tamu_himbauan: e.target.value })}
+                      style={{ width: '100%', boxSizing: 'border-box', padding: 12, border: '1px solid #cbd5e1', borderRadius: 12, fontSize: 16, lineHeight: 1.5, resize: 'vertical' }}
+                    />
+                  </div>
+                )}
+              </>
             )}
           </div>
         </div>
