@@ -11,6 +11,7 @@ const KELOMPOK = [
       '/aplikasi-rt-gratis-proyek-sosial',
       '/apa-itu-danawarga',
       '/danawarga-bukan-aplikasi-pinjol',
+      '/aplikasi-iuran-warga-rt-yang-aman',
       '/download-aplikasi-rt',
       '/aplikasi-rt-online-gratis',
       '/aplikasi-rt-pintar',
@@ -59,6 +60,7 @@ const KELOMPOK = [
     isi: [
       '/aplikasi-arisan-gratis',
       '/aplikasi-kocok-arisan-online',
+      '/mengelola-simpan-pinjam-warga-rt',
       '/aplikasi-simpan-pinjam-warga',
       '/contoh-perhitungan-bunga-simpan-pinjam-rt',
       '/danaku-aplikasi-catatan-keuangan-pribadi',

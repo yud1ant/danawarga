@@ -503,6 +503,30 @@ export function SeoPengurusSajaPage() {
   );
 }
 
+export function SeoKeamananPage() {
+  return (
+    <SeoPillarArticle
+      path="/aplikasi-iuran-warga-rt-yang-aman"
+      topic="Keamanan dana iuran dan data warga di DANAWARGA"
+      audience="Warga dan pengurus yang ingin memastikan aplikasinya aman"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/kebijakan-privasi/', label: 'Kebijakan Privasi' }}
+    />
+  );
+}
+
+export function SeoKelolaSimpanPinjamPage() {
+  return (
+    <SeoPillarArticle
+      path="/mengelola-simpan-pinjam-warga-rt"
+      topic="Sumber dana, cadangan, dan aturan simpan pinjam tingkat RT"
+      audience="Pengurus RT, paguyuban, dan kelompok kecil"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/contoh-perhitungan-bunga-simpan-pinjam-rt/', label: 'Hitung Bunga' }}
+    />
+  );
+}
+
 export function SeoPindahDigitalPage() {
   return (
     <SeoPillarArticle

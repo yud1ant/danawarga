@@ -180,6 +180,21 @@
     <priority>0.9</priority>
   </url>
   <url>
+    <loc>https://danawarga.id/aplikasi-iuran-warga-rt-yang-aman/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://danawarga.id/panduan-gambar/aplikasi-laporan-kas-bulanan.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://danawarga.id/mengelola-simpan-pinjam-warga-rt/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
     <loc>https://danawarga.id/aplikasi-iuran-kas-rt-rw/</loc>
     <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>

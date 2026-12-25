@@ -409,6 +409,7 @@ export const SEO_PAGES = [
       ],
     ],
     related: [
+      '/aplikasi-iuran-warga-rt-yang-aman',
       '/contoh-kartu-iuran-rt',
       '/contoh-surat-edaran-iuran-rt',
       '/aplikasi-pengingat-tagihan-iuran-otomatis',
@@ -1077,6 +1078,7 @@ export const SEO_PAGES = [
       ],
     ],
     related: [
+      '/mengelola-simpan-pinjam-warga-rt',
       '/contoh-perhitungan-bunga-simpan-pinjam-rt',
       '/aplikasi-simpan-pinjam-warga',
       '/danawarga-bukan-aplikasi-pinjol',
@@ -2235,6 +2237,7 @@ Terima kasih.
       isi: 'Coba dulu dengan akun demo. Datanya hanya contoh, jadi bebas dipakai belajar mencatat iuran dan pengeluaran.',
     },
     related: [
+      '/mengelola-simpan-pinjam-warga-rt',
       '/contoh-kartu-iuran-rt',
       '/aplikasi-kas-rt-tanpa-warga-pakai-aplikasi',
       '/cara-pindah-catatan-manual-ke-digital',
@@ -2511,6 +2514,7 @@ Disepakati di [tempat], tanggal [tanggal].`,
       isi: 'Masuk dengan akun demo, lalu buka menu SIMPIN (Simpan Pinjam) untuk melihat contoh pinjaman, angsuran, dan buku tabungan.',
     },
     related: [
+      '/mengelola-simpan-pinjam-warga-rt',
       '/aplikasi-simpan-pinjam-warga',
       '/aplikasi-koperasi-simpan-pinjam-gratis',
       '/danawarga-bukan-aplikasi-pinjol',
@@ -2799,6 +2803,307 @@ Pengurus RT [05]`,
       '/contoh-laporan-kas-rt-bulanan',
       '/aplikasi-simpan-pinjam-warga',
       '/aplikasi-bendahara-rt-rw-terlengkap',
+    ],
+  },
+  {
+    path: '/aplikasi-iuran-warga-rt-yang-aman',
+    group: 'Panduan',
+    type: 'article',
+    title: 'Aplikasi Iuran Warga RT yang Aman: Dana dan Data',
+    shortTitle: 'Keamanan Dana dan Data',
+    description:
+      'Uang iuran tidak pernah lewat DANAWARGA, dan untuk memulai tidak perlu NIK, KK, atau foto KTP. Simak cara dana dan data warga RT dijaga.',
+    datePublished: '2026-12-25',
+    dateModified: '2026-12-25',
+    changefreq: 'weekly',
+    priority: '0.9',
+    eyebrow: 'Keamanan Dana dan Data',
+    tldr:
+      'DANAWARGA tidak menahan dana. Uang iuran 100% tetap di kas atau rekening komunitas, sedangkan aplikasi hanya mencatatnya. Untuk memulai, DANAWARGA juga tidak memerlukan data sensitif seperti NIK, nomor KK, atau foto KTP. Cukup nama komunitas, nama admin, username, dan password.',
+    sections: [
+      {
+        heading: 'Dana: Uang Warga Tidak Pernah Lewat DANAWARGA',
+        paragraphs: [
+          'Pertanyaan pertama warga biasanya sederhana: kalau bayar iuran lewat aplikasi, uangnya ke mana? Di DANAWARGA jawabannya jelas. Uang tunai diterima bendahara atau koordinator. Transfer dan QRIS masuk ke rekening yang dipasang pengurus.',
+          'DANAWARGA tidak punya rekening penampung atau saldo titipan. Komunitas tidak perlu meminta pencairan ke siapa pun. Tidak ada dana yang bisa tertahan, terlambat cair, atau dipotong oleh aplikasi. Angka saldo di layar adalah catatan dari uang yang dipegang komunitas sendiri.',
+        ],
+        daftarFitur: true,
+        bullets: [
+          'Tanpa penahanan dana: iuran langsung diterima komunitas.',
+          'Tanpa potongan: warga membayar Rp50.000, yang dicatat juga Rp50.000.',
+          'Tanpa akses rekening: aplikasi tidak terhubung ke mobile banking dan tidak bisa memindahkan uang.',
+          'Kalau aplikasi sedang tidak bisa dibuka, uangnya tetap ada di kas atau rekening komunitas.',
+        ],
+      },
+      {
+        heading: 'Data: Mulai Tanpa Data Sensitif',
+        paragraphs: [
+          'Untuk memulai, DANAWARGA tidak memerlukan NIK, nomor KK, foto KTP, atau data sensitif lainnya. Pendaftaran komunitas hanya meminta nama komunitas, nama admin, username, dan password. Username tidak harus berupa nomor HP.',
+          'Untuk mendata warga, cukup isi namanya. Kalau warga ingin login sendiri, tambahkan username dan password. Alamat dan nomor HP boleh dikosongkan saat admin mengisi data warga.',
+        ],
+        catatan:
+          'Ada fitur pilihan yang memakai data tambahan, dan pengurus sendiri yang menentukan mau memakainya atau tidak. Contohnya nomor rekening untuk pencairan lewat transfer, kolom data buatan pengurus, atau foto KTP tamu menginap. Kumpulkan hanya kalau memang diperlukan.',
+      },
+      {
+        heading: 'Sedikit Sisi Teknisnya',
+        paragraphs: ['Bagian ini untuk pengurus yang ingin tahu apa yang bekerja di belakang layar.'],
+        daftarFitur: true,
+        bullets: [
+          'Koneksi terenkripsi: situs danawarga.id selalu dibuka lewat HTTPS, sehingga data tidak dikirim sebagai teks terbuka di jaringan.',
+          'Password diacak satu arah: yang disimpan adalah hasil acaknya (hash), bukan password aslinya. Pengembang pun tidak bisa membacanya.',
+          'Akses sesuai peran: warga, koordinator, bendahara, dan admin mendapat menu yang berbeda.',
+          'Catatan per komunitas: setiap iuran dan transaksi diberi penanda komunitasnya, sehingga pembukuannya tidak tercampur.',
+          'Izin HP seperlunya: aplikasi tidak meminta akses kontak atau lokasi. Pemberitahuan hanya dikirim kalau Anda mengizinkannya.',
+        ],
+      },
+      {
+        heading: 'Yang Menjaga Kas dari Dalam',
+        paragraphs: [
+          'Karena uangnya dipegang komunitas, penjaganya tetap pengurus dan warga. Aplikasi membantu supaya setiap perubahan mudah diperiksa bersama.',
+        ],
+        gambar: [GAMBAR.appLaporan],
+        bullets: [
+          'Bukti transfer diperiksa admin atau bendahara dulu, baru iurannya dicatat lunas.',
+          'Nama pengurus yang mencatat transaksi ikut tersimpan.',
+          'Penarikan tabungan disetujui admin, lalu dicairkan bendahara.',
+          'Pinjaman bisa memakai persetujuan dua tahap kalau diaktifkan di Pengaturan.',
+          'Laporan bisa diunduh sebagai PDF dan dibagikan, sehingga warga dapat mencocokkannya.',
+        ],
+      },
+      {
+        heading: 'Kebiasaan Aman untuk Pengurus',
+        steps: [
+          'Pakai rekening khusus kas, jangan dicampur dengan uang pribadi.',
+          'Cocokkan saldo di aplikasi dengan uang tunai dan rekening setiap bulan.',
+          'Pakai password yang tidak mudah ditebak, dan jangan memakai satu akun bersama-sama.',
+          'Catat data warga seperlunya. Minta izin sebelum menambahkan data pribadi.',
+          'Cabut akses pengurus lama setelah serah terima jabatan.',
+        ],
+        catatan:
+          'Tidak ada layanan online yang sepenuhnya bebas risiko. DANAWARGA tidak pernah meminta password, PIN, atau kode OTP lewat WhatsApp, telepon, maupun email. Abaikan pesan yang memintanya.',
+        quoteBoxes: [
+          {
+            title: 'Penjelasan untuk Warga',
+            tombol: 'Salin Penjelasan',
+            text: `Bapak/Ibu warga RT [05],
+
+Iuran RT kini dicatat memakai aplikasi DANAWARGA. Supaya tenang, berikut penjelasan singkatnya:
+
+1. Uang iuran tetap dipegang RT, tunai lewat [nama bendahara] atau transfer ke rekening kas RT. Aplikasi hanya mencatat.
+2. Tidak ada potongan biaya dari aplikasi.
+3. Tidak perlu menyerahkan NIK, KK, atau foto KTP untuk iuran.
+4. Jangan pernah memberikan password, PIN, atau kode OTP kepada siapa pun.
+
+Kalau ada catatan yang tidak sesuai, silakan hubungi [nama bendahara].
+
+Terima kasih.
+Pengurus RT [05]`,
+          },
+        ],
+      },
+    ],
+    comparisonTable: {
+      caption: 'Yang Diperlukan dan Tidak Diperlukan untuk Memulai',
+      polos: true,
+      headers: ['Data', 'Diperlukan?', 'Keterangan'],
+      rows: [
+        ['Nama komunitas dan nama admin', 'Ya', 'Untuk membuat komunitas'],
+        ['Username dan password', 'Ya', 'Hanya untuk orang yang login'],
+        ['Nama warga', 'Ya', 'Supaya pembayaran punya pemilik yang jelas'],
+        ['Alamat dan nomor HP warga', 'Boleh kosong', 'Saat admin yang mengisi data warga'],
+        ['NIK dan nomor KK', 'Tidak', 'Tidak diminta saat mendaftar'],
+        ['Foto KTP', 'Tidak', 'Hanya untuk tamu menginap, kalau pengurus mewajibkannya'],
+        ['PIN, OTP, atau login mobile banking', 'Tidak pernah', 'Jangan berikan kepada siapa pun'],
+      ],
+    },
+    faqs: [
+      [
+        'Apakah uang iuran warga disimpan oleh DANAWARGA?',
+        'Tidak. Uang diterima langsung oleh komunitas, baik tunai maupun lewat rekening yang dipasang pengurus. DANAWARGA hanya mencatat.',
+      ],
+      [
+        'Bagaimana kalau DANAWARGA berhenti atau tidak bisa dibuka?',
+        'Uangnya tidak terpengaruh karena tidak pernah berada di aplikasi. Untuk berjaga-jaga, unduh laporan PDF setiap bulan supaya komunitas juga punya salinan catatannya.',
+      ],
+      [
+        'Apakah warga harus menyerahkan KTP atau KK?',
+        'Tidak untuk memulai dan membayar iuran. Kalau pengurus menambahkan kolom data sendiri atau mewajibkan foto KTP tamu menginap, itu keputusan komunitas. Warga boleh menanyakan alasannya.',
+      ],
+      [
+        'Apakah pengembang bisa melihat password saya?',
+        'Tidak. Password disimpan dalam bentuk acak satu arah. Kalau lupa, password dibuat ulang, bukan dikirimkan kembali.',
+      ],
+      [
+        'Kalau uangnya di pengurus, bagaimana warga mengawasinya?',
+        'Minta laporan rutin, cocokkan dengan bukti bayar, dan libatkan lebih dari satu pengurus. Catatan transaksi menyimpan nama pencatatnya, jadi selisih lebih mudah ditelusuri.',
+      ],
+    ],
+    ctaPanel: {
+      judul: 'Coba Tanpa Mengisi Data Apa Pun',
+      isi: 'Masuk dengan akun demo untuk melihat cara iuran dan kas dicatat. Tidak perlu mendaftar atau memasukkan data warga.',
+    },
+    related: [
+      '/kebijakan-privasi',
+      '/aplikasi-rt-gratis-proyek-sosial',
+      '/danawarga-bukan-aplikasi-pinjol',
+      '/aplikasi-kas-rt-tanpa-warga-pakai-aplikasi',
+      '/tugas-bendahara-rt',
+      '/aplikasi-iuran-bulanan-warga',
+    ],
+  },
+  {
+    path: '/mengelola-simpan-pinjam-warga-rt',
+    group: 'Panduan',
+    type: 'article',
+    title: 'Bagaimana Mengelola Simpan Pinjam Warga RT dengan Aman?',
+    shortTitle: 'Mengelola Simpan Pinjam Warga RT',
+    description:
+      'Cara mengelola simpan pinjam warga RT dengan aman: sumber dana dari simpanan dan kas yang belum dipakai, persentase yang bisa dipinjam, dan aturannya.',
+    datePublished: '2026-12-25',
+    dateModified: '2026-12-25',
+    changefreq: 'weekly',
+    priority: '0.9',
+    eyebrow: 'Simpan Pinjam Komunitas Kecil',
+    tldr:
+      'Dana simpan pinjam RT biasanya berasal dari simpanan warga dan kas yang belum dipakai. Supaya aman, sepakati dulu dompet mana yang boleh dipinjamkan dan berapa persen yang harus tetap tersedia. Sisanya bisa dimanfaatkan warga, dengan batas pinjaman, jadwal cicilan, dan laporan yang terbuka. Boleh atau tidaknya kas RT dipinjamkan tetap diputuskan komunitas.',
+    sections: [
+      {
+        heading: 'Dari Mana Dana Simpan Pinjam RT?',
+        paragraphs: [
+          'Di tingkat RT, paguyuban, atau kelompok kecil, uangnya berasal dari warga dan kembali ke warga. Umumnya ada dua sumber.',
+        ],
+        daftarFitur: true,
+        bullets: [
+          'Simpanan warga: tabungan yang disetor anggota. Uang ini tetap milik penabung dan harus bisa diambil sesuai kesepakatan.',
+          'Kas yang belum dipakai: sisa iuran atau dana kegiatan yang belum dijadwalkan untuk pengeluaran.',
+        ],
+        catatan:
+          'Kas yang mengendap berbulan-bulan sebenarnya bisa membantu warga, misalnya untuk biaya sekolah, berobat, atau modal usaha kecil. Uangnya kembali lewat cicilan, lalu bisa dipakai membantu warga berikutnya.',
+      },
+      {
+        heading: 'Bolehkah Kas RT Dipinjamkan?',
+        paragraphs: [
+          'Itu tergantung kebijakan komunitas. Kas RT dikumpulkan untuk tujuan tertentu, jadi memakainya sebagai pinjaman perlu disetujui warga lewat musyawarah, bukan keputusan bendahara sendiri. Catat hasilnya dalam berita acara.',
+          'Komunitas juga boleh memutuskan hanya memakai simpanan warga, atau tidak membuka pinjaman sama sekali. Untuk dana yang bisa diperlukan mendadak, seperti dana kematian, sebaiknya tidak dipinjamkan.',
+        ],
+      },
+      {
+        heading: 'Tentukan Berapa Persen yang Bisa Dipinjam',
+        paragraphs: [
+          'Kesalahan yang sering terjadi adalah meminjamkan hampir semua uang. Begitu ada penabung yang ingin mengambil simpanan atau RT perlu membayar petugas, kasnya kosong.',
+          'Karena itu, sisihkan cadangan di setiap dompet. Kalau cadangan kas RT 50%, berarti 50% sisanya bisa dipinjam. Tabel di halaman ini memberi contohnya. Persentasenya bukan patokan baku, sesuaikan dengan pengeluaran rutin dan kebiasaan warga mengambil tabungan.',
+        ],
+        bullets: [
+          'Hitung dulu pengeluaran rutin untuk beberapa bulan ke depan.',
+          'Perkirakan tabungan yang biasanya diambil, terutama menjelang hari raya dan tahun ajaran baru.',
+          'Mulai dengan cadangan yang besar. Turunkan perlahan kalau cicilan terbukti lancar.',
+        ],
+      },
+      {
+        heading: 'Langkah Mengelola Simpan Pinjam dengan Aman',
+        steps: [
+          'Musyawarahkan sumber dana, persentase cadangan, dan siapa yang boleh meminjam.',
+          'Tulis aturannya: batas pinjaman, lama cicilan, penjamin, biaya atau bunga jika ada, dan cara menangani keterlambatan.',
+          'Pisahkan catatan setiap dompet supaya simpanan warga tidak tercampur dengan kas RT.',
+          'Pisahkan tugas, misalnya satu orang menyetujui dan orang lain mencairkan.',
+          'Mulai dari pinjaman kecil dengan cicilan pendek.',
+          'Catat pencairan dan setiap cicilan beserta buktinya.',
+          'Laporkan sisa pinjaman dan saldo kas secara rutin. Cukup jumlahnya, nama penunggak tidak perlu diumumkan di grup.',
+        ],
+      },
+      {
+        heading: 'Kalau Ada Cicilan yang Terlambat',
+        paragraphs: [
+          'Hubungi warga secara pribadi dan tanyakan kendalanya. Kalau memang sedang kesulitan, sepakati jadwal baru yang sanggup dijalankan. Penjamin bisa ikut membantu mencari jalan keluar.',
+          'Tahan pinjaman baru untuk warga tersebut sampai cicilannya kembali lancar. Kalau beberapa pinjaman terlambat bersamaan, hentikan dulu pengajuan baru dan naikkan cadangan. Tujuannya menjaga uang penabung tetap aman.',
+        ],
+      },
+      {
+        heading: 'Cara Mengaturnya di DANAWARGA',
+        paragraphs: [
+          'DANAWARGA sudah menyediakan pengaturan ini untuk setiap dompet, termasuk dompet dana iuran. Pengurus memilih dompet yang boleh dipinjam, lalu mengisi persentase cadangannya. Sisanya otomatis dihitung sebagai dana yang tersedia untuk pinjaman.',
+        ],
+        steps: [
+          'Masuk sebagai admin, buka Setting, lalu nyalakan fitur Simpan pinjam dan Pinjaman.',
+          'Buka menu Dompet kas. Centang "Bisa dipinjam?" pada dompet yang disepakati.',
+          'Isi "Dana cadangan (tidak boleh dipinjam)" dalam persen. Misalnya 40%, maka paling banyak 60% yang bisa dipinjam.',
+          'Buka Aturan pinjaman untuk mengatur batas pinjaman, jumlah cicilan, kewajiban penjamin, serta biaya jasa atau bunga kalau disepakati.',
+        ],
+        catatan:
+          'Pinjaman yang sedang berjalan ikut diperhitungkan, jadi dana yang tersedia berkurang saat uang dipinjam dan bertambah lagi saat cicilan masuk. Pengajuan yang melebihi dana tersedia tidak bisa dikirim. Dana simpan pinjam dipakai lebih dulu, baru dompet lain yang diizinkan. Dompet arisan tidak pernah ikut dipinjamkan.',
+      },
+      {
+        heading: 'Contoh Kesepakatan Siap Salin',
+        paragraphs: ['Ganti bagian dalam kurung sesuai hasil musyawarah.'],
+        quoteBoxes: [
+          {
+            title: 'Kesepakatan Dana Simpan Pinjam',
+            tombol: 'Salin Kesepakatan',
+            text: `KESEPAKATAN DANA SIMPAN PINJAM WARGA RT [05]
+
+1. Dana pinjaman berasal dari simpanan warga dan [kas RT] yang belum digunakan.
+2. Cadangan yang tidak boleh dipinjamkan: simpanan warga [30]%, [kas RT] [50]%.
+3. [Dana kematian] dan dana arisan tidak dipinjamkan.
+4. Pinjaman hanya untuk warga RT [05], paling banyak Rp[1.000.000], dicicil paling lama [5] bulan.
+5. Setiap pinjaman memiliki penjamin, disetujui [ketua/admin], dan dicairkan [bendahara].
+6. Penabung dapat mengambil simpanannya dengan pemberitahuan [3] hari sebelumnya.
+7. Bendahara melaporkan saldo, sisa pinjaman, dan cadangan setiap [bulan].
+8. Kalau cicilan yang terlambat mencapai [10]% dari seluruh pinjaman, pengajuan baru dihentikan sementara.
+9. Kesepakatan ini ditinjau kembali setiap [6] bulan.
+
+Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
+          },
+        ],
+      },
+    ],
+    comparisonTable: {
+      caption: 'Contoh Persentase yang Bisa Dipinjam per Dompet',
+      polos: true,
+      headers: ['Dompet', 'Bisa Dipinjam', 'Cadangan', 'Saldo'],
+      rows: [
+        ['Simpanan warga', '70% (Rp14.000.000)', '30% (Rp6.000.000)', 'Rp20.000.000'],
+        ['Kas RT', '50% (Rp5.000.000)', '50% (Rp5.000.000)', 'Rp10.000.000'],
+        ['Dana kematian', 'Tidak dipinjamkan', 'Seluruhnya', 'Rp5.000.000'],
+        ['Total', 'Rp19.000.000', 'Rp16.000.000', 'Rp35.000.000'],
+      ],
+    },
+    faqs: [
+      [
+        'Berapa persen kas RT yang aman untuk dipinjamkan?',
+        'Tidak ada angka baku. Hitung dulu pengeluaran rutin dan kebutuhan mendadak, lalu sisihkan sebagai cadangan. Kalau baru mulai, lebih aman memakai cadangan yang besar.',
+      ],
+      [
+        'Apakah simpanan warga boleh dipinjamkan ke warga lain?',
+        'Boleh kalau penabung sudah mengetahui dan menyetujuinya sejak awal. Simpanan tetap milik penabung, jadi cadangannya harus cukup untuk warga yang ingin mengambil uangnya.',
+      ],
+      [
+        'Apakah pinjaman harus memakai bunga?',
+        'Tidak. Komunitas boleh memilih tanpa bunga, memakai biaya jasa, atau memakai bunga sesuai musyawarah. Di DANAWARGA ketiganya bisa diatur, dan bunga mati sejak awal.',
+      ],
+      [
+        'Bagaimana kalau penabung ingin mengambil uangnya saat dana sedang dipinjam?',
+        'Di sinilah cadangan diperlukan. Kalau dana simpan pinjam belum cukup, komunitas bisa menalangi dari dompet lain yang diizinkan, lalu mengembalikannya setelah cicilan masuk.',
+      ],
+      [
+        'Apakah simpan pinjam warga RT perlu izin?',
+        'Artikel ini membahas kelompok kecil yang uangnya dari dan untuk anggotanya sendiri. Kalau kegiatannya membesar atau melayani orang di luar anggota, tanyakan ke dinas koperasi setempat tentang bentuk usaha yang sesuai. Jangan menerima simpanan dari masyarakat umum.',
+      ],
+      [
+        'Apakah DANAWARGA yang meminjamkan uangnya?',
+        'Bukan. Uang, aturan, dan persetujuannya dipegang komunitas. DANAWARGA hanya menghitung dan mencatat.',
+      ],
+    ],
+    ctaPanel: {
+      judul: 'Lihat Contoh Simpan Pinjamnya',
+      isi: 'Masuk dengan akun demo, lalu buka menu SIMPIN untuk melihat contoh tabungan, pinjaman, dan cicilannya.',
+    },
+    related: [
+      '/contoh-perhitungan-bunga-simpan-pinjam-rt',
+      '/aplikasi-simpan-pinjam-warga',
+      '/aplikasi-koperasi-simpan-pinjam-gratis',
+      '/aplikasi-iuran-warga-rt-yang-aman',
+      '/danawarga-bukan-aplikasi-pinjol',
+      '/tugas-bendahara-rt',
     ],
   },
   {
@@ -3256,6 +3561,7 @@ Pengurus RT [05]`,
       ],
     ],
     related: [
+      '/mengelola-simpan-pinjam-warga-rt',
       '/contoh-perhitungan-bunga-simpan-pinjam-rt',
       '/danawarga-bukan-aplikasi-pinjol',
       '/aplikasi-iuran-kas-rt-rw',
@@ -3603,6 +3909,7 @@ Pengurus RT [05]`,
       isi: 'Lihat dulu isinya dengan akun demo. Kalau cocok, daftarkan komunitas Anda sendiri tanpa biaya.',
     },
     related: [
+      '/aplikasi-iuran-warga-rt-yang-aman',
       '/apa-itu-danawarga',
       '/about',
       '/kebijakan-privasi',
@@ -3738,6 +4045,8 @@ Pengurus RT [05]`,
       ],
     ],
     related: [
+      '/mengelola-simpan-pinjam-warga-rt',
+      '/aplikasi-iuran-warga-rt-yang-aman',
       '/aplikasi-rt-gratis-proyek-sosial',
       '/apa-itu-danawarga',
       '/aplikasi-simpan-pinjam-warga',
@@ -3949,7 +4258,7 @@ Pengurus RT [05]`,
         ],
       },
     ],
-    related: ['/syarat-ketentuan', '/about', '/aplikasi-rt-gratis-proyek-sosial', '/danawarga-bukan-aplikasi-pinjol'],
+    related: ['/aplikasi-iuran-warga-rt-yang-aman', '/syarat-ketentuan', '/about', '/aplikasi-rt-gratis-proyek-sosial', '/danawarga-bukan-aplikasi-pinjol'],
   },
   ...ARTIKEL_UNDUHAN,
 ];
