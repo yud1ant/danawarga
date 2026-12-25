@@ -89,10 +89,20 @@ eq(getJadwalCicilan(lama, [], '2026-07-20').map(i => [i.jatuhTempo, i.status]), 
 ], 'Data lama: tanggal pinjaman + bayar sebelum aplikasi');
 eq(getTunggakan(lama, [], '2026-12-06'), { nunggak: true, kali: 2, nominal: 0.8 * JT, hariTerlambat: 118, jatuhTempoTertua: '2026-08-10', lewatAkhir: true }, 'Lewat jatuh tempo akhir');
 
-// Sekaligus: satu jatuh tempo, 1 bulan setelah cair. Pembulatan masuk cicilan terakhir.
+// Sekaligus tanpa target: satu jatuh tempo, 1 bulan setelah cair. Pembulatan masuk cicilan terakhir.
 const sekaligus = { id: 'S', warga_id: 'W3', status: 'AKTIF', jumlah: 1 * JT, sisa: 1 * JT, tanggal_dicairkan: '2026-11-04', jenis_pelunasan: 'sekaligus', jumlah_cicilan: 1 };
 eq(getJadwalCicilan(sekaligus, [], '2026-12-06').map(i => [i.jatuhTempo, i.status]), [['2026-12-04', 'tenggang']], 'Sekaligus (masih tenggang)');
 eq(getJadwalCicilan(sekaligus, [], '2026-12-08').map(i => i.status), ['belum'], 'Sekaligus lewat tenggang');
+// Sekaligus mengikuti target pelunasan yang dipilih.
+const duaMinggu = { ...sekaligus, tgl_lunas: '2026-11-18' };
+const jt = (loan, hari) => getJadwalCicilan(loan, [], hari).map(i => [i.jatuhTempo, i.status]);
+eq(jt(duaMinggu, '2026-11-17'), [['2026-11-18', 'mendatang']], 'Target 2 minggu: belum jatuh tempo');
+eq(jt(duaMinggu, '2026-11-21'), [['2026-11-18', 'tenggang']], 'Target 2 minggu: hari ke-3 tenggang');
+eq(getTunggakan(duaMinggu, [], '2026-11-22'), { nunggak: true, kali: 1, nominal: 1 * JT, hariTerlambat: 4, jatuhTempoTertua: '2026-11-18', lewatAkhir: true }, 'Target 2 minggu: lewat tenggang');
+eq(jt({ ...sekaligus, tgl_lunas: '2027-01-05' }, '2026-12-20'), [['2027-01-05', 'mendatang']], 'Data lama target 2 bulan: tidak dianggap telat');
+eq(jt({ ...sekaligus, tgl_lunas: '2026-11-01' }, '2026-11-10'), [['2026-12-04', 'mendatang']], 'Target lewat sebelum cair: 1 bulan setelah cair');
+eq(jt({ ...sekaligus, tgl_lunas: '2026-11-18T00:00:00+00:00' }, '2026-11-10'), [['2026-11-18', 'mendatang']], 'Target berformat jam');
+eq(getJadwalCicilan({ ...rydo, tgl_lunas: '2026-09-20' }, payR, '2026-12-06'), jadwal, 'Cicilan tidak terpengaruh target pelunasan');
 eq(getJadwalCicilan({ ...rydo, jumlah: 1000000, sisa: 1000000, jumlah_cicilan: 3 }, [], '2026-09-10').map(i => i.nominal), [333333, 333333, 333334], 'Pembulatan');
 
 // Pinjaman lunas / ditolak / belum cair tidak pernah nunggak.

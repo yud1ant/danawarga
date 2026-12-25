@@ -92,8 +92,7 @@ function renderSemanticBody(page, isiLama) {
               `<h1 style="font-size:clamp(30px,5.2vw,48px);font-weight:900;line-height:1.12;margin:0 0 16px;color:#fff">${escapeHtml(heading)}</h1>` +
               `<p style="font-size:17px;line-height:1.65;color:rgba(255,255,255,.92);margin:0 0 24px">${escapeHtml(page.description)}</p>` +
               `<div style="display:flex;gap:12px;flex-wrap:wrap">` +
-                `<a href="/login/" style="display:inline-block;background:#fff;color:#b91c1c;font-weight:900;font-size:15px;padding:12px 24px;border-radius:12px;text-decoration:none">Daftar</a>` +
-                `<a href="/login/" style="display:inline-block;background:rgba(255,255,255,.1);color:#fff;font-weight:800;font-size:15px;padding:12px 24px;border-radius:12px;border:1.5px solid rgba(255,255,255,.4);text-decoration:none">Login/Demo</a>` +
+                `<a href="/login/" style="display:inline-block;background:#fff;color:#b91c1c;font-weight:900;font-size:15px;padding:12px 24px;border-radius:12px;text-decoration:none">Coba Sekarang</a>` +
               `</div>` +
             `</div>` +
           `</div>` +
@@ -107,7 +106,7 @@ function renderSemanticBody(page, isiLama) {
     parts.push(`<header>`);
     parts.push(
       `<nav aria-label="Navigasi utama" style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:24px;font-size:14px">` +
-        `<a href="/" style="font-weight:800;color:#dc2626;text-decoration:none">${escapeHtml(BRAND_NAME)}</a>` +
+        `<a href="/" style="font-weight:800;color:#dc2626;text-decoration:none">${escapeHtml(BRAND_NAME)} – Aplikasi iuran warga</a>` +
         `<a href="/aplikasi-iuran-kas-rt-rw/" style="color:#334155">Iuran RT Gratis</a>` +
         `<a href="/aplikasi-iuran-bulanan-warga/" style="color:#334155">Iuran Bulanan</a>` +
         `<a href="/download-aplikasi-rt/" style="color:#334155">Download Aplikasi RT</a>` +
@@ -119,6 +118,7 @@ function renderSemanticBody(page, isiLama) {
       parts.push(`<p style="font-size:12px;font-weight:800;text-transform:uppercase;color:#dc2626;margin:0 0 8px">${escapeHtml(page.eyebrow)}</p>`);
     }
     parts.push(`<h1 style="font-size:32px;line-height:1.2;margin:0 0 12px">${escapeHtml(heading)}</h1>`);
+    if (page.tagline) parts.push(`<p style="font-size:19px;font-weight:700;margin:0 0 12px">${escapeHtml(page.tagline)}</p>`);
     parts.push(`<p style="font-size:17px;color:#334155;margin:0 0 20px">${escapeHtml(page.description)}</p>`);
     parts.push(`</header>`);
   }
@@ -216,8 +216,9 @@ function renderSemanticBody(page, isiLama) {
 
   if (Array.isArray(page.faqs) && page.faqs.length) {
     parts.push(`<section><h2>Pertanyaan yang Sering Diajukan</h2>`);
-    for (const [q, a] of page.faqs) {
-      parts.push(`<h3>${escapeHtml(q)}</h3><p>${escapeHtml(a)}</p>`);
+    for (const [q, a, link] of page.faqs) {
+      const baca = link ? ` <a href="${escapeHtml(link.path)}/">${escapeHtml(link.label)}</a>` : '';
+      parts.push(`<h3>${escapeHtml(q)}</h3><p>${escapeHtml(a)}${baca}</p>`);
     }
     parts.push(`</section>`);
   }
@@ -413,6 +414,56 @@ function buildLlmsTxt() {
   return lines.join('\n');
 }
 
+// Pratinjau (WA dll.) untuk link pribadi: /bukti/<kode>, /tamu/<kode>, dan /join?tenant=. firebase.json
+// mengarahkan semua kode ke satu halaman ini, jadi jangan menaruh data orang atau kata "asli" di sini.
+const PRATINJAU_LINK = [
+  {
+    berkas: 'bukti.html',
+    judul: 'Bukti Setoran Warga',
+    isi: 'Ketuk untuk melihat rincian dan mengecek keaslian setoran ini.',
+    gambar: 'og-bukti.png',
+  },
+  {
+    berkas: 'tamu.html',
+    judul: 'Isi Data Tamu Menginap',
+    isi: 'Tuan rumah meminta Anda melengkapi data tamu. Ketuk untuk mengisi.',
+    gambar: 'og-tamu.png',
+  },
+  {
+    berkas: 'join.html',
+    judul: 'Undangan Bergabung Komunitas',
+    isi: 'Pengurus mengajak Anda bergabung di DANAWARGA. Gratis, ketuk untuk mendaftar.',
+    gambar: 'og-undangan.png',
+  },
+];
+
+function buatPratinjauLink(templateHtml, { judul, isi, gambar }) {
+  const meta = (kunci, nama, nilai) => [
+    new RegExp(`<meta\\s+${kunci}="${nama}"\\s+content="[^"]*"\\s*/?>`, 'i'),
+    `<meta ${kunci}="${nama}" content="${escapeHtml(nilai)}" />`,
+  ];
+  const alamatGambar = `${SITE_URL}/${gambar}`;
+  return [
+    // Judul tab umum saja: dari undangan, orang lanjut memakai aplikasi di tab yang sama.
+    [/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(BRAND_NAME)}</title>`],
+    meta('name', 'description', isi),
+    meta('name', 'robots', 'noindex, nofollow'),
+    meta('property', 'og:title', judul),
+    meta('property', 'og:description', isi),
+    meta('property', 'og:image', alamatGambar),
+    meta('property', 'og:image:width', '600'),
+    meta('property', 'og:image:height', '600'),
+    meta('name', 'twitter:card', 'summary'),
+    meta('name', 'twitter:title', judul),
+    meta('name', 'twitter:description', isi),
+    meta('name', 'twitter:image', alamatGambar),
+  ].reduce((html, [pola, ganti]) => replaceOrInsertTag(html, pola, ganti), templateHtml)
+    // Alamat beranda dilepas supaya pratinjau tidak dianggap milik beranda.
+    .replace(/\s*<link\s+rel="canonical"[^>]*>/i, '')
+    .replace(/\s*<meta\s+property="og:url"[^>]*>/i, '')
+    .replace(/\s*<script\s+type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>/i, '');
+}
+
 async function main() {
   const templatePath = path.join(DIST_DIR, 'index.html');
   if (!existsSync(templatePath)) {
@@ -501,6 +552,10 @@ async function main() {
   const loginDir = path.join(DIST_DIR, 'login');
   mkdirSync(loginDir, { recursive: true });
   writeFileSync(path.join(loginDir, 'index.html'), loginHtml, 'utf8');
+
+  for (const link of PRATINJAU_LINK) {
+    writeFileSync(path.join(DIST_DIR, link.berkas), buatPratinjauLink(templateHtml, link), 'utf8');
+  }
 
   const sitemapXml = buildSitemapXml();
   writeFileSync(path.join(DIST_DIR, 'sitemap.xml'), sitemapXml, 'utf8');

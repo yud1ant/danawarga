@@ -37,6 +37,7 @@ import { canApplyFinancialSnapshot, financialServerError, financialSyncToken, ob
 import { disburseLoan } from '../lib/loanDisbursementRpc';
 import { postAdminMultiPayment } from '../lib/adminMultiPaymentRpc';
 import { getBatasCashPinjaman, wajibTransferPinjaman } from '../lib/batasCashPinjaman';
+import { cekTargetUbahSkema } from '../lib/aturanPinjaman';
 import { diffLoans, diffWithdrawals, loanAfterPayment } from '../lib/loanSyncDiff';
 import { BUNGA_FUND_ID, BUNGA_FUND_NAMA, bungaJatuhTempo, bungaUntukEdit, bungaUntukPengajuan, isBungaAktif, punyaBunga } from '../lib/bungaPinjaman';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
@@ -1045,6 +1046,11 @@ const useAppStore = create((set, get) => ({
       const msg = `Jumlah cicilan maksimal ${maxCicilan} kali.`;
       alert(msg);
       return { success: false, msg };
+    }
+    const targetError = cekTargetUbahSkema({ jenis_pelunasan: jenisPelunasan, tgl_lunas: data.tgl_lunas }, todayStr());
+    if (targetError) {
+      alert(targetError);
+      return { success: false, msg: targetError };
     }
     const note = (data.catatan || '').trim();
     let updated = null;

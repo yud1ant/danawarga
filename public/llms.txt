@@ -16,7 +16,7 @@
 - **Kontak Pengembang**: danawarga.id@gmail.com
 
 ## Halaman & Panduan Utama
-- [Beranda](https://danawarga.id/): Proyek sosial 100% gratis untuk RT/RW: catat iuran bulanan warga via QRIS/transfer, kas, arisan, simpan pinjam, dan laporan PDF dari Android & iPhone.
+- [Beranda](https://danawarga.id/): Aplikasi iuran warga gratis untuk RT/RW, proyek sosial tanpa biaya: catat iuran, QRIS/transfer, kas, arisan, dan laporan PDF. Bisa dipakai pengurus saja.
 - [Aplikasi Iuran Bulanan Warga](https://danawarga.id/aplikasi-iuran-bulanan-warga/): Cari aplikasi iuran bulanan warga yang praktis? Kelola tagihan rutin RT/RW, warga baru, bayar beberapa bulan sekaligus, tunggakan, dan bukti QRIS gratis dengan DANAWARGA.
 - [Download Aplikasi RT](https://danawarga.id/download-aplikasi-rt/): Cara download aplikasi RT gratis DANAWARGA di Android, iPhone, dan laptop. Pasang langsung sebagai aplikasi (PWA) tanpa Play Store, ringan, dan aman tanpa APK tidak resmi.
 - [Aplikasi Iuran IPL & Perumahan](https://danawarga.id/aplikasi-ipl-perumahan/): Aplikasi iuran IPL dan iuran perumahan gratis (Rp 0), tanpa biaya per rumah, kuota unit, atau masa trial. Kelola tagihan cluster, tunggakan, dan PDF QR.
@@ -72,3 +72,4 @@
 - [Buku Kas Karang Taruna](https://danawarga.id/buku-kas-karang-taruna/): Contoh buku kas karang taruna dan laporan keuangan kegiatan. Unduh format Excel gratis dengan saldo otomatis, rekap per kelompok, dan laporan acara.
 - [Buku Kas Kelas](https://danawarga.id/buku-kas-kelas/): Contoh buku kas kelas dan daftar setoran mingguan siswa. Unduh format Excel gratis, lengkap dengan cara mencatat, contoh pengeluaran, dan tips bendahara kelas.
 - [Aplikasi Lapor Tamu RT](https://danawarga.id/aplikasi-lapor-tamu-rt/): Tamu 1x24 jam wajib lapor? Kini warga cukup melapor dari HP, atau kirim link supaya tamu mengisi sendiri. Pengurus RT langsung melihat datanya.
+- [Perlukah Verifikasi Iuran Otomatis?](https://danawarga.id/perlukah-verifikasi-pembayaran-iuran-rt-otomatis/): Untuk kebanyakan RT, tidak perlu. Biarkan aplikasi yang menghitung dan mencatat, sementara bendahara tetap memeriksa uang dan menyapa warganya.

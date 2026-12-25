@@ -20,6 +20,8 @@ import {
   resolveTenantSessionFromCache,
 } from '../lib/accountMembership';
 import KembaliTutup from '../components/KembaliTutup';
+import PesanDitutup from '../components/PesanDitutup';
+import { cekKomunitasDitutup, ditutupTersimpan } from '../lib/komunitasDitutup';
 
 const readCommunities = () => {
   try { return JSON.parse(localStorage.getItem('dw_communities') || '[]'); } catch { return []; }
@@ -129,6 +131,16 @@ export default function HubPage() {
     refreshMembershipCommunities();
     return () => { cancelled = true; };
   }, [user?.account_id, user?.hp]);
+
+  // Komunitas yang dinonaktifkan superadmin tidak bisa dibuka (SQL 52).
+  const [ditutup, setDitutup] = useState(ditutupTersimpan);
+  const idKomunitas = myCommunities.map(c => c.id).sort().join(',');
+  useEffect(() => {
+    if (!idKomunitas) return undefined;
+    let batal = false;
+    cekKomunitasDitutup(idKomunitas.split(','), { umurMaksMs: 60000 }).then(hasil => { if (!batal) setDitutup(hasil); });
+    return () => { batal = true; };
+  }, [idKomunitas]);
 
   const handleSelect = (comm) => {
     setLoading(true);
@@ -279,13 +291,15 @@ export default function HubPage() {
         </div>
 
         {myCommunities.map(comm => {
-          const accent = comm.color || '#e11d48';
+          const tutup = Object.hasOwn(ditutup, comm.id);
+          const accent = tutup ? '#64748b' : comm.color || '#e11d48';
           const role = comm.myRole || 'warga';
           return (
           <div 
             key={comm.id} 
-            onClick={() => handleSelect(comm)}
-            className="hub-card"
+            onClick={tutup ? undefined : () => handleSelect(comm)}
+            aria-disabled={tutup || undefined}
+            className={tutup ? undefined : 'hub-card'}
             style={{
                 background: `linear-gradient(135deg, #ffffff 0%, ${accent}12 45%, ${accent}24 100%)`,
               border: `1px solid ${accent}26`,
@@ -294,7 +308,7 @@ export default function HubPage() {
               display: 'flex',
               alignItems: 'center',
               gap: 14,
-              cursor: 'pointer',
+              cursor: tutup ? 'default' : 'pointer',
               transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
               position: 'relative',
               overflow: 'hidden',
@@ -338,13 +352,13 @@ export default function HubPage() {
 
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontWeight: 900, fontSize: 17, color: '#1e293b', lineHeight: 1.25, overflow: 'hidden', textOverflow: 'ellipsis' }}>{comm.nama}</div>
-              <div style={{ color: '#64748b', fontSize: 12, fontWeight: 800, marginTop: 4 }}>Komunitas aktif</div>
+              <div style={{ color: '#64748b', fontSize: 12, fontWeight: 800, marginTop: 4, lineHeight: 1.45 }}>{tutup ? <PesanDitutup alasan={ditutup[comm.id]} /> : 'Komunitas aktif'}</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap', marginTop: 9 }}>
                 <span style={{ fontSize: 11, color: accent, background: `${accent}12`, border: `1px solid ${accent}28`, padding: '4px 8px', borderRadius: 999, fontWeight: 900, textTransform: 'uppercase' }}>{role}</span>
               </div>
             </div>
 
-            <div style={{ width: 34, height: 34, borderRadius: '50%', background: '#fff', border: '1px solid #e2e8f0', color: accent, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, fontWeight: 900, boxShadow: '0 6px 14px rgba(15,23,42,0.06)', flexShrink: 0 }}>›</div>
+            <div style={{ width: 34, height: 34, borderRadius: '50%', background: '#fff', border: '1px solid #e2e8f0', color: accent, display: tutup ? 'none' : 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, fontWeight: 900, boxShadow: '0 6px 14px rgba(15,23,42,0.06)', flexShrink: 0 }}>›</div>
           </div>
           );
         })}

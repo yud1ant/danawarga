@@ -3,7 +3,7 @@ import { fmt, fmtDate, todayStr } from '../utils';
 import CustomSelect from './CustomSelect';
 import { getBatasCashPinjaman } from '../lib/batasCashPinjaman';
 import RupiahInput from './RupiahInput';
-import { cekJumlahPinjaman, isPenjaminWajib, plafonPinjaman } from '../lib/aturanPinjaman';
+import { MAKS_HARI_SEKALIGUS, batasSekaligus, cekJumlahPinjaman, cekTargetSekaligus, isPenjaminWajib, plafonPinjaman } from '../lib/aturanPinjaman';
 import { bungaUntukEdit, bungaUntukPengajuan, tenorBulan } from '../lib/bungaPinjaman';
 import { rincianPinjaman } from '../lib/rincianPinjaman';
 import { addMonths } from '../lib/tunggakanPinjaman';
@@ -54,6 +54,7 @@ export default function PinjamanForm({ onSubmit, onClose, user, settings, fin, d
   const aturanError = terapkanAturan ? cekJumlahPinjaman(f.jumlah, settings, { saldoTabungan, fmt }) : null;
   const plafon = terapkanAturan ? plafonPinjaman(settings, saldoTabungan) : null;
   const penjaminWajib = isPenjaminWajib(settings);
+  const targetError = cekTargetSekaligus(f);
   // Bunga flat: pengajuan baru memakai % dari Setting, edit memakai % yang terkunci di pinjaman.
   const bungaDraft = { ...f, jumlah_cicilan: jumlahCicilan };
   const bungaPreview = terapkanAturan
@@ -79,6 +80,7 @@ export default function PinjamanForm({ onSubmit, onClose, user, settings, fin, d
     if (f.jenis_pelunasan === 'angsur' && jumlahCicilan > maxCicilan) return alert(`Jumlah cicilan maksimal ${maxCicilan} kali.`);
     if (!f.tgl_lunas) return alert('Masukkan target pelunasan');
     if (f.tgl_lunas < f.tanggal) return alert('Target pelunasan tidak boleh lebih awal dari tanggal pengajuan!');
+    if (targetError) return alert(targetError);
     if (penjaminWajib && !f.penjamin_nama.trim()) return alert('Masukkan nama penjamin / penanggung jawab');
     if (penjaminWajib && !f.penjamin_hp.trim()) return alert('Masukkan nomor HP penjamin');
     if (f.metode === 'transfer') {
@@ -140,7 +142,7 @@ export default function PinjamanForm({ onSubmit, onClose, user, settings, fin, d
         label="Jenis Pelunasan"
         placeholder="-- Pilih Jenis Pelunasan --"
         options={[
-          { id: 'sekaligus', nama: 'SEKALIGUS' },
+          { id: 'sekaligus', nama: `SEKALIGUS MAKS ${MAKS_HARI_SEKALIGUS} HARI` },
           { id: 'angsur', nama: 'CICILAN' }
         ]}
         value={f.jenis_pelunasan}
@@ -171,6 +173,7 @@ export default function PinjamanForm({ onSubmit, onClose, user, settings, fin, d
           type="date" 
           value={f.tgl_lunas} 
           min={f.tanggal}
+          max={f.jenis_pelunasan === 'sekaligus' ? batasSekaligus(f.tanggal) : undefined}
           onChange={e => setF(p => ({ ...p, tgl_lunas: e.target.value }))} 
         />
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 }}>
@@ -179,6 +182,9 @@ export default function PinjamanForm({ onSubmit, onClose, user, settings, fin, d
           </div>
           {f.jenis_pelunasan === 'angsur' && <div style={{ fontSize: 9, color: '#64748b' }}>* Otomatis</div>}
         </div>
+        {targetError
+          ? <div role="alert" style={{ fontSize: 12, color: '#dc2626', fontWeight: 700, marginTop: 4 }}>{targetError}</div>
+          : f.jenis_pelunasan === 'sekaligus' && <div style={{ fontSize: 12, color: '#64748b', marginTop: 4 }}>Paling lambat {fmtDate(batasSekaligus(f.tanggal))}.</div>}
       </div>
 
       <div className="field">
@@ -273,7 +279,7 @@ export default function PinjamanForm({ onSubmit, onClose, user, settings, fin, d
           const hasJumlah = f.jumlah && +f.jumlah > 0 && +f.jumlah <= danaArsedia && !aturanError;
           const hasTujuan = f.tujuan !== '';
           const hasCicilan = f.jenis_pelunasan !== 'angsur' || (Boolean(f.jumlah_cicilan) && jumlahCicilan <= maxCicilan);
-          const hasTglLunas = f.tgl_lunas && f.tgl_lunas >= f.tanggal;
+          const hasTglLunas = f.tgl_lunas && f.tgl_lunas >= f.tanggal && !targetError;
           const hasPenjamin = !penjaminWajib || (f.penjamin_nama.trim() && f.penjamin_hp.trim());
           const hasBank = (f.metode === 'cash' && !wajibTransfer) || (f.rek_bank.trim() && f.rek_nomor.trim() && f.rek_nama.trim());
           

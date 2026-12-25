@@ -1,5 +1,6 @@
 import { CONTACT_EMAIL } from '../lib/kontak.js';
 import { ARTIKEL_TAMU } from './artikelTamu.js';
+import { ARTIKEL_VERIFIKASI } from './artikelVerifikasi.js';
 import { ARTIKEL_UNDUHAN, GAMBAR } from './artikelUnduhan.js';
 
 // Sumber tunggal metadata SEO, GEO, dan konten prerender untuk semua halaman publik DANAWARGA.
@@ -62,6 +63,9 @@ export const HOME_COMPARISON_TABLE = {
   ],
 };
 
+// Unsur ketiga pada FAQ (opsional) = tautan bacaan lanjutan.
+const BACA_VERIFIKASI = { path: '/perlukah-verifikasi-pembayaran-iuran-rt-otomatis', label: 'Baca alasannya' };
+
 export const LANDING_FAQS = [
   [
     'Apakah ada aplikasi iuran RT gratis yang bisa dipakai tanpa biaya langganan?',
@@ -84,6 +88,10 @@ export const LANDING_FAQS = [
     'Ada 3 cara praktis yang bisa dipilih pengurus: (1) Undangan WhatsApp — bagikan tautan undangan ke grup WA atau warga langsung, lalu warga mengisi pendaftaran sendiri dan admin tinggal menyetujui; (2) Import Excel/CSV — unduh Template Import dari menu Warga, isi data di Microsoft Excel atau Google Sheets (kolom wajib: nama dan username), simpan sebagai CSV, lalu unggah sekaligus dengan pratinjau sebelum disimpan; (3) Input manual — tambahkan warga satu per satu lewat tombol Tambah Warga (cocok untuk komunitas kecil atau warga yang tidak memakai HP).',
   ],
   [
+    'Apakah semua warga harus memakai aplikasi?',
+    'Tidak. Aplikasi bisa dipakai pengurus saja. Pengurus mencatat iuran dan kas, lalu bukti setoran dikirim ke WA warga lewat link. Warga yang mau bisa ikut memakai kapan saja.',
+  ],
+  [
     'Bagaimana jika ada warga atau anggota yang tidak punya HP atau kesulitan memakai aplikasi?',
     'Tidak masalah. DANAWARGA tetap mendukung pencatatan manual untuk pembayaran tunai maupun transfer (misalnya dititipkan lewat anggota keluarga). Bendahara atau koordinator wilayah (Dawis) cukup mencatat pembayaran atas nama warga tersebut — status lunas, tunggakan, saldo kas, dan laporan bulanan tetap terupdate otomatis sehingga pengurus jadi jauh lebih mudah.',
   ],
@@ -97,7 +105,8 @@ export const LANDING_FAQS = [
   ],
   [
     'Apakah pembayaran transfer atau QRIS di DANAWARGA terverifikasi otomatis?',
-    'Belum. Saat ini DANAWARGA belum menggunakan payment gateway otomatis, sehingga pembayaran transfer/QRIS memakai unggah bukti foto dan persetujuan manual (approval) oleh admin atau bendahara. Namun pencatatannya tetap otomatis: begitu disetujui, pembayaran langsung tercatat ke kas dan status warga ikut diperbarui. Secara teknis payment gateway bisa saja dipakai, namun justru akan menimbulkan biaya layanan/potongan. Dengan cara ini, uang warga masuk 100% langsung ke rekening komunitas sendiri tanpa potongan dan tanpa penahanan saldo.',
+    'Tidak, dan itu disengaja. Warga mengunggah foto bukti, lalu admin atau bendahara memeriksa uang yang masuk dan menyetujuinya. Begitu disetujui, pembayaran langsung tercatat ke kas dan status warga ikut diperbarui. Secara teknis payment gateway bisa saja dipakai, namun justru akan menimbulkan biaya layanan/potongan. Dengan cara ini, uang warga masuk 100% langsung ke rekening komunitas sendiri tanpa potongan dan tanpa penahanan saldo.',
+    BACA_VERIFIKASI,
   ],
   [
     'Apakah data warga dan keuangan komunitas saya aman?',
@@ -299,18 +308,18 @@ export const SEO_PAGES = [
     path: '/',
     group: 'Utama',
     type: 'website',
-    title: 'Aplikasi Iuran RT Online Gratis, Bendahara Kas & Keuangan Warga',
+    title: 'Aplikasi Iuran Warga RT/RW Gratis: Bendahara Kas & Laporan',
     shortTitle: 'Beranda',
     description:
-      'Proyek sosial 100% gratis untuk RT/RW: catat iuran bulanan warga via QRIS/transfer, kas, arisan, simpan pinjam, dan laporan PDF dari Android & iPhone.',
+      'Aplikasi iuran warga gratis untuk RT/RW, proyek sosial tanpa biaya: catat iuran, QRIS/transfer, kas, arisan, dan laporan PDF. Bisa dipakai pengurus saja.',
     datePublished: '2026-05-01',
-    dateModified: DEFAULT_DATE_MODIFIED,
+    dateModified: '2026-12-26',
     changefreq: 'weekly',
     priority: '1.0',
     eyebrow: 'Proyek Sosial Indonesia, 100% Gratis',
     h1: 'Kelola dana warga tanpa ribet, tanpa biaya.',
     tldr:
-      'DANAWARGA adalah proyek sosial nonkomersial berupa aplikasi iuran RT gratis berbasis web (PWA) untuk membantu pengurus RT/RW, arisan, koperasi kecil, masjid, dan paguyuban mencatat iuran bulanan warga, kas masuk-keluar, tunggakan, Multi Payment transfer/QRIS, arisan, dan simpan pinjam internal secara transparan dari HP Android, iPhone, maupun laptop.',
+      'DANAWARGA adalah proyek sosial nonkomersial berupa aplikasi iuran warga gratis berbasis web (PWA) untuk membantu pengurus RT/RW, arisan, koperasi kecil, masjid, dan paguyuban mencatat iuran bulanan warga, kas masuk-keluar, tunggakan, Multi Payment transfer/QRIS, arisan, dan simpan pinjam internal secara transparan dari HP Android, iPhone, maupun laptop.',
     sections: [
       {
         heading: 'Fitur Utama Aplikasi Iuran Warga DANAWARGA',
@@ -335,6 +344,7 @@ export const SEO_PAGES = [
     faqs: LANDING_FAQS,
     related: [
       '/panduan',
+      '/aplikasi-kas-rt-tanpa-warga-pakai-aplikasi',
       '/aplikasi-iuran-kas-rt-rw',
       '/aplikasi-iuran-online',
       '/aplikasi-iuran-bulanan-warga',
@@ -394,7 +404,8 @@ export const SEO_PAGES = [
       ],
       [
         'Apakah pembayaran iuran warga lewat transfer atau QRIS terverifikasi otomatis?',
-        'Belum. Saat ini DANAWARGA belum menggunakan payment gateway otomatis, sehingga pembayaran transfer/QRIS memakai unggah bukti foto dan approval manual oleh admin atau bendahara. Namun pencatatannya tetap otomatis: begitu disetujui, pembayaran langsung tercatat ke kas dan status warga ikut diperbarui. Dengan cara ini uang warga masuk 100% langsung ke rekening komunitas tanpa potongan biaya layanan/MDR.',
+        'Tidak, dan itu disengaja. Warga mengunggah foto bukti, lalu admin atau bendahara memeriksa uang yang masuk dan menyetujuinya. Begitu disetujui, pembayaran langsung tercatat ke kas dan status warga ikut diperbarui. Dengan cara ini uang warga masuk 100% langsung ke rekening komunitas tanpa potongan biaya layanan/MDR.',
+        BACA_VERIFIKASI,
       ],
       [
         'Bagaimana jika ada warga baru yang masuk di bulan Juni?',
@@ -567,7 +578,8 @@ export const SEO_PAGES = [
       ],
       [
         'Apakah pembayaran transfer atau QRIS di aplikasi iuran IPL terverifikasi otomatis?',
-        'Belum. Saat ini DANAWARGA belum memakai payment gateway otomatis, sehingga pembayaran transfer/QRIS memakai unggah bukti foto dan persetujuan manual (approval) oleh admin atau bendahara. Namun pencatatannya tetap otomatis: begitu disetujui, pembayaran langsung tercatat ke kas dan status penghuni ikut diperbarui. Dengan cara ini tidak ada potongan biaya layanan/PPN gateway, dan dana IPL masuk 100% langsung ke rekening komunitas.',
+        'Tidak, dan itu disengaja. Warga mengunggah foto bukti, lalu admin atau bendahara memeriksa uang yang masuk dan menyetujuinya. Begitu disetujui, pembayaran langsung tercatat ke kas dan status penghuni ikut diperbarui. Dengan cara ini tidak ada potongan biaya layanan/PPN gateway, dan dana IPL masuk 100% langsung ke rekening komunitas.',
+        BACA_VERIFIKASI,
       ],
       [
         'Apakah DANAWARGA menyediakan integrasi akses gerbang cluster atau palang pintu otomatis?',
@@ -1235,7 +1247,7 @@ export const SEO_PAGES = [
       {
         heading: 'Yang Perlu Diketahui Sebelum Memakai',
         bullets: [
-          'Pembayaran transfer dan QRIS belum diverifikasi otomatis. Warga mengunggah bukti, lalu admin atau bendahara menyetujuinya.',
+          'Pembayaran transfer dan QRIS sengaja tidak diverifikasi otomatis. Warga mengunggah bukti, lalu admin atau bendahara menyetujuinya.',
           'DANAWARGA dipasang lewat browser (PWA), belum tersedia di Play Store atau App Store.',
           'DANAWARGA hanya alat pencatatan. Uang tetap berada di kas atau rekening komunitas.',
         ],
@@ -3143,7 +3155,8 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
       ],
       [
         'Apakah pembayaran transfer atau QRIS terverifikasi otomatis?',
-        'Belum. Pembayaran transfer/QRIS memakai unggah bukti foto dan approval manual oleh admin atau bendahara, namun pencatatannya tetap otomatis begitu disetujui (langsung masuk ke kas dan status warga ikut diperbarui). Dengan cara ini dana warga masuk 100% langsung ke rekening RT tanpa potongan biaya layanan/MDR.',
+        'Tidak, dan itu disengaja. Warga mengunggah foto bukti, lalu admin atau bendahara memeriksa uang yang masuk dan menyetujuinya. Pencatatannya otomatis begitu disetujui (langsung masuk ke kas dan status warga ikut diperbarui). Dengan cara ini dana warga masuk 100% langsung ke rekening RT tanpa potongan biaya layanan/MDR.',
+        BACA_VERIFIKASI,
       ],
       [
         'Apakah data keuangan antar RT saling tercampur?',
@@ -3237,7 +3250,8 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
       ],
       [
         'Apakah pembayaran transfer atau QRIS terverifikasi otomatis?',
-        'Belum. Saat ini pembayaran transfer/QRIS memakai unggah bukti foto dan approval manual oleh admin/bendahara, namun pencatatannya tetap otomatis begitu disetujui. Dengan cara ini uang masuk 100% langsung ke rekening RT tanpa potongan payment gateway.',
+        'Tidak, dan itu disengaja. Warga mengunggah foto bukti, lalu admin atau bendahara memeriksa uang yang masuk dan menyetujuinya. Pencatatannya otomatis begitu disetujui. Dengan cara ini uang masuk 100% langsung ke rekening RT tanpa potongan payment gateway.',
+        BACA_VERIFIKASI,
       ],
     ],
     related: [
@@ -3297,7 +3311,7 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
         heading: 'Iuran Online Tanpa Potongan Biaya',
         paragraphs: [
           'Banyak layanan iuran online memakai payment gateway yang memotong biaya per transaksi atau biaya penarikan dana. DANAWARGA memilih alur transfer/QRIS langsung ke rekening komunitas, sehingga nominal iuran yang dibayar warga utuh diterima kas.',
-          'Catatan jujur: karena tanpa payment gateway, pembayaran online perlu dikonfirmasi bendahara (belum terverifikasi otomatis oleh bank).',
+          'Catatan jujur: karena tanpa payment gateway, pembayaran online perlu dikonfirmasi bendahara (tidak diverifikasi otomatis).',
         ],
       },
     ],
@@ -3377,7 +3391,8 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
       ],
       [
         'Apakah pembayaran transfer atau QRIS anggota terverifikasi otomatis?',
-        'Belum. Saat ini pembayaran transfer/QRIS memakai unggah bukti foto dan approval manual oleh admin atau bendahara. Namun pencatatannya tetap otomatis: begitu disetujui, pembayaran langsung tercatat ke kas dan status anggota ikut diperbarui. Dengan cara ini uang masuk 100% langsung ke rekening komunitas tanpa potongan biaya layanan/MDR.',
+        'Tidak, dan itu disengaja. Warga mengunggah foto bukti, lalu admin atau bendahara memeriksa uang yang masuk dan menyetujuinya. Begitu disetujui, pembayaran langsung tercatat ke kas dan status anggota ikut diperbarui. Dengan cara ini uang masuk 100% langsung ke rekening komunitas tanpa potongan biaya layanan/MDR.',
+        BACA_VERIFIKASI,
       ],
       [
         'Apakah istilah "Warga" bisa diganti menjadi "Anggota" atau "Jamaah"?',
@@ -3433,7 +3448,8 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
       ],
       [
         'Apakah pembayaran transfer atau QRIS terverifikasi otomatis?',
-        'Belum. Saat ini pembayaran transfer/QRIS memakai unggah bukti foto dan approval manual oleh admin/bendahara, namun pencatatannya tetap otomatis: begitu disetujui, pembayaran langsung tercatat ke kas dan status warga ikut diperbarui. Dengan cara ini uang masuk 100% langsung ke rekening komunitas tanpa potongan biaya layanan/MDR maupun PPN gateway.',
+        'Tidak, dan itu disengaja. Warga mengunggah foto bukti, lalu admin atau bendahara memeriksa uang yang masuk dan menyetujuinya. Begitu disetujui, pembayaran langsung tercatat ke kas dan status warga ikut diperbarui. Dengan cara ini uang masuk 100% langsung ke rekening komunitas tanpa potongan biaya layanan/MDR maupun PPN gateway.',
+        BACA_VERIFIKASI,
       ],
     ],
     related: [
@@ -4265,6 +4281,7 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
   },
   ...ARTIKEL_UNDUHAN,
   ...ARTIKEL_TAMU,
+  ...ARTIKEL_VERIFIKASI,
 ];
 
 export const SEO_PAGE_MAP = Object.fromEntries(SEO_PAGES.map(page => [page.path, page]));

@@ -245,7 +245,7 @@ export default function SyaratKetentuanPage({ publik = false }) {
         <nav className="seo-article-nav" aria-label="Navigasi halaman">
           <Link to="/" className="seo-brand">
             <img src={LOGO_SRC} alt="Logo DANAWARGA" />
-            <span>{BRAND_NAME}</span>
+            <span>{BRAND_NAME} <small>Aplikasi iuran warga</small></span>
           </Link>
           <div className="seo-nav-actions">
             <Link to="/login" className="seo-nav-primary">Masuk</Link>

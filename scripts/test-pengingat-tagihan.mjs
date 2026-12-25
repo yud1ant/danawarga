@@ -10,6 +10,7 @@ let passed = 0;
 const eq = (a, b, msg) => { assert.deepEqual(a, b, msg); passed++; };
 
 // ── Pengaturan ──
+const KOLOM_LOANS = readFileSync(new URL('../supabase/functions/pengingat-tagihan/inti.js', import.meta.url), 'utf8').match(/ambil\('loans', '([^']+)'/)[1].split(',');
 eq(normalisasiPengingat(null), { iuran: false, tanggal: [5], cicilan: false }, 'Bawaan mati');
 eq(normalisasiPengingat({ iuran: true, tanggal: [20, '5', 5, 31, 0, 12] }).tanggal, [5, 12], 'Tanggal unik, 1-28, maksimal dua');
 
@@ -66,6 +67,10 @@ eq(['2026-12-08', '2026-12-09', '2026-12-10', '2026-12-12', '2026-12-13'].map(to
 eq(['2026-12-08', '2026-12-09', '2026-12-15', '2026-12-16'].map(today => kartuPengingat({ ...lunasIuran, today }).length), [0, 1, 1, 0], 'Kartu H-3 sampai masa tenggang');
 eq(notif({ today: '2026-12-12', payments: [...payments, { id: 'p3', loan_id: 'L', tanggal: '2026-12-01', jumlah: 100000 }], loans: [{ ...loan, sisa: 100000 }] }), [], 'Cicilan bulan itu sudah dibayar');
 eq(notif({ today: '2026-12-12', transferReports: [{ id: 'r', warga_id: 'A', status: 'MENUNGGU_KONFIRMASI', items: [{ jenis: 'angsuran', meta: { loan_id: 'L' } }] }] }), [], 'Bukti cicilan menunggu konfirmasi');
+// Sekaligus 2 minggu: diingatkan menurut target pelunasan, bukan sebulan setelah cair.
+const singkat = { ...loan, id: 'S', jumlah: 300000, sisa: 300000, tanggal: '2026-12-01', tanggal_dicairkan: '2026-12-01', tgl_lunas: '2026-12-15', jenis_pelunasan: 'sekaligus', jumlah_cicilan: 1 };
+eq(['2026-12-11', '2026-12-12', '2026-12-13', '2026-12-15', '2027-01-01'].map(today => notif({ today, loans: [singkat], payments: [] }).length), [0, 1, 0, 1, 0], 'Sekaligus: H-3 dan hari H target');
+eq(KOLOM_LOANS.includes('tgl_lunas'), true, 'Fungsi server ikut mengambil target pelunasan');
 eq(notif({ today: '2026-12-12', loans: [{ ...loan, status: 'LUNAS', sisa: 0 }] }), [], 'Pinjaman lunas');
 eq(notif({ today: '2026-12-12', wargaId: 'B' }), [], 'Pinjaman orang lain');
 eq(notif({ today: '2026-12-12', settings: { ...settings, sp_aktif: false } }), [], 'Simpan pinjam mati');

@@ -33,10 +33,12 @@ export function TunggakanBadge({ tunggakan, style }) {
 
 function JadwalCicilan({ loan, jadwal }) {
   const mulai = getTanggalMulaiCicilan(loan);
+  const angsur = loan.jenis_pelunasan === 'angsur';
+  const ikutTarget = !angsur && jadwal[0]?.jatuhTempo === String(loan.tgl_lunas || '').slice(0, 10);
   return (
     <div style={{ marginTop: 8, padding: '8px 10px', background: '#f8fafc', borderRadius: 8, display: 'grid', gap: 6 }}>
       <div style={{ fontSize: 10, color: '#64748b' }}>
-        Dihitung dari tanggal cair {dateOf(mulai)}.
+        {ikutTarget ? 'Mengikuti target pelunasan yang dipilih.' : `Dihitung dari tanggal cair ${dateOf(mulai)}.`}
       </div>
       {jadwal.map(item => {
         const [label, color] = labelJadwal(item);
@@ -50,8 +52,9 @@ function JadwalCicilan({ loan, jadwal }) {
         );
       })}
       <div style={{ fontSize: 10, color: '#94a3b8', lineHeight: 1.5 }}>
-        Tiap bulan cukup ada pembayaran (boleh kurang dari nominal), paling lambat {MASA_TENGGANG_HARI} hari setelah jatuh tempo.
-        Sisa pinjaman harus lunas di cicilan terakhir.
+        {angsur
+          ? `Tiap bulan cukup ada pembayaran (boleh kurang dari nominal), paling lambat ${MASA_TENGGANG_HARI} hari setelah jatuh tempo. Sisa pinjaman harus lunas di cicilan terakhir.`
+          : `Pinjaman harus lunas paling lambat ${MASA_TENGGANG_HARI} hari setelah jatuh tempo.`}
       </div>
     </div>
   );

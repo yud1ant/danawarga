@@ -27,6 +27,7 @@ const KELOMPOK = [
       '/aplikasi-iuran-kas-rt-rw',
       '/aplikasi-iuran-bulanan-warga',
       '/aplikasi-pengingat-tagihan-iuran-otomatis',
+      '/perlukah-verifikasi-pembayaran-iuran-rt-otomatis',
       '/cara-mengatasi-warga-menunggak-iuran-rt',
       '/contoh-pesan-tagih-iuran-rt-wa',
       '/contoh-kartu-iuran-rt',

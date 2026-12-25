@@ -14,7 +14,7 @@ export default function SeoSapaWargaPage() {
         <nav className="seo-article-nav" aria-label="Navigasi artikel">
           <Link to="/" className="seo-brand">
             <img src={LOGO_SRC} alt="Logo DANAWARGA" />
-            <span>{BRAND_NAME}</span>
+            <span>{BRAND_NAME} <small>Aplikasi iuran warga</small></span>
           </Link>
         </nav>
 

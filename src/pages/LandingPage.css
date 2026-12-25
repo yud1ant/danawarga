@@ -231,14 +231,88 @@
   }
 }
 
+/* Pilihan "Pengurus saja" / "Pengurus + warga" di hero (HeroPakai.jsx). */
+.dw-pakai-judul {
+  margin: 0 0 -4px;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.dw-pakai-pilih {
+  display: flex;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.28);
+}
+
+.dw-pakai-pilih button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.dw-pakai-pilih button[aria-pressed="true"] {
+  background: #fff;
+  color: #b91c1c;
+}
+
+.dw-pakai-pilih button:focus-visible {
+  outline: 3px solid #fde68a;
+  outline-offset: 2px;
+}
+
+/* Kedua keterangan menempati sel yang sama supaya HP di bawahnya tidak naik-turun saat berganti. */
+.dw-pakai-ket {
+  display: grid;
+  max-width: 340px;
+  text-align: center;
+}
+
+.dw-pakai-ket p {
+  grid-area: 1 / 1;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: balance;
+  transition: opacity 0.3s ease, visibility 0.3s;
+}
+
+.dw-pakai-ket a {
+  color: #fde68a;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+.dw-hero-dual-wrap[data-mode="pengurus"] .dw-pakai-ket p[data-untuk="warga"],
+.dw-hero-dual-wrap[data-mode="warga"] .dw-pakai-ket p[data-untuk="pengurus"] {
+  opacity: 0;
+  visibility: hidden;
+}
+
 .dw-hero-dual-wrap {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
   animation-delay: 0.3s;
 }
 
 .dw-hero-dual-stage {
   position: relative;
+  --geser: 88px; /* menggeser HP pengurus ke tengah */
   width: 390px;
   max-width: 100%;
   height: 470px;
@@ -251,7 +325,7 @@
   padding: 7px;
   background: #0f172a;
   box-shadow: 0 28px 56px rgba(0, 0, 0, 0.38);
-  transition: transform 0.35s ease;
+  transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease, visibility 0.35s;
 }
 
 .dw-hero-dual-phone img {
@@ -277,15 +351,56 @@
   z-index: 2;
 }
 
-.dw-hero-dual-badge {
-  top: -6px;
-  right: 8px;
-  z-index: 4;
-  animation: dwHero2Float 5s ease-in-out -2s infinite;
+.dw-hero-dual-wrap[data-mode="pengurus"] .dw-hero-dual-back {
+  transform: translateX(var(--geser)) rotate(0deg);
+}
+
+.dw-hero-dual-wrap[data-mode="pengurus"] .dw-hero-dual-front {
+  transform: translateX(45%) rotate(12deg);
+  opacity: 0;
+  visibility: hidden;
+}
+
+.dw-pakai-wa {
+  position: absolute;
+  right: 0;
+  bottom: 74px;
+  z-index: 3;
+  width: 212px;
+  padding: 12px 14px;
+  border-radius: 16px 16px 4px 16px;
+  background: #fff;
+  color: #0f172a;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+  transform-origin: bottom right;
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.2s, opacity 0.3s ease 0.2s, visibility 0.3s 0.2s;
+}
+
+.dw-pakai-wa b {
+  display: block;
+  color: #15803d;
+  font-size: 12px;
+}
+
+.dw-pakai-wa span {
+  display: block;
+  color: #2563eb;
+  text-decoration: underline;
+}
+
+.dw-hero-dual-wrap[data-mode="warga"] .dw-pakai-wa {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(16px) scale(0.9);
+  transition-delay: 0s;
 }
 
 @media (max-width: 900px) {
   .dw-hero-dual-stage {
+    --geser: 74px;
     width: 330px;
     height: 400px;
     margin-top: 8px;
@@ -300,16 +415,15 @@
     width: 188px;
   }
 
-  .dw-hero-dual-badge {
-    top: -10px;
-    right: 6px;
-    font-size: 11.5px;
-    padding: 8px 12px;
+  .dw-pakai-wa {
+    bottom: 60px;
+    width: 200px;
   }
 }
 
 @media (max-width: 380px) {
   .dw-hero-dual-stage {
+    --geser: 66px;
     width: 292px;
     height: 360px;
   }
@@ -607,6 +721,8 @@
 }
 
 .dw-hero2-title em {
+  display: block;
+  text-wrap: balance;
   font-style: normal;
   color: #fde68a;
 }
@@ -616,7 +732,8 @@
   line-height: 1.65;
   opacity: 0.92;
   max-width: 520px;
-  margin: 0 0 28px;
+  margin: 0 0 18px;
+  text-wrap: balance;
   animation-delay: 0.12s;
 }
 
@@ -628,6 +745,36 @@
   animation-delay: 0.22s;
 }
 
+.dw-ajak-daftar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 18px;
+  padding: 28px 24px 0;
+  text-align: center;
+}
+
+.dw-ajak-daftar p {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.dw-ajak-daftar button {
+  min-height: 48px;
+  padding: 0 22px;
+  border: none;
+  border-radius: 12px;
+  background: #dc2626;
+  color: #fff;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
 .dw-hero2-btn {
   display: inline-flex;
   align-items: center;
@@ -637,6 +784,7 @@
   font-family: inherit;
   font-size: 15px;
   font-weight: 800;
+  text-decoration: none;
   cursor: pointer;
   transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
@@ -652,17 +800,54 @@
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
 }
 
-.dw-hero2-btn-ghost {
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
-  border: 1.5px solid rgba(255, 255, 255, 0.4);
+.dw-hero2-bawah {
+  animation-delay: 0.32s;
 }
 
-.dw-hero2-chips {
+.dw-hero2-fitur {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  animation-delay: 0.32s;
+  gap: 8px;
+  max-width: 540px;
+  margin: 0 0 26px;
+  padding: 0;
+  list-style: none;
+  animation-delay: 0.17s;
+}
+
+.dw-hero2-fitur li {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 13px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.dw-hero2-fitur li:last-child {
+  padding: 0;
+  border-color: #fde68a;
+}
+
+.dw-hero2-fitur a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 13px;
+  position: relative;
+  color: #fde68a;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* Area ketuk lebih besar dari labelnya. */
+.dw-hero2-fitur a::after {
+  content: "";
+  position: absolute;
+  inset: -8px 0;
 }
 
 .dw-hero2-chip {
@@ -865,22 +1050,50 @@
 
 @media (max-width: 860px) {
   .dw-hero2 {
-    padding: 48px 16px 56px;
+    padding: 28px 16px 48px;
     text-align: center;
   }
 
+  /* Di HP: judul, tombol, pilihan pemakai, baru label fitur. */
   .dw-hero2-inner {
-    grid-template-columns: 1fr;
-    gap: 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
   }
 
-  .dw-hero2-lead {
-    margin-left: auto;
-    margin-right: auto;
+  .dw-hero2-teks {
+    display: contents;
+  }
+
+  .dw-hero2-inner .dw-hero-dual-wrap {
+    order: 1;
+    width: 100%;
+  }
+
+  .dw-hero2-bawah {
+    order: 2;
+    margin-top: 12px;
+  }
+
+  .dw-hero2-cta {
+    width: 100%;
+    margin-bottom: 26px;
+  }
+
+  .dw-hero2-fitur {
+    gap: 6px;
+    margin-bottom: 20px;
+  }
+
+  .dw-hero2-fitur li,
+  .dw-hero2-fitur a {
+    min-height: 30px;
+    padding: 0 10px;
+    font-size: 13px;
   }
 
   .dw-hero2-cta,
-  .dw-hero2-chips {
+  .dw-hero2-fitur {
     justify-content: center;
   }
 
@@ -900,7 +1113,28 @@
 
 @media (max-width: 420px) {
   .dw-hero2-btn {
-    flex: 1 1 100%;
+    flex: 1 1 0;
+    padding: 14px 10px;
+    white-space: nowrap;
+  }
+
+  .dw-pakai-pilih button {
+    padding: 0 14px;
+  }
+}
+
+@media (max-width: 400px) {
+  .dw-hero2-sosial {
+    padding: 8px 14px 8px 11px;
+    font-size: 13.5px;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 350px) {
+  .dw-pakai-pilih button {
+    padding: 0 9px;
+    font-size: 14px;
   }
 }
 
@@ -1114,6 +1348,12 @@
   .dw-reveal {
     opacity: 1;
     transform: none;
+    transition: none;
+  }
+
+  .dw-hero-dual-phone,
+  .dw-pakai-ket p,
+  .dw-pakai-wa {
     transition: none;
   }
 
@@ -1614,11 +1854,37 @@
 
   .dw-topbar-toggle {
     display: inline-flex;
+    width: 44px;
+    height: 44px;
   }
 
   .dw-topbar-drawer {
     display: grid;
     gap: 2px;
+  }
+}
+
+/* HP: tombol menu harus selalu terlihat utuh. */
+@media (max-width: 430px) {
+  .dw-topbar-inner {
+    padding: 0 14px;
+    gap: 8px;
+  }
+
+  .dw-topbar-cta {
+    min-height: 44px;
+    padding: 0 16px;
+    font-size: 13px;
+  }
+
+  .dw-topbar-cta-panjang {
+    display: none;
+  }
+}
+
+@media (max-width: 340px) {
+  .dw-topbar-brand {
+    font-size: 17px;
   }
 }
 

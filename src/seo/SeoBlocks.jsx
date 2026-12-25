@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+
 export function SeoTldr({ text, label = 'Jawaban Singkat' }) {
   if (!text) return null;
   return (
@@ -63,7 +65,7 @@ export function SeoComparisonTable({ table }) {
     <div className="seo-table-card">
       {table.caption && <div className="seo-table-caption">{table.caption}</div>}
       <div className="seo-table-wrap">
-        <table className={`seo-comparison-table${table.polos ? ' seo-table-polos' : ''}`}>
+        <table className={`seo-comparison-table${table.polos ? ' seo-table-polos' : ''}${table.headers.length === 2 ? ' seo-table-dua' : ''}`}>
           <thead>
             <tr>
               {table.headers.map((header) => (
@@ -94,10 +96,10 @@ export function SeoFaqSection({ faqs = [], heading = 'Pertanyaan yang Sering Dia
     <section aria-labelledby={id}>
       <h2 id={id}>{heading}</h2>
       <div className="seo-faq-list">
-        {faqs.map(([question, answer]) => (
+        {faqs.map(([question, answer, link]) => (
           <div className="seo-faq-item" key={question}>
             <h3>{question}</h3>
-            <p>{answer}</p>
+            <p>{answer}{link && <> <Link to={`${link.path}/`}>{link.label}</Link></>}</p>
           </div>
         ))}
       </div>

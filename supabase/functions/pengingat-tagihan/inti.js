@@ -44,7 +44,7 @@ async function kirimKomunitas({ db, kirim, today, uji, settings, ringkas }) {
     iuran ? db.ambil('family_groups', 'id,admin_id,anggota', [t]) : [],
     iuran ? db.ambil('arisan', 'id,status,fund_id,round_started_at,participants', [t]) : [],
     iuran ? db.ambil('transaksi', 'id,warga_id,jenis_txn,dana,bulan', [t, ['eq', 'jenis_txn', 'IURAN'], ['eq', 'bulan', today.slice(0, 7)]]) : [],
-    cicilan ? db.ambil('loans', 'id,warga_id,status,jumlah,sisa,tanggal,tanggal_dicairkan,jenis_pelunasan,jumlah_cicilan',
+    cicilan ? db.ambil('loans', 'id,warga_id,status,jumlah,sisa,tanggal,tgl_lunas,tanggal_dicairkan,jenis_pelunasan,jumlah_cicilan',
       [t, ['in', 'status', ['AKTIF', 'TERLAMBAT']]]) : [],
   ]);
   const payments = loans.length

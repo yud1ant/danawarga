@@ -4,7 +4,7 @@
 
 const TGL = '2026-12-25';
 const SYARAT_PAKAI = [
-  'Pembayaran transfer dan QRIS belum diverifikasi otomatis. Warga mengunggah bukti, lalu admin atau bendahara menyetujuinya.',
+  'Pembayaran transfer dan QRIS sengaja tidak diverifikasi otomatis. Warga mengunggah bukti, lalu admin atau bendahara menyetujuinya.',
   'DANAWARGA hanya alat pencatatan. Uang tetap berada di kas atau rekening komunitas.',
 ];
 

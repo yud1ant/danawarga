@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { fmt, fmtDate, todayStr, isLoanAdminFeePaid, stripBatchMarker } from '../utils';
 import useAppStore from '../store/appStore';
 import CustomSelect from './CustomSelect';
@@ -7,6 +8,7 @@ import { getPaymentAmount } from '../lib/kartuPinjaman';
 import { getStatusKunci } from '../lib/kunciPinjaman';
 import { RincianTelat } from './KunciPinjaman';
 import RupiahInput from './RupiahInput';
+import { batasSekaligus, cekTargetUbahSkema } from '../lib/aturanPinjaman';
 import { bungaJatuhTempo, ringkasBunga } from '../lib/bungaPinjaman';
 import { createAdminBatchId } from '../lib/adminMultiPayment';
 import KembaliTutupForm from './KembaliTutupForm';
@@ -38,10 +40,11 @@ const getAdminFeeDue = (loan = {}, settings = {}, payments = [], txns = []) => {
 
 function TolakModal({ judul, onConfirm, onClose }) {
   const [alasan, setAlasan] = useState('');
-  return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.5)', zIndex: 1050, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+  // Di luar jendela detail: backdrop-filter di .modal membuat position fixed ikut tergulung.
+  return createPortal(
+    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.5)', zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
       <KembaliTutupForm onTutup={onClose} />
-      <div style={{ background: '#fff', borderRadius: 16, padding: 20, width: '100%', maxWidth: 360 }}>
+      <div style={{ background: '#fff', borderRadius: 16, padding: 20, width: '100%', maxWidth: 360, maxHeight: '100%', overflowY: 'auto', boxSizing: 'border-box' }}>
         <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 4, color: '#b91c1c' }}>⛔ {judul}</div>
         <div style={{ fontSize: 12, color: '#64748b', marginBottom: 14 }}>Masukkan alasan penolakan.</div>
         <textarea value={alasan} onChange={e => setAlasan(e.target.value)} placeholder="Alasan penolakan..." rows={3}
@@ -51,7 +54,8 @@ function TolakModal({ judul, onConfirm, onClose }) {
           <button className="btn-primary" style={{ background: '#dc2626' }} onClick={() => { if (!alasan.trim()) return alert('Masukkan alasan'); onConfirm(alasan.trim()); }}>Tolak & Simpan</button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
@@ -64,13 +68,16 @@ function RestructureModal({ loan, settings, onConfirm, onClose }) {
     catatan: '',
   });
   const isAngsur = form.jenis_pelunasan === 'angsur';
+  const hariIni = todayStr();
+  const targetError = cekTargetUbahSkema(form, hariIni);
   const maxCicilan = Math.max(1, Number(settings?.pinjaman_max_cicilan) || 12);
   const cicilan = Math.max(1, Number(form.jumlah_cicilan) || 1);
   const saran = isAngsur ? Math.ceil((Number(loan?.sisa) || 0) / cicilan) : Number(loan?.sisa) || 0;
-  return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.5)', zIndex: 1050, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+  // Di luar jendela detail: backdrop-filter di .modal membuat position fixed ikut tergulung.
+  return createPortal(
+    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.5)', zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
       <KembaliTutupForm onTutup={onClose} hitungKlik />
-      <div style={{ background: '#fff', borderRadius: 16, padding: 20, width: '100%', maxWidth: 380 }}>
+      <div style={{ background: '#fff', borderRadius: 16, padding: 20, width: '100%', maxWidth: 380, maxHeight: '100%', overflowY: 'auto', boxSizing: 'border-box' }}>
         <div style={{ fontWeight: 900, fontSize: 15, marginBottom: 4, color: '#0f172a' }}>Ubah Skema Pembayaran</div>
         <div style={{ fontSize: 12, color: '#64748b', marginBottom: 14 }}>Perubahan ini hanya mengatur komitmen pembayaran ke depan. Sisa pinjaman dan riwayat pembayaran tidak diubah.</div>
 
@@ -103,7 +110,16 @@ function RestructureModal({ loan, settings, onConfirm, onClose }) {
 
         <div className="field">
           <label className="lbl">Target Pelunasan</label>
-          <input type="date" value={form.tgl_lunas} onChange={e => setForm(p => ({ ...p, tgl_lunas: e.target.value }))} />
+          <input
+            type="date"
+            value={form.tgl_lunas}
+            min={isAngsur ? undefined : hariIni}
+            max={isAngsur ? undefined : batasSekaligus(hariIni)}
+            onChange={e => setForm(p => ({ ...p, tgl_lunas: e.target.value }))}
+          />
+          {targetError
+            ? <div role="alert" style={{ fontSize: 12, color: '#dc2626', fontWeight: 700, marginTop: 4 }}>{targetError}</div>
+            : !isAngsur && <div style={{ fontSize: 12, color: '#64748b', marginTop: 4 }}>Paling lambat {fmtDate(batasSekaligus(hariIni))}.</div>}
         </div>
 
         <div className="field">
@@ -127,11 +143,13 @@ function RestructureModal({ loan, settings, onConfirm, onClose }) {
           <button className="btn-primary" onClick={() => {
             if (isAngsur && cicilan <= 0) return alert('Masukkan jumlah cicilan');
             if (isAngsur && cicilan > maxCicilan) return alert(`Jumlah cicilan maksimal ${maxCicilan} kali.`);
+            if (targetError) return alert(targetError);
             onConfirm({ ...form, jumlah_cicilan: cicilan });
           }}>Simpan Skema</button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

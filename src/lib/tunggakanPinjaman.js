@@ -1,7 +1,7 @@
 // Jadwal cicilan dan tunggakan pinjaman. Hanya menghitung untuk tampilan; tidak mengubah data.
 // Aturan (ANALISIS-TUNGGAKAN-CICILAN-2026-12-06.md):
 // - jatuh tempo bulanan mulai 1 bulan setelah tanggal cair (atau tanggal pinjaman bila kosong);
-// - angsur: sebanyak jumlah_cicilan; sekaligus: satu kali;
+// - angsur: sebanyak jumlah_cicilan; sekaligus: satu kali, pada target pelunasan yang dipilih (keputusan 25 Des);
 // - nominal per cicilan = jumlah / n, sisa pembulatan masuk cicilan terakhir;
 // - dianggap lewat bila hari ini lebih dari MASA_TENGGANG_HARI setelah jatuh tempo;
 // - cicilan boleh tidak penuh: tiap bulan cukup ada pembayaran berapa pun; sisa harus lunas di cicilan terakhir.
@@ -55,6 +55,15 @@ export const getJumlahJatuhTempo = (loan = {}) => (
   loan.jenis_pelunasan === 'angsur' ? Math.max(1, Math.floor(toAmount(loan.jumlah_cicilan)) || 1) : 1
 );
 
+// Jatuh tempo cicilan ke-n. Sekaligus mengikuti target pelunasan (tgl_lunas); bila kosong atau sudah lewat
+// sebelum dananya cair, dipakai 1 bulan setelah cair supaya warga tidak langsung dianggap telat.
+export const getJatuhTempo = (loan = {}, ke = 1) => {
+  const mulai = getTanggalMulaiCicilan(loan);
+  if (!mulai) return '';
+  const target = loan.jenis_pelunasan === 'angsur' ? '' : dateOnly(loan.tgl_lunas);
+  return target && target >= mulai ? target : addMonths(mulai, ke);
+};
+
 // Status tiap cicilan (§10 analisa: cicilan boleh tidak penuh, yang penting tiap bulan ada pembayaran):
 // - selain cicilan terakhir: dibayar | telat_dibayar | belum | tenggang | mendatang
 // - cicilan terakhir (pelunasan, sisa harus lunas): lunas | lunas_telat | belum | tenggang | mendatang
@@ -102,7 +111,7 @@ export const getJadwalCicilan = (loan = {}, payments = [], today = '') => {
   return Array.from({ length: n }, (_, index) => {
     const ke = index + 1;
     const akhir = ke === n;
-    const jatuhTempo = addMonths(mulai, ke);
+    const jatuhTempo = getJatuhTempo(loan, ke);
     const batas = addDays(jatuhTempo, MASA_TENGGANG_HARI);
     const sejak = batasSebelumnya;
     batasSebelumnya = batas;

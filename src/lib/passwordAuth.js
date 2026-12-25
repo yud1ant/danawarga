@@ -89,6 +89,12 @@ export const superadminResetAdminPassword = (token, tenantId, username) =>
   callRpc('dw_superadmin_reset_admin_password', { p_token: token, p_tenant_id: tenantId, p_username: username });
 
 // ── Saklar pendaftaran komunitas baru (SQL 47). dibuka = null: hanya melihat ──
+// ── Nonaktifkan / aktifkan lagi komunitas (SQL 52); nonaktif kosong = hanya melihat daftar ──
+export const superadminNonaktif = (token, ids = null, nonaktif = null, alasan = null) =>
+  callRpc('dw_superadmin_nonaktif', { p_token: token, p_ids: ids, p_nonaktif: nonaktif, p_alasan: alasan });
+
+export const komunitasDitutup = (ids) => callRpc('dw_komunitas_ditutup', { p_ids: ids });
+
 export const superadminPendaftaran = (token, dibuka = null, pesan = null) =>
   callRpc('dw_superadmin_pendaftaran', { p_token: token, p_dibuka: dibuka, p_pesan: pesan });
 

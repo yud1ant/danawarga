@@ -114,6 +114,12 @@ const addDays = (dateStr, days) => {
 };
 const getTanggalMulaiCicilan = (loan = {}) => dateOnly(loan.tanggal_dicairkan) || dateOnly(loan.tanggal);
 const getJumlahJatuhTempo = (loan = {}) => loan.jenis_pelunasan === "angsur" ? Math.max(1, Math.floor(toAmount(loan.jumlah_cicilan)) || 1) : 1;
+const getJatuhTempo = (loan = {}, ke = 1) => {
+	const mulai = getTanggalMulaiCicilan(loan);
+	if (!mulai) return "";
+	const target = loan.jenis_pelunasan === "angsur" ? "" : dateOnly(loan.tgl_lunas);
+	return target && target >= mulai ? target : addMonths(mulai, ke);
+};
 const getJadwalCicilan = (loan = {}, payments = [], today = "") => {
 	const mulai = getTanggalMulaiCicilan(loan);
 	const hariIni = dateOnly(today);
@@ -156,7 +162,7 @@ const getJadwalCicilan = (loan = {}, payments = [], today = "") => {
 	return Array.from({ length: n }, (_, index) => {
 		const ke = index + 1;
 		const akhir = ke === n;
-		const jatuhTempo = addMonths(mulai, ke);
+		const jatuhTempo = getJatuhTempo(loan, ke);
 		const batas = addDays(jatuhTempo, 3);
 		const sejak = batasSebelumnya;
 		batasSebelumnya = batas;
@@ -398,7 +404,7 @@ async function kirimKomunitas({ db, kirim, today, uji, settings, ringkas }) {
 				today.slice(0, 7)
 			]
 		]) : [],
-		cicilan ? db.ambil("loans", "id,warga_id,status,jumlah,sisa,tanggal,tanggal_dicairkan,jenis_pelunasan,jumlah_cicilan", [t, [
+		cicilan ? db.ambil("loans", "id,warga_id,status,jumlah,sisa,tanggal,tgl_lunas,tanggal_dicairkan,jenis_pelunasan,jumlah_cicilan", [t, [
 			"in",
 			"status",
 			["AKTIF", "TERLAMBAT"]

@@ -1,5 +1,6 @@
 ﻿import { useEffect, useMemo, useState } from 'react';
 import KembaliTutup from '../components/KembaliTutup';
+import HeroPakai from '../components/HeroPakai';
 import PanduanPasangIos from '../components/PanduanPasangIos';
 import { isIos } from '../lib/pasangIos';
 import { Link, useNavigate } from 'react-router-dom';
@@ -10,6 +11,8 @@ import { HOME_COMPARISON_TABLE, INTRO_VIDEO, LANDING_FAQS, YOUTUBE_CHANNEL_URL }
 import { useSeoHead } from '../seo/useSeoHead';
 import RegisterTermsModal from '../components/RegisterTermsModal';
 import './LandingPage.css';
+
+const HERO_FITUR = ['Iuran', 'Kas', 'Cash/QRIS/transfer', 'Tunggakan', 'Arisan', 'Simpan pinjam', 'Keuangan pribadi', 'Data warga', 'Buku tamu', 'Inventaris', 'Laporan PDF', 'Android & iPhone'];
 
 function IconWrap({ children, size = 28, tone = 'red' }) {
   const background = tone === 'blue' ? '#eff6ff' : '#fef2f2';
@@ -535,7 +538,7 @@ export default function LandingPage() {
                 scrollToInstall();
               }}
             >
-              Download / Install
+              <span className="dw-topbar-cta-panjang">Download / </span>Install
             </button>
             <button
               type="button"
@@ -576,7 +579,7 @@ export default function LandingPage() {
 
       <section className="dw-hero2">
         <div className="dw-hero2-inner">
-          <div>
+          <div className="dw-hero2-teks">
             <p className="dw-hero-item dw-hero2-sosial">
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 4.5 6.7 4.5c2.2 0 4 1.2 5.3 3 1.3-1.8 3.1-3 5.3-3 3.7 0 5.8 3.8 4.3 7.3C19.5 16.4 12 21 12 21Z" /></svg>
               Proyek sosial Indonesia, 100% gratis
@@ -586,57 +589,28 @@ export default function LandingPage() {
               <em>tanpa ribet, tanpa biaya.</em>
             </h1>
             <p className="dw-hero-item dw-hero2-lead">
-              Aplikasi iuran online gratis untuk RT/RW dan komunitas di Indonesia. Catat iuran warga bulanan, kas masuk-keluar, tunggakan, pembayaran QRIS/transfer, arisan, sampai simpan pinjam dari HP Android &amp; iPhone.
+              Aplikasi iuran warga online gratis untuk RT/RW dan komunitas. Semua urusan warga dalam satu aplikasi.
             </p>
+            <ul className="dw-hero-item dw-hero2-fitur" aria-label="Fitur DANAWARGA">
+              {HERO_FITUR.map(nama => <li key={nama}>{nama}</li>)}
+              <li>
+                <a href="#fitur" onClick={e => handleNavJump(e, '#fitur')}>+ fitur lainnya</a>
+              </li>
+            </ul>
             <div className="dw-hero-item dw-hero2-cta">
-              <button type="button" className="dw-hero2-btn dw-hero2-btn-primary" onClick={handleRegisterIntent}>
-                Daftar
-              </button>
-              <button type="button" className="dw-hero2-btn dw-hero2-btn-ghost" onClick={scrollToDemo}>
-                Login/Demo
+              <button type="button" className="dw-hero2-btn dw-hero2-btn-primary" onClick={scrollToDemo}>
+                Coba Sekarang
               </button>
             </div>
-            <div className="dw-hero-item dw-hero2-chips">
+            <div className="dw-hero-item dw-hero2-bawah">
               <span className="dw-hero2-chip dw-hero2-chip-warn">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 7v6M12 17h.01" /></svg>
                 Bukan aplikasi Pinjol
               </span>
-              <span className="dw-hero2-chip">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
-                Tanpa instalasi rumit
-              </span>
-              <span className="dw-hero2-chip">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
-                Tidak perlu langganan bulanan
-              </span>
             </div>
           </div>
 
-          <div className="dw-hero-item dw-hero-dual-wrap">
-            <div className="dw-hero-dual-stage">
-              <div className="dw-hero-dual-phone dw-hero-dual-back">
-                <img
-                  src="/screenshots/dashboard-admin-kas-rt.png"
-                  alt="Tampilan Dashboard Admin DANAWARGA"
-                  width="390"
-                  height="820"
-                />
-              </div>
-              <div className="dw-hero-dual-phone dw-hero-dual-front">
-                <img
-                  src="/screenshots/beranda-iuran-warga.png"
-                  alt="Tampilan Beranda Warga DANAWARGA"
-                  width="390"
-                  height="820"
-                  fetchPriority="high"
-                />
-              </div>
-              <div className="dw-hero2-float dw-hero-dual-badge">
-                <span style={{ background: '#fef3c7' }}>⭐</span>
-                Mode Admin &amp; Warga
-              </div>
-            </div>
-          </div>
+          <HeroPakai />
         </div>
       </section>
 
@@ -752,6 +726,10 @@ export default function LandingPage() {
           >
             ›
           </button>
+        </div>
+        <div className="dw-ajak-daftar">
+          <p>Sudah cocok untuk lingkungan Anda?</p>
+          <button type="button" onClick={handleRegisterIntent}>Daftarkan Komunitas</button>
         </div>
       </section>
 
@@ -898,7 +876,7 @@ export default function LandingPage() {
             </p>
           </div>
           <div style={{ display: 'grid', gap: 12 }}>
-            {LANDING_FAQS.map(([question, answer]) => (
+            {LANDING_FAQS.map(([question, answer, link]) => (
               <details
                 key={question}
                 style={{
@@ -912,7 +890,7 @@ export default function LandingPage() {
                   {question}
                 </summary>
                 <p style={{ margin: '10px 0 0', fontSize: 13.5, lineHeight: 1.7, color: '#475569' }}>
-                  {answer}
+                  {answer}{link && <> <Link to={`${link.path}/`} style={{ color: '#be123c', fontWeight: 700 }}>{link.label}</Link></>}
                 </p>
               </details>
             ))}

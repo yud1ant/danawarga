@@ -5,6 +5,7 @@ import useAppStore from './store/appStore';
 import { initSupabase } from './lib/supabaseInit';
 import PwaUpdatePrompt from './components/PwaUpdatePrompt';
 import ForceUpdateGate from './components/ForceUpdateGate';
+import GerbangKomunitas from './components/GerbangKomunitas';
 import { bacaTujuan, stateTujuan, tujuanDariLokasi } from './lib/tujuanLogin';
 
 // Layouts
@@ -26,6 +27,7 @@ const KebijakanPrivasiPage = lazy(() => import('./pages/SeoPillarPages').then(m 
 const SeoPindahDigitalPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoPindahDigitalPage })));
 const SeoKelolaSimpanPinjamPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoKelolaSimpanPinjamPage })));
 const SeoKeamananPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoKeamananPage })));
+const SeoVerifikasiPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoVerifikasiPage })));
 const SeoLaporTamuPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoLaporTamuPage })));
 const SeoPengurusSajaPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoPengurusSajaPage })));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
@@ -313,6 +315,7 @@ export default function App() {
         <Route path="/cara-pindah-catatan-manual-ke-digital" element={<SeoPindahDigitalPage />} />
         <Route path="/mengelola-simpan-pinjam-warga-rt" element={<SeoKelolaSimpanPinjamPage />} />
         <Route path="/aplikasi-iuran-warga-rt-yang-aman" element={<SeoKeamananPage />} />
+        <Route path="/perlukah-verifikasi-pembayaran-iuran-rt-otomatis" element={<SeoVerifikasiPage />} />
         <Route path="/aplikasi-lapor-tamu-rt" element={<SeoLaporTamuPage />} />
         <Route path="/aplikasi-kas-rt-tanpa-warga-pakai-aplikasi" element={<SeoPengurusSajaPage />} />
         <Route path="/about" element={<AboutPage />} />
@@ -342,7 +345,7 @@ export default function App() {
         <Route path="/hub" element={<ProtectedRoute><HubPage /></ProtectedRoute>} />
 
         {/* Protected — pakai AppLayout */}
-        <Route path="/" element={<ProtectedRoute publik={{ '/syarat-ketentuan': <SyaratKetentuanPage publik /> }}><AppLayout /></ProtectedRoute>}>
+        <Route path="/" element={<ProtectedRoute publik={{ '/syarat-ketentuan': <SyaratKetentuanPage publik /> }}><GerbangKomunitas><AppLayout /></GerbangKomunitas></ProtectedRoute>}>
           <Route path="home" element={<HomePage />} />
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="transaksi" element={<TransaksiPage />} />

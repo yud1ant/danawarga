@@ -54,7 +54,7 @@ function SeoPillarArticle({ path, primaryCta, secondaryCta, audience, topic }) {
         <nav className="seo-article-nav" aria-label="Navigasi artikel">
           <Link to="/" className="seo-brand">
             <img src={LOGO_SRC} alt="Logo DANAWARGA" />
-            <span>{BRAND_NAME}</span>
+            <span>{BRAND_NAME} <small>Aplikasi iuran warga</small></span>
           </Link>
           <div className="seo-nav-actions">
             <Link to="/download-aplikasi-rt/">Download App</Link>
@@ -65,6 +65,7 @@ function SeoPillarArticle({ path, primaryCta, secondaryCta, audience, topic }) {
         <section className="seo-hero-content">
           <p className="seo-eyebrow">{page.eyebrow}</p>
           <h1>{page.title}</h1>
+          {page.tagline && <p className="seo-tagline">{page.tagline}</p>}
           <p className="seo-lead">{page.description}</p>
           <div className="seo-hero-cta">
             <Link to={primaryCta.to} className="seo-button seo-button-primary">
@@ -535,6 +536,18 @@ export function SeoLaporTamuPage() {
       audience="Pengurus RT/RW dan warga yang menerima tamu"
       primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
       secondaryCta={{ to: '/aplikasi-data-warga-rt-digital/', label: 'Data Warga Digital' }}
+    />
+  );
+}
+
+export function SeoVerifikasiPage() {
+  return (
+    <SeoPillarArticle
+      path="/perlukah-verifikasi-pembayaran-iuran-rt-otomatis"
+      topic="Verifikasi pembayaran iuran dan peran bendahara"
+      audience="Pengurus RT/RW dan warga"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/aplikasi-kas-rt-tanpa-warga-pakai-aplikasi/', label: 'Untuk Pengurus Saja' }}
     />
   );
 }

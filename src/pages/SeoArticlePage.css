@@ -48,6 +48,16 @@
   background: #fff;
 }
 
+.seo-brand span {
+  line-height: 1.2;
+}
+
+.seo-brand small {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .seo-nav-actions {
   gap: 10px;
   flex-shrink: 0;
@@ -90,6 +100,15 @@
   letter-spacing: 0;
   font-weight: 950;
   overflow-wrap: anywhere;
+}
+
+.seo-tagline {
+  max-width: 760px;
+  margin: 16px auto 0;
+  color: #fde68a;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.4;
 }
 
 .seo-lead {
@@ -294,6 +313,11 @@
   border-collapse: collapse;
   font-size: 14px;
   min-width: 560px;
+}
+
+.seo-comparison-table.seo-table-dua {
+  min-width: 0;
+  table-layout: fixed;
 }
 
 .seo-comparison-table caption {

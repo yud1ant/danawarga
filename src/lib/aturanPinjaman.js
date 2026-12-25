@@ -1,5 +1,7 @@
 // Aturan pengajuan pinjaman (Setting → Aturan pinjaman). Hanya pengecekan saat MENGAJUKAN pinjaman
 // baru: tidak mengubah pinjaman berjalan, saldo, atau transaksi. Nilai kosong/0 = tidak dibatasi.
+import { addDays } from './tunggakanPinjaman.js';
+
 const num = v => Math.max(0, Math.floor(Number(v) || 0));
 
 export const isPenjaminWajib = settings => settings?.pinjaman_wajib_penjamin !== false;
@@ -31,3 +33,25 @@ export function cekJumlahPinjaman(jumlah, settings, { saldoTabungan = 0, fmt = v
   }
   return null;
 }
+
+// Pinjaman "Sekaligus" khusus jangka pendek; yang lebih lama memakai Cicilan.
+export const MAKS_HARI_SEKALIGUS = 30;
+
+export const batasSekaligus = (tanggal) => addDays(tanggal, MAKS_HARI_SEKALIGUS);
+
+// '' = boleh. Selain itu: pesan untuk pengisi form.
+export const cekTargetSekaligus = ({ jenis_pelunasan, tanggal, tgl_lunas } = {}) => (
+  jenis_pelunasan === 'sekaligus' && tanggal && tgl_lunas && tgl_lunas > batasSekaligus(tanggal)
+    ? `Pinjaman sekaligus maksimal ${MAKS_HARI_SEKALIGUS} hari. Kalau perlu lebih lama, pilih Cicilan.`
+    : ''
+);
+
+// Ubah skema pinjaman yang sudah berjalan menjadi sekali lunas: dihitung dari hari perubahan.
+export const cekTargetUbahSkema = ({ jenis_pelunasan, tgl_lunas } = {}, hariIni) => {
+  if (jenis_pelunasan === 'angsur') return '';
+  if (!tgl_lunas) return 'Masukkan target pelunasan.';
+  if (tgl_lunas < hariIni) return 'Target pelunasan sudah lewat. Pilih mulai hari ini.';
+  return tgl_lunas > batasSekaligus(hariIni)
+    ? `Sekali lunas maksimal ${MAKS_HARI_SEKALIGUS} hari dari hari ini. Kalau perlu lebih lama, pilih Diangsur.`
+    : '';
+};
