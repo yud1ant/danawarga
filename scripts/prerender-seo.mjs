@@ -14,11 +14,13 @@ import {
   YOUTUBE_CHANNEL_URL,
   buildArticleGraph,
   buildHomeGraph,
+  gambarArtikel,
   getSeoPage,
   pageHref,
   pageUrl,
 } from '../src/seo/seoCatalog.js';
 import { daftarPanduan } from '../src/seo/panduan.js';
+import { ambilIsiHalamanLama } from './isi-halaman-lama.mjs';
 
 const ROOT_DIR = process.cwd();
 const DIST_DIR = path.join(ROOT_DIR, 'dist');
@@ -42,7 +44,28 @@ function escapeXml(value = '') {
     .replaceAll("'", '&apos;');
 }
 
-function renderSemanticBody(page) {
+const FOOTER_HTML =
+    `<footer style="margin-top:32px;padding-top:16px;border-top:1px solid #e2e8f0;font-size:13px;color:#64748b">` +
+      `<p>${escapeHtml(BRAND_NAME)} — Aplikasi iuran RT gratis berbasis web (PWA). Kontak: <a href="mailto:${escapeHtml(CONTACT_EMAIL)}">${escapeHtml(CONTACT_EMAIL)}</a>.</p>` +
+      `</footer>`;
+
+function renderUnduhan(unduhan) {
+  if (!unduhan?.berkas?.length) return '';
+  return (
+    `<section style="border:1px solid #bbf7d0;background:#f0fdf4;border-radius:12px;padding:16px;margin:0 0 24px">` +
+    `<h2 style="font-size:20px;margin:0 0 8px">${escapeHtml(unduhan.judul)}</h2><p>${escapeHtml(unduhan.isi)}</p><ul>` +
+    unduhan.berkas.map(b => `<li><a href="${escapeHtml(b.path)}" download>${escapeHtml(b.label)}</a></li>`).join('') +
+    `</ul></section>`
+  );
+}
+
+function renderGambar(gambar = []) {
+  return gambar.map(g =>
+    `<figure style="margin:18px 0"><img src="${escapeHtml(g.path)}" alt="${escapeHtml(g.alt)}" width="${g.lebar}" height="${g.tinggi}" loading="lazy" style="display:block;width:100%;max-width:${g.hp ? 300 : g.lebar}px;height:auto" />` +
+    `<figcaption>${escapeHtml(g.keterangan)}</figcaption></figure>`).join('');
+}
+
+function renderSemanticBody(page, isiLama) {
   const isHome = page.path === '/';
   const heading = page.h1 || page.title;
   const parts = [];
@@ -100,6 +123,11 @@ function renderSemanticBody(page) {
     parts.push(`</header>`);
   }
 
+  if (isiLama) {
+    parts.push(isiLama, FOOTER_HTML, '</main>');
+    return parts.join('');
+  }
+
   if (page.tldr) {
     parts.push(
       `<aside aria-label="${escapeHtml(page.labelRingkasan || 'Jawaban singkat')}" style="border-left:4px solid #dc2626;background:#fef2f2;padding:14px 16px;border-radius:8px;margin:0 0 24px">` +
@@ -107,6 +135,8 @@ function renderSemanticBody(page) {
         `</aside>`,
     );
   }
+
+  parts.push(renderUnduhan(page.unduhan));
 
   if (Array.isArray(page.sections)) {
     for (const section of page.sections) {
@@ -124,6 +154,7 @@ function renderSemanticBody(page) {
         parts.push(`<ol>${section.steps.map(s => `<li>${escapeHtml(s)}</li>`).join('')}</ol>`);
       }
       if (section.catatan) parts.push(`<p>${escapeHtml(section.catatan)}</p>`);
+      parts.push(renderGambar(section.gambar), renderUnduhan(section.unduhan));
       if (Array.isArray(section.quoteBoxes)) {
         for (const box of section.quoteBoxes) {
           parts.push(
@@ -191,6 +222,11 @@ function renderSemanticBody(page) {
     parts.push(`</section>`);
   }
 
+  if (page.sumber?.length) {
+    parts.push(`<section><h2>Sumber</h2><ul>${page.sumber.map(x => `<li><a href="${escapeHtml(x.url)}" rel="noopener noreferrer">${escapeHtml(x.judul)}</a></li>`).join('')}</ul></section>`);
+  }
+  if (page.catatanAkhir) parts.push(`<p>${escapeHtml(page.catatanAkhir)}</p>`);
+
   const related = (page.related || [])
     .map(relPath => getSeoPage(relPath))
     .filter(Boolean);
@@ -202,11 +238,7 @@ function renderSemanticBody(page) {
     parts.push(`</ul></section>`);
   }
 
-  parts.push(
-    `<footer style="margin-top:32px;padding-top:16px;border-top:1px solid #e2e8f0;font-size:13px;color:#64748b">` +
-      `<p>${escapeHtml(BRAND_NAME)} — Aplikasi iuran RT gratis berbasis web (PWA). Kontak: <a href="mailto:${escapeHtml(CONTACT_EMAIL)}">${escapeHtml(CONTACT_EMAIL)}</a>.</p>` +
-      `</footer>`,
-  );
+  parts.push(FOOTER_HTML);
   parts.push(isHome ? `</main></div>` : `</main>`);
   return parts.join('');
 }
@@ -218,11 +250,11 @@ function replaceOrInsertTag(html, regex, replacement) {
   return html.replace('</head>', `    ${replacement}\n  </head>`);
 }
 
-function injectPageSeo(templateHtml, page) {
+function injectPageSeo(templateHtml, page, isiLama) {
   const canonicalUrl = pageUrl(page.path);
   const ogType = page.type || 'article';
   const jsonLd = JSON.stringify(page.path === '/' ? buildHomeGraph() : buildArticleGraph(page));
-  const semanticHtml = renderSemanticBody(page);
+  const semanticHtml = renderSemanticBody(page, isiLama);
 
   let html = templateHtml;
   html = replaceOrInsertTag(
@@ -305,7 +337,7 @@ function injectPageSeo(templateHtml, page) {
   // membaca seluruh isi halaman; React createRoot().render() akan menggantinya mulus di browser.
   html = html.replace(
     /<div id="root"><\/div>/i,
-    `<div id="root">${semanticHtml}</div>`,
+    () => `<div id="root">${semanticHtml}</div>`,
   );
 
   return html;
@@ -321,6 +353,9 @@ function buildSitemapXml() {
       `    <changefreq>${escapeXml(page.changefreq || 'monthly')}</changefreq>`,
       `    <priority>${escapeXml(page.priority || '0.7')}</priority>`,
     ];
+    for (const g of gambarArtikel(page)) {
+      lines.push('    <image:image>', `      <image:loc>${escapeXml(`${SITE_URL}${g.path}`)}</image:loc>`, '    </image:image>');
+    }
     if (page.path === '/') {
       for (const shot of APP_SCREENSHOTS) {
         lines.push('    <image:image>');
@@ -378,16 +413,22 @@ function buildLlmsTxt() {
   return lines.join('\n');
 }
 
-function main() {
+async function main() {
   const templatePath = path.join(DIST_DIR, 'index.html');
   if (!existsSync(templatePath)) {
     throw new Error(`Template tidak ditemukan: ${templatePath}. Jalankan vite build dulu.`);
   }
   const templateHtml = readFileSync(templatePath, 'utf8');
 
+  // Kalau gagal, halaman tetap dibuat dari ringkasan katalog supaya rilis tidak terhenti.
+  const isiLama = await ambilIsiHalamanLama().catch((error) => {
+    console.warn('[SEO Prerender] PERINGATAN: isi halaman lama gagal dirender, memakai ringkasan katalog.', error);
+    return new Map();
+  });
+
   const count = SEO_PAGES.length;
   for (const page of SEO_PAGES) {
-    const rendered = injectPageSeo(templateHtml, page);
+    const rendered = injectPageSeo(templateHtml, page, isiLama.get(page.path));
     if (page.path === '/') {
       writeFileSync(path.join(DIST_DIR, 'index.html'), rendered, 'utf8');
     } else {
@@ -472,4 +513,4 @@ function main() {
   console.log(`[SEO Prerender] Berhasil membuat ${count} halaman statis, sitemap.xml, dan llms.txt.`);
 }
 
-main();
+await main();

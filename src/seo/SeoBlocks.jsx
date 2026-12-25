@@ -8,6 +8,55 @@ export function SeoTldr({ text, label = 'Jawaban Singkat' }) {
   );
 }
 
+export function SeoUnduhan({ unduhan, id = 'unduhan' }) {
+  if (!unduhan?.berkas?.length) return null;
+  return (
+    <section className="seo-tool-card seo-download-card" aria-labelledby={id}>
+      <div className="seo-tool-eyebrow">Unduh Gratis</div>
+      <h2 id={id}>{unduhan.judul}</h2>
+      <p className="seo-tool-desc">{unduhan.isi}</p>
+      <div className="seo-tool-actions">
+        {unduhan.berkas.map((berkas, i) => (
+          <a
+            key={berkas.path}
+            href={berkas.path}
+            download={berkas.path.split('/').pop()}
+            className={`seo-button ${i === 0 ? 'seo-button-primary' : 'seo-button-secondary'}`}
+          >
+            {berkas.label}
+          </a>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function SeoGambar({ gambar = [] }) {
+  return gambar.map((g) => (
+    <figure className={`seo-gambar${g.hp ? ' seo-gambar-hp' : ''}`} key={g.path}>
+      <img src={g.path} alt={g.alt} width={g.lebar} height={g.tinggi} loading="lazy" decoding="async" />
+      <figcaption>{g.keterangan}</figcaption>
+    </figure>
+  ));
+}
+
+export function SeoSumber({ sumber = [], catatan }) {
+  if (!sumber.length && !catatan) return null;
+  return (
+    <section className="seo-sumber">
+      {sumber.length > 0 && (
+        <>
+          <h2>Sumber</h2>
+          <ul>
+            {sumber.map((s) => <li key={s.url}><a href={s.url} target="_blank" rel="noopener noreferrer">{s.judul}</a></li>)}
+          </ul>
+        </>
+      )}
+      {catatan && <p>{catatan}</p>}
+    </section>
+  );
+}
+
 export function SeoComparisonTable({ table }) {
   if (!table?.headers?.length || !table?.rows?.length) return null;
   return (

@@ -17,6 +17,7 @@ import { MASA_TENGGANG_HARI } from '../lib/tunggakanPinjaman';
 import { DEFAULT_BATAS_CASH_PINJAMAN, getBatasCashPinjaman } from '../lib/batasCashPinjaman';
 import RupiahInput from '../components/RupiahInput';
 import PengurusSection from '../components/PengurusSection';
+import PeringatanNominalIuran from '../components/PeringatanNominalIuran';
 import { PengingatForm } from '../components/PengingatOtomatis';
 import { ringkasanPengingat } from '../lib/pengingatTagihan';
 import usePengingatSiap from '../lib/usePengingatSiap';
@@ -1147,6 +1148,7 @@ function SettingsForm() {
                     </div>
                     <button className="btn-sm" style={{ background: '#fee2e2', color: '#b91c1c', height: 44, padding: '0 16px', fontWeight: 700 }} onClick={() => removeItem(setJenisIuran, i)}>Hapus Iuran</button>
                   </div>
+                  <PeringatanNominalIuran jenis={j} sebutan={f.sebutan_anggota} />
 
                   {/* Hanya bila ada data keluarga atau setelannya bukan bawaan (ANALISIS-MODE-KELUARGA). */}
                   {showIuranFamilyScope(j, familyGroups) && (

@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom';
 import { BRAND_NAME, LOGO_SRC } from '../constants';
 import { getSeoPage, pageHref } from '../seo/seoCatalog';
 import { useSeoHead } from '../seo/useSeoHead';
-import { SeoComparisonTable, SeoFaqSection, SeoTldr } from '../seo/SeoBlocks';
-import { ArisanCalculator, ExcelTemplateDownload, WaMessageGenerator } from '../seo/SeoTools';
+import { SeoComparisonTable, SeoFaqSection, SeoGambar, SeoSumber, SeoTldr, SeoUnduhan } from '../seo/SeoBlocks';
+import { ArisanCalculator, WaMessageGenerator } from '../seo/SeoTools';
 import './SeoArticlePage.css';
 
 function SeoQuoteBoxes({ boxes = [] }) {
@@ -99,6 +99,7 @@ function SeoPillarArticle({ path, primaryCta, secondaryCta, audience, topic }) {
 
         <div className="seo-article-content">
           <SeoTldr text={page.tldr} label={page.labelRingkasan} />
+          <SeoUnduhan unduhan={page.unduhan} id={`${path.slice(1)}-unduhan`} />
 
           {page.sections?.map((section) => (
             <section key={section.heading}>
@@ -118,6 +119,8 @@ function SeoPillarArticle({ path, primaryCta, secondaryCta, audience, topic }) {
                 </ol>
               )}
               {section.catatan && <p>{section.catatan}</p>}
+              {section.gambar && <SeoGambar gambar={section.gambar} />}
+              <SeoUnduhan unduhan={section.unduhan} />
               {section.quoteBoxes && <SeoQuoteBoxes boxes={section.quoteBoxes} />}
             </section>
           ))}
@@ -126,9 +129,9 @@ function SeoPillarArticle({ path, primaryCta, secondaryCta, audience, topic }) {
 
           {path === '/contoh-pesan-tagih-iuran-rt-wa' && <WaMessageGenerator />}
           {path === '/aplikasi-kocok-arisan-online' && <ArisanCalculator />}
-          {path === '/contoh-laporan-kas-rt-bulanan' && <ExcelTemplateDownload />}
 
           <SeoFaqSection faqs={page.faqs} id={`${path.slice(1)}-faq`} />
+          <SeoSumber sumber={page.sumber} catatan={page.catatanAkhir} />
 
           {!page.tanpaCta && (
             <section className="seo-cta-panel">
@@ -508,6 +511,66 @@ export function SeoPindahDigitalPage() {
       audience="Pengurus dan bendahara yang masih memakai catatan manual"
       primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
       secondaryCta={{ to: '/panduan-migrasi-excel-ke-danawarga/', label: 'Panduan dari Excel' }}
+    />
+  );
+}
+
+export function SeoKartuIuranPage() {
+  return (
+    <SeoPillarArticle
+      path="/contoh-kartu-iuran-rt"
+      topic="Kartu iuran bulanan, sampah, dan kematian"
+      audience="Bendahara, koordinator, dan pengurus RT"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/aplikasi-iuran-bulanan-warga/', label: 'Lihat Iuran di Aplikasi' }}
+    />
+  );
+}
+
+export function SeoSuratEdaranIuranPage() {
+  return (
+    <SeoPillarArticle
+      path="/contoh-surat-edaran-iuran-rt"
+      topic="Surat edaran iuran, kenaikan iuran, dan undangan musyawarah"
+      audience="Ketua, sekretaris, dan bendahara RT"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/iuran-rt-wajib-atau-pungli/', label: 'Aturan Iuran RT' }}
+    />
+  );
+}
+
+export function SeoIuranPungliPage() {
+  return (
+    <SeoPillarArticle
+      path="/iuran-rt-wajib-atau-pungli"
+      topic="Dasar iuran RT, hak warga, dan cara menetapkannya"
+      audience="Warga dan pengurus RT"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/contoh-surat-edaran-iuran-rt/', label: 'Contoh Surat Edaran' }}
+    />
+  );
+}
+
+export function SeoKasKarangTarunaPage() {
+  return (
+    <SeoPillarArticle
+      path="/buku-kas-karang-taruna"
+      topic="Buku kas, rekap, dan laporan kegiatan karang taruna"
+      audience="Ketua, bendahara, dan panitia karang taruna"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/contoh-laporan-kas-rt-bulanan/', label: 'Contoh Laporan Kas RT' }}
+    />
+  );
+}
+
+export function SeoKasKelasPage() {
+  return (
+    <SeoPillarArticle
+      path="/buku-kas-kelas"
+      topic="Setoran mingguan, buku kas, dan laporan kas kelas"
+      audience="Bendahara kelas, wali kelas, dan orang tua"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/buku-kas-karang-taruna/', label: 'Buku Kas Karang Taruna' }}
     />
   );
 }

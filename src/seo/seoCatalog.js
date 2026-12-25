@@ -1,4 +1,5 @@
 import { CONTACT_EMAIL } from '../lib/kontak.js';
+import { ARTIKEL_UNDUHAN, GAMBAR } from './artikelUnduhan.js';
 
 // Sumber tunggal metadata SEO, GEO, dan konten prerender untuk semua halaman publik DANAWARGA.
 // Modul JS murni (tanpa import React/CSS) agar bisa dipakai bersama oleh:
@@ -209,8 +210,14 @@ export function buildFaqSchema(faqs = []) {
   };
 }
 
+// Gambar pertama di isi artikel; dipakai di data terstruktur dan sitemap.
+export function gambarArtikel(entry) {
+  return (entry?.sections || []).flatMap(section => section.gambar || []);
+}
+
 export function buildArticleGraph(entry) {
   const url = pageUrl(entry.path);
+  const gambar = gambarArtikel(entry).map(g => `${SITE_URL}${g.path}`);
   const graph = [
     {
       '@type': entry.schemaType || 'Article',
@@ -219,7 +226,7 @@ export function buildArticleGraph(entry) {
       description: entry.description,
       url,
       mainEntityOfPage: url,
-      image: OG_IMAGE_URL,
+      image: gambar.length ? gambar : OG_IMAGE_URL,
       inLanguage: 'id-ID',
       datePublished: entry.datePublished || '2026-05-11',
       dateModified: entry.dateModified || DEFAULT_DATE_MODIFIED,
@@ -402,6 +409,8 @@ export const SEO_PAGES = [
       ],
     ],
     related: [
+      '/contoh-kartu-iuran-rt',
+      '/contoh-surat-edaran-iuran-rt',
       '/aplikasi-pengingat-tagihan-iuran-otomatis',
       '/aplikasi-iuran-kas-rt-rw',
       '/aplikasi-manajemen-iuran-warga',
@@ -656,20 +665,29 @@ export const SEO_PAGES = [
     path: '/contoh-laporan-kas-rt-bulanan',
     group: 'Panduan',
     type: 'article',
-    title: 'Contoh Laporan Kas RT Bulanan & Format PDF untuk Bendahara RT',
+    title: 'Contoh Laporan Kas RT Bulanan & Tahunan (Excel)',
     shortTitle: 'Contoh Laporan Kas RT Bulanan',
     description:
-      'Contoh laporan kas RT bulanan rapi lengkap dengan tabel transaksi, saldo awal-akhir, dan cara membuatnya otomatis di aplikasi bendahara RT gratis.',
+      'Contoh laporan kas RT bulanan dan rekap tahunan. Unduh format Excel gratis dengan saldo otomatis, tabel transaksi, dan cek selisih kas.',
     datePublished: DEFAULT_DATE_MODIFIED,
-    dateModified: DEFAULT_DATE_MODIFIED,
+    dateModified: '2026-12-25',
     changefreq: 'weekly',
     priority: '0.85',
     eyebrow: 'Template & Aplikasi Bendahara RT',
     tldr:
       'Laporan kas RT bulanan yang baik minimal memuat 6 komponen: periode laporan, saldo awal bulan, rincian pemasukan (dipisah per jenis iuran/donasi), rincian pengeluaran beserta bukti, saldo akhir per pos kas, serta rekap status iuran warga. Dengan aplikasi bendahara RT gratis seperti DANAWARGA, laporan ini dapat dicetak otomatis ke PDF bertanda tangan QR.',
+    unduhan: {
+      judul: 'Unduh Laporan Kas RT (Excel)',
+      isi: 'Berkas laporan berisi contoh yang sudah terisi, lembar bulanan kosong, dan rekap 12 bulan. Template buku kas cocok kalau Anda juga ingin rekap iuran per warga.',
+      berkas: [
+        { path: '/unduhan/contoh-laporan-kas-rt-bulanan.xlsx', label: 'Unduh Laporan Kas (.xlsx)' },
+        { path: '/template-buku-kas-rt-danawarga.xlsx', label: 'Unduh Buku Kas (.xlsx)' },
+      ],
+    },
     sections: [
       {
         heading: '6 Komponen Wajib dalam Laporan Kas RT Bulanan',
+        gambar: [GAMBAR.laporanKas],
         bullets: [
           'Judul & periode laporan (misalnya Laporan Keuangan RT 08 RW 04 — November 2026).',
           'Saldo awal per pos kas (Kas RT, Keamanan, Kebersihan, Dana Sosial, atau Arisan).',
@@ -681,6 +699,7 @@ export const SEO_PAGES = [
       },
       {
         heading: 'Tips agar Laporan Kas RT Dipercaya Warga',
+        gambar: [GAMBAR.appLaporan],
         steps: [
           'Tetapkan tanggal rutin rilis laporan (misalnya setiap tanggal 1–5 bulan berikutnya).',
           'Lampirkan foto struk atau nota untuk pengeluaran penting agar tidak muncul prasangka.',
@@ -866,6 +885,8 @@ export const SEO_PAGES = [
       ],
     ],
     related: [
+      '/contoh-surat-edaran-iuran-rt',
+      '/contoh-kartu-iuran-rt',
       '/cara-mengatasi-warga-menunggak-iuran-rt',
       '/aplikasi-pengingat-tagihan-iuran-otomatis',
       '/aplikasi-iuran-bulanan-warga',
@@ -1125,6 +1146,8 @@ export const SEO_PAGES = [
       ],
     ],
     related: [
+      '/buku-kas-karang-taruna',
+      '/buku-kas-kelas',
       '/aplikasi-kas-pkk-dasawisma',
       '/aplikasi-iuran-anggota',
       '/aplikasi-arisan-gratis',
@@ -1636,17 +1659,25 @@ export const SEO_PAGES = [
     path: '/contoh-laporan-pertanggungjawaban-bendahara-rt',
     group: 'Panduan',
     type: 'article',
-    title: 'Contoh Laporan Pertanggungjawaban Bendahara RT (LPJ)',
+    title: 'Contoh LPJ Bendahara RT Akhir Tahun (Word & Excel)',
     shortTitle: 'Contoh LPJ Bendahara RT',
     description:
-      'Contoh laporan pertanggungjawaban bendahara RT akhir tahun: susunan isi, tabel rekap kas setahun, naskah siap salin, dan cara menyiapkannya dari HP.',
+      'Contoh laporan pertanggungjawaban bendahara RT akhir tahun: unduh format Word dan Excel gratis, lengkap dengan rekap kas setahun, susunan isi, dan naskah siap salin.',
     datePublished: '2026-12-23',
-    dateModified: '2026-12-23',
+    dateModified: '2026-12-25',
     changefreq: 'weekly',
     priority: '0.9',
     eyebrow: 'LPJ Bendahara RT',
     tldr:
-      'Laporan pertanggungjawaban bendahara RT berisi saldo awal tahun, total pemasukan, total pengeluaran, saldo akhir, tunggakan iuran, dan bukti pendukung selama satu masa laporan. Rumusnya: saldo awal ditambah pemasukan dikurangi pengeluaran harus sama dengan uang yang benar-benar ada di kas dan rekening. Contoh tabel dan naskahnya bisa disalin di halaman ini.',
+      'Laporan pertanggungjawaban bendahara RT berisi saldo awal tahun, total pemasukan, total pengeluaran, saldo akhir, tunggakan iuran, dan bukti pendukung selama satu masa laporan. Rumusnya: saldo awal ditambah pemasukan dikurangi pengeluaran harus sama dengan uang yang benar-benar ada di kas dan rekening. Contohnya bisa diunduh gratis dalam format Word dan Excel di halaman ini.',
+    unduhan: {
+      judul: 'Unduh Contoh LPJ Bendahara RT',
+      isi: 'Word untuk laporan yang dicetak dan ditandatangani. Excel untuk menghitung jumlah, saldo akhir, dan selisih kas secara otomatis.',
+      berkas: [
+        { path: '/unduhan/contoh-lpj-bendahara-rt.docx', label: 'Unduh Word (.docx)' },
+        { path: '/unduhan/contoh-lpj-bendahara-rt.xlsx', label: 'Unduh Excel (.xlsx)' },
+      ],
+    },
     sections: [
       {
         heading: 'Apa Bedanya LPJ dengan Laporan Kas Bulanan?',
@@ -1657,6 +1688,7 @@ export const SEO_PAGES = [
       },
       {
         heading: 'Isi LPJ Bendahara RT',
+        gambar: [GAMBAR.lpj],
         daftarFitur: true,
         bullets: [
           'Pembuka: nama RT, masa laporan, dan nama bendahara.',
@@ -1721,6 +1753,7 @@ Bendahara RT              Mengetahui, Ketua RT
       },
       {
         heading: 'Menyiapkan Bahan LPJ di DANAWARGA',
+        gambar: [GAMBAR.appLaporan],
         paragraphs: [
           'Kalau transaksi sudah dicatat sepanjang tahun, bahan LPJ tinggal diambil dari menu Laporan:',
         ],
@@ -1957,7 +1990,7 @@ Mengetahui, Ketua RT      Saksi
     description:
       'Cara mengatasi warga yang menunggak iuran RT tanpa merusak hubungan: kenali sebabnya, langkah menagih bertahap, contoh pesan, dan pilihan keringanan.',
     datePublished: '2026-12-23',
-    dateModified: '2026-12-23',
+    dateModified: '2026-12-25',
     changefreq: 'weekly',
     priority: '0.9',
     eyebrow: 'Tunggakan Iuran RT',
@@ -2027,6 +2060,7 @@ Terima kasih.
       },
       {
         heading: 'Memantau Tunggakan dengan DANAWARGA',
+        gambar: [GAMBAR.appTunggakan],
         daftarFitur: true,
         bullets: [
           'Daftar tunggakan: terlihat siapa yang belum membayar, untuk iuran apa, dan bulan berapa.',
@@ -2080,6 +2114,8 @@ Terima kasih.
       isi: 'Masuk dengan akun demo, lalu buka menu Tunggakan dan Laporan untuk melihat contohnya dari HP atau laptop.',
     },
     related: [
+      '/contoh-kartu-iuran-rt',
+      '/iuran-rt-wajib-atau-pungli',
       '/aplikasi-kas-rt-tanpa-warga-pakai-aplikasi',
       '/contoh-pesan-tagih-iuran-rt-wa',
       '/aplikasi-pengingat-tagihan-iuran-otomatis',
@@ -2199,6 +2235,7 @@ Terima kasih.
       isi: 'Coba dulu dengan akun demo. Datanya hanya contoh, jadi bebas dipakai belajar mencatat iuran dan pengeluaran.',
     },
     related: [
+      '/contoh-kartu-iuran-rt',
       '/aplikasi-kas-rt-tanpa-warga-pakai-aplikasi',
       '/cara-pindah-catatan-manual-ke-digital',
       '/contoh-berita-acara-serah-terima-bendahara-rt',
@@ -2808,6 +2845,8 @@ Pengurus RT [05]`,
       ],
     ],
     related: [
+      '/contoh-kartu-iuran-rt',
+      '/iuran-rt-wajib-atau-pungli',
       '/tugas-bendahara-rt',
       '/aplikasi-bendahara-rt-rw-terlengkap',
       '/aplikasi-iuran-bulanan-warga',
@@ -3277,12 +3316,21 @@ Pengurus RT [05]`,
     description:
       'Buku kas RT Excel mulai merepotkan? Pelajari pencatatan kas dan iuran yang rapi, lalu kenali DANAWARGA sebagai alternatif aplikasi iuran RT gratis.',
     datePublished: '2026-10-09',
-    dateModified: DEFAULT_DATE_MODIFIED,
+    dateModified: '2026-12-25',
     changefreq: 'monthly',
     priority: '0.7',
     eyebrow: 'Pembukuan Kas RT',
     tldr:
       'Buku kas RT Excel cocok untuk skala awal, tetapi saat jenis iuran, pembayaran rapel, dan pergantian pengurus bertambah, aplikasi iuran RT gratis seperti DANAWARGA mengurangi salah rumus, memisahkan tanggal kas dan periode iuran, serta memudahkan laporan transparan ke warga.',
+    unduhan: {
+      judul: 'Format Excel Lainnya',
+      isi: 'Sesuaikan dengan kebutuhan: laporan kas bulanan, LPJ akhir tahun, atau kartu iuran beserta rekapnya.',
+      berkas: [
+        { path: '/unduhan/contoh-laporan-kas-rt-bulanan.xlsx', label: 'Laporan Kas Bulanan' },
+        { path: '/unduhan/contoh-lpj-bendahara-rt.xlsx', label: 'LPJ Akhir Tahun' },
+        { path: '/unduhan/kartu-iuran-rt.xlsx', label: 'Kartu & Rekap Iuran' },
+      ],
+    },
     sections: [
       {
         heading: 'Download Template Buku Kas RT Excel Gratis (.xlsx)',
@@ -3901,6 +3949,7 @@ Pengurus RT [05]`,
     ],
     related: ['/syarat-ketentuan', '/about', '/aplikasi-rt-gratis-proyek-sosial', '/danawarga-bukan-aplikasi-pinjol'],
   },
+  ...ARTIKEL_UNDUHAN,
 ];
 
 export const SEO_PAGE_MAP = Object.fromEntries(SEO_PAGES.map(page => [page.path, page]));

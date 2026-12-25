@@ -1,0 +1,56 @@
+// Artikel dengan unduhan: berkas & gambar ada, rute terpasang, angka contoh cocok,
+// dan isi halaman lama ikut masuk ke HTML statis.
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { SEO_PAGES, buildArticleGraph, gambarArtikel, getSeoPage } from '../src/seo/seoCatalog.js';
+import { ARTIKEL_UNDUHAN } from '../src/seo/artikelUnduhan.js';
+import { HALAMAN_LAMA, ambilIsiHalamanLama } from './isi-halaman-lama.mjs';
+
+const app = readFileSync('src/App.jsx', 'utf8');
+const pilar = readFileSync('src/pages/SeoPillarPages.jsx', 'utf8');
+assert.equal(new Set(SEO_PAGES.map(p => p.path)).size, SEO_PAGES.length, 'alamat halaman ganda');
+assert.equal(ARTIKEL_UNDUHAN.length, 5);
+
+let berkas = 0;
+for (const p of SEO_PAGES) {
+  const unduhan = [p.unduhan, ...(p.sections || []).map(s => s.unduhan)].filter(Boolean).flatMap(u => u.berkas);
+  for (const b of unduhan) {
+    const isi = readFileSync(`public${b.path}`);
+    assert.equal(isi.subarray(0, 2).toString(), 'PK', `${b.path} bukan berkas Office`);
+    berkas++;
+  }
+  for (const g of gambarArtikel(p)) {
+    assert.ok(existsSync(`public${g.path}`), g.path);
+    assert.ok(statSync(`public${g.path}`).size < 120_000, `${g.path} terlalu besar`);
+    assert.ok(g.alt && g.keterangan && g.lebar && g.tinggi, g.path);
+  }
+  if (p.type !== 'article') continue;
+  assert.ok(app.includes(`path="${p.path}"`), `rute ${p.path}`);
+  // Setiap artikel berasal dari katalog (SeoPillarPages) atau terdaftar sebagai halaman lama.
+  assert.ok(pilar.includes(`path="${p.path}"`) !== (p.path in HALAMAN_LAMA), `sumber isi ${p.path}`);
+}
+assert.ok(berkas >= 10);
+
+const rp = teks => Number(String(teks).replace(/\D/g, '') || 0);
+const karang = getSeoPage('/buku-kas-karang-taruna').comparisonTable.rows;
+const jumlah = (rows, k) => rows.reduce((t, r) => t + rp(r[k]), 0);
+assert.equal(jumlah(karang.slice(0, -2), 1), rp(karang.at(-2)[1]));
+assert.equal(jumlah(karang.slice(0, -2), 2), rp(karang.at(-2)[2]));
+assert.equal(rp(karang.at(-2)[1]) - rp(karang.at(-2)[2]), rp(karang.at(-1)[1]));
+let saldo = 0;
+const kelas = getSeoPage('/buku-kas-kelas').comparisonTable.rows;
+kelas.slice(0, -1).forEach((r, i) => {
+  saldo = i ? saldo + rp(r[1]) - rp(r[2]) : rp(r[3]);
+  assert.equal(saldo, rp(r[3]), r[0]);
+});
+assert.deepEqual([jumlah(kelas.slice(0, -1), 1), jumlah(kelas.slice(0, -1), 2), saldo], kelas.at(-1).slice(1).map(rp));
+
+assert.match(buildArticleGraph(getSeoPage('/contoh-kartu-iuran-rt'))['@graph'][0].image[0], /contoh-kartu-iuran-bulanan-rt\.webp$/);
+
+const isi = await ambilIsiHalamanLama();
+assert.equal(isi.size, Object.keys(HALAMAN_LAMA).length);
+for (const [path, html] of isi) {
+  const kata = html.replace(/<[^>]+>/g, ' ').trim().split(/\s+/).length;
+  assert.ok(kata > 250, `${path} hanya ${kata} kata`);
+}
+console.log(`OK: ${ARTIKEL_UNDUHAN.length} artikel baru, ${berkas} tautan unduhan, ${isi.size} halaman lama terbaca penuh`);
