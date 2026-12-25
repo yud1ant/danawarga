@@ -84,6 +84,7 @@ const KELOMPOK = [
     judul: 'Data dan Administrasi Warga',
     isi: [
       '/aplikasi-data-warga-rt-digital',
+      '/aplikasi-lapor-tamu-rt',
       '/pencatatan-inventaris-barang-rt',
       '/sistem-informasi-manajemen-rt',
       '/aplikasi-sapa-warga-rt-digital',

@@ -1,4 +1,5 @@
 import { CONTACT_EMAIL } from '../lib/kontak.js';
+import { ARTIKEL_TAMU } from './artikelTamu.js';
 import { ARTIKEL_UNDUHAN, GAMBAR } from './artikelUnduhan.js';
 
 // Sumber tunggal metadata SEO, GEO, dan konten prerender untuk semua halaman publik DANAWARGA.
@@ -3746,6 +3747,7 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
     tldr:
       'DANAWARGA menghubungkan data warga dan keluarga langsung dengan status iuran, direktori, pengumuman, dan arsip komunitas sehingga serah terima pengurus lebih mudah.',
     related: [
+      '/aplikasi-lapor-tamu-rt',
       '/pencatatan-inventaris-barang-rt',
       '/sistem-informasi-manajemen-rt',
       '/aplikasi-iuran-kas-rt-rw',
@@ -3768,6 +3770,7 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
     tldr:
       'DANAWARGA dapat dipakai sebagai sistem informasi manajemen RT bertahap: mulai dari data warga, iuran bulanan, dan kas RT, lalu aktifkan simpan pinjam, arisan, polling, dan arsip digital saat dibutuhkan.',
     related: [
+      '/aplikasi-lapor-tamu-rt',
       '/pencatatan-inventaris-barang-rt',
       '/aplikasi-data-warga-rt-digital',
       '/aplikasi-rt-pintar',
@@ -4261,6 +4264,7 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
     related: ['/aplikasi-iuran-warga-rt-yang-aman', '/syarat-ketentuan', '/about', '/aplikasi-rt-gratis-proyek-sosial', '/danawarga-bukan-aplikasi-pinjol'],
   },
   ...ARTIKEL_UNDUHAN,
+  ...ARTIKEL_TAMU,
 ];
 
 export const SEO_PAGE_MAP = Object.fromEntries(SEO_PAGES.map(page => [page.path, page]));

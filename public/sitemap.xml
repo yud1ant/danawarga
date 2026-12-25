@@ -399,6 +399,18 @@
     </image:image>
   </url>
   <url>
+    <loc>https://danawarga.id/aplikasi-lapor-tamu-rt/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://danawarga.id/panduan-gambar/aplikasi-lapor-tamu-rt.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://danawarga.id/panduan-gambar/formulir-lapor-tamu-online.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
     <loc>https://danawarga.id/login/</loc>
     <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>

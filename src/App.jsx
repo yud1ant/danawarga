@@ -26,6 +26,7 @@ const KebijakanPrivasiPage = lazy(() => import('./pages/SeoPillarPages').then(m 
 const SeoPindahDigitalPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoPindahDigitalPage })));
 const SeoKelolaSimpanPinjamPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoKelolaSimpanPinjamPage })));
 const SeoKeamananPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoKeamananPage })));
+const SeoLaporTamuPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoLaporTamuPage })));
 const SeoPengurusSajaPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoPengurusSajaPage })));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
 const SeoArisanGratisPage = lazy(() => import('./pages/SeoArisanKasPages').then(m => ({ default: m.SeoArisanGratisPage })));
@@ -312,6 +313,7 @@ export default function App() {
         <Route path="/cara-pindah-catatan-manual-ke-digital" element={<SeoPindahDigitalPage />} />
         <Route path="/mengelola-simpan-pinjam-warga-rt" element={<SeoKelolaSimpanPinjamPage />} />
         <Route path="/aplikasi-iuran-warga-rt-yang-aman" element={<SeoKeamananPage />} />
+        <Route path="/aplikasi-lapor-tamu-rt" element={<SeoLaporTamuPage />} />
         <Route path="/aplikasi-kas-rt-tanpa-warga-pakai-aplikasi" element={<SeoPengurusSajaPage />} />
         <Route path="/about" element={<AboutPage />} />
         <Route path="/aplikasi-arisan-gratis" element={<SeoArisanGratisPage />} />

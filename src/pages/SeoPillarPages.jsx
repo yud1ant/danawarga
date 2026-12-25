@@ -527,6 +527,18 @@ export function SeoKelolaSimpanPinjamPage() {
   );
 }
 
+export function SeoLaporTamuPage() {
+  return (
+    <SeoPillarArticle
+      path="/aplikasi-lapor-tamu-rt"
+      topic="Lapor tamu menginap, link isian tamu, dan aturan 1x24 jam"
+      audience="Pengurus RT/RW dan warga yang menerima tamu"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/aplikasi-data-warga-rt-digital/', label: 'Data Warga Digital' }}
+    />
+  );
+}
+
 export function SeoPindahDigitalPage() {
   return (
     <SeoPillarArticle

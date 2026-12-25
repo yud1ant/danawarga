@@ -71,3 +71,4 @@
 - [Iuran RT: Wajib atau Pungli?](https://danawarga.id/iuran-rt-wajib-atau-pungli/): Apakah iuran RT wajib dibayar dan kapan bisa disebut pungli? Penjelasan sederhana tentang musyawarah, aturan daerah, besar iuran, dan hak warga.
 - [Buku Kas Karang Taruna](https://danawarga.id/buku-kas-karang-taruna/): Contoh buku kas karang taruna dan laporan keuangan kegiatan. Unduh format Excel gratis dengan saldo otomatis, rekap per kelompok, dan laporan acara.
 - [Buku Kas Kelas](https://danawarga.id/buku-kas-kelas/): Contoh buku kas kelas dan daftar setoran mingguan siswa. Unduh format Excel gratis, lengkap dengan cara mencatat, contoh pengeluaran, dan tips bendahara kelas.
+- [Aplikasi Lapor Tamu RT](https://danawarga.id/aplikasi-lapor-tamu-rt/): Tamu 1x24 jam wajib lapor? Kini warga cukup melapor dari HP, atau kirim link supaya tamu mengisi sendiri. Pengurus RT langsung melihat datanya.
