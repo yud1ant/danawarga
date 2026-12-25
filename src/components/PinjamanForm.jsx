@@ -4,16 +4,19 @@ import CustomSelect from './CustomSelect';
 import { getBatasCashPinjaman } from '../lib/batasCashPinjaman';
 import RupiahInput from './RupiahInput';
 import { cekJumlahPinjaman, isPenjaminWajib, plafonPinjaman } from '../lib/aturanPinjaman';
-import { bungaUntukEdit, bungaUntukPengajuan, jadwalAngsuran, tenorBulan } from '../lib/bungaPinjaman';
+import { bungaUntukEdit, bungaUntukPengajuan, tenorBulan } from '../lib/bungaPinjaman';
+import { rincianPinjaman } from '../lib/rincianPinjaman';
+import { addMonths } from '../lib/tunggakanPinjaman';
+import ReviewPinjaman from './ReviewPinjaman';
 
 const TUJUAN = ['Kebutuhan rumah tangga', 'Pendidikan', 'Kesehatan', 'Usaha', 'Lainnya'];
 
-export default function PinjamanForm({ onSubmit, onClose, user, settings, fin, data, terapkanAturan = false, saldoTabungan = 0, atasNama = '' }) {
+export default function PinjamanForm({ onSubmit, onClose, user, settings, fin, data, terapkanAturan = false, saldoTabungan = 0, atasNama = '', onReview }) {
   const [f, setF] = useState(data ? {
     jumlah: String(data.jumlah || ''), tujuan: data.tujuan || '',
     jenis_pelunasan: data.jenis_pelunasan || 'sekaligus',
     jumlah_cicilan: data.jumlah_cicilan || '',
-    siklus_angsuran: data.siklus_angsuran || 'bulanan',
+    siklus_angsuran: 'bulanan', // server, jadwal, dan pengingat hanya mengenal cicilan bulanan
     tanggal: data.tanggal || todayStr(), tgl_lunas: data.tgl_lunas || '',
     penjamin_nama: data.penjamin_nama || '', penjamin_hp: data.penjamin_hp || '',
     metode: (data.metode || 'cash') === 'cash' && (+data.jumlah || 0) > getBatasCashPinjaman(settings) ? 'transfer' : (data.metode || 'cash'),
@@ -24,24 +27,13 @@ export default function PinjamanForm({ onSubmit, onClose, user, settings, fin, d
     jumlah: '', tujuan: '', jenis_pelunasan: '',
     jumlah_cicilan: '', siklus_angsuran: 'bulanan',
     tanggal: todayStr(), tgl_lunas: '',
-    penjamin_nama: '', penjamin_hp: '', metode: 'cash', setuju_teks: '',
+    penjamin_nama: '', penjamin_hp: '', metode: 'cash',
     rek_bank: '', rek_nomor: '', rek_nama: '', keterangan: '',
   });
 
   // Helper: Auto calculate target date
-  const updateTargetDate = (jenis, count, cycle, startDate) => {
-    if (jenis === 'sekaligus' || !jenis) {
-      setF(p => ({ ...p, tgl_lunas: '' }));
-      return;
-    }
-    const num = parseInt(count) || 1;
-    const date = new Date(startDate || todayStr());
-    if (cycle === 'mingguan') {
-      date.setDate(date.getDate() + (num * 7));
-    } else {
-      date.setMonth(date.getMonth() + num);
-    }
-    setF(p => ({ ...p, tgl_lunas: date.toISOString().slice(0, 10) }));
+  const updateTargetDate = (jenis, count, startDate) => {
+    setF(p => ({ ...p, tgl_lunas: jenis === 'angsur' ? addMonths(startDate || todayStr(), parseInt(count) || 1) : '' }));
   };
 
   const feeAktif = settings?.admin_fee_aktif;
@@ -68,7 +60,8 @@ export default function PinjamanForm({ onSubmit, onClose, user, settings, fin, d
     ? bungaUntukPengajuan(bungaDraft, settings)
     : (data?.bunga_total ? { bunga_persen: data.bunga_persen, ...bungaUntukEdit(data, bungaDraft) } : {});
   const bungaTotal = Number(bungaPreview.bunga_total) || 0;
-  const jadwal = bungaTotal > 0 ? jadwalAngsuran({ ...bungaDraft, bunga_total: bungaTotal }) : [];
+  const [review, setReview] = useState(false);
+  const bukaReview = (buka) => { setReview(buka); onReview?.(buka); };
 
   const changeJumlah = (value) => {
     const pindahKeTransfer = f.metode === 'cash' && (+value || 0) > batasCash;
@@ -76,12 +69,13 @@ export default function PinjamanForm({ onSubmit, onClose, user, settings, fin, d
     if (pindahKeTransfer) setAutoTransferInfo(true);
   };
 
-  const submit = () => {
+  const periksa = () => {
     if (!f.jumlah || +f.jumlah <= 0) return alert('Masukkan jumlah pinjaman');
     if (aturanError) return alert(aturanError);
     if (+f.jumlah > danaArsedia) return alert(`Jumlah pinjaman (${fmt(+f.jumlah)}) melebihi dana yang tersedia (${fmt(danaArsedia)}).`);
     if (f.metode === 'cash' && wajibTransfer) return alert(`Pinjaman di atas ${fmt(batasCash)} wajib dicairkan lewat Transfer. Pilih Transfer dan isi data rekening.`);
     if (!f.tujuan) return alert('Pilih tujuan pinjaman');
+    if (f.jenis_pelunasan === 'angsur' && !f.jumlah_cicilan) return alert('Pilih jumlah cicilan');
     if (f.jenis_pelunasan === 'angsur' && jumlahCicilan > maxCicilan) return alert(`Jumlah cicilan maksimal ${maxCicilan} kali.`);
     if (!f.tgl_lunas) return alert('Masukkan target pelunasan');
     if (f.tgl_lunas < f.tanggal) return alert('Target pelunasan tidak boleh lebih awal dari tanggal pengajuan!');
@@ -92,9 +86,21 @@ export default function PinjamanForm({ onSubmit, onClose, user, settings, fin, d
       if (!f.rek_nomor.trim()) return alert('Masukkan nomor rekening');
       if (!f.rek_nama.trim()) return alert('Masukkan nama pemilik rekening');
     }
-    if (f.setuju_teks !== 'SAYA SETUJU') return alert('Mohon ketik SAYA SETUJU untuk mengonfirmasi pengajuan Anda.');
-    onSubmit(f);
+    bukaReview(true);
   };
+
+  if (review) {
+    return (
+      <ReviewPinjaman
+        data={f} atasNama={atasNama} edit={Boolean(data)}
+        nama={atasNama || data?.nama_peminjam || user?.nama}
+        rincian={rincianPinjaman({ data: bungaDraft, bunga: bungaPreview, biayaAdmin: feeAktif ? feeRp : 0, dipotong: feeDipotong })}
+        ketentuan={settings?.sk_pinjaman}
+        onUbah={() => bukaReview(false)}
+        onKirim={setuju_teks => onSubmit({ ...f, setuju_teks })}
+      />
+    );
+  }
 
   return (
     <div>
@@ -140,33 +146,20 @@ export default function PinjamanForm({ onSubmit, onClose, user, settings, fin, d
         value={f.jenis_pelunasan}
         onChange={val => {
           setF(p => ({ ...p, jenis_pelunasan: val }));
-          updateTargetDate(val, f.jumlah_cicilan, f.siklus_angsuran, f.tanggal);
+          updateTargetDate(val, f.jumlah_cicilan, f.tanggal);
         }}
       />
 
       {f.jenis_pelunasan === 'angsur' && (
         <>
           <CustomSelect 
-            label="Siklus"
-            options={[
-              { id: 'bulanan', nama: 'BULANAN' },
-              { id: 'mingguan', nama: 'MINGGUAN' }
-            ]}
-            value={f.siklus_angsuran}
-            onChange={val => {
-              setF(p => ({ ...p, siklus_angsuran: val }));
-              updateTargetDate(f.jenis_pelunasan, f.jumlah_cicilan, val, f.tanggal);
-            }}
-          />
-          
-          <CustomSelect 
             label="Jumlah Cicilan"
             placeholder="-- Pilih jumlah cicilan --"
-            options={cicilanOptions.map(n => ({ id: String(n), nama: `${n} KALI` }))}
+            options={cicilanOptions.map(n => ({ id: String(n), nama: `${n} KALI (${n} BULAN)` }))}
             value={String(f.jumlah_cicilan)}
             onChange={val => {
               setF(p => ({ ...p, jumlah_cicilan: val }));
-              updateTargetDate(f.jenis_pelunasan, val, f.siklus_angsuran, f.tanggal);
+              updateTargetDate(f.jenis_pelunasan, val, f.tanggal);
             }}
           />
         </>
@@ -246,10 +239,6 @@ export default function PinjamanForm({ onSubmit, onClose, user, settings, fin, d
         </div>
       )}
 
-      <div style={{ background: '#f8fafc', borderRadius: 8, padding: '10px 12px', marginBottom: 12, fontSize: 12, color: '#374151', lineHeight: 1.7 }}>
-        {settings?.sk_pinjaman || 'Saya menyetujui bahwa pinjaman ini akan dikembalikan sesuai komitmen yang telah disepakati dan tunduk pada aturan DANAWARGA.'}
-      </div>
-
       {feeAktif && +f.jumlah > 0 && (
         <div style={{ background: '#fefce8', border: '1px solid #fde047', borderRadius: 8, padding: '10px 12px', marginBottom: 12 }}>
           <div style={{ fontSize: 12, fontWeight: 700, color: '#854d0e', marginBottom: 4 }}>💰 Biaya Administrasi</div>
@@ -272,76 +261,29 @@ export default function PinjamanForm({ onSubmit, onClose, user, settings, fin, d
           <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px dashed #f59e0b', marginTop: 6, paddingTop: 6, fontSize: 13 }}>
             <span style={{ fontWeight: 800 }}>Total dibayar</span><b>{fmt(+f.jumlah + bungaTotal + (feeAktif && !feeDipotong ? feeRp : 0))}</b>
           </div>
-          {jadwal.length > 0 && (
-            <div style={{ marginTop: 8, background: '#fff', borderRadius: 8, padding: '6px 8px', maxHeight: 160, overflowY: 'auto' }}>
-              {jadwal.map(r => (
-                <div key={r.ke} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, padding: '2px 0' }}>
-                  <span>{jadwal.length > 1 ? `Angsuran ke-${r.ke}` : 'Pelunasan'}</span>
-                  <span><b>{fmt(r.total)}</b> <span style={{ color: '#92400e' }}>(pokok {fmt(r.pokok)} + bunga {fmt(r.bunga)})</span></span>
-                </div>
-              ))}
-            </div>
-          )}
           <div style={{ marginTop: 8, fontSize: 11, lineHeight: 1.5 }}>
             ⚠ Bunga flat dihitung dari pokok awal. Jika dilunasi lebih cepat, bunga tetap dibayar penuh.
           </div>
         </div>
       )}
 
-      <div style={{ background: '#f8fafc', borderRadius: 16, padding: '20px', marginBottom: 20, border: '1px solid #e2e8f0', boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.02)' }}>
-        <div style={{ fontSize: 11, fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
-          <span style={{ fontSize: 16 }}>🛡️</span> Verifikasi Persetujuan
-        </div>
-        <p style={{ fontSize: 12, color: '#475569', lineHeight: 1.6, marginBottom: 16 }}>
-          {atasNama
-            ? <>Pastikan {atasNama} sudah menyetujui jumlah, cicilan, dan ketentuan di atas. Ketik <b>SAYA SETUJU</b> sebagai konfirmasi.</>
-            : <>Demi keamanan dan komitmen bersama, silakan ketik kalimat <b>SAYA SETUJU</b> di bawah ini untuk mengonfirmasi pengajuan pinjaman Anda.</>}
-        </p>
-        
-        <input 
-          type="text" 
-          placeholder="Ketik SAYA SETUJU di sini..." 
-          value={f.setuju_teks || ''} 
-          onChange={e => setF(p => ({ ...p, setuju_teks: e.target.value.toUpperCase() }))}
-          style={{ 
-            width: '100%', 
-            padding: '14px', 
-            borderRadius: 12, 
-            border: f.setuju_teks === 'SAYA SETUJU' ? '2px solid #16a34a' : '2px solid #cbd5e1', 
-            textAlign: 'center', 
-            fontSize: 16, 
-            fontWeight: 900, 
-            letterSpacing: '2px',
-            background: f.setuju_teks === 'SAYA SETUJU' ? '#f0fdf4' : '#fff',
-            transition: 'all 0.3s'
-          }} 
-        />
-        
-        {f.setuju_teks === 'SAYA SETUJU' && (
-          <div style={{ fontSize: 11, color: '#16a34a', fontWeight: 800, marginTop: 10, textAlign: 'center', animation: 'fadeIn 0.3s' }}>
-            ✓ Konfirmasi Berhasil. Anda dapat melanjutkan.
-          </div>
-        )}
-      </div>
-
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 20 }}>
         <button className="btn-ghost" onClick={onClose}>Batal</button>
         {(() => {
           const hasJumlah = f.jumlah && +f.jumlah > 0 && +f.jumlah <= danaArsedia && !aturanError;
           const hasTujuan = f.tujuan !== '';
-          const hasCicilan = f.jenis_pelunasan !== 'angsur' || (jumlahCicilan >= 1 && jumlahCicilan <= maxCicilan);
+          const hasCicilan = f.jenis_pelunasan !== 'angsur' || (Boolean(f.jumlah_cicilan) && jumlahCicilan <= maxCicilan);
           const hasTglLunas = f.tgl_lunas && f.tgl_lunas >= f.tanggal;
           const hasPenjamin = !penjaminWajib || (f.penjamin_nama.trim() && f.penjamin_hp.trim());
           const hasBank = (f.metode === 'cash' && !wajibTransfer) || (f.rek_bank.trim() && f.rek_nomor.trim() && f.rek_nama.trim());
-          const hasSetuju = f.setuju_teks === 'SAYA SETUJU';
           
-          const canSubmit = hasJumlah && hasTujuan && hasCicilan && hasTglLunas && hasPenjamin && hasBank && hasSetuju;
+          const canSubmit = hasJumlah && hasTujuan && hasCicilan && hasTglLunas && hasPenjamin && hasBank;
 
           return (
             <button 
               className="btn-primary" 
               disabled={!canSubmit}
-              onClick={submit}
+              onClick={periksa}
               style={{ 
                 opacity: canSubmit ? 1 : 0.5,
                 cursor: canSubmit ? 'pointer' : 'not-allowed',
@@ -349,7 +291,7 @@ export default function PinjamanForm({ onSubmit, onClose, user, settings, fin, d
                 transition: 'all 0.3s'
               }}
             >
-              {!hasJumlah && f.jumlah && +f.jumlah > danaArsedia ? 'Dana Tidak Cukup' : hasSetuju ? '🚀 Ajukan Sekarang' : '🔒 Terkunci'}
+              {!hasJumlah && f.jumlah && +f.jumlah > danaArsedia ? 'Dana Tidak Cukup' : canSubmit ? 'Periksa Rincian' : 'Lengkapi Data'}
             </button>
           );
         })()}

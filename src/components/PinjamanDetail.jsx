@@ -59,7 +59,7 @@ function RestructureModal({ loan, settings, onConfirm, onClose }) {
   const [form, setForm] = useState({
     jenis_pelunasan: loan?.jenis_pelunasan || 'sekaligus',
     jumlah_cicilan: loan?.jumlah_cicilan || 2,
-    siklus_angsuran: loan?.siklus_angsuran || 'bulanan',
+    siklus_angsuran: 'bulanan',
     tgl_lunas: loan?.tgl_lunas || '',
     catatan: '',
   });
@@ -96,17 +96,8 @@ function RestructureModal({ loan, settings, onConfirm, onClose }) {
                 value={form.jumlah_cicilan}
                 onChange={e => setForm(p => ({ ...p, jumlah_cicilan: e.target.value }))}
               />
-              <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>Maksimal {maxCicilan} kali.</div>
+              <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>Maksimal {maxCicilan} kali, dibayar tiap bulan.</div>
             </div>
-            <CustomSelect
-              label="Siklus"
-              options={[
-                { id: 'bulanan', nama: 'Bulanan' },
-                { id: 'mingguan', nama: 'Mingguan' },
-              ]}
-              value={form.siklus_angsuran}
-              onChange={val => setForm(p => ({ ...p, siklus_angsuran: val }))}
-            />
           </>
         )}
 
@@ -245,7 +236,7 @@ export default function PinjamanDetail({ loan, payments, isAdmin, isBendahara, s
           <div>
             <label className="lbl" style={{ fontSize: 10 }}>Metode Pelunasan</label>
             <div style={{ fontSize: 13, fontWeight: 700, color: '#1e293b' }}>
-              {loan.jenis_pelunasan === 'angsur' ? `Cicilan ${loan.jumlah_cicilan}x (${loan.siklus_angsuran || 'bulanan'})` : 'Sekaligus'}
+              {loan.jenis_pelunasan === 'angsur' ? `Cicilan ${loan.jumlah_cicilan}x (bulanan)` : 'Sekaligus'}
             </div>
           </div>
           <div>

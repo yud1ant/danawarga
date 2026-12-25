@@ -1413,7 +1413,7 @@ export default function Modal() {
             user={user} settings={settings} fin={store.getFin()}
             terapkanAturan
             saldoTabungan={Number(modal.saldoTabungan) || 0}
-            onSubmit={(d) => requestTransactionConfirm('Apakah Anda sudah yakin data pengajuan pinjaman ini benar dan siap disimpan?', () => {
+            onSubmit={(d) => {
               const res = store.submitLoan(d, user);
               if (res?.success === false) return;
               notifyApprovers({
@@ -1425,7 +1425,7 @@ export default function Modal() {
                 url: '/simpan-pinjam',
               });
               closeModal();
-            })}
+            }}
             onClose={closeModal}
           />
         )}
@@ -1434,7 +1434,7 @@ export default function Modal() {
           <AjukanAtasNama
             jenis="pinjaman" settings={settings} fin={store.getFin()} wargaList={wargaList}
             loans={loans} payments={payments} loanUnlocks={store.loanUnlocks} txns={txns} familyGroups={familyGroups}
-            onSubmit={(d, warga) => requestTransactionConfirm(`Ajukan pinjaman ${fmt(+d.jumlah)} atas nama ${warga.nama}?`, () => {
+            onSubmit={(d, warga) => {
               const res = store.submitLoan({ ...d, keterangan: catatanPengurus(d.keterangan, user) }, warga);
               if (res?.success === false) return;
               notifyApprovers({
@@ -1446,7 +1446,7 @@ export default function Modal() {
                 url: '/simpan-pinjam',
               });
               setModal({ type: 'success_msg', msg: `Pengajuan pinjaman ${warga.nama} tersimpan. Saldo belum berubah. Setelah disetujui, pinjaman dicairkan dari halaman Pinjaman.` });
-            })}
+            }}
             onClose={closeModal}
           />
         )}

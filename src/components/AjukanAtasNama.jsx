@@ -10,6 +10,7 @@ export default function AjukanAtasNama({
   jenis, settings, fin, wargaList, loans, payments, loanUnlocks, txns, withdrawals, familyGroups, onSubmit, onClose,
 }) {
   const [wargaId, setWargaId] = useState('');
+  const [review, setReview] = useState(false); // halaman periksa rincian: judul & pilihan warga disembunyikan
   const pinjaman = jenis === 'pinjaman';
   const calon = useMemo(
     () => (pinjaman ? calonPeminjam(wargaList) : calonPenarik(wargaList, txns)),
@@ -24,27 +25,31 @@ export default function AjukanAtasNama({
   // Tinggi minimal saat belum memilih supaya daftar nama muat tanpa menggulir jendela.
   return (
     <div style={{ minHeight: formTampil ? undefined : 420, display: 'flex', flexDirection: 'column' }}>
-      <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 4 }}>
-        {pinjaman ? 'Pinjaman Atas Nama Warga' : 'Penarikan Atas Nama Warga'}
-      </h2>
-      <p style={{ fontSize: 12, color: '#64748b', lineHeight: 1.5, marginBottom: 16 }}>
-        Untuk warga yang tidak memakai aplikasi. Saldo belum berubah sampai pengajuan disetujui dan dicairkan.
-      </p>
+      {!review && (
+        <>
+          <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 4 }}>
+            {pinjaman ? 'Pinjaman Atas Nama Warga' : 'Penarikan Atas Nama Warga'}
+          </h2>
+          <p style={{ fontSize: 12, color: '#64748b', lineHeight: 1.5, marginBottom: 16 }}>
+            Untuk warga yang tidak memakai aplikasi. Saldo belum berubah sampai pengajuan disetujui dan dicairkan.
+          </p>
 
-      <CustomSelect
-        label={pinjaman ? 'Warga Peminjam' : 'Warga Penarik'}
-        placeholder="-- Pilih warga --"
-        searchable
-        searchPlaceholder="Cari nama warga..."
-        options={calon.map(w => ({
-          id: w.id,
-          nama: w.nama,
-          sub: pinjaman ? w.alamat : `Saldo ${fmt(w.saldo)}${w.aktif === false ? ' · Nonaktif' : ''}`,
-        }))}
-        dropdownMaxHeight={270}
-        value={wargaId}
-        onChange={setWargaId}
-      />
+          <CustomSelect
+            label={pinjaman ? 'Warga Peminjam' : 'Warga Penarik'}
+            placeholder="-- Pilih warga --"
+            searchable
+            searchPlaceholder="Cari nama warga..."
+            options={calon.map(w => ({
+              id: w.id,
+              nama: w.nama,
+              sub: pinjaman ? w.alamat : `Saldo ${fmt(w.saldo)}${w.aktif === false ? ' · Nonaktif' : ''}`,
+            }))}
+            dropdownMaxHeight={270}
+            value={wargaId}
+            onChange={setWargaId}
+          />
+        </>
+      )}
 
       {!pinjaman && calon.length === 0 && (
         <div className="alert-i" style={{ fontSize: 12, marginBottom: 12 }}>Belum ada warga yang punya saldo tabungan.</div>
@@ -62,7 +67,7 @@ export default function AjukanAtasNama({
       {formTampil && pinjaman && (
         <PinjamanForm
           key={warga.id} user={warga} atasNama={warga.nama} settings={settings} fin={fin}
-          terapkanAturan saldoTabungan={syarat.saldoTabungan}
+          terapkanAturan saldoTabungan={syarat.saldoTabungan} onReview={setReview}
           onSubmit={data => onSubmit(data, warga)} onClose={onClose}
         />
       )}

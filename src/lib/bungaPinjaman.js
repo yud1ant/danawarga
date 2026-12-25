@@ -83,7 +83,7 @@ export function bungaJatuhTempo(loan = {}, pokokBayar = 0) {
 }
 
 // Jadwal angsuran untuk tampilan (form pengajuan & detail). Pokok dibagi rata, sisa pembulatan
-// di angsuran terakhir; bunga per angsuran mengikuti bungaJatuhTempo.
+// di angsuran terakhir (sama dengan kartu pinjaman); bunga per angsuran mengikuti bungaJatuhTempo.
 export function jadwalAngsuran({ jumlah, jenis_pelunasan, jumlah_cicilan, bunga_total } = {}) {
   const pokok = Math.max(0, Math.floor(num(jumlah)));
   const n = jenis_pelunasan === 'angsur' ? Math.max(1, Math.floor(num(jumlah_cicilan)) || 1) : 1;
@@ -92,7 +92,7 @@ export function jadwalAngsuran({ jumlah, jenis_pelunasan, jumlah_cicilan, bunga_
   let pokokSudah = 0;
   let bungaSudah = 0;
   for (let ke = 1; ke <= n; ke += 1) {
-    const p = ke === n ? pokok - pokokSudah : Math.ceil(pokok / n);
+    const p = ke === n ? pokok - pokokSudah : Math.floor(pokok / n);
     const bWajib = ke === n ? total : Math.min(total, Math.ceil((total * ke) / n));
     const b = Math.max(0, bWajib - bungaSudah);
     pokokSudah += p;
