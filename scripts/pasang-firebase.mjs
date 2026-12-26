@@ -8,6 +8,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { halamanBerubah, kirimIndexNow, sitemapLive } from './indexnow.mjs';
 
 const [PROYEK, SITUS = PROYEK] = process.argv.slice(2);
 if (!PROYEK) throw new Error('Tulis id proyek: node scripts/pasang-firebase.mjs <id-proyek> [id-situs]');
@@ -75,6 +76,7 @@ await Promise.all(Array.from({ length: 8 }, async () => {
   }
 }));
 await api('PATCH', `${versi.name}?update_mask=status`, { status: 'FINALIZED' });
+const sitemapLama = SITUS === 'danawarga-id' ? await sitemapLive() : '';
 await api('POST', `sites/${SITUS}/releases?versionName=${versi.name}`, {});
 
 const { build } = JSON.parse(readFileSync(path.join(DIST, 'version.json'), 'utf8'));
@@ -85,3 +87,4 @@ for (let i = 0; i < 12 && tampil !== build; i++) {
 }
 if (tampil !== build) throw new Error(`Rilis dibuat, tetapi https://${SITUS}.web.app masih menampilkan build ${tampil}.`);
 console.log(`Terpasang ${Object.keys(files).length} berkas (${uploadRequiredHashes.length} baru), build ${build}: https://${SITUS}.web.app`);
+if (SITUS === 'danawarga-id') console.log(await kirimIndexNow(halamanBerubah(sitemapLama, readFileSync(path.join(DIST, 'sitemap.xml'), 'utf8'))));

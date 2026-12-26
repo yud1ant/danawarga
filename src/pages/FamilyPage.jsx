@@ -394,7 +394,7 @@ export default function FamilyPage() {
                   Untuk anggota keluarga yang ingin memiliki akses login sendiri, gunakan akun warga mandiri.
                 </p>
                 <p style={{ margin: 0 }}>
-                  Jika anggota keluarga Anda belum terdaftar di komunitas, silakan gunakan menu <b>Undang Teman</b> agar mereka bisa mendaftar melalui alur resmi komunitas.
+                  Jika anggota keluarga Anda belum terdaftar di komunitas, silakan gunakan menu <b>Undang Warga</b> agar mereka bisa mendaftar melalui alur resmi komunitas.
                 </p>
                 <p style={{ margin: 0 }}>
                   Jika sudah terdaftar sebagai warga, hubungi admin/pengurus untuk menautkan akun tersebut ke keluarga Anda.

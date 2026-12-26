@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
@@ -218,13 +219,17 @@ export default function WargaPage() {
 
   return (
     <div className="dw">
-      <header className="dw-head">
+      <header className="dw-head dw-head-warga">
         <div>
           <h1>{sebutan}</h1>
           {hanyaKelompok && <p>Kelompok {kelompokSaya ? namaKoordinator(kelompokSaya, settings) : 'Anda'}</p>}
         </div>
         {isAdmin && (
           <>
+            <Link to="/invite" className="dw-btn ghost dw-undang" aria-label="Undang lewat link">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4" /><path d="M2 21a7 7 0 0 1 14 0" /><path d="M19 8v6M16 11h6" /></svg>
+              <span>Undang</span>
+            </Link>
             <button type="button" className="dw-btn main" onClick={() => setModal({ type: 'warga_form', data: null })}>+ Tambah</button>
             <div className="dw-menu-wrap">
               <button type="button" className="dw-btn ghost icon" aria-label="Menu lainnya" aria-expanded={menu} onClick={() => setMenu(!menu)}>
@@ -252,7 +257,8 @@ export default function WargaPage() {
             <h2>Panduan</h2>
             <button type="button" className="dw-link" onClick={() => setPanel(null)}>Tutup</button>
           </div>
-          <p>Ketuk nama untuk membuka pilihannya. <b>Iuran</b> mengatur iuran, <b>Edit</b> mengubah data, dan <b>Kelola</b> untuk pengaturan lain seperti keluarga.</p>
+          <p><b>Undang</b> mengirim link supaya warga mendaftar sendiri, lalu Anda setujui. <b>Tambah</b> untuk mengisi datanya sendiri.</p>
+          <p style={{ marginTop: 6 }}>Ketuk nama untuk membuka pilihannya. <b>Iuran</b> mengatur iuran, <b>Edit</b> mengubah data, dan <b>Kelola</b> untuk pengaturan lain seperti keluarga.</p>
         </section>
       )}
 
