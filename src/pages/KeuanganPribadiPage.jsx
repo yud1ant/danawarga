@@ -413,6 +413,7 @@ export default function KeuanganPribadiPage() {
           <button type="button" aria-label="Bulan berikutnya" style={{ ...navBtn, opacity: isThisMonth ? 0.35 : 1, cursor: isThisMonth ? 'default' : 'pointer' }} disabled={isThisMonth} onClick={() => { setSelectedMonth(m => addMonths(m, 1)); setBudgetDraft(null); }}>›</button>
         </div>
       </div>
+      <div style={{ fontSize: 13, color: C.sub, lineHeight: 1.45, marginTop: -6 }}>Catatan keuangan pribadi Anda</div>
 
       {/* Kartu anggaran */}
       <div style={card}>

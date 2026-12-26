@@ -24,6 +24,18 @@ export function hiddenTabIds(settings) {
   return hidden;
 }
 
+// 4 jalan pintas di Home mode warga. Tamu mati bawaan, jadi tempatnya diisi Polling sampai dinyalakan.
+export function jalanPintasWarga(settings) {
+  return [
+    hiddenTabIds(settings).has('tamu')
+      ? { id: 'polling', label: 'Polling', path: '/polling' }
+      : { id: 'tamu', label: 'Lapor Tamu', path: '/tamu' },
+    { id: 'danaku', label: 'Danaku', path: '/keuangan-pribadi' },
+    { id: 'riwayat', label: 'Riwayat', path: '/transaksi' },
+    { id: 'nomor', label: 'No Penting', path: '/nomor-penting' },
+  ];
+}
+
 // Setelan pendaftaran komunitas "kas saja": tanpa jenis iuran, fitur lain mati, Lain-lain hidup
 // (form pemasukan kas memakai Dana Lain-Lain).
 export const KAS_SAJA_SETTINGS = {

@@ -12,6 +12,7 @@ import OnboardingCard from '../components/OnboardingCard';
 import PengingatSaya from '../components/PengingatSaya';
 import AjakanPasangIos from '../components/AjakanPasangIos';
 import SapaWargaCard from '../components/SapaWargaCard';
+import JalanPintasHome from '../components/JalanPintasHome';
 import { findUserWarga, fmt, fmtMonth, getArisanHistoryMonth, getIuranStartMonth, resolveImageUrl, resolveIuranNominal } from '../utils';
 import KembaliTutup from '../components/KembaliTutup';
 
@@ -243,9 +244,10 @@ export default function HomePage() {
   const isAdminMode = useAdminMode(roles);
   // Ikut mode aktif: pengurus yang juga warga (SQL 31) dapat tombol bayar saat di mode warga.
   const kasSaja = isKasSaja(settings);
-  const showPaymentQuickAction = kasSaja ? false : outletMode
+  const modeWarga = outletMode
     ? outletMode === 'warga' && roles.includes('warga')
     : roles.includes('warga') && !roles.some(r => ['admin', 'bendahara', 'koordinator'].includes(r));
+  const showPaymentQuickAction = modeWarga && !kasSaja;
   const now = new Date();
   const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   const homeFinanceSummary = useMemo(() => {
@@ -512,6 +514,7 @@ export default function HomePage() {
             </HomeMiniStat>
           </div>
         )}
+        <JalanPintasHome settings={settings} />
         <SapaWargaCard />
 
         {arisanWinnerSummary && (
@@ -558,6 +561,8 @@ export default function HomePage() {
         )}
         </>
       )}
+
+      {modeWarga && !showPaymentQuickAction && <JalanPintasHome settings={settings} />}
 
       {showPaymentInfo && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', backdropFilter: 'blur(4px)', zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onClick={() => setShowPaymentInfo(false)}>
