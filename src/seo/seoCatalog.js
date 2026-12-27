@@ -313,7 +313,7 @@ export const SEO_PAGES = [
     description:
       'Aplikasi iuran warga gratis untuk RT/RW, proyek sosial tanpa biaya: catat iuran, QRIS/transfer, kas, arisan, dan laporan PDF. Bisa dipakai pengurus saja.',
     datePublished: '2026-05-01',
-    dateModified: '2026-12-26',
+    dateModified: '2026-12-27',
     changefreq: 'weekly',
     priority: '1.0',
     eyebrow: 'Proyek Sosial Indonesia, 100% Gratis',

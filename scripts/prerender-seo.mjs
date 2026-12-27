@@ -20,6 +20,7 @@ import {
   pageUrl,
 } from '../src/seo/seoCatalog.js';
 import { daftarPanduan } from '../src/seo/panduan.js';
+import { TUTORIAL_PLAYLIST_URL } from '../src/lib/tutorial.js';
 import { ambilIsiHalamanLama } from './isi-halaman-lama.mjs';
 
 const ROOT_DIR = process.cwd();
@@ -209,6 +210,7 @@ function renderSemanticBody(page, isiLama) {
       `<section><h2>Video Pengenalan DANAWARGA</h2>` +
         `<p>${escapeHtml(INTRO_VIDEO.description)}</p>` +
         `<p><a href="${escapeHtml(INTRO_VIDEO.watchUrl)}">Tonton video pengenalan di YouTube (${escapeHtml(INTRO_VIDEO.durationLabel)})</a> · ` +
+        `<a href="${escapeHtml(TUTORIAL_PLAYLIST_URL)}">Video tutorial langkah demi langkah</a> · ` +
         `<a href="${escapeHtml(YOUTUBE_CHANNEL_URL)}">Channel YouTube @dana-warga</a></p>` +
         `</section>`,
     );

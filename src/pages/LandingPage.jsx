@@ -7,6 +7,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useRef } from 'react';
 import { LOGO_SRC, BRAND_NAME, BRAND_TAGLINE, BRAND_COPYRIGHT } from '../constants';
 import { cekPendaftaran } from '../lib/saklarPendaftaran';
+import { TUTORIAL_PLAYLIST_URL } from '../lib/tutorial';
 import { HOME_COMPARISON_TABLE, INTRO_VIDEO, LANDING_FAQS, YOUTUBE_CHANNEL_URL } from '../seo/seoCatalog';
 import { useSeoHead } from '../seo/useSeoHead';
 import RegisterTermsModal from '../components/RegisterTermsModal';
@@ -822,8 +823,8 @@ export default function LandingPage() {
               Tonton di YouTube →
             </a>
             <span aria-hidden="true">&bull;</span>
-            <a href={YOUTUBE_CHANNEL_URL} target="_blank" rel="noopener noreferrer">
-              Channel @dana-warga
+            <a href={TUTORIAL_PLAYLIST_URL} target="_blank" rel="noopener noreferrer">
+              Semua video tutorial →
             </a>
           </div>
         </div>

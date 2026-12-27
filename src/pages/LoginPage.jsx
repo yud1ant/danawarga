@@ -7,6 +7,7 @@ import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import { LOGO_SRC, BRAND_NAME, BRAND_TAGLINE } from '../constants';
 import { cekPendaftaran } from '../lib/saklarPendaftaran';
+import { TUTORIAL_PLAYLIST_URL } from '../lib/tutorial';
 import { useSeoHead } from '../seo/useSeoHead';
 import RegisterTermsModal from '../components/RegisterTermsModal';
 
@@ -192,6 +193,9 @@ export default function LoginPage() {
             <Link to="/download-aplikasi-rt/" style={{ color: '#fff', textDecoration: 'underline', textUnderlineOffset: 3 }}>
               Cara Pasang di HP
             </Link>
+            <a href={TUTORIAL_PLAYLIST_URL} target="_blank" rel="noopener noreferrer" style={{ color: '#fff', textDecoration: 'underline', textUnderlineOffset: 3 }}>
+              Video Tutorial
+            </a>
             <Link to="/about/" style={{ color: '#fff', textDecoration: 'underline', textUnderlineOffset: 3 }}>
               Tentang DANAWARGA
             </Link>

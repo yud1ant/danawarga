@@ -19,6 +19,7 @@ import IdentityBanner from '../IdentityBanner';
 import IdentityGate from '../IdentityGate';
 import { EVENT_DITOLAK } from '../../lib/penolakanServer';
 import { hiddenTabIds, isSimpananSaja } from '../../lib/fiturKomunitas';
+import { TUTORIAL_PLAYLIST_URL } from '../../lib/tutorial';
 import CatatFab from '../CatatFab';
 import { lewatPenjaga } from '../../lib/penjagaPerubahan';
 import { readFabPref, readPfActive } from '../../lib/keuanganPribadi';
@@ -98,6 +99,7 @@ const ICONS = {
   donasi: <AppIcon><path d="M12 20s-6.5-4.2-8.5-8.1C1.8 8.7 3.7 5 7.3 5c2 0 3.1 1.1 4.7 3 1.6-1.9 2.7-3 4.7-3 3.6 0 5.5 3.7 3.8 6.9C18.5 15.8 12 20 12 20z" /></AppIcon>,
   tunggakan: <AppIcon><path d="M12 9v4" /><path d="M12 17h.01" /><path d="M10.3 3.8L2.6 18a2 2 0 0 0 1.8 3h15.2a2 2 0 0 0 1.8-3L13.7 3.8a2 2 0 0 0-3.4 0z" /></AppIcon>,
   profil: <AppIcon><circle cx="12" cy="8" r="3.2" /><path d="M6 20a6 6 0 0 1 12 0" /></AppIcon>,
+  tutorial: <AppIcon><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M10 9.2v5.6l4.8-2.8z" fill="currentColor" /></AppIcon>,
   faq: <AppIcon><path d="M9.5 9a2.5 2.5 0 1 1 4.3 1.7c-.9.8-1.8 1.4-1.8 2.8" /><path d="M12 17h.01" /><circle cx="12" cy="12" r="9" /></AppIcon>,
   broadcast: <AppIcon><path d="M4 11v2a2 2 0 0 0 2 2h2l5 4V5L8 9H6a2 2 0 0 0-2 2z" /><path d="M16 9.5a3 3 0 0 1 0 5" /><path d="M18.5 7a6 6 0 0 1 0 10" /></AppIcon>,
   iuran: <AppIcon><path d="M9 7h10M9 12h10M9 17h10" /><path d="M4.5 7l1.5 1.5L8 6.5" /><path d="M4.5 12l1.5 1.5L8 11.5" /><path d="M4.5 17l1.5 1.5L8 16.5" /></AppIcon>,
@@ -111,6 +113,9 @@ const TERMS_TAB = {
   label: 'Penting',
   path: '/syarat-ketentuan',
 };
+
+// Membuka YouTube di tab/aplikasi lain, bukan halaman di dalam DANAWARGA.
+const TUTORIAL_TAB = { id: 'tutorial', icon: ICONS.tutorial, label: 'Tutorial', path: '/tutorial', url: TUTORIAL_PLAYLIST_URL };
 
 
 const ADMIN_TABS = [
@@ -138,6 +143,7 @@ const ADMIN_TABS = [
   { id: 'profil', icon: ICONS.profil, label: 'Profil', path: '/profil' },
   { id: 'kearsipan', icon: ICONS.kearsipan, label: 'Kearsipan', path: '/kearsipan' },
   TERMS_TAB,
+  TUTORIAL_TAB,
 ];
 const BENDAHARA_TABS = [
   { id: 'home', icon: ICONS.home, label: 'Home', path: '/home' },
@@ -162,6 +168,7 @@ const BENDAHARA_TABS = [
   { id: 'profil', icon: ICONS.profil, label: 'Profil', path: '/profil' },
   { id: 'kearsipan', icon: ICONS.kearsipan, label: 'Kearsipan', path: '/kearsipan' },
   TERMS_TAB,
+  TUTORIAL_TAB,
 ];
 
 const KOORDINATOR_TABS = [
@@ -185,6 +192,7 @@ const KOORDINATOR_TABS = [
   { id: 'profil', icon: ICONS.profil, label: 'Profil', path: '/profil' },
   { id: 'kearsipan', icon: ICONS.kearsipan, label: 'Kearsipan', path: '/kearsipan' },
   TERMS_TAB,
+  TUTORIAL_TAB,
 ];
 
 const WARGA_TABS = [
@@ -211,6 +219,7 @@ const WARGA_TABS = [
   { id: 'profil', icon: ICONS.profil, label: 'Profil', path: '/profil' },
   { id: 'support', icon: ICONS.support, label: 'Support', path: '/donasi' },
   TERMS_TAB,
+  TUTORIAL_TAB,
 ];
 
 const PENABUNG_TABS = [
@@ -232,6 +241,7 @@ const PENABUNG_TABS = [
   { id: 'invite', icon: ICONS.invite, label: 'Undang Warga', path: '/invite' },
   { id: 'kearsipan', icon: ICONS.kearsipan, label: 'Kearsipan', path: '/kearsipan' },
   TERMS_TAB,
+  TUTORIAL_TAB,
 ];
 
 const PENABUNG_EXTERNAL_TABS = [
@@ -246,6 +256,7 @@ const PENABUNG_EXTERNAL_TABS = [
   { id: 'faq', icon: ICONS.faq, label: 'FAQ', path: '/faq' },
   { id: 'support', icon: ICONS.support, label: 'Support', path: '/donasi' },
   TERMS_TAB,
+  TUTORIAL_TAB,
 ];
 
 const EXTERNAL_INTERNAL_ONLY_PATHS = [
@@ -614,7 +625,8 @@ export default function AppLayout() {
       showLaporanRedesignToast();
       return;
     }
-    navigate(tab.path);
+    if (tab.url) window.open(tab.url, '_blank', 'noopener,noreferrer');
+    else navigate(tab.path);
     setShowMore(false);
   };
 
@@ -1014,11 +1026,10 @@ export default function AppLayout() {
           const MAX = 4;
           const mainTabs = tabs.length > MAX ? tabs.slice(0, MAX) : tabs;
           const rawMoreTabs = tabs.length > MAX ? tabs.slice(MAX) : [];
-          const moreTermsTab = rawMoreTabs.find(t => t.id === TERMS_TAB.id);
-          const otherMoreTabs = rawMoreTabs.filter(t => t.id !== TERMS_TAB.id);
-          const moreTabs = moreTermsTab
-            ? [...otherMoreTabs.slice(0, 3), moreTermsTab, ...otherMoreTabs.slice(3)]
-            : otherMoreTabs;
+          // Penting dan Tutorial selalu di baris kedua supaya mudah ditemukan.
+          const naik = rawMoreTabs.filter(t => t === TERMS_TAB || t === TUTORIAL_TAB);
+          const otherMoreTabs = rawMoreTabs.filter(t => !naik.includes(t));
+          const moreTabs = [...otherMoreTabs.slice(0, 3), ...naik, ...otherMoreTabs.slice(3)];
           const inMore = moreTabs.some(t => currentPath === t.path);
           return (
             <>

@@ -18,6 +18,7 @@ import RupiahInput from './RupiahInput';
 import { readOnboardingFlags, writeOnboardingFlags } from '../lib/onboardingFlags';
 import { buildInvite, copyText } from '../lib/inviteLink';
 import useAuthStore from '../store/authStore';
+import { TUTORIAL_PLAYLIST_URL } from '../lib/tutorial';
 
 const RED = '#e11d48';
 const OPENING = 'SALDO_AWAL';
@@ -470,7 +471,7 @@ export default function OnboardingCard() {
   }
 
   return (
-    <div style={{ background: '#fff', border: '1px solid #fecdd3', borderRadius: 16, padding: '12px 14px', boxShadow: '0 6px 18px -12px rgba(225,29,72,0.35)' }}>
+    <div className="kartu-mulai" style={{ background: '#fff', border: '1px solid #fecdd3', borderRadius: 16, padding: '12px 14px', boxShadow: '0 6px 18px -12px rgba(225,29,72,0.35)' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
         <div style={{ fontSize: 15, fontWeight: 800, color: '#0f172a' }}>🚀 Mulai di sini</div>
         <span style={{ fontSize: 12, color: '#64748b', fontWeight: 700 }}>{doneCount} dari {steps.length} selesai</span>
@@ -503,7 +504,8 @@ export default function OnboardingCard() {
           <button type="button" className="btn-sm btn-ghost" style={{ flexShrink: 0 }} onClick={step.onClick}>{step.action}</button>
         </div>
       ))}
-      <div style={{ textAlign: 'right', marginTop: 4 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 4 }}>
+        <a href={TUTORIAL_PLAYLIST_URL} target="_blank" rel="noopener noreferrer" style={{ padding: '10px 0', color: RED, fontSize: 13, fontWeight: 800, textDecoration: 'none' }}>▶ Tonton video tutorial</a>
         <button
           type="button"
           onClick={() => mark({ hidden: true })}

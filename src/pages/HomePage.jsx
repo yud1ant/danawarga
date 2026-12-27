@@ -13,6 +13,7 @@ import PengingatSaya from '../components/PengingatSaya';
 import AjakanPasangIos from '../components/AjakanPasangIos';
 import SapaWargaCard from '../components/SapaWargaCard';
 import JalanPintasHome from '../components/JalanPintasHome';
+import KartuTutorial from '../components/KartuTutorial';
 import { findUserWarga, fmt, fmtMonth, getArisanHistoryMonth, getIuranStartMonth, resolveImageUrl, resolveIuranNominal } from '../utils';
 import KembaliTutup from '../components/KembaliTutup';
 
@@ -433,6 +434,7 @@ export default function HomePage() {
       )}
 
       <AjakanPasangIos />
+      {!modeWarga && <KartuTutorial />}
 
       {showPaymentQuickAction && (
         <>
@@ -515,6 +517,7 @@ export default function HomePage() {
           </div>
         )}
         <JalanPintasHome settings={settings} />
+        <KartuTutorial />
         <SapaWargaCard />
 
         {arisanWinnerSummary && (
@@ -562,7 +565,7 @@ export default function HomePage() {
         </>
       )}
 
-      {modeWarga && !showPaymentQuickAction && <JalanPintasHome settings={settings} />}
+      {modeWarga && !showPaymentQuickAction && <><JalanPintasHome settings={settings} /><KartuTutorial /></>}
 
       {showPaymentInfo && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', backdropFilter: 'blur(4px)', zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onClick={() => setShowPaymentInfo(false)}>

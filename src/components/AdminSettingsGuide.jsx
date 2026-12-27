@@ -1,3 +1,5 @@
+import { TUTORIAL_PLAYLIST_URL } from '../lib/tutorial';
+
 const guideSections = [
   {
     title: 'Mulai dari mana?',
@@ -81,6 +83,9 @@ export default function AdminSettingsGuide() {
         <div style={{ marginTop: 16, padding: '14px 16px', borderRadius: 16, background: '#f0f9ff', border: '1px solid #bae6fd', color: '#075985', fontSize: 13, lineHeight: 1.7, fontWeight: 600 }}>
           Beberapa fitur atau menu mungkin tidak sesuai dengan kebutuhan komunitas Anda. Silahkan lakukan penyesuaian atau cukup gunakan yang diperlukan. DANAWARGA dibuat fleksibel, bukan untuk membuat pengurus tambah sibuk.
         </div>
+        <a href={TUTORIAL_PLAYLIST_URL} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 14, padding: '13px 16px', borderRadius: 14, background: '#dc2626', color: '#fff', fontSize: 14, fontWeight: 800, textDecoration: 'none' }}>
+          <span aria-hidden="true">▶</span> Tonton video tutorial
+        </a>
       </div>
 
       {guideSections.map(section => (
