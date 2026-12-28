@@ -1,0 +1,32 @@
+.lel-batang { position: relative; height: 9px; margin: 8px 0 6px; border-radius: 6px; background: #e2e8f0; overflow: hidden; }
+.lel-batang i, .lel-batang b { position: absolute; inset: 0 auto 0 0; border-radius: 6px; }
+.lel-batang i { background: #86efac; } .lel-batang b { background: #15803d; }
+.lel-kunci { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: #475569; }
+.lel-kunci span::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 3px; background: #86efac; }
+.lel-kunci span + span::before { background: #15803d; }
+.lel-barang { padding: 14px 0; border-top: 1px solid #e2e8f0; }
+.lel-baris { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 14px; }
+.lel-baris strong { min-width: 0; font-weight: 800; color: #0f172a; overflow-wrap: anywhere; }
+.lel-baris span { flex: none; font-size: 13px; color: #475569; font-variant-numeric: tabular-nums; }
+.lel-barang p { margin: 0; font-size: 13px; line-height: 1.5; color: #475569; }
+.lel-cari { color: #b45309; } .lel-penuh { color: #15803d; }
+.lel-atur { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.lel-atur button { flex: none; width: 44px; height: 44px; padding: 0; border: 1px solid #bbf7d0; border-radius: 12px; background: #f0fdf4; color: #166534; font-size: 22px; font-weight: 700; line-height: 1; cursor: pointer; }
+.lel-atur button:disabled { border-color: #e2e8f0; background: #f8fafc; color: #94a3b8; cursor: default; }
+.lel-atur input { flex: none; box-sizing: border-box; width: 74px; height: 44px; margin: 0; padding: 0 6px; border: 1px solid #cbd5e1; border-radius: 12px; background: #fff; color: #0f172a; font-size: 16px; font-weight: 700; text-align: center; }
+.lel-atur span { flex: 1 0 auto; white-space: nowrap; font-size: 14px; font-weight: 700; color: #0f172a; text-align: right; font-variant-numeric: tabular-nums; }
+.lel-total { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 14px 0 12px; border-top: 1px solid #e2e8f0; font-size: 14px; font-weight: 800; color: #0f172a; }
+.lel-total b { white-space: nowrap; font-size: 19px; color: #15803d; font-variant-numeric: tabular-nums; }
+.lel-tombol { display: block; box-sizing: border-box; width: 100%; min-height: 48px; margin: 0 0 8px; padding: 12px; border: 1px solid #15803d; border-radius: 12px; background: #15803d; color: #fff; font: inherit; font-size: 15px; font-weight: 800; text-align: center; text-decoration: none; cursor: pointer; }
+.lel-tombol.kedua { background: #fff; color: #166534; }
+.lel-tombol:disabled { border-color: #e2e8f0; background: #e2e8f0; color: #64748b; cursor: default; }
+.lel-ikut { padding: 12px 0; border-top: 1px solid #e2e8f0; font-size: 13px; line-height: 1.5; color: #475569; }
+.lel-ikut b { font-size: 14px; color: #0f172a; overflow-wrap: anywhere; }
+.lel-aksi { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.lel-aksi .btn-sm { min-height: 40px; text-decoration: none; display: inline-flex; align-items: center; }
+.lel-lunas { color: #15803d; font-weight: 700; } .lel-tunggu { color: #0369a1; font-weight: 700; } .lel-belum { color: #b45309; font-weight: 700; } .lel-daftar { color: #6d28d9; font-weight: 700; }
+.lel-isian { padding: 12px 0; border-top: 1px solid #e2e8f0; }
+.lel-isian > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.lel-isian input { width: 100%; box-sizing: border-box; font-size: 16px; }
+.lel-wa { display: block; margin: 0; padding: 12px 4px; font-size: 14px; font-weight: 700; line-height: 1.45; text-align: center; color: #166534; text-decoration: underline; }
+.lel-wa.redup { font-weight: 500; color: #64748b; text-decoration: none; }

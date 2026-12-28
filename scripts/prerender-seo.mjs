@@ -415,7 +415,7 @@ function buildLlmsTxt() {
   return lines.join('\n');
 }
 
-// Pratinjau (WA dll.) untuk link pribadi: /bukti/<kode>, /tamu/<kode>, /laporan-jumat/<kode>, dan /join?tenant=. firebase.json
+// Pratinjau (WA dll.) untuk link pribadi: /bukti/<kode>, /tamu/<kode>, /laporan-jumat/<kode>, /lelang/<kode>, /kurban/<kode>, dan /join?tenant=. firebase.json
 // mengarahkan semua kode ke satu halaman ini, jadi jangan menaruh data orang atau kata "asli" di sini.
 const PRATINJAU_LINK = [
   {
@@ -435,6 +435,18 @@ const PRATINJAU_LINK = [
     judul: 'Laporan Kas Masjid',
     isi: 'Saldo, pemasukan, dan pengeluaran pekan ini. Ketuk untuk membuka, tanpa login.',
     gambar: 'og-laporan-jumat.png',
+  },
+  {
+    berkas: 'lelang.html',
+    judul: 'Lelang Amal Masjid',
+    isi: 'Bantu kebutuhan masjid, bisa mulai dari 1 satuan. Ketuk untuk melihat dan ikut.',
+    gambar: 'og-lelang.png',
+  },
+  {
+    berkas: 'kurban.html',
+    judul: 'Patungan Kurban Masjid',
+    isi: 'Lihat slot yang masih tersedia dan biaya per orang. Ketuk untuk ikut.',
+    gambar: 'og-kurban.png',
   },
   {
     berkas: 'join.html',

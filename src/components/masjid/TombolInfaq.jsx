@@ -10,7 +10,7 @@ export default function TombolInfaq({ settings }) {
       </span>
       <span style={{ flex: 1, minWidth: 0 }}>
         <span style={{ display: 'block', fontSize: 15, fontWeight: 900 }}>Infaq / Donasi</span>
-        <span style={{ display: 'block', fontSize: 12, color: '#d1fae5', lineHeight: 1.45, marginTop: 2 }}>Pilih dananya, transfer, lalu kirim buktinya</span>
+        <span style={{ display: 'block', fontSize: 12, color: '#d1fae5', lineHeight: 1.45, marginTop: 2 }}>Isi nilainya, transfer, lalu kirim buktinya</span>
       </span>
       <span aria-hidden="true" style={{ fontSize: 20, fontWeight: 900 }}>›</span>
     </Link>

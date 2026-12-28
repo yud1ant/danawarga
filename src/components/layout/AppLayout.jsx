@@ -92,6 +92,9 @@ const ICONS = {
   backup: <AppIcon><path d="M12 3v11" /><path d="M8 10l4 4 4-4" /><path d="M5 18v3h14v-3" /></AppIcon>,
   shu: <AppIcon><path d="M21.21 15.89A10 10 0 1 1 8 2.83" /><path d="M22 12A10 10 0 0 0 12 2v10z" /></AppIcon>,
   settings: <AppIcon><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.6 1.6 0 0 0 1 1.5h.1a1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.2a1.6 1.6 0 0 0-1.5 1z" /></AppIcon>,
+  dataWarga: <AppIcon><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="8.5" cy="11" r="2" /><path d="M5.5 16a3 3 0 0 1 6 0" /><path d="M14.5 10h4M14.5 14h4" /></AppIcon>,
+  kurban: <AppIcon><path d="M7 8.5C4.5 8.5 3 7 3 4.5c1.6 1.2 3 1.5 4.6 1.5h8.8c1.6 0 3-.3 4.6-1.5 0 2.5-1.5 4-4 4" /><path d="M7 8v5.5L9 19a3.2 3.2 0 0 0 6 0l2-5.5V8" /><path d="M9.6 11.5h.01M14.4 11.5h.01" /><path d="M10 16.5h4" /></AppIcon>,
+  lelang: <AppIcon><path d="M4 11v8" /><path d="M4 18h9.5a4 4 0 0 0 2.6-1L21 12.6a1.6 1.6 0 0 0-2.2-2.3L15.5 13" /><path d="M4 12h4l2.5 1.5H14a1.5 1.5 0 0 1 0 3h-3" /><path d="M12.5 9.5S9 7.4 9 5a2 2 0 0 1 3.5-1.2A2 2 0 0 1 16 5c0 2.4-3.5 4.5-3.5 4.5z" /></AppIcon>,
   rencana: <AppIcon><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.5" /><path d="M12 12h.01" /></AppIcon>,
   polling: <AppIcon><path d="M4 7h16v12H4z" /><path d="M8 11l2 2 4-4" /></AppIcon>,
   support: <AppIcon><path d="M5 16.5a5.5 5.5 0 0 1 11 0" /><circle cx="10" cy="8" r="2.5" /><path d="M16 11.5l1.2 1.2L20 10" /></AppIcon>,
@@ -121,6 +124,10 @@ const TUTORIAL_TAB = { id: 'tutorial', icon: ICONS.tutorial, label: 'Tutorial', 
 
 // Khusus komunitas Masjid; di komunitas lain disembunyikan oleh hiddenTabIds.
 const RENCANA_TAB = { id: 'rencana', icon: ICONS.rencana, label: 'Rencana', path: '/rencana-keuangan' };
+const LELANG_TAB = { id: 'lelang', icon: ICONS.lelang, label: 'Lelang', path: '/lelang' };
+const KURBAN_TAB = { id: 'kurban', icon: ICONS.kurban, label: 'Kurban', path: '/kurban' };
+// Di RT/RW langsung tampil untuk admin; yang lain sesudah diatur (SQL 58, lihat tampilDataWarga).
+const DATA_WARGA_TAB = { id: 'data_warga', icon: ICONS.dataWarga, label: 'Data Warga', path: '/data-warga' };
 
 const ADMIN_TABS = [
   { id: 'home', icon: ICONS.home, label: 'Home', path: '/home' },
@@ -131,6 +138,7 @@ const ADMIN_TABS = [
   { id: 'keuangan_pribadi', icon: ICONS.keuanganPribadi, label: 'Danaku', path: '/keuangan-pribadi' },
   { id: 'arisan', icon: ICONS.arisan, label: 'Arisan', path: '/arisan' },
   { id: 'warga', icon: ICONS.warga, label: 'Warga', path: '/warga' },
+  DATA_WARGA_TAB,
   { id: 'tamu', icon: ICONS.tamu, label: 'Tamu', path: '/tamu' },
   { id: 'tunggakan', icon: ICONS.tunggakan, label: 'Tunggakan', path: '/tunggakan' },
   { id: 'broadcast', icon: ICONS.broadcast, label: 'Broadcast', path: '/broadcast' },
@@ -139,6 +147,8 @@ const ADMIN_TABS = [
   { id: 'kata_warga', icon: ICONS.kataWarga, label: 'Kata Warga', path: '/kata-warga' },
   { id: 'laporan', icon: ICONS.laporan, label: 'Laporan', path: '/laporan' },
   RENCANA_TAB,
+  LELANG_TAB,
+  KURBAN_TAB,
   { id: 'backup', icon: ICONS.backup, label: 'Backup', path: '/backup' },
   { id: 'shu', icon: ICONS.shu, label: 'Bagi Hasil', path: '/shu' },
   { id: 'settings', icon: ICONS.settings, label: 'Setting', path: '/settings' },
@@ -160,6 +170,9 @@ const BENDAHARA_TABS = [
   { id: 'arisan', icon: ICONS.arisan, label: 'Arisan', path: '/arisan' },
   { id: 'laporan', icon: ICONS.laporan, label: 'Laporan', path: '/laporan' },
   RENCANA_TAB,
+  LELANG_TAB,
+  KURBAN_TAB,
+  DATA_WARGA_TAB,
   { id: 'backup', icon: ICONS.backup, label: 'Backup', path: '/backup' },
   { id: 'shu', icon: ICONS.shu, label: 'Bagi Hasil', path: '/shu' },
   { id: 'tunggakan', icon: ICONS.tunggakan, label: 'Tunggakan', path: '/tunggakan' },
@@ -190,6 +203,9 @@ const KOORDINATOR_TABS = [
   { id: 'tunggakan', icon: ICONS.tunggakan, label: 'Tunggakan', path: '/tunggakan' },
   { id: 'laporan', icon: ICONS.laporan, label: 'Laporan', path: '/laporan' },
   RENCANA_TAB,
+  LELANG_TAB,
+  KURBAN_TAB,
+  DATA_WARGA_TAB,
   { id: 'donasi_warga', icon: ICONS.donasi, label: 'Donasi', path: '/donasi-warga' },
   { id: 'inventaris', icon: ICONS.inventaris, label: 'Inventaris', path: '/inventaris' },
   { id: 'nomor_penting', icon: ICONS.nomorPenting, label: 'No Penting', path: '/nomor-penting' },
@@ -216,6 +232,9 @@ const WARGA_TABS = [
   { id: 'kearsipan', icon: ICONS.kearsipan, label: 'Kearsipan', path: '/kearsipan' },
   { id: 'laporan', icon: ICONS.laporan, label: 'Laporan', path: '/laporan' },
   RENCANA_TAB,
+  LELANG_TAB,
+  KURBAN_TAB,
+  DATA_WARGA_TAB,
   { id: 'donasi_warga', icon: ICONS.donasi, label: 'Donasi', path: '/donasi-warga' },
   { id: 'direktori', icon: ICONS.warga, label: 'Warga', path: '/direktori' },
   { id: 'tamu', icon: ICONS.tamu, label: 'Tamu', path: '/tamu' },
@@ -237,6 +256,9 @@ const PENABUNG_TABS = [
   { id: 'arisan', icon: ICONS.arisan, label: 'Arisan', path: '/arisan' },
   { id: 'keluarga', icon: ICONS.keluarga, label: 'Keluargaku', path: '/keluarga' },
   { id: 'keuangan_pribadi', icon: ICONS.keuanganPribadi, label: 'Danaku', path: '/keuangan-pribadi' },
+  LELANG_TAB,
+  KURBAN_TAB,
+  DATA_WARGA_TAB,
   { id: 'donasi_warga', icon: ICONS.donasi, label: 'Donasi', path: '/donasi-warga' },
   { id: 'inventaris', icon: ICONS.inventaris, label: 'Inventaris', path: '/inventaris' },
   { id: 'direktori', icon: ICONS.warga, label: 'Warga', path: '/direktori' },
@@ -257,6 +279,8 @@ const PENABUNG_EXTERNAL_TABS = [
   { id: 'simpanan', icon: ICONS.simpanPinjam, label: 'Simpanan', path: '/simpanan' },
   { id: 'transaksi', icon: ICONS.transaksi, label: 'Transaksi', path: '/transaksi' },
   { id: 'keuangan_pribadi', icon: ICONS.keuanganPribadi, label: 'Danaku', path: '/keuangan-pribadi' },
+  LELANG_TAB,
+  KURBAN_TAB,
   { id: 'donasi_warga', icon: ICONS.donasi, label: 'Donasi', path: '/donasi-warga' },
   { id: 'direktori', icon: ICONS.warga, label: 'Warga', path: '/direktori' },
   { id: 'nomor_penting', icon: ICONS.nomorPenting, label: 'No Penting', path: '/nomor-penting' },
@@ -491,7 +515,7 @@ export default function AppLayout() {
   // Menu Keluargaku hanya untuk komunitas yang punya data keluarga (ANALISIS-MODE-KELUARGA).
   if (!showFamilyMenu(settings, familyGroups)) tabs = tabs.filter(t => t.id !== 'keluarga');
   // Menu fitur yang dimatikan ikut hilang (iuran, simpan pinjam, arisan).
-  const hiddenFeatureTabs = hiddenTabIds(settings);
+  const hiddenFeatureTabs = hiddenTabIds(settings, effectiveMode === 'admin');
   tabs = tabs.filter(t => !hiddenFeatureTabs.has(t.id));
   // Menu Support belum dibuka; disembunyikan daripada tampil redup tanpa penjelasan.
   tabs = tabs.filter(t => t.id !== 'support');

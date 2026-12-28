@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { bacaTujuan, stateTujuan } from '../lib/tujuanLogin';
 import useAuthStore from '../store/authStore';
@@ -162,8 +162,18 @@ export default function HubPage() {
     }
     // Muatan yang dimulai saat login dipakai terus, tidak diulang.
     setActiveCommunityId(comm.id, { pakaiMuatan: true });
-    navigate(tujuan || '/home');
+    navigate(tujuan || '/home', { replace: !!tujuanKomunitas });
   };
+
+  // Link lelang amal dan patungan kurban sudah menyebut masjidnya (k=...), jadi langsung dibuka tanpa memilih lagi.
+  const tujuanKomunitas = /^\/(lelang|kurban)\?/.test(tujuan) ? new URLSearchParams(tujuan.split('?')[1]).get('k') : '';
+  const komunitasTujuan = tujuanKomunitas && !Object.hasOwn(ditutup, tujuanKomunitas) ? myCommunities.find(c => c.id === tujuanKomunitas) : null;
+  const sudahDibuka = useRef(false);
+  useEffect(() => {
+    if (!komunitasTujuan || sudahDibuka.current) return;
+    sudahDibuka.current = true;
+    handleSelect(komunitasTujuan);
+  });
 
   // ── Fallback: pastikan tenant_id dari session ada di dalam dw_communities ──
   const authTenantId = useAuthStore(s => s.tenant_id);

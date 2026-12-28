@@ -2,6 +2,9 @@ import { isKasSaja } from '../lib/fiturKomunitas';
 import { isMasjid } from '../lib/masjid';
 import KartuKasMasjid from '../components/masjid/KartuKasMasjid';
 import TombolInfaq from '../components/masjid/TombolInfaq';
+import KartuKurban from '../components/masjid/KartuKurban';
+import KartuDataWarga from '../components/datawarga/KartuDataWarga';
+import KartuLelang from '../components/masjid/KartuLelang';
 import { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useOutletContext } from 'react-router-dom';
@@ -401,7 +404,7 @@ export default function HomePage() {
       {isAdminMode && <OnboardingCard />}
 
       {/* Kas saja (mis. infaq masjid): catat masuk/keluar langsung dari beranda. */}
-      {isMasjid(settings) && (isAdminMode || outletMode === 'bendahara') && <KartuKasMasjid funds={funds} txns={txns} settings={settings} setModal={setModal} />}
+      {isMasjid(settings) && (isAdminMode || outletMode === 'bendahara') && <><KartuKasMasjid funds={funds} txns={txns} settings={settings} setModal={setModal} /><KartuLelang /><KartuKurban /></>}
       {kasSaja && !isMasjid(settings) && isAdminMode && (
         <div style={{ background: '#fff', border: '1px solid #f1f5f9', borderRadius: 20, padding: 16, boxShadow: '0 1px 2px rgba(15,23,42,.04)' }}>
           <div style={{ fontSize: 12, fontWeight: 800, color: '#64748b' }}>Saldo kas</div>
@@ -520,7 +523,8 @@ export default function HomePage() {
             </HomeMiniStat>
           </div>
         )}
-        {isMasjid(settings) && <TombolInfaq settings={settings} />}
+        {isMasjid(settings) && <><TombolInfaq settings={settings} /><KartuLelang /><KartuKurban /></>}
+        {modeWarga && settings?.data_warga_aktif === true && <KartuDataWarga />}
         <JalanPintasHome settings={settings} />
         <KartuTutorial />
         <SapaWargaCard />
@@ -570,7 +574,7 @@ export default function HomePage() {
         </>
       )}
 
-      {modeWarga && !showPaymentQuickAction && <>{isMasjid(settings) && <TombolInfaq settings={settings} />}<JalanPintasHome settings={settings} /><KartuTutorial /></>}
+      {modeWarga && !showPaymentQuickAction && <>{isMasjid(settings) && <><TombolInfaq settings={settings} /><KartuLelang /><KartuKurban /></>}{settings?.data_warga_aktif === true && <KartuDataWarga />}<JalanPintasHome settings={settings} /><KartuTutorial /></>}
 
       {showPaymentInfo && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', backdropFilter: 'blur(4px)', zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onClick={() => setShowPaymentInfo(false)}>

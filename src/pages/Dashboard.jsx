@@ -6,6 +6,7 @@ import { fmt, fmtNum, todayStr } from '../utils';
 import { getTalanganOutstanding } from '../lib/withdrawalLiquidity';
 import { getRingkasanTunggakan } from '../lib/tunggakanPinjaman';
 import SapaWargaCard from '../components/SapaWargaCard';
+import TombolDataWarga from '../components/datawarga/TombolDataWarga';
 import KembaliTutup from '../components/KembaliTutup';
 
 function DashIcon({ children, size = 17, bg = '#fff1f2', color = '#dc2626' }) {
@@ -416,6 +417,7 @@ export default function Dashboard() {
           </div>
 
           {canSeeCommunityStats && <SapaWargaCard style={{ marginTop: 18 }} />}
+          {isAdmin && <TombolDataWarga />}
 
           {canSeeCommunityStats && (
             <div style={{ marginTop: 18 }}>

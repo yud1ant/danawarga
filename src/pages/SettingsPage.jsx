@@ -707,7 +707,10 @@ function SettingsForm() {
           </SettingsMenuGroup>
 
           <SettingsMenuGroup title={f.sebutan_anggota || 'Anggota'}>
-            <SettingsMenuRow icon="🪪" tint="purple" title={`Data tambahan ${String(f.sebutan_anggota || 'anggota').toLowerCase()}`} desc="Kolom isian tambahan, misalnya pekerjaan" status={customFields.length ? `${customFields.length} kolom` : ''} onClick={() => openSection('data')} />
+            <SettingsMenuRow icon="🪪" tint="purple" title="Data Warga" desc="KK, NIK, anggota keluarga, dan kolom sendiri" status={settings?.data_warga_aktif === true ? 'Aktif' : settings?.data_warga_aktif == null && settings?.jenis_komunitas === 'RT/RW' ? 'Belum diatur' : 'Mati'} onClick={() => navigate('/data-warga?atur=1')} />
+            {customFields.length > 0 && (
+              <SettingsMenuRow icon="📋" tint="purple" title={`Data tambahan ${String(f.sebutan_anggota || 'anggota').toLowerCase()}`} desc="Kolom isian tambahan, misalnya pekerjaan" status={customFields.length ? `${customFields.length} kolom` : ''} onClick={() => openSection('data')} />
+            )}
             <SettingsMenuRow icon="🏅" tint="purple" title="Lencana" desc="Tanda peran, misalnya Ketua atau Panitia" status={badgeDefs.length ? `${badgeDefs.length}` : ''} onClick={() => openSection('lencana')} />
           </SettingsMenuGroup>
 
@@ -944,10 +947,9 @@ function SettingsForm() {
           <>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
             <h3 className="sec-title" style={{ padding: 0, background: 'none', border: 'none' }}>Kolom isian tambahan</h3>
-            <button className="btn-sm btn-ghost" onClick={() => addItem(setCustomFields, { id: 'cf_' + Date.now().toString(36), label: '', type: 'text', options: '' })}>+ Tambah kolom</button>
           </div>
           <div style={{ fontSize: 13, color: '#64748b', marginBottom: 20, lineHeight: 1.6 }}>
-            Tambahkan kolom data tambahan yang ingin dikumpulkan dari warga/anggota, misalnya NIK, pekerjaan, alamat asal, atau data lain yang dibutuhkan komunitas. Setelah field dibuat dan pengaturan disimpan, warga/anggota dapat melengkapi data tersebut secara mandiri melalui menu Profil masing-masing.
+            Kolom lama yang sudah ada tetap bisa diubah di sini. Untuk menambah kolom baru, pakai <b>Data Warga</b>: isinya tersimpan terenkripsi dan kolom lama ikut dipindah saat dinyalakan.
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             {customFields.map((cf, i) => (

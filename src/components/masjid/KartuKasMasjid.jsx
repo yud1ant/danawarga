@@ -26,6 +26,8 @@ export default function KartuKasMasjid({ funds, txns, settings, setModal }) {
         <button type="button" className="btn-danger btn-block" style={{ margin: 0, padding: '13px 6px', fontSize: 14 }} onClick={() => setModal({ type: 'pengeluaran' })}>− Pengeluaran</button>
         <button type="button" style={kecil} onClick={() => navigate('/laporan?jenis=jumat')}>Laporan Jumat</button>
         <button type="button" style={kecil} onClick={() => navigate('/rencana-keuangan')}>Rencana</button>
+        <button type="button" style={kecil} onClick={() => navigate('/lelang')}>Lelang Amal</button>
+        <button type="button" style={kecil} onClick={() => navigate('/kurban')}>Patungan Kurban</button>
       </div>
     </div>
   );

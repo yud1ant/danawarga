@@ -127,31 +127,37 @@ export const danaInfaq = ({ funds = [], txns = [], settings = {} } = {}) => {
   return dana.length ? dana : (funds || []).filter(f => f?.id === 'LL');
 };
 
-// Dana yang langsung terpilih saat jamaah memilih jenis infaq. Jenis lain dipilih sendiri dananya.
-const DANA_JENIS = { INFAQ_JUMAT: ['MSJ_OPERASIONAL', 'operasional'], KOTAK_AMAL: ['MSJ_OPERASIONAL', 'operasional'], ZAKAT: ['MSJ_ZAKAT', 'zakat'] };
-export const danaUntukJenis = (jenis, dana = []) => {
-  const [id, kata] = DANA_JENIS[jenis] || [];
-  if (!id) return '';
-  return (dana.find(f => f.id === id) || dana.find(f => rapi(f.nama).includes(kata)))?.id || '';
+// Nama dana dalam bahasa jamaah: "Operasional" → "Infaq Operasional", "Zakat" tetap "Zakat".
+export const judulInfaq = fund => {
+  if (fund?.id === 'LL') return 'Infaq';
+  const nama = String(fund?.nama || '').trim().replace(/^dana\s+/i, '');
+  return /^(infaq|infak|zakat|santunan|sedekah|shadaqah|wakaf|kurban|qurban|fidyah|donasi)/i.test(nama) ? nama : `Infaq ${nama}`;
 };
+const CONTOH_INFAQ = {
+  MSJ_OPERASIONAL: 'Infaq Jumat, listrik, kebersihan',
+  MSJ_PEMBANGUNAN: 'Renovasi dan perlengkapan',
+  MSJ_YATIM: 'Anak yatim dan dhuafa',
+  MSJ_ZAKAT: 'Zakat mal atau zakat fitrah',
+  MSJ_KURBAN: 'Setoran peserta kurban',
+  MSJ_RAMADAN: 'Takjil dan kegiatan Ramadan',
+};
+export const contohInfaq = fund => CONTOH_INFAQ[fund?.id] || '';
 
-// Item laporan transfer infaq dari jamaah, jenisnya sama dengan form bendahara.
+// Laporan transfer infaq dari jamaah: satu baris per tujuan yang diisi, dalam satu transfer.
 // Dana tujuannya dibaca server saat pengurus menyetujui (SQL 55).
-export const itemInfaq = ({ jenis, dana, nominal, keterangan = '' }) => {
-  const kategori = KATEGORI_INFAQ.find(k => k.id === jenis);
+export const susunInfaqJamaah = ({ isian = {}, dana = [], keterangan = '' } = {}) => {
   const rincian = String(keterangan).trim();
-  if (!kategori) return { error: 'Pilih jenis infaq terlebih dahulu.' };
-  if (!dana?.id) return { error: 'Pilih dana tujuan infaq terlebih dahulu.' };
-  if (!(Number(nominal) > 0)) return { error: 'Masukkan nominal infaq.' };
-  if (jenis === 'LAINNYA' && !rincian) return { error: 'Isi keterangan untuk jenis Lainnya.' };
-  return {
-    item: {
+  const items = dana.filter(f => Number(isian[f.id]) > 0).map(f => {
+    const judul = judulInfaq(f);
+    const kategori = KATEGORI_INFAQ.find(k => k.id === (/^zakat/i.test(judul) ? 'ZAKAT' : 'DONASI'));
+    return {
       jenis: 'donasi',
-      label: [jenis === 'LAINNYA' ? '' : kategori.nama, rincian].filter(Boolean).join(' - '),
-      nominal: Number(nominal),
-      meta: { fund_id: dana.id, dana_nama: dana.nama, income_category: { id: kategori.id, name: kategori.nama } },
-    },
-  };
+      label: [judul, rincian].filter(Boolean).join(' - '),
+      nominal: Number(isian[f.id]),
+      meta: { fund_id: f.id, dana_nama: f.nama, income_category: { id: kategori.id, name: kategori.nama } },
+    };
+  });
+  return { items, total: items.reduce((jumlah, item) => jumlah + item.nominal, 0) };
 };
 
 // Label menu: "Warga" → sebutan masjid. Komunitas lain menerima label apa adanya.

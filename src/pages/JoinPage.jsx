@@ -6,6 +6,9 @@ import CustomSelect from '../components/CustomSelect';
 import { cacheMemberships } from '../lib/accountMembership';
 import { passwordWeakness, WEAK_PASSWORD_MESSAGE } from '../lib/passwordAuth';
 import { identityAccountId } from '../lib/identitySession';
+import { bacaPilihan } from '../lib/lelang';
+import { catatNiatKurban } from '../lib/kurbanRpc';
+import { catatNiat } from '../lib/lelangRpc';
 import { joinInfo, joinAsNewUser, joinWithExistingAccount } from '../lib/registrationRpc';
 
 export default function JoinPage() {
@@ -14,6 +17,12 @@ export default function JoinPage() {
 
   const refId = searchParams.get('ref');
   const tenantId = searchParams.get('tenant');
+  // Datang dari link lelang amal atau patungan kurban: pilihannya dititipkan ke pengurus, dihitung setelah pendaftaran disetujui.
+  const kodeKurban = searchParams.get('kurban') || '';
+  const kodeLelang = kodeKurban || searchParams.get('lelang') || '';
+  const titipPilihan = kodeKurban ? catatNiatKurban : catatNiat;
+  const pilihanLelang = kodeLelang ? bacaPilihan(searchParams.get('pilih')) : {};
+  const adaPilihanLelang = Object.keys(pilihanLelang).length > 0;
   
   // ── Logic: Discover Referrer & Community ─────────────────────
   const [form, setForm] = useState({
@@ -153,6 +162,7 @@ export default function JoinPage() {
       setError(result.code === 'weak_password' ? WEAK_PASSWORD_MESSAGE : (result.error || 'Pendaftaran gagal. Coba lagi.'));
       return;
     }
+    if (adaPilihanLelang) await titipPilihan(kodeLelang, pilihanLelang, cleanFormUsername);
     setSuccess(true);
   };
 
@@ -178,6 +188,7 @@ export default function JoinPage() {
       return;
     }
     if (result.membership) cacheMemberships([result.membership]);
+    if (adaPilihanLelang) await titipPilihan(kodeLelang, pilihanLelang, currentUser.hp || currentUser.username);
     setSuccess(true);
   };
 
@@ -202,6 +213,9 @@ export default function JoinPage() {
           <p style={{ fontSize: 14, color: '#64748b', lineHeight: 1.5, marginBottom: 24 }}>
             Permintaan bergabung Anda telah dikirim ke Admin <strong>{targetSettings?.nama_komunitas}</strong> untuk verifikasi.
             Anda bisa login setelah akun disetujui.
+            {adaPilihanLelang && (kodeKurban
+              ? ' Slot kurban pilihan Anda ikut dikirim. Slotnya menjadi milik Anda setelah akun disetujui, selama belum penuh.'
+              : ' Pilihan lelang amal Anda ikut dikirim, dan dihitung setelah akun disetujui.')}
           </p>
           <Link to="/login" className="btn-primary btn-block" style={{ textDecoration: 'none' }}>Kembali ke Login</Link>
         </div>

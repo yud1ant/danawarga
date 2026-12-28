@@ -12,17 +12,23 @@ export const isSimpananSaja = settings => settings?.sp_aktif !== false && settin
 export const isKasSaja = settings =>
   !isIuranAktif(settings) && settings?.sp_aktif !== true && settings?.arisan_aktif !== true;
 
+// Data Warga (SQL 58). Di komunitas RT/RW, admin langsung melihat menunya walau belum diatur;
+// warga baru melihatnya setelah admin selesai mengatur. Dimatikan dengan sengaja (false) = hilang.
+export const tampilDataWarga = (settings, admin = false) => settings?.data_warga_aktif === true
+  || (admin && settings?.data_warga_aktif !== false && settings?.jenis_komunitas === 'RT/RW');
+
 // Menu yang disembunyikan karena fiturnya dimatikan. Hanya mati yang tegas (false) yang
 // menyembunyikan menu SP/arisan, sama seperti badge selama ini.
-export function hiddenTabIds(settings) {
+export function hiddenTabIds(settings, admin = false) {
   const hidden = new Set();
   if (!isIuranAktif(settings)) ['iuran', 'tunggakan'].forEach(id => hidden.add(id));
   if (settings?.sp_aktif === false) ['simpan_pinjam', 'simpanan', 'shu'].forEach(id => hidden.add(id));
   if (settings?.arisan_aktif === false) hidden.add('arisan');
   // Tamu menginap (SQL 50) kebalikannya: mati sampai admin menyalakannya.
   if (settings?.tamu_aktif !== true) hidden.add('tamu');
-  // Rencana Keuangan hanya untuk komunitas jenis Masjid.
-  if (settings?.jenis_komunitas !== 'Masjid') hidden.add('rencana');
+  if (!tampilDataWarga(settings, admin)) hidden.add('data_warga');
+  // Rencana Keuangan, Lelang Amal, dan Patungan Kurban hanya untuk komunitas jenis Masjid.
+  if (settings?.jenis_komunitas !== 'Masjid') ['rencana', 'lelang', 'kurban'].forEach(id => hidden.add(id));
   return hidden;
 }
 

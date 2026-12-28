@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
-import { KATEGORI_INFAQ, danaInfaq, danaUntukJenis, itemInfaq, labelMasjid } from '../src/lib/masjid.js';
+import { danaInfaq, judulInfaq, susunInfaqJamaah, labelMasjid } from '../src/lib/masjid.js';
 import { isMultiPaymentRpcEligible, validateMultiPaymentReport } from '../src/lib/multiPayment.js';
 
 const baca = f => readFileSync(new URL(`../supabase/sql/${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
@@ -23,15 +23,16 @@ assert.deepEqual(danaInfaq({ funds: dompet, settings: { jenis_komunitas: 'RT/RW'
 assert.deepEqual(danaInfaq({ funds: dompet, settings: { ...masjid, jenis_iuran: [{ fund_id: 'MSJ_OPERASIONAL' }] } }).map(f => f.id), ['MSJ_PEMBANGUNAN']);
 assert.equal(labelMasjid('Donasi', masjid), 'Infaq');
 assert.equal(labelMasjid('Donasi', { jenis_komunitas: 'RT/RW' }), 'Donasi');
-const zakat = [...dompet, { id: 'X1', nama: 'Dana Zakat Mal' }];
-assert.deepEqual(['INFAQ_JUMAT', 'KOTAK_AMAL', 'ZAKAT', 'DONASI'].map(j => danaUntukJenis(j, zakat)), ['MSJ_OPERASIONAL', 'MSJ_OPERASIONAL', 'X1', '']);
-assert.equal(danaUntukJenis('ZAKAT', dompet), '', 'tanpa dana zakat harus dipilih sendiri');
-for (const salah of [{}, { jenis: 'DONASI' }, { jenis: 'DONASI', dana: dompet[1] }, { jenis: 'LAINNYA', dana: dompet[1], nominal: 5 }]) assert.ok(itemInfaq(salah).error);
-for (const k of KATEGORI_INFAQ) assert.equal(itemInfaq({ jenis: k.id, dana: dompet[0], nominal: 5, keterangan: 'x' }).item.meta.income_category.name, k.nama);
-const { item } = itemInfaq({ jenis: 'DONATUR_TETAP', dana: dompet[1], nominal: '150000', keterangan: ' semen ' });
-assert.deepEqual([item.label, item.nominal, item.meta.fund_id], ['Donatur Tetap - semen', 150000, 'MSJ_PEMBANGUNAN']);
-const laporan = { items: [item], total: 150000 };
+assert.deepEqual([['MSJ_YATIM', 'Santunan Yatim'], ['X', 'Dana Zakat'], ['Y', 'Operasional'], ['LL', 'Dana Lain-Lain'], ['Z', 'Infaq Jumat']].map(([id, nama]) => judulInfaq({ id, nama })),
+  ['Santunan Yatim', 'Zakat', 'Infaq Operasional', 'Infaq', 'Infaq Jumat']);
+const tujuan = [...danaInfaq({ funds: dompet, settings: masjid }), { id: 'MSJ_ZAKAT', nama: 'Zakat' }];
+const kosong = susunInfaqJamaah({ isian: { MSJ_ZAKAT: '0', MSJ_OPERASIONAL: '', LAIN: '9' }, dana: tujuan });
+assert.deepEqual(kosong, { items: [], total: 0 }, 'yang kosong, nol, atau bukan dana masjid tidak ikut');
+const laporan = susunInfaqJamaah({ isian: { MSJ_PEMBANGUNAN: '150000', MSJ_ZAKAT: 50000 }, dana: tujuan, keterangan: ' semen ' });
+assert.equal(laporan.total, 200000);
+assert.deepEqual(laporan.items.map(i => [i.label, i.nominal, i.meta.fund_id, i.meta.income_category.id]), [['Infaq Pembangunan - semen', 150000, 'MSJ_PEMBANGUNAN', 'DONASI'], ['Zakat - semen', 50000, 'MSJ_ZAKAT', 'ZAKAT']]);
 assert.ok(isMultiPaymentRpcEligible(laporan) && validateMultiPaymentReport(laporan).valid);
+const [item] = laporan.items;
 
 const db = new PGlite();
 const q = async (t, p) => (await db.query(t, p)).rows;
@@ -60,7 +61,7 @@ if (process.argv.includes('--sidik')) console.log('sidik fungsi asli', asli.h);
 
 await db.exec(`INSERT INTO komunitas VALUES('M'),('M2'),('RT');
   INSERT INTO settings VALUES('M','Masjid'),('M2','Masjid'),('RT','RT/RW');
-  INSERT INTO funds(tenant_id,id,nama) VALUES('M','MSJ_OPERASIONAL','Operasional'),('M','MSJ_PEMBANGUNAN','Pembangunan'),('M','SP','SP'),('M','FUND-1','Arisan'),
+  INSERT INTO funds(tenant_id,id,nama) VALUES('M','MSJ_OPERASIONAL','Operasional'),('M','MSJ_PEMBANGUNAN','Pembangunan'),('M','MSJ_ZAKAT','Zakat'),('M','SP','SP'),('M','FUND-1','Arisan'),
     ('M2','MSJ_KURBAN','Kurban'),('RT','KAS','Kas'),('RT','SP','SP'),('RT','DONASI','Donasi'),('RT','MSJ_PEMBANGUNAN','Jebakan');`);
 let nomor = 0;
 const kirim = async (tenant, items) => {
@@ -73,7 +74,7 @@ const saldo = async () => Object.fromEntries((await q('SELECT tenant_id||\'/\'||
 const catatan = tenant => q('SELECT dana, jenis_txn, jenis, jumlah::int, keterangan, warga_id, idempotency_key, metadata - \'kontribusi\' m FROM transaksi WHERE tenant_id=$1 ORDER BY idempotency_key', [tenant]);
 
 // Sebelum SQL 55 infaq gagal disetujui (tidak ada dompet Donasi); tidak ada yang tercatat.
-const r1 = await kirim('M', [item]);
+const r1 = await kirim('M', laporan.items);
 await assert.rejects(setujui('M', r1), /Dompet Donasi tidak ditemukan/);
 const campur = [{ jenis: 'iuran', label: 'Kas', nominal: 20000, meta: { dana: 'KAS', bulan: ['2026-10', '2026-11'] } }, { jenis: 'simpanan', label: 'Nabung', nominal: 30000, meta: {} }, { jenis: 'donasi', label: 'Sosial', nominal: 1100, meta: { fund_id: 'MSJ_PEMBANGUNAN' } }];
 const rA = await kirim('RT', campur);
@@ -95,10 +96,11 @@ assert.equal((await saldo())['RT/DONASI'], 1100);
 
 // Masjid: masuk ke dana pilihan, sekali saja.
 const h = (await setujui('M', r1))[0].h;
-assert.equal(h.transaction_count, 1);
-assert.deepEqual([(await saldo())['M/MSJ_PEMBANGUNAN'], (await saldo())['M/MSJ_OPERASIONAL']], [150000, 0]);
+assert.equal(h.transaction_count, 2);
+const sM = await saldo();
+assert.deepEqual([sM['M/MSJ_PEMBANGUNAN'], sM['M/MSJ_ZAKAT'], sM['M/MSJ_OPERASIONAL']], [150000, 50000, 0]);
 const [t] = await catatan('M');
-assert.deepEqual([t.dana, t.jenis_txn, t.jenis, t.jumlah, t.keterangan, t.warga_id, t.m.income_category.id], ['MSJ_PEMBANGUNAN', 'LAIN_LAIN', 'MASUK', 150000, `Donatur Tetap - semen [TR:${r1}]`, 'w1', 'DONATUR_TETAP']);
+assert.deepEqual([t.dana, t.jenis_txn, t.jenis, t.jumlah, t.keterangan, t.warga_id, t.m.income_category.id], ['MSJ_PEMBANGUNAN', 'LAIN_LAIN', 'MASUK', 150000, `Infaq Pembangunan - semen [TR:${r1}]`, 'w1', 'DONASI']);
 assert.equal((await setujui('M', r1))[0].h.duplicate, true);
 assert.equal((await saldo())['M/MSJ_PEMBANGUNAN'], 150000, 'menekan setuju dua kali tidak menggandakan');
 

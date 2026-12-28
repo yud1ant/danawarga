@@ -1,3 +1,4 @@
+import { tampilDataWarga } from '../lib/fiturKomunitas';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import useAppStore from '../store/appStore';
@@ -250,6 +251,7 @@ export default function WargaPage() {
         )}
       </header>
 
+      {isAdmin && tampilDataWarga(settings, true) && <Link to="/data-warga" className="dw-btn ghost">Data Warga: KK, umur, dan statistik ›</Link>}
       {isAdmin && panel === 'import' && <ImportExportWarga onClose={() => setPanel(null)} />}
       {isAdmin && panel === 'panduan' && (
         <section className="dw-panel">

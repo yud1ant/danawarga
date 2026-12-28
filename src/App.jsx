@@ -18,6 +18,11 @@ const RegisterPage = lazy(() => import('./pages/RegisterPage'));
 const BuktiPage = lazy(() => import('./pages/BuktiPage'));
 const TamuPage = lazy(() => import('./pages/TamuPage'));
 const LaporanJumatPublikPage = lazy(() => import('./pages/LaporanJumatPublikPage'));
+const LelangPublikPage = lazy(() => import('./pages/LelangPublikPage'));
+const LelangPage = lazy(() => import('./pages/LelangPage'));
+const KurbanPublikPage = lazy(() => import('./pages/KurbanPublikPage'));
+const KurbanPage = lazy(() => import('./pages/KurbanPage'));
+const DataWargaPage = lazy(() => import('./pages/DataWargaPage'));
 const TamuIsiPage = lazy(() => import('./pages/TamuIsiPage'));
 const SeoArticlePage = lazy(() => import('./pages/SeoArticlePage'));
 const SeoRtPintarPage = lazy(() => import('./pages/SeoRtPintarPage'));
@@ -228,7 +233,7 @@ export default function App() {
       if (window.location.pathname === '/') return; // Jangan muncul di Landing Page
       
       setTimeout(() => {
-        if (deferredPrompt && !window.matchMedia('(display-mode: standalone)').matches && !document.getElementById('pwa-banner') && !/^\/(bukti|tamu|laporan-jumat)\//.test(window.location.pathname)) {
+        if (deferredPrompt && !window.matchMedia('(display-mode: standalone)').matches && !document.getElementById('pwa-banner') && !/^\/(bukti|tamu|laporan-jumat|lelang|kurban)\//.test(window.location.pathname)) {
           const banner = document.createElement('div');
           banner.id = 'pwa-banner';
           banner.style.cssText = 'position:fixed;bottom:70px;left:12px;right:12px;background:#1e293b;color:#fff;border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:12px;z-index:9999;box-shadow:0 4px 20px rgba(0,0,0,.3);font-family:Arial,sans-serif;font-size:13px;';
@@ -341,6 +346,8 @@ export default function App() {
         <Route path="/sinoman/" element={<SinomanMovedPage />} />
         <Route path="/bukti/:kode" element={<BuktiPage />} />
         <Route path="/laporan-jumat/:kode" element={<LaporanJumatPublikPage />} />
+        <Route path="/lelang/:kode" element={<LelangPublikPage />} />
+        <Route path="/kurban/:kode" element={<KurbanPublikPage />} />
         <Route path="/tamu/:kode" element={<TamuIsiPage />} />
         <Route path="/login" element={<PublicRoute><LoginPage /></PublicRoute>} />
         <Route path="/register" element={<PublicRoute><RegisterPage /></PublicRoute>} />
@@ -360,6 +367,9 @@ export default function App() {
           <Route path="warga" element={<WargaPage />} />
           <Route path="laporan" element={<LaporanPage />} />
           <Route path="rencana-keuangan" element={<RencanaKeuanganPage />} />
+          <Route path="lelang" element={<LelangPage />} />
+          <Route path="kurban" element={<KurbanPage />} />
+          <Route path="data-warga" element={<DataWargaPage />} />
           <Route path="backup" element={<BackupPage />} />
           <Route path="shu" element={<SHUPage />} />
           <Route path="laporan-rt" element={<LaporanRTPage />} />

@@ -361,6 +361,34 @@ export function buildJumatPdf({ lap, ctx }) {
   return { blob: pdf.toBlob(), documentName };
 }
 
+// ── Daftar nama kurban (khusus masjid) ──
+const barisNama = (teks, lebar) => teks.split(' ').reduce((baris, kata) => {
+  const akhir = baris.at(-1);
+  if (akhir && `${akhir} ${kata}`.length <= lebar) baris[baris.length - 1] = `${akhir} ${kata}`;
+  else for (let i = 0; i < kata.length; i += lebar) baris.push(kata.slice(i, i + lebar));
+  return baris;
+}, []);
+
+export function buildKurbanPdf({ kurban, daftar, ctx }) {
+  const documentName = `Daftar Kurban ${kurban.judul}`;
+  const pdf = createLaporanPdf({ ctx, title: 'DAFTAR NAMA KURBAN', periodLabel: fit(kurban.judul, 26), jenisLabel: 'Patungan Kurban', documentName });
+  const jumlah = daftar.reduce((s, d) => s + d.orang.length, 0);
+  pdf.summaryBoxes([['Hewan', `${daftar.length} ekor`], ['Peserta', `${jumlah} orang`]]);
+  const x = [62, 100, 340];
+  daftar.forEach(({ hewan, orang }) => {
+    pdf.section(`${hewan.nama} (${orang.length} dari ${hewan.slot} slot)`);
+    pdf.tableHeader(['No', 'Atas nama', 'Pemesan'], x);
+    if (orang.length === 0) pdf.tableRow(['', 'Belum ada peserta', ''], x);
+    orang.forEach((p, i) => {
+      // Nama dibaca saat penyembelihan, jadi yang panjang dilanjutkan ke baris berikutnya, bukan dipotong.
+      const nama = barisNama(plain(p.atas_nama), 50);
+      nama.forEach((bagian, n) => pdf.tableRow(n ? ['', bagian, ''] : [String(i + 1), bagian, fit(p.pemesan, 42)], x, 17));
+    });
+    pdf.gap(10);
+  });
+  return { blob: pdf.toBlob(), documentName };
+}
+
 // ── Simpan pinjam ──
 export function buildSpPdf({ sp, mode, ctx }) {
   const documentName = `Laporan Simpan Pinjam ${sp.periodLabel}`;

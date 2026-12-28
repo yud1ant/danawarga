@@ -21,13 +21,13 @@ try {
     assert.equal(M.isMasjid(s), false);
     assert.equal(M.jabatanKetua(s), 'Ketua');
     assert.equal(M.labelMasjid('Undang Warga', s), 'Undang Warga');
-    assert.ok(hiddenTabIds(s).has('rencana'));
+    assert.ok(['rencana', 'lelang', 'kurban'].every(id => hiddenTabIds(s).has(id)));
   }
   assert.deepEqual(JENIS_KOMUNITAS_KARTU.map(k => k.id).sort(), ['Arisan', 'Lainnya', 'Masjid', 'RT/RW'], 'nilai tersimpan tetap');
   assert.equal(opsiJenisKomunitas('RT/RW').length, 4);
   assert.deepEqual(opsiJenisKomunitas('Koperasi').at(-1), { id: 'Koperasi', nama: 'Koperasi' }, 'komunitas koperasi lama tidak kehilangan pilihannya');
   const masjid = { ...KAS_SAJA_SETTINGS, jenis_komunitas: 'Masjid', sebutan_anggota: 'Jamaah', nama_komunitas: 'Masjid Uji' };
-  assert.ok(!hiddenTabIds(masjid).has('rencana'));
+  assert.ok(!['rencana', 'lelang', 'kurban'].some(id => hiddenTabIds(masjid).has(id)));
   assert.equal(M.labelMasjid('Kata Warga', masjid), 'Kata Jamaah');
   assert.equal(M.jabatanKetua(masjid), 'Ketua Takmir');
   assert.equal(M.jabatanKetua({ ...masjid, masjid: { jabatan_ketua: 'Ketua DKM' } }), 'Ketua DKM');
