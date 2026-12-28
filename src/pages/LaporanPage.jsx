@@ -21,12 +21,15 @@ import {
   downloadBlob,
   pdfContext,
 } from '../lib/laporan/pdfLaporan';
+import { isMasjid } from '../lib/masjid';
+import LaporanJumatView from '../components/masjid/LaporanJumatView';
 import { ArisanView, Chips, KasView, SpView, TunggakanView } from '../components/laporan/LaporanViews';
 
 // Halaman Laporan: 4 jenis laporan (ANALISIS-REDESIGN-LAPORAN-2026-12-21.md).
 // Hanya MEMBACA data. Satu-satunya tulisan: arsip PDF Kas yang diterbitkan (sama dengan dulu).
 
 const JENIS = {
+  jumat: { label: 'Laporan Jumat', desc: 'Kas Jumat pekan lalu sampai Kamis, PDF dan teks WA', icon: '🕌', bg: '#ecfdf5' },
   kas: { label: 'Kas bulanan', desc: 'Saldo semua dana kas, pemasukan per iuran, pengeluaran', icon: '💵', bg: '#eff6ff' },
   sp: { label: 'Simpan pinjam', desc: 'Dana SP, piutang, angsuran, simpanan anggota', icon: '🤝', bg: '#f0fdf4' },
   tunggakan: { label: 'Tunggakan', desc: 'Siapa belum bayar, per jenis iuran', icon: '⚠️', bg: '#fef2f2' },
@@ -57,6 +60,9 @@ export default function LaporanPage() {
   const financeFunds = useMemo(() => fin.funds || funds, [fin, funds]);
   const jenisIuran = settings?.jenis_iuran || DEFAULT_JENIS_IURAN;
   const spAktif = settings?.sp_aktif !== false;
+  const masjid = isMasjid(settings);
+  // Masjid tanpa iuran: tidak ada tunggakan, dan jenis iuran yang nol tidak perlu tampil.
+  const tanpaIuran = masjid && settings?.iuran_aktif === false;
   const sebutanWarga = settings?.sebutan_anggota || 'Warga';
   const userWargaId = user?.id || user?.warga_id || '';
 
@@ -67,14 +73,15 @@ export default function LaporanPage() {
 
   // Jenis laporan per peran.
   const allowed = useMemo(() => {
-    const list = ['kas'];
+    const list = masjid ? ['jumat', 'kas'] : ['kas'];
     if (isPengurus && spAktif) list.push('sp');
-    if (isPengurus || isKoordinator) list.push('tunggakan');
+    if ((isPengurus || isKoordinator) && !tanpaIuran) list.push('tunggakan');
     if (myArisans.length > 0 && (isPengurus || !isKoordinator)) list.push('arisan');
     return list;
-  }, [isPengurus, isKoordinator, spAktif, myArisans.length]);
+  }, [masjid, tanpaIuran, isPengurus, isKoordinator, spAktif, myArisans.length]);
 
-  const [jenis, setJenis] = useState('');
+  // /laporan?jenis=jumat (tombol di Home masjid) langsung membuka laporannya.
+  const [jenis, setJenis] = useState(() => (new URLSearchParams(window.location.search).get('jenis') === 'jumat' ? 'jumat' : ''));
   const active = allowed.includes(jenis) ? jenis : '';
   // Tunggakan & arisan dilihat per bulan (sampai bulan X), bukan rentang.
   const perBulan = active === 'tunggakan' || active === 'arisan';
@@ -98,9 +105,12 @@ export default function LaporanPage() {
   const [startMonth, endMonth] = (presets.find(p => p.id === preset) || presets[0]).range;
 
   // ── Data per jenis (dihitung hanya saat jenisnya dibuka) ──
-  const kas = useMemo(() => (active === 'kas' ? computeKasBulanan({
-    txns, financeFunds, funds, settings, jenisIuran, arisans, wargaList, familyGroups, startMonth, endMonth,
-  }) : null), [active, txns, financeFunds, funds, settings, jenisIuran, arisans, wargaList, familyGroups, startMonth, endMonth]);
+  const dataJumat = useMemo(() => ({ txns, financeFunds, funds, jenisIuran, arisans }), [txns, financeFunds, funds, jenisIuran, arisans]);
+  const kas = useMemo(() => {
+    if (active !== 'kas') return null;
+    const hasil = computeKasBulanan({ txns, financeFunds, funds, settings, jenisIuran, arisans, wargaList, familyGroups, startMonth, endMonth });
+    return tanpaIuran ? { ...hasil, pemasukanIuran: hasil.pemasukanIuran.filter(g => g.total > 0) } : hasil;
+  }, [tanpaIuran, active, txns, financeFunds, funds, settings, jenisIuran, arisans, wargaList, familyGroups, startMonth, endMonth]);
 
   const sp = useMemo(() => (active === 'sp' ? computeSimpanPinjam({
     txns, financeFunds, funds, jenisIuran, loans, payments, withdrawals, wargaList, startMonth, endMonth,
@@ -170,7 +180,7 @@ export default function LaporanPage() {
     const revision = (archives || []).filter(item => [reportKey, legacyKey].includes(item.metadata?.reportKey)).length;
     const message = revision
       ? `Laporan periode dan jenis ini sudah pernah diterbitkan. Simpan sebagai Revisi ${revision}?`
-      : 'Laporan ini akan diterbitkan ke arsip dan bisa diunduh semua warga. Lanjutkan?';
+      : 'Laporan ini akan diterbitkan ke arsip dan bisa diunduh semua ' + (masjid ? sebutanWarga.toLowerCase() : 'warga') + '. Lanjutkan?';
     if (!window.confirm(message)) return;
     setLoading(true);
     setTimeout(async () => {
@@ -251,6 +261,8 @@ export default function LaporanPage() {
     );
   }
 
+  if (active === 'jumat') return <LaporanJumatView data={dataJumat} settings={settings} user={user} setToast={setToast} onBack={() => setJenis('')} />;
+
   // ── Isi satu jenis laporan ──
   const periodChips = perBulan
     ? presets.filter(p => ['bulan_ini', 'bulan_lalu', 'pilih'].includes(p.id))
@@ -287,7 +299,7 @@ export default function LaporanPage() {
         <Chips items={myArisans.map(a => ({ id: a.id, label: a.nama || 'Arisan' }))} value={currentArisan?.id} onChange={setArisanId} />
       )}
 
-      {active === 'kas' && kas && <KasView kas={kas} sebutanWarga={sebutanWarga} />}
+      {active === 'kas' && kas && <KasView kas={kas} sebutanWarga={sebutanWarga} judulMasuk={masjid ? 'Pemasukan per jenis' : undefined} />}
       {active === 'sp' && sp && (
         <SpView
           sp={sp}

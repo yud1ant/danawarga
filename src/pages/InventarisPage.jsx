@@ -1,3 +1,4 @@
+import { isMasjid } from '../lib/masjid';
 import { useMemo, useState } from 'react';
 import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
@@ -103,6 +104,7 @@ function FormActions({ data, onClose }) {
 }
 
 function InventarisForm({ data, wargaList, onSubmit, onClose }) {
+  const masjid = useAppStore(s => isMasjid(s.settings));
   const [f, setF] = useState({
     nama: data?.nama || '',
     kategori: data?.kategori || 'Umum',
@@ -137,7 +139,7 @@ function InventarisForm({ data, wargaList, onSubmit, onClose }) {
     <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <div>
         <FieldLabel>Nama Barang *</FieldLabel>
-        <input value={f.nama} onChange={e => setField('nama', e.target.value)} placeholder="Contoh: Tenda Lipat 3x3m" style={inputStyle} />
+        <input value={f.nama} onChange={e => setField('nama', e.target.value)} placeholder={masjid ? 'Contoh: Karpet sajadah 1x6 m' : 'Contoh: Tenda Lipat 3x3m'} style={inputStyle} />
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
@@ -194,7 +196,7 @@ function InventarisForm({ data, wargaList, onSubmit, onClose }) {
 
       <div>
         <FieldLabel>Lokasi Penyimpanan</FieldLabel>
-        <input value={f.lokasi_penyimpanan} onChange={e => setField('lokasi_penyimpanan', e.target.value)} placeholder="Contoh: Posko RT, gudang..." style={inputStyle} />
+        <input value={f.lokasi_penyimpanan} onChange={e => setField('lokasi_penyimpanan', e.target.value)} placeholder={masjid ? 'Contoh: ruang utama, gudang...' : 'Contoh: Posko RT, gudang...'} style={inputStyle} />
       </div>
 
       <div>

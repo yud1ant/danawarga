@@ -7,6 +7,8 @@
 // - arisan       -> halaman Arisan
 // - ajak warga   -> halaman Undang (paling akhir)
 import { isIuranAktif } from '../lib/fiturKomunitas';
+import { danaMasjid, isMasjid } from '../lib/masjid';
+import DanaMasjidSheet from './masjid/DanaMasjidSheet';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAppStore from '../store/appStore';
@@ -266,7 +268,7 @@ function KasSheet({ onDone }) {
     settings: s.settings, funds: s.funds, txns: s.txns, activeCommunityId: s.activeCommunityId,
     setModal: s.setModal, closeModal: s.closeModal,
   })));
-  const list = kasFunds(funds, settings);
+  const list = isMasjid(settings) ? danaMasjid({ funds, txns, settings }) : kasFunds(funds, settings);
   const openingByFund = new Map(
     (txns || [])
       .filter(t => t?.jenis_txn === OPENING && (!t.tenant_id || t.tenant_id === activeCommunityId))
@@ -349,11 +351,11 @@ export default function OnboardingCard() {
   const navigate = useNavigate();
   const user = useAuthStore(s => s.user);
   const {
-    settings, txns, loans, arisans, wargaList, activeCommunityId, setModal, setToast, communityLoadedId,
+    settings, funds, txns, loans, arisans, wargaList, activeCommunityId, setModal, setToast, communityLoadedId,
   } = useAppStore(useShallow(s => ({
     communityLoadedId: s.communityLoadedId,
     setToast: s.setToast,
-    settings: s.settings, txns: s.txns, loans: s.loans, arisans: s.arisans, wargaList: s.wargaList,
+    settings: s.settings, funds: s.funds, txns: s.txns, loans: s.loans, arisans: s.arisans, wargaList: s.wargaList,
     activeCommunityId: s.activeCommunityId, setModal: s.setModal,
   })));
   const [flags, setFlags] = useState(() => readOnboardingFlags(activeCommunityId));
@@ -402,7 +404,7 @@ export default function OnboardingCard() {
       return;
     }
     mark({ ajak: true });
-    setToast('Pesan undangan tersalin. Tempel di grup WhatsApp warga.');
+    setToast(`Pesan undangan tersalin. Tempel di grup WhatsApp ${isMasjid(settings) ? 'jamaah' : 'warga'}.`);
   };
 
   const modalData = { navigate };
@@ -456,6 +458,35 @@ export default function OnboardingCard() {
     action: ajakDone ? 'Salin lagi' : 'Salin link', onClick: copyInvite,
   });
 
+  // Masjid: dana, saldo awal, infaq pertama; mengajak jamaah boleh dilewati.
+  const masjid = isMasjid(settings);
+  const sebutan = (settings?.sebutan_anggota || 'Warga').toLowerCase();
+  if (masjid) {
+    const danaAda = danaMasjid({ funds, txns: tenantTxns, settings }).filter(f => !['LL', 'DONASI'].includes(f.id));
+    const infaqAda = tenantTxns.some(t => t?.jenis_txn === 'LAIN_LAIN');
+    const [langkahIuran, langkahKas] = [steps.find(s => s.key === 'iuran'), steps.find(s => s.key === 'kas')];
+    const langkahAjak = steps.find(s => s.key === 'ajak');
+    steps.splice(0, steps.length,
+      {
+        key: 'dana', title: 'Pilih dana masjid', done: danaAda.length > 0,
+        desc: danaAda.length ? danaAda.map(f => f.nama).join(' · ') : 'Operasional, pembangunan, santunan',
+        action: danaAda.length ? 'Tambah' : 'Pilih', onClick: () => openSheet(DanaMasjidSheet, 'dana_masjid'),
+      },
+      ...(langkahIuran ? [langkahIuran] : []),
+      { ...langkahKas, title: 'Isi saldo awal', ...(danaAda.length ? {} : { onClick: () => openSheet(DanaMasjidSheet, 'dana_masjid') }), desc: openingCount > 0 ? `Saldo awal dicatat di ${openingCount} dana` : kasDone ? 'Mulai dari nol' : 'Sesuai buku kas terakhir' },
+      {
+        key: 'infaq', title: 'Catat infaq pertama', done: infaqAda, desc: infaqAda ? 'Sudah ada pemasukan' : 'Infaq Jumat, kotak amal, atau donatur',
+        action: 'Catat', onClick: () => setModal({ type: 'lainlain' }),
+      },
+      {
+        ...langkahAjak, title: `Ajak ${sebutan} (opsional)`, done: ajakDone || !!flags.lewatiAjak, lewati: !ajakDone && !flags.lewatiAjak,
+        desc: activeWarga.length > 1 ? `${activeWarga.length - 1} ${sebutan} sudah bergabung`
+          : flags.ajak ? 'Pesan undangan sudah disalin. Tempel di grup WhatsApp.'
+            : flags.lewatiAjak ? `Dilewati. ${settings?.sebutan_anggota || 'Jamaah'} bisa diajak kapan saja.`
+              : `Boleh dilewati kalau hanya pengurus yang mencatat`,
+      });
+  }
+
   const doneCount = steps.filter(step => step.done).length;
   const allDone = doneCount === steps.length;
 
@@ -464,7 +495,7 @@ export default function OnboardingCard() {
       <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 16, padding: 16, textAlign: 'center', color: '#166534' }}>
         <div style={{ fontSize: 28 }} aria-hidden="true">🎉</div>
         <div style={{ fontSize: 16, fontWeight: 800, marginTop: 4 }}>Komunitas siap dipakai</div>
-        <div style={{ fontSize: 13, marginTop: 4 }}>Semua langkah awal sudah beres. Selamat mengelola kas bersama warga.</div>
+        <div style={{ fontSize: 13, marginTop: 4 }}>Semua langkah awal sudah beres. Selamat mengelola kas{masjid ? ' masjid' : ' bersama warga'}.</div>
         <button type="button" className="btn-sm btn-ghost" style={{ marginTop: 10 }} onClick={() => mark({ hidden: true })}>Tutup</button>
       </div>
     );
@@ -491,6 +522,15 @@ export default function OnboardingCard() {
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 14, fontWeight: 700, color: step.done ? '#64748b' : '#0f172a' }}>{step.title}</div>
             <div style={{ fontSize: 12, color: '#64748b' }}>{step.desc}</div>
+            {step.lewati && (
+              <button
+                type="button"
+                onClick={() => mark({ lewatiAjak: true })}
+                style={{ marginTop: 4, padding: '4px 0', border: 'none', background: 'none', color: RED, fontSize: 12, fontWeight: 800, cursor: 'pointer' }}
+              >
+                Lewati langkah ini
+              </button>
+            )}
             {step.key === 'ajak' && pendingWarga > 0 && (
               <button
                 type="button"

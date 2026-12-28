@@ -150,7 +150,7 @@ export const makeTxnLabels = ({ jenisIuran = [], financeFunds = [], funds = [], 
     if (t.jenis_txn === 'PENYESUAIAN_REKONSILIASI') return 'Penyesuaian';
     if (isFundTransferTransaction(t)) return 'Transfer Dompet';
     if (t.jenis_txn === 'LAIN_LAIN' && t.dana === 'BUNGA') return 'Pendapatan Bunga';
-    if (t.jenis_txn === 'LAIN_LAIN') return t.kategori || 'Pemasukan Lain';
+    if (t.jenis_txn === 'LAIN_LAIN') return t.kategori || t.metadata?.income_category?.name || 'Pemasukan Lain';
     return t.kategori || t.jenis_txn || fundName(t.dana);
   };
   const wargaName = (id) => wargaById.get(id)?.nama || '';

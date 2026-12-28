@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import useAppStore from '../store/appStore';
 import { changedColumns } from '../lib/changedRows';
 import { useShallow } from 'zustand/react/shallow';
-import { JENIS_KOMUNITAS_OPTS, SEBUTAN_ANGGOTA_OPTS, SEBUTAN_KOORDINATOR_OPTS } from '../constants';
+import JabatanKetua from '../components/masjid/JabatanKetua';
+import SaklarLinkLaporan from '../components/masjid/SaklarLinkLaporan';
+import { opsiJenisKomunitas, SEBUTAN_ANGGOTA_OPTS, SEBUTAN_KOORDINATOR_OPTS } from '../constants';
 import { fmt, resolveImageUrl } from '../utils';
 import { uploadImage } from '../lib/mediaUpload';
 import CustomSelect from '../components/CustomSelect';
@@ -910,10 +912,12 @@ function SettingsForm() {
               </div>
             </div>
           </div>
+          <JabatanKetua />
+          <SaklarLinkLaporan />
           <div className="g3">
             <CustomSelect 
               label="Jenis Komunitas"
-              options={JENIS_KOMUNITAS_OPTS.map(o => ({ id: o, nama: o }))}
+              options={opsiJenisKomunitas(settings?.jenis_komunitas)}
               value={f.jenis_komunitas}
               onChange={val => setF({...f, jenis_komunitas: val})}
             />

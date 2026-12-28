@@ -1,9 +1,10 @@
+import { isMasjid } from './masjid.js';
 // Link dan pesan undangan warga (dipakai halaman Undang dan kartu "Mulai di sini").
 export const buildInvite = ({ user, settings, tenantId }) => {
   const refId = user?.warga_id || user?.id;
   const communityName = settings?.nama_komunitas || 'komunitas';
   const joinUrl = `${window.location.origin}/join?tenant=${tenantId}&ref=${refId}`;
-  const whatsappText = `Halo! *${user?.nama || 'Pengurus'}* mengundang Anda untuk bergabung sebagai warga di komunitas *${communityName}* melalui DANAWARGA.\n\nSilakan daftar melalui link resmi ini:\n${joinUrl}`;
+  const whatsappText = `Halo! *${user?.nama || 'Pengurus'}* mengundang Anda untuk bergabung sebagai ${isMasjid(settings) ? (settings?.sebutan_anggota || 'jamaah').toLowerCase() : 'warga'} di komunitas *${communityName}* melalui DANAWARGA.\n\nSilakan daftar melalui link resmi ini:\n${joinUrl}`;
   return { joinUrl, whatsappText, communityName };
 };
 

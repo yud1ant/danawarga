@@ -1,3 +1,4 @@
+import { isMasjid } from '../lib/masjid';
 import { useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import useAppStore from '../store/appStore';
@@ -42,6 +43,7 @@ function BroadcastConfirmModal({ count, title, body, loading, onClose, onConfirm
 }
 
 export default function BroadcastPage() {
+  const masjid = useAppStore(s => isMasjid(s.settings));
   const { activeCommunityId, wargaList, setToast } = useAppStore(useShallow(s => ({ activeCommunityId: s.activeCommunityId, wargaList: s.wargaList, setToast: s.setToast })));
   const { user } = useAuthStore();
   const { effectiveMode, isAdmin, isBendahara } = useOutletContext() || {};
@@ -109,7 +111,7 @@ export default function BroadcastPage() {
 
         <div className="field">
           <label className="lbl">Judul</label>
-          <input value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} placeholder="Contoh: Kerja Bakti Minggu Pagi" maxLength={80} />
+          <input value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} placeholder={masjid ? 'Contoh: Kajian Ahad Subuh' : 'Contoh: Kerja Bakti Minggu Pagi'} maxLength={80} />
         </div>
 
         <div className="field">

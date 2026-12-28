@@ -50,6 +50,18 @@ const FOOTER_HTML =
       `<p>${escapeHtml(BRAND_NAME)} — Aplikasi iuran RT gratis berbasis web (PWA). Kontak: <a href="mailto:${escapeHtml(CONTACT_EMAIL)}">${escapeHtml(CONTACT_EMAIL)}</a>.</p>` +
       `</footer>`;
 
+function renderTabel(tabel) {
+  if (!tabel?.headers?.length || !tabel?.rows?.length) return '';
+  return (
+    `<section><table border="1" cellpadding="8" cellspacing="0" style="border-collapse:collapse;width:100%;margin:20px 0;border-color:#e2e8f0">` +
+    (tabel.caption ? `<caption style="text-align:left;font-weight:800;margin-bottom:8px">${escapeHtml(tabel.caption)}</caption>` : '') +
+    `<thead><tr>${tabel.headers.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead>` +
+    `<tbody>${tabel.rows
+      .map(row => `<tr>${row.map((cell, i) => (i === 0 ? `<th>${escapeHtml(cell)}</th>` : `<td>${escapeHtml(cell)}</td>`)).join('')}</tr>`)
+      .join('')}</tbody></table></section>`
+  );
+}
+
 function renderUnduhan(unduhan) {
   if (!unduhan?.berkas?.length) return '';
   return (
@@ -155,7 +167,7 @@ function renderSemanticBody(page, isiLama) {
         parts.push(`<ol>${section.steps.map(s => `<li>${escapeHtml(s)}</li>`).join('')}</ol>`);
       }
       if (section.catatan) parts.push(`<p>${escapeHtml(section.catatan)}</p>`);
-      parts.push(renderGambar(section.gambar), renderUnduhan(section.unduhan));
+      parts.push(renderTabel(section.tabel), renderGambar(section.gambar), renderUnduhan(section.unduhan));
       if (Array.isArray(section.quoteBoxes)) {
         for (const box of section.quoteBoxes) {
           parts.push(
@@ -180,20 +192,7 @@ function renderSemanticBody(page, isiLama) {
     }
   }
 
-  if (page.comparisonTable?.headers?.length && page.comparisonTable?.rows?.length) {
-    parts.push(`<section>`);
-    parts.push(`<table border="1" cellpadding="8" cellspacing="0" style="border-collapse:collapse;width:100%;margin:20px 0;border-color:#e2e8f0">`);
-    if (page.comparisonTable.caption) {
-      parts.push(`<caption style="text-align:left;font-weight:800;margin-bottom:8px">${escapeHtml(page.comparisonTable.caption)}</caption>`);
-    }
-    parts.push(`<thead><tr>${page.comparisonTable.headers.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead>`);
-    parts.push(
-      `<tbody>${page.comparisonTable.rows
-        .map(row => `<tr>${row.map((cell, i) => (i === 0 ? `<th>${escapeHtml(cell)}</th>` : `<td>${escapeHtml(cell)}</td>`)).join('')}</tr>`)
-        .join('')}</tbody>`,
-    );
-    parts.push(`</table></section>`);
-  }
+  parts.push(renderTabel(page.comparisonTable));
 
   if (isHome && APP_SCREENSHOTS.length) {
     parts.push(`<section><h2>Intip Tampilan Asli Aplikasi</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px">`);
@@ -416,7 +415,7 @@ function buildLlmsTxt() {
   return lines.join('\n');
 }
 
-// Pratinjau (WA dll.) untuk link pribadi: /bukti/<kode>, /tamu/<kode>, dan /join?tenant=. firebase.json
+// Pratinjau (WA dll.) untuk link pribadi: /bukti/<kode>, /tamu/<kode>, /laporan-jumat/<kode>, dan /join?tenant=. firebase.json
 // mengarahkan semua kode ke satu halaman ini, jadi jangan menaruh data orang atau kata "asli" di sini.
 const PRATINJAU_LINK = [
   {
@@ -430,6 +429,12 @@ const PRATINJAU_LINK = [
     judul: 'Isi Data Tamu Menginap',
     isi: 'Tuan rumah meminta Anda melengkapi data tamu. Ketuk untuk mengisi.',
     gambar: 'og-tamu.png',
+  },
+  {
+    berkas: 'laporan-jumat.html',
+    judul: 'Laporan Kas Masjid',
+    isi: 'Saldo, pemasukan, dan pengeluaran pekan ini. Ketuk untuk membuka, tanpa login.',
+    gambar: 'og-laporan-jumat.png',
   },
   {
     berkas: 'join.html',

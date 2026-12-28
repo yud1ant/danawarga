@@ -4,8 +4,8 @@ import { isIuranAktif, isKasSaja, hiddenTabIds, KAS_SAJA_SETTINGS } from '../src
 
 let passed = 0;
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); passed++; };
-// Menu 'tamu' mati secara bawaan (SQL 50), diuji di test-tamu-menginap.mjs.
-const ids = s => [...hiddenTabIds(s)].filter(id => id !== 'tamu').sort();
+// Menu 'tamu' (SQL 50) dan 'rencana' (khusus masjid) tersembunyi secara bawaan, diuji di tes masing-masing.
+const ids = s => [...hiddenTabIds(s)].filter(id => id !== 'tamu' && id !== 'rencana').sort();
 
 eq(isIuranAktif({}), true, 'komunitas lama (kolom kosong) = iuran aktif');
 eq(isIuranAktif(null), true, 'settings belum terbaca = iuran aktif');

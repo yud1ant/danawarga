@@ -19,6 +19,7 @@ import IdentityBanner from '../IdentityBanner';
 import IdentityGate from '../IdentityGate';
 import { EVENT_DITOLAK } from '../../lib/penolakanServer';
 import { hiddenTabIds, isSimpananSaja } from '../../lib/fiturKomunitas';
+import { isMasjid, labelMasjid } from '../../lib/masjid';
 import { TUTORIAL_PLAYLIST_URL } from '../../lib/tutorial';
 import CatatFab from '../CatatFab';
 import { lewatPenjaga } from '../../lib/penjagaPerubahan';
@@ -91,6 +92,7 @@ const ICONS = {
   backup: <AppIcon><path d="M12 3v11" /><path d="M8 10l4 4 4-4" /><path d="M5 18v3h14v-3" /></AppIcon>,
   shu: <AppIcon><path d="M21.21 15.89A10 10 0 1 1 8 2.83" /><path d="M22 12A10 10 0 0 0 12 2v10z" /></AppIcon>,
   settings: <AppIcon><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.6 1.6 0 0 0 1 1.5h.1a1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.2a1.6 1.6 0 0 0-1.5 1z" /></AppIcon>,
+  rencana: <AppIcon><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.5" /><path d="M12 12h.01" /></AppIcon>,
   polling: <AppIcon><path d="M4 7h16v12H4z" /><path d="M8 11l2 2 4-4" /></AppIcon>,
   support: <AppIcon><path d="M5 16.5a5.5 5.5 0 0 1 11 0" /><circle cx="10" cy="8" r="2.5" /><path d="M16 11.5l1.2 1.2L20 10" /></AppIcon>,
   invite: <AppIcon><path d="M4 12v7" /><path d="M4 19h7" /><path d="M20 4l-8 8" /><path d="M15 4h5v5" /></AppIcon>,
@@ -117,6 +119,8 @@ const TERMS_TAB = {
 // Membuka YouTube di tab/aplikasi lain, bukan halaman di dalam DANAWARGA.
 const TUTORIAL_TAB = { id: 'tutorial', icon: ICONS.tutorial, label: 'Tutorial', path: '/tutorial', url: TUTORIAL_PLAYLIST_URL };
 
+// Khusus komunitas Masjid; di komunitas lain disembunyikan oleh hiddenTabIds.
+const RENCANA_TAB = { id: 'rencana', icon: ICONS.rencana, label: 'Rencana', path: '/rencana-keuangan' };
 
 const ADMIN_TABS = [
   { id: 'home', icon: ICONS.home, label: 'Home', path: '/home' },
@@ -134,6 +138,7 @@ const ADMIN_TABS = [
   { id: 'nomor_penting', icon: ICONS.nomorPenting, label: 'No Penting', path: '/nomor-penting' },
   { id: 'kata_warga', icon: ICONS.kataWarga, label: 'Kata Warga', path: '/kata-warga' },
   { id: 'laporan', icon: ICONS.laporan, label: 'Laporan', path: '/laporan' },
+  RENCANA_TAB,
   { id: 'backup', icon: ICONS.backup, label: 'Backup', path: '/backup' },
   { id: 'shu', icon: ICONS.shu, label: 'Bagi Hasil', path: '/shu' },
   { id: 'settings', icon: ICONS.settings, label: 'Setting', path: '/settings' },
@@ -154,6 +159,7 @@ const BENDAHARA_TABS = [
   { id: 'keuangan_pribadi', icon: ICONS.keuanganPribadi, label: 'Danaku', path: '/keuangan-pribadi' },
   { id: 'arisan', icon: ICONS.arisan, label: 'Arisan', path: '/arisan' },
   { id: 'laporan', icon: ICONS.laporan, label: 'Laporan', path: '/laporan' },
+  RENCANA_TAB,
   { id: 'backup', icon: ICONS.backup, label: 'Backup', path: '/backup' },
   { id: 'shu', icon: ICONS.shu, label: 'Bagi Hasil', path: '/shu' },
   { id: 'tunggakan', icon: ICONS.tunggakan, label: 'Tunggakan', path: '/tunggakan' },
@@ -183,6 +189,7 @@ const KOORDINATOR_TABS = [
   { id: 'tamu', icon: ICONS.tamu, label: 'Tamu', path: '/tamu' },
   { id: 'tunggakan', icon: ICONS.tunggakan, label: 'Tunggakan', path: '/tunggakan' },
   { id: 'laporan', icon: ICONS.laporan, label: 'Laporan', path: '/laporan' },
+  RENCANA_TAB,
   { id: 'donasi_warga', icon: ICONS.donasi, label: 'Donasi', path: '/donasi-warga' },
   { id: 'inventaris', icon: ICONS.inventaris, label: 'Inventaris', path: '/inventaris' },
   { id: 'nomor_penting', icon: ICONS.nomorPenting, label: 'No Penting', path: '/nomor-penting' },
@@ -208,6 +215,7 @@ const WARGA_TABS = [
   { id: 'arisan', icon: ICONS.arisan, label: 'Arisan', path: '/arisan' },
   { id: 'kearsipan', icon: ICONS.kearsipan, label: 'Kearsipan', path: '/kearsipan' },
   { id: 'laporan', icon: ICONS.laporan, label: 'Laporan', path: '/laporan' },
+  RENCANA_TAB,
   { id: 'donasi_warga', icon: ICONS.donasi, label: 'Donasi', path: '/donasi-warga' },
   { id: 'direktori', icon: ICONS.warga, label: 'Warga', path: '/direktori' },
   { id: 'tamu', icon: ICONS.tamu, label: 'Tamu', path: '/tamu' },
@@ -489,6 +497,7 @@ export default function AppLayout() {
   tabs = tabs.filter(t => t.id !== 'support');
   // Komunitas simpanan saja (SQL 38): menu SIMPIN berganti nama SIMPAN.
   if (isSimpananSaja(settings)) tabs = tabs.map(t => (t.id === 'simpan_pinjam' ? { ...t, label: 'SIMPAN' } : t));
+  if (isMasjid(settings)) tabs = tabs.map(t => ({ ...t, label: labelMasjid(t.label, settings) }));
   // Laporan warga aktif lagi setelah redesign 4 jenis laporan (21 Des 2026).
   const isWargaLaporanDisabled = () => false;
   const showLaporanRedesignToast = () => {

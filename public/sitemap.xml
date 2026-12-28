@@ -46,9 +46,18 @@
   </url>
   <url>
     <loc>https://danawarga.id/aplikasi-kas-masjid-gratis/</loc>
-    <lastmod>2026-12-23</lastmod>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://danawarga.id/panduan-gambar/contoh-buku-kas-masjid.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://danawarga.id/panduan-gambar/contoh-laporan-infaq-masjid-jumat.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://danawarga.id/panduan-gambar/contoh-daftar-donatur-tetap-masjid.webp</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://danawarga.id/contoh-laporan-kas-rt-bulanan/</loc>

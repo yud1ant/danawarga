@@ -1,0 +1,10 @@
+.lapj-kepala { padding: 20px 16px 16px; text-align: center; background: #f0fdf4; border-bottom: 1px solid #dcfce7; }
+.lapj-ikon { display: grid; place-items: center; width: 60px; height: 60px; margin: 0 auto 10px; border-radius: 18px; background: #fff; border: 1px solid #bbf7d0; font-size: 32px; line-height: 1; }
+.lapj-kepala h1 { margin: 0; font-size: 19px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
+.lapj-kepala p { margin: 5px 0 0; font-size: 14px; font-weight: 700; color: #166534; }
+.lapj-kepala small { font-size: 13px; color: #475569; }
+.lapj-judul { margin: 0 0 8px; font-size: 17px; font-weight: 800; color: #0f172a; }
+.bukti-data .lapj-masuk, .lapj-masuk dt, .lapj-masuk dd { color: #15803d; }
+.bukti-data .lapj-keluar, .lapj-keluar dt, .lapj-keluar dd { color: #b91c1c; }
+.bukti-data .lapj-redup { color: #64748b; }
+.lapj-belum { color: #b45309; }

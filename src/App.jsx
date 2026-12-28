@@ -17,6 +17,7 @@ const LoginPage = lazy(() => import('./pages/LoginPage'));
 const RegisterPage = lazy(() => import('./pages/RegisterPage'));
 const BuktiPage = lazy(() => import('./pages/BuktiPage'));
 const TamuPage = lazy(() => import('./pages/TamuPage'));
+const LaporanJumatPublikPage = lazy(() => import('./pages/LaporanJumatPublikPage'));
 const TamuIsiPage = lazy(() => import('./pages/TamuIsiPage'));
 const SeoArticlePage = lazy(() => import('./pages/SeoArticlePage'));
 const SeoRtPintarPage = lazy(() => import('./pages/SeoRtPintarPage'));
@@ -84,6 +85,7 @@ const SimpananPage = lazy(() => import('./pages/SimpananPage'));
 const IuranWargaPage = lazy(() => import('./pages/IuranWargaPage'));
 const WargaPage = lazy(() => import('./pages/WargaPage'));
 const LaporanPage = lazy(() => import('./pages/LaporanPage'));
+const RencanaKeuanganPage = lazy(() => import('./pages/RencanaKeuanganPage'));
 const BackupPage = lazy(() => import('./pages/BackupPage'));
 const LaporanRTPage = lazy(() => import('./pages/LaporanRTPage'));
 const TunggakanPage = lazy(() => import('./pages/TunggakanPage'));
@@ -226,7 +228,7 @@ export default function App() {
       if (window.location.pathname === '/') return; // Jangan muncul di Landing Page
       
       setTimeout(() => {
-        if (deferredPrompt && !window.matchMedia('(display-mode: standalone)').matches && !document.getElementById('pwa-banner') && !/^\/(bukti|tamu)\//.test(window.location.pathname)) {
+        if (deferredPrompt && !window.matchMedia('(display-mode: standalone)').matches && !document.getElementById('pwa-banner') && !/^\/(bukti|tamu|laporan-jumat)\//.test(window.location.pathname)) {
           const banner = document.createElement('div');
           banner.id = 'pwa-banner';
           banner.style.cssText = 'position:fixed;bottom:70px;left:12px;right:12px;background:#1e293b;color:#fff;border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:12px;z-index:9999;box-shadow:0 4px 20px rgba(0,0,0,.3);font-family:Arial,sans-serif;font-size:13px;';
@@ -338,6 +340,7 @@ export default function App() {
         <Route path="/sinoman" element={<SinomanMovedPage />} />
         <Route path="/sinoman/" element={<SinomanMovedPage />} />
         <Route path="/bukti/:kode" element={<BuktiPage />} />
+        <Route path="/laporan-jumat/:kode" element={<LaporanJumatPublikPage />} />
         <Route path="/tamu/:kode" element={<TamuIsiPage />} />
         <Route path="/login" element={<PublicRoute><LoginPage /></PublicRoute>} />
         <Route path="/register" element={<PublicRoute><RegisterPage /></PublicRoute>} />
@@ -356,6 +359,7 @@ export default function App() {
           <Route path="iuran" element={<IuranWargaPage />} />
           <Route path="warga" element={<WargaPage />} />
           <Route path="laporan" element={<LaporanPage />} />
+          <Route path="rencana-keuangan" element={<RencanaKeuanganPage />} />
           <Route path="backup" element={<BackupPage />} />
           <Route path="shu" element={<SHUPage />} />
           <Route path="laporan-rt" element={<LaporanRTPage />} />

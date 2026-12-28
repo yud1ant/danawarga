@@ -120,6 +120,7 @@ function SeoPillarArticle({ path, primaryCta, secondaryCta, audience, topic }) {
                 </ol>
               )}
               {section.catatan && <p>{section.catatan}</p>}
+              <SeoComparisonTable table={section.tabel} />
               {section.gambar && <SeoGambar gambar={section.gambar} />}
               <SeoUnduhan unduhan={section.unduhan} />
               {section.quoteBoxes && <SeoQuoteBoxes boxes={section.quoteBoxes} />}
@@ -208,7 +209,7 @@ export function SeoKasMasjidPage() {
   return (
     <SeoPillarArticle
       path="/aplikasi-kas-masjid-gratis"
-      topic="Kas masjid, infaq, donasi & laporan PDF jamaah"
+      topic="Kas masjid, infaq, donatur & laporan Jumat"
       audience="Takmir & bendahara masjid atau mushola"
       primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
       secondaryCta={{ to: '/download-aplikasi-rt/', label: 'Pasang di HP' }}

@@ -38,7 +38,7 @@ for (const f of ['components/TxnDetailModal.jsx', 'pages/TransaksiPage.jsx']) as
 // Pratinjau WA: link bukti, tamu & undangan punya halaman sendiri, diperiksa sebelum aturan umum.
 const akar = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const aturan = JSON.parse(akar('firebase.json')).hosting.rewrites.map(r => r.destination);
-assert.deepEqual(aturan, ['/bukti.html', '/tamu.html', '/join.html', '/index.html']);
+assert.deepEqual(aturan, ['/bukti.html', '/tamu.html', '/laporan-jumat.html', '/join.html', '/index.html']);
 for (const [n, g] of [['bukti', 'bukti'], ['tamu', 'tamu'], ['join', 'undangan']]) {
   assert.match(akar('scripts/prerender-seo.mjs'), new RegExp(`berkas: '${n}\\.html'`));
   assert.ok(readFileSync(new URL(`../public/og-${g}.png`, import.meta.url)).length < 300_000, `og-${g}.png`);

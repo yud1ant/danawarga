@@ -3,6 +3,7 @@ import useAuthStore from '../store/authStore';
 import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import { buildInvite, copyText } from '../lib/inviteLink';
+import { labelMasjid } from '../lib/masjid';
 import { writeOnboardingFlags } from '../lib/onboardingFlags';
 
 export default function InvitePage() {
@@ -26,7 +27,7 @@ export default function InvitePage() {
       <div style={{ textAlign: 'center', marginBottom: 32 }}>
         <div style={{ fontSize: 48, marginBottom: 16 }}>📢</div>
         <h2 style={{ fontSize: 20, fontWeight: 800, color: '#1e293b', marginBottom: 8 }}>
-          Undang Warga
+          {labelMasjid('Undang Warga', settings)}
         </h2>
         <p style={{ fontSize: 14, color: '#64748b', lineHeight: 1.5 }}>
           Bantu komunitas <strong>{communityName}</strong> berkembang. Bagikan link ini kepada warga, tetangga, atau anggota komunitas yang ingin bergabung.

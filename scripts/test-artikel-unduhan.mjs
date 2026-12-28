@@ -45,6 +45,20 @@ kelas.slice(0, -1).forEach((r, i) => {
 });
 assert.deepEqual([jumlah(kelas.slice(0, -1), 1), jumlah(kelas.slice(0, -1), 2), saldo], kelas.at(-1).slice(1).map(rp));
 
+// Kas masjid: buku kas berjalan benar, dan laporan Jumat (1-7 Jan) cocok dengan buku kasnya.
+const masjid = getSeoPage('/aplikasi-kas-masjid-gratis').sections.filter(s => s.tabel).map(s => s.tabel.rows);
+saldo = rp(masjid[0][0][4]);
+masjid[0].slice(1, -1).forEach(r => { saldo += rp(r[2]) - rp(r[3]); assert.equal(saldo, rp(r[4]), r[0]); });
+assert.deepEqual([jumlah(masjid[0].slice(0, -1), 2), jumlah(masjid[0].slice(0, -1), 3), saldo], masjid[0].at(-1).slice(2).map(rp));
+const pekan = masjid[0].slice(1, 5);
+for (const r of masjid[1]) {
+  assert.equal(rp(r[1]) + rp(r[2]) - rp(r[3]), rp(r[4]), r[0]);
+  const isiDana = pekan.filter(x => r[0] === 'Jumlah' || x[1] === r[0]);
+  assert.deepEqual([jumlah(isiDana, 2), jumlah(isiDana, 3)], [rp(r[2]), rp(r[3])], r[0]);
+}
+for (const k of [1, 2, 3, 4]) assert.equal(jumlah(masjid[1].slice(0, -1), k), rp(masjid[1].at(-1)[k]));
+assert.equal(rp(masjid[1].at(-1)[1]), rp(masjid[0][0][4]));
+
 assert.match(buildArticleGraph(getSeoPage('/contoh-kartu-iuran-rt'))['@graph'][0].image[0], /contoh-kartu-iuran-bulanan-rt\.webp$/);
 
 const isi = await ambilIsiHalamanLama();

@@ -23,6 +23,10 @@ import CustomSelect from './CustomSelect';
 import IuranForm from './IuranForm';
 import SimpananForm from './SimpananForm';
 import TransactionProofUpload from './TransactionProofUpload';
+import InfaqForm from './masjid/InfaqForm';
+import DanaMasjidSheet from './masjid/DanaMasjidSheet';
+import { danaMasjid, dataMasjid, isMasjid, jenisKeluarMasjid } from '../lib/masjid';
+import { infoAnggaran } from '../lib/rencanaMasjid';
 import PengeluaranForm from './PengeluaranForm';
 import PinjamanForm from './PinjamanForm';
 import PinjamanAwalForm from './PinjamanAwalForm';
@@ -618,7 +622,7 @@ function MasukPilihForm({ setModal, closeModal, isKolektor, isAdmin, isBendahara
         {/* Sumbangan/hibah hanya dicatat admin/bendahara; koordinator cukup iuran. */}
         {llOn && !(isKolektor && !canManageBalances) && (
           <button style={{ background: '#7c3aed', color: '#fff', padding: '10px 16px', display: 'block', width: '100%', borderRadius: 8, fontWeight: 500, border: 'none', cursor: 'pointer', textAlign: useMultiPayment ? 'left' : 'center' }} onClick={() => setModal({ type: 'lainlain' })}>
-            📋 {!iuranOn ? 'Pemasukan kas (infaq, sumbangan, hibah)' : useMultiPayment ? 'Lain-Lain (Non Warga)' : 'Lain-Lain (Sumbangan, Hibah, dll)'}
+            📋 {isMasjid(settings) ? 'Infaq, donatur, dan pemasukan lain' : !iuranOn ? 'Pemasukan kas (infaq, sumbangan, hibah)' : useMultiPayment ? 'Lain-Lain (Non Warga)' : 'Lain-Lain (Sumbangan, Hibah, dll)'}
             {useMultiPayment && <span style={{ display: 'block', fontSize: 11, opacity: 0.85, marginTop: 2 }}>Sumbangan, hibah, atau penerimaan dari luar warga</span>}
           </button>
         )}
@@ -1053,12 +1057,14 @@ export default function Modal() {
       ...(data.jenisPenerimaan === 'DONASI' ? {
         kontribusi: { jenis: 'DONASI', status: 'TERVERIFIKASI' },
       } : {}),
+      // Khusus masjid (InfaqForm). Komunitas lain tidak mengirim ini, jadi tetap ke Dana Lain-Lain.
+      ...(data.income_category ? { income_category: data.income_category } : {}),
     };
     await postFinancialTransaction({
       tenantId: activeCommunityId,
       transactionType: 'LAIN_LAIN',
       direction: 'MASUK',
-      fundId: 'LL',
+      fundId: data.dana || 'LL',
       amount: data.jumlah,
       date: data.tgl,
       description: data.ket,
@@ -1125,7 +1131,9 @@ export default function Modal() {
         funds={store.funds}
         fin={store.getFin()}
         txns={txns}
-        expenseTypes={settings?.jenis_pengeluaran || []}
+        expenseTypes={isMasjid(settings) ? jenisKeluarMasjid(settings?.jenis_pengeluaran) : (settings?.jenis_pengeluaran || [])}
+        contohJenis={isMasjid(settings) ? 'Contoh: Honor marbot' : undefined}
+        cekAnggaran={isMasjid(settings) ? (jenisNama, jumlah) => infoAnggaran({ anggaran: dataMasjid(settings).anggaran, txns, tahun: new Date().getFullYear(), jenisNama, jumlah }) : undefined}
         user={user}
         onAddExpenseType={category => saveExpenseTypes(list => [...list.filter(item => item?.id !== category.id), category])}
         onUpdateExpenseType={category => saveExpenseTypes(list => [...list.filter(item => item?.id !== category.id), category])}
@@ -1366,7 +1374,21 @@ export default function Modal() {
           />
         )}
 
-        {modal.type === 'lainlain' && (
+        {modal.type === 'lainlain' && isMasjid(settings) && (isAdmin || isBendahara) && (
+          <InfaqForm
+            dana={danaMasjid({ funds: store.funds, txns, settings })}
+            wargaList={(wargaList || []).filter(w => w.aktif !== false && w.status !== 'pending_join')}
+            sebutan={settings?.sebutan_anggota || 'Jamaah'}
+            onSubmit={d => requestTransactionConfirm(`Simpan ${d.income_category.name} ${fmt(d.jumlah)} ke dana ${store.funds.find(f => f.id === d.dana)?.nama || d.dana}?`, async () => {
+              await saveOtherIncome(d);
+              closeModal();
+            })}
+            onPilihDana={() => setModal({ type: 'dana_masjid', content: <DanaMasjidSheet /> })}
+            onClose={closeModal}
+          />
+        )}
+
+        {modal.type === 'lainlain' && !(isMasjid(settings) && (isAdmin || isBendahara)) && (
           <LainLainForm
             wargaList={allowedWargaList}
             onSubmit={(d) => requestTransactionConfirm('Apakah Anda sudah yakin data penerimaan lain-lain ini benar dan siap disimpan?', async () => {

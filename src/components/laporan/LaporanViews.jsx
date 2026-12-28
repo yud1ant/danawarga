@@ -90,7 +90,7 @@ export function Chips({ items, value, onChange }) {
 }
 
 // ── Kas bulanan ──
-export function KasView({ kas, sebutanWarga = 'Warga' }) {
+export function KasView({ kas, sebutanWarga = 'Warga', judulMasuk = 'Pemasukan per jenis iuran' }) {
   const monthLabel = kas.months.length === 1 ? fmtMonth(kas.months[0]) : 'semua bulan periode';
   return (
     <>
@@ -106,7 +106,7 @@ export function KasView({ kas, sebutanWarga = 'Warga' }) {
         <span style={{ marginLeft: 'auto', fontWeight: 900 }}>{kas.wargaTerdaftar} aktif</span>
       </div>
 
-      <Section title="Pemasukan per jenis iuran" total={fmt(kas.masuk)} totalColor={C.masuk} note="Uang yang diterima pada periode ini, termasuk bayaran bulan sebelumnya.">
+      <Section title={judulMasuk} total={fmt(kas.masuk)} totalColor={C.masuk} note="Uang yang diterima pada periode ini, termasuk bayaran bulan sebelumnya.">
         {kas.pemasukanIuran.length === 0 && kas.pemasukanLain.length === 0 && <Empty>Belum ada pemasukan pada periode ini.</Empty>}
         {kas.pemasukanIuran.map(g => (
           <Line

@@ -1,4 +1,6 @@
 import { isKasSaja } from '../lib/fiturKomunitas';
+import { isMasjid } from '../lib/masjid';
+import KartuKasMasjid from '../components/masjid/KartuKasMasjid';
 import { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useOutletContext } from 'react-router-dom';
@@ -398,7 +400,8 @@ export default function HomePage() {
       {isAdminMode && <OnboardingCard />}
 
       {/* Kas saja (mis. infaq masjid): catat masuk/keluar langsung dari beranda. */}
-      {kasSaja && isAdminMode && (
+      {isMasjid(settings) && (isAdminMode || outletMode === 'bendahara') && <KartuKasMasjid funds={funds} txns={txns} settings={settings} setModal={setModal} />}
+      {kasSaja && !isMasjid(settings) && isAdminMode && (
         <div style={{ background: '#fff', border: '1px solid #f1f5f9', borderRadius: 20, padding: 16, boxShadow: '0 1px 2px rgba(15,23,42,.04)' }}>
           <div style={{ fontSize: 12, fontWeight: 800, color: '#64748b' }}>Saldo kas</div>
           <div style={{ fontSize: 26, fontWeight: 900, color: '#0f172a', margin: '2px 0 12px' }}>
@@ -649,7 +652,7 @@ export default function HomePage() {
                <path d="M3 10h18" />
                <path d="M7 15h4" />
              </HomeIcon>
-             Info Pembayaran Iuran
+             {isMasjid(settings) ? 'Info Transfer Infaq' : 'Info Pembayaran Iuran'}
           </div>
           <div style={{ padding: 20 }}>
              <div style={{ display: 'flex', gap: 16, alignItems: 'center', background: '#f8fafc', padding: 16, borderRadius: 16, border: '1px solid #e2e8f0' }}>
@@ -704,7 +707,11 @@ export default function HomePage() {
                 )}
              </div>
              <div style={{ fontSize: 12, color: '#64748b', marginTop: 12, lineHeight: 1.5, textAlign: 'center' }}>
-               Silakan transfer ke rekening atau <i>scan</i> QRIS di atas untuk melakukan pembayaran.<br/><b>Penting:</b> Simpan bukti transfer untuk dikonfirmasi ke Admin/Bendahara melalui menu Upload.
+               {isMasjid(settings) && settings?.iuran_aktif === false ? (
+                 <>Infaq dan donasi bisa ditransfer ke rekening atau QRIS di atas. Kirim bukti transfernya ke bendahara masjid agar dicatat.</>
+               ) : (
+                 <>Silakan transfer ke rekening atau <i>scan</i> QRIS di atas untuk melakukan pembayaran.<br/><b>Penting:</b> Simpan bukti transfer untuk dikonfirmasi ke Admin/Bendahara melalui menu Upload.</>
+               )}
              </div>
           </div>
         </div>

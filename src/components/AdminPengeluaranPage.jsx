@@ -24,7 +24,7 @@ const fmtInput = value => {
 };
 const METODE = [{ id: 'cash', nama: 'Cash' }, { id: 'transfer', nama: 'Transfer' }];
 
-function KelolaJenis({ types, onAdd, onUpdate, onDelete, onClose }) {
+function KelolaJenis({ types, contoh, onAdd, onUpdate, onDelete, onClose }) {
   const [name, setName] = useState('');
   const [editingId, setEditingId] = useState('');
   const save = () => {
@@ -59,7 +59,7 @@ function KelolaJenis({ types, onAdd, onUpdate, onDelete, onClose }) {
           </div>
         )}
         <label className="apg-label" htmlFor="apg-type-name">{editingId ? 'Ubah nama jenis' : 'Nama jenis baru'}</label>
-        <input id="apg-type-name" className="amp-text apg-full" type="text" value={name} placeholder="Contoh: Konsumsi rapat"
+        <input id="apg-type-name" className="amp-text apg-full" type="text" value={name} placeholder={contoh}
           onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') save(); }} />
         <div className="amp-footer-row apg-sheet-actions">
           <button type="button" className="amp-secondary" onClick={() => (editingId ? (setEditingId(''), setName('')) : onClose())}>{editingId ? 'Batal edit' : 'Tutup'}</button>
@@ -71,7 +71,7 @@ function KelolaJenis({ types, onAdd, onUpdate, onDelete, onClose }) {
 }
 
 export default function AdminPengeluaranPage({
-  funds = [], fin = {}, txns = [], expenseTypes = [], user,
+  funds = [], fin = {}, txns = [], expenseTypes = [], user, contohJenis = 'Contoh: Konsumsi rapat', cekAnggaran,
   onAddExpenseType, onUpdateExpenseType, onDeleteExpenseType, onSave, onClose,
 }) {
   const today = todayStr();
@@ -114,6 +114,8 @@ export default function AdminPengeluaranPage({
   const fund = fundList.find(f => f.id === form.dana);
   const jenisNama = form.jenis === OTHER_EXPENSE_TYPE ? 'Lainnya' : (types.find(t => t.id === form.jenis)?.nama || '');
   const talangan = getTalanganInfo({ funds, fin, dana: form.dana, jumlah });
+  // Rencana Keuangan masjid: hanya mengingatkan, tidak memblokir.
+  const anggaran = cekAnggaran?.(jenisNama, jumlah) || null;
   const payload = buildPengeluaranPayload({ dana: form.dana, jumlah, jenis: form.jenis, jenisNama, ket: form.ket, tgl: today, bukti: form.bukti, metode: form.metode });
 
   const setField = (key, value) => { setError(''); setForm(prev => ({ ...prev, [key]: value })); };
@@ -210,6 +212,7 @@ export default function AdminPengeluaranPage({
                   <button type="button" key={t.id} className={`amp-chip${form.jenis === t.id ? ' on' : ''}`} onClick={() => setField('jenis', t.id)}>{t.nama}</button>
                 ))}
               </div>
+              {anggaran && <div className={`${anggaran.lewat ? 'amp-warn' : 'amp-note'} apg-gap`}>{anggaran.lewat ? '⚠️ ' : ''}{anggaran.teks}</div>}
             </section>
 
             <section className="amp-section apg-block">
@@ -266,6 +269,7 @@ export default function AdminPengeluaranPage({
               <div className="amp-summary-total"><span>Total keluar</span><strong className="apg-out">{fmt(jumlah)}</strong></div>
             </div>
             {talangan && <div className="amp-warn apg-gap">⚠️ {talangan}</div>}
+            {anggaran?.lewat && <div className="amp-warn apg-gap">⚠️ {anggaran.teks}</div>}
             {form.bukti && <img className="apg-proof-img apg-gap" src={resolveImageUrl(form.bukti, 'thumb')} alt="Bukti pengeluaran" />}
           </div>
           <footer className="amp-footer">
@@ -308,6 +312,7 @@ export default function AdminPengeluaranPage({
       {kelola && (
         <KelolaJenis
           types={types}
+          contoh={contohJenis}
           onAdd={category => { onAddExpenseType?.(category); setField('jenis', category.id); }}
           onUpdate={onUpdateExpenseType}
           onDelete={category => { onDeleteExpenseType?.(category); if (form.jenis === category.id) setField('jenis', ''); }}

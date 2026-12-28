@@ -108,6 +108,17 @@ export const TUJUAN_PINJAMAN = [
 ];
 
 // ── Jenis komunitas options ────────────────────────────────────
-export const JENIS_KOMUNITAS_OPTS = ['RT/RW', 'Arisan', 'Koperasi', 'Masjid', 'Lainnya'];
+// Kartu pilihan saat mendaftar. `id` = nilai yang tersimpan (tidak berubah), `nama` = tulisannya.
+export const JENIS_KOMUNITAS_KARTU = [
+  { id: 'RT/RW', nama: 'RT/RW/Perumahan', ikon: '🏘️' },
+  { id: 'Masjid', nama: 'Masjid / Mushola', ikon: '🕌' },
+  { id: 'Arisan', nama: 'Arisan', ikon: '🔄' },
+  { id: 'Lainnya', nama: 'Lainnya', ikon: '👥' },
+];
+// Pilihan di Setting. Jenis lama yang tidak ditawarkan lagi (mis. Koperasi) tetap muncul di komunitasnya.
+export const opsiJenisKomunitas = tersimpan => {
+  const opsi = JENIS_KOMUNITAS_KARTU.map(({ id, nama }) => ({ id, nama }));
+  return !tersimpan || opsi.some(o => o.id === tersimpan) ? opsi : [...opsi, { id: tersimpan, nama: tersimpan }];
+};
 export const SEBUTAN_ANGGOTA_OPTS = ['Warga', 'Anggota', 'Jamaah', 'Nasabah'];
 export const SEBUTAN_KOORDINATOR_OPTS = ['Koordinator', 'Ketua Blok', 'PIC Wilayah'];

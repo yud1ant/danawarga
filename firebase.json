@@ -5,6 +5,7 @@
     "rewrites": [
       { "source": "/bukti/**", "destination": "/bukti.html" },
       { "source": "/tamu/**", "destination": "/tamu.html" },
+      { "source": "/laporan-jumat/**", "destination": "/laporan-jumat.html" },
       { "source": "/join", "destination": "/join.html" },
       { "source": "**", "destination": "/index.html" }
     ],
@@ -24,7 +25,7 @@
         "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
       },
       {
-        "source": "/@(bukti|tamu)/**",
+        "source": "/@(bukti|tamu|laporan-jumat)/**",
         "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
       },
       {

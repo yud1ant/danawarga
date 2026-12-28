@@ -44,6 +44,21 @@ export const GAMBAR = {
     alt: 'Contoh buku kas kelas di Excel berisi setoran mingguan dan pengeluaran',
     keterangan: 'Buku kas kelas untuk satu bulan.',
   },
+  kasMasjid: {
+    path: '/panduan-gambar/contoh-buku-kas-masjid.webp', lebar: 1000, tinggi: 600,
+    alt: 'Contoh buku kas masjid di Excel dengan kolom dana, uang masuk, uang keluar, dan saldo',
+    keterangan: 'Lembar Buku Kas di berkas Excel. Kolom saldo terhitung sendiri.',
+  },
+  laporanJumat: {
+    path: '/panduan-gambar/contoh-laporan-infaq-masjid-jumat.webp', lebar: 1000, tinggi: 595,
+    alt: 'Contoh laporan infaq masjid setiap Jumat di Excel, dirinci per dana',
+    keterangan: 'Lembar Laporan Jumat. Cukup isi tanggal Jumatnya, angkanya diambil dari Buku Kas.',
+  },
+  donaturMasjid: {
+    path: '/panduan-gambar/contoh-daftar-donatur-tetap-masjid.webp', lebar: 1000, tinggi: 400,
+    alt: 'Contoh daftar donatur tetap masjid di Excel dengan kolom Januari sampai Desember',
+    keterangan: 'Lembar Donatur Tetap untuk satu tahun.',
+  },
   lpj: {
     path: '/panduan-gambar/contoh-lpj-bendahara-rt.webp', lebar: 1000, tinggi: 1148,
     alt: 'Contoh laporan pertanggungjawaban bendahara RT akhir tahun dalam format Word',

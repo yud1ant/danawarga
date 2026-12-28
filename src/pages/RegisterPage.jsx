@@ -4,7 +4,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
-import { LOGO_SRC, BRAND_NAME, BRAND_TAGLINE, JENIS_KOMUNITAS_OPTS, SEBUTAN_ANGGOTA_OPTS, SEBUTAN_KOORDINATOR_OPTS, INIT_SETTINGS, DEFAULT_JENIS_IURAN } from '../constants';
+import { LOGO_SRC, BRAND_NAME, BRAND_TAGLINE, JENIS_KOMUNITAS_KARTU, SEBUTAN_ANGGOTA_OPTS, SEBUTAN_KOORDINATOR_OPTS, INIT_SETTINGS, DEFAULT_JENIS_IURAN } from '../constants';
 import CustomSelect from '../components/CustomSelect';
 import { cekPendaftaran, pendaftaranTerakhir } from '../lib/saklarPendaftaran';
 import { passwordWeakness, WEAK_PASSWORD_MESSAGE } from '../lib/passwordAuth';
@@ -41,13 +41,24 @@ export default function RegisterPage() {
   }, []);
 
   const [form, setForm] = useState({
-    nama_komunitas: '', nama_rt: '', jenis_komunitas: 'RT/RW',
+    nama_komunitas: '', nama_rt: '', jenis_komunitas: '',
     sebutan_anggota: 'Warga', sebutan_koordinator: 'Koordinator',
     pakai_iuran: true,
     nama_admin: '', hp: '', password: '', konfirmasi: '',
   });
 
   const set = (k, v) => setForm(p => ({ ...p, [k]: v }));
+  const masjid = form.jenis_komunitas === 'Masjid';
+  const pilihJenis = val => {
+    setError('');
+    setForm(p => ({
+      ...p,
+      jenis_komunitas: val,
+      // Masjid biasanya hanya mencatat kas (infaq), anggotanya disebut jamaah.
+      ...(val === 'Masjid' ? { pakai_iuran: false, sebutan_anggota: 'Jamaah' } : {}),
+      ...(p.jenis_komunitas === 'Masjid' && val !== 'Masjid' ? { pakai_iuran: true, sebutan_anggota: 'Warga' } : {}),
+    }));
+  };
   // Petunjuk kecil di bawah isian, supaya jelas kenapa tombol Daftar belum bisa ditekan.
   const passwordHint = !form.password ? null
     : form.password.length < 6 ? { tone: 'warn', text: `Minimal 6 karakter (kurang ${6 - form.password.length} lagi)` }
@@ -60,6 +71,7 @@ export default function RegisterPage() {
           : null;
 
   const nextStep = () => {
+    if (!form.jenis_komunitas) { setError('Pilih jenis komunitas dulu'); return; }
     if (!form.nama_komunitas.trim()) { setError('Nama komunitas wajib diisi'); return; }
     setError(''); setStep(2);
   };
@@ -328,25 +340,39 @@ export default function RegisterPage() {
               </div>
             )}
             <div className="field">
-              <label className="lbl">Nama Komunitas *</label>
-              <input placeholder="cth: Komunitas Melati Indah" value={form.nama_komunitas} onChange={e => set('nama_komunitas', e.target.value)} autoFocus />
+              <span className="lbl" id="jenis-komunitas">Komunitas apa yang mau dikelola?</span>
+              <div role="radiogroup" aria-labelledby="jenis-komunitas" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                {JENIS_KOMUNITAS_KARTU.map(o => {
+                  const on = form.jenis_komunitas === o.id;
+                  return (
+                    <button
+                      key={o.id} type="button" role="radio" aria-checked={on} onClick={() => pilihJenis(o.id)}
+                      style={{
+                        display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, minHeight: 70, padding: '9px 6px', borderRadius: 12, textAlign: 'center', cursor: 'pointer',
+                        border: on ? '2px solid #e11d48' : '1px solid #e2e8f0', background: on ? '#fff1f2' : '#fff',
+                      }}
+                    >
+                      <span aria-hidden="true" style={{ fontSize: 22 }}>{o.ikon}</span>
+                      <span style={{ fontSize: 13, fontWeight: 800, color: '#0f172a', lineHeight: 1.25 }}>{o.nama.replaceAll('/', '/\u200b')}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            {form.jenis_komunitas && (<>
+            <div className="field">
+              <label className="lbl">{masjid ? 'Nama Masjid / Mushola *' : 'Nama Komunitas *'}</label>
+              <input placeholder={masjid ? 'cth: Masjid Al-Ikhlas' : 'cth: Komunitas Melati Indah'} value={form.nama_komunitas} onChange={e => set('nama_komunitas', e.target.value)} />
             </div>
             <div className="field">
-              <label className="lbl">Identitas (opsional)</label>
-              <input placeholder="cth: RT 08 RW 04 / Arisan Ibu PKK Blok B" value={form.nama_rt} onChange={e => set('nama_rt', e.target.value)} />
+              <label className="lbl">{masjid ? 'Alamat singkat (opsional)' : 'Identitas (opsional)'}</label>
+              <input placeholder={masjid ? 'cth: Jl. Melati No. 5, Sukamaju' : 'cth: RT 08 RW 04 / Arisan Ibu PKK Blok B'} value={form.nama_rt} onChange={e => set('nama_rt', e.target.value)} />
             </div>
-            <CustomSelect 
-              label="Jenis Komunitas"
-              options={JENIS_KOMUNITAS_OPTS.map(o => ({ id: o, nama: o }))}
-              value={form.jenis_komunitas}
-              onChange={val => setForm(p => ({
-                ...p,
-                jenis_komunitas: val,
-                // Masjid biasanya hanya mencatat kas (infaq), anggotanya disebut jamaah.
-                ...(val === 'Masjid' ? { pakai_iuran: false, sebutan_anggota: 'Jamaah' } : {}),
-                ...(p.jenis_komunitas === 'Masjid' && val !== 'Masjid' ? { pakai_iuran: true, sebutan_anggota: 'Warga' } : {}),
-              }))}
-            />
+            {masjid ? (
+              <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 12, padding: '11px 13px', fontSize: 12.5, color: '#166534', lineHeight: 1.6 }}>
+                <b>Sudah disiapkan untuk masjid:</b> catat infaq dan pengeluaran, saldo per dana, laporan Jumat, dan rencana keuangan. Anggotanya disebut Jamaah.
+              </div>
+            ) : (<>
             <div className="field">
               <label className="lbl">Pakai iuran bulanan?</label>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
@@ -389,6 +415,8 @@ export default function RegisterPage() {
                 onChange={val => set('sebutan_koordinator', val)}
               />
             </div>
+            </>)}
+            </>)}
             <div style={{ display: 'flex', gap: 12, marginTop: 12 }}>
               <Link to={reuseLoggedInAccount ? '/hub' : '/login'} style={{ flex: 1, textDecoration: 'none' }}>
                 <button 
@@ -412,10 +440,10 @@ export default function RegisterPage() {
                 onClick={reuseLoggedInAccount ? handleSubmit : nextStep} 
                 style={{ 
                   flex: 2,
-                  opacity: (!form.nama_komunitas.trim() || loading) ? 0.5 : 1,
-                  cursor: (!form.nama_komunitas.trim() || loading) ? 'not-allowed' : 'pointer'
+                  opacity: (!form.jenis_komunitas || !form.nama_komunitas.trim() || loading) ? 0.5 : 1,
+                  cursor: (!form.jenis_komunitas || !form.nama_komunitas.trim() || loading) ? 'not-allowed' : 'pointer'
                 }}
-                disabled={!form.nama_komunitas.trim() || loading}
+                disabled={!form.jenis_komunitas || !form.nama_komunitas.trim() || loading}
               >
                 {reuseLoggedInAccount ? (loading ? 'Mendaftar...' : 'Daftarkan Komunitas') : 'Lanjut ->'}
               </button>

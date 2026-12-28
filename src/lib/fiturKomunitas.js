@@ -21,6 +21,8 @@ export function hiddenTabIds(settings) {
   if (settings?.arisan_aktif === false) hidden.add('arisan');
   // Tamu menginap (SQL 50) kebalikannya: mati sampai admin menyalakannya.
   if (settings?.tamu_aktif !== true) hidden.add('tamu');
+  // Rencana Keuangan hanya untuk komunitas jenis Masjid.
+  if (settings?.jenis_komunitas !== 'Masjid') hidden.add('rencana');
   return hidden;
 }
 

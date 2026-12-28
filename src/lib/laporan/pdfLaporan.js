@@ -3,6 +3,7 @@
 // tanda tangan Ketua & Bendahara (QR opsional), footer DANAWARGA.
 import QRCodeLib from 'qrcode';
 import { fmt, fmtDate, fmtMonth } from '../../utils.js';
+import { isMasjid, jabatanKetua } from '../masjid.js';
 
 export const MAX_ARCHIVE_FILE_SIZE = 5 * 1024 * 1024;
 
@@ -135,6 +136,9 @@ export const pdfContext = ({ settings = {}, user = {} } = {}) => {
     ketuaName: settings?.ketua_komunitas || 'Ketua Komunitas',
     bendaharaName: settings?.bendahara_komunitas || user?.nama || user?.name || 'Bendahara',
     useSignatureQr: settings?.tanda_tangan_qr_aktif !== false,
+    masjid: isMasjid(settings),
+    jabatanKetua: jabatanKetua(settings),
+    sebutan: isMasjid(settings) ? (settings?.sebutan_anggota || 'Jamaah') : 'Warga',
   };
 };
 
@@ -231,13 +235,13 @@ export function createLaporanPdf({ ctx, title, periodLabel, jenisLabel, document
     add('Mengetahui,', 92, 9);
     add('Bendahara,', 392, 9);
     y -= 15;
-    add('Ketua', 92, 9);
+    add(ctx.jabatanKetua || 'Ketua', 92, 9);
     if (ctx.useSignatureQr) {
       text.push(qrPdfCommands(createSignatureQrPayload({
         organizationName: ctx.organizationName,
         documentName,
         reference: periodLabel,
-        role: 'Ketua Komunitas',
+        role: ctx.masjid ? ctx.jabatanKetua : 'Ketua Komunitas',
         name: ctx.ketuaName,
         date: ctx.todayLabel,
       }), 120, y - 48, 42));
@@ -287,7 +291,7 @@ export function buildKasPdf({ kas, mode, ctx }) {
     ['Saldo Akhir', money(kas.saldoAkhir)],
     ['Transaksi', String(kas.transaksi)],
   ]);
-  pdf.note(`Warga terdaftar: ${kas.wargaTerdaftar} aktif. Dana Simpan Pinjam dan dana arisan dilaporkan terpisah.`);
+  pdf.note(`${ctx.sebutan || 'Warga'} terdaftar: ${kas.wargaTerdaftar} aktif. Dana Simpan Pinjam dan dana arisan dilaporkan terpisah.`);
   pdf.gap(6);
 
   const dompetX = [62, 200, 292, 384, 476];
@@ -301,8 +305,8 @@ export function buildKasPdf({ kas, mode, ctx }) {
   pdf.gap(10);
 
   const iuranX = [62, 250, 360, 476];
-  pdf.section('PENERIMAAN PER JENIS IURAN');
-  pdf.tableHeader(['Jenis Iuran', 'Warga Lunas', 'Pembayar', 'Diterima'], iuranX);
+  pdf.section(ctx.masjid ? 'PENERIMAAN PER JENIS' : 'PENERIMAAN PER JENIS IURAN');
+  pdf.tableHeader(ctx.masjid ? ['Jenis', '', 'Transaksi', 'Diterima'] : ['Jenis Iuran', 'Warga Lunas', 'Pembayar', 'Diterima'], iuranX);
   if (kas.pemasukanIuran.length === 0 && kas.pemasukanLain.length === 0) pdf.tableRow([EMPTY, '', '', ''], iuranX);
   kas.pemasukanIuran.forEach(g => pdf.tableRow([
     fit(g.name, 34), g.wajib > 0 ? `${g.lunas} dari ${g.wajib}` : '-', `${g.pembayar} warga`, money(g.total),
@@ -324,6 +328,36 @@ export function buildKasPdf({ kas, mode, ctx }) {
     renderDetail('RINCIAN PENERIMAAN', kas.penerimaan);
   }
   pdf.gap(10);
+  return { blob: pdf.toBlob(), documentName };
+}
+
+// ── Laporan Jumat (khusus masjid) ──
+export function buildJumatPdf({ lap, ctx }) {
+  const documentName = `Laporan Kas Jumat ${lap.jumat}`;
+  const pdf = createLaporanPdf({ ctx, title: 'LAPORAN KAS JUMAT', periodLabel: lap.periodLabel, jenisLabel: 'Laporan Jumat', documentName });
+  pdf.summaryBoxes([
+    ['Saldo Awal', money(lap.awal)],
+    ['Pemasukan', money(lap.masuk)],
+    ['Pengeluaran', money(lap.keluar)],
+    ['Saldo Akhir', money(lap.akhir)],
+  ]);
+  const danaX = [62, 200, 292, 384, 476];
+  pdf.section('SALDO PER DANA');
+  pdf.tableHeader(['Dana', 'Saldo Awal', 'Masuk', 'Keluar', 'Saldo Akhir'], danaX);
+  if (lap.dana.length === 0) pdf.tableRow([EMPTY, '', '', '', ''], danaX);
+  lap.dana.forEach(d => pdf.tableRow([fit(d.nama, 24), money(d.awal), money(d.masuk), money(d.keluar), money(d.akhir)], danaX, 17));
+  pdf.totalRow(['TOTAL', money(lap.awal), money(lap.masuk), money(lap.keluar), money(lap.akhir)], danaX);
+  if (lap.adaPindah) pdf.note('Uang yang dipindah antar dana tidak dihitung pada baris TOTAL.');
+  pdf.gap(10);
+  const perX = [62, 360, 476];
+  [['PEMASUKAN', lap.masukPer, lap.masuk], ['PENGELUARAN', lap.keluarPer, lap.keluar]].forEach(([label, list, total]) => {
+    pdf.section(label);
+    pdf.tableHeader(['Jenis', 'Transaksi', 'Jumlah'], perX);
+    if (list.length === 0) pdf.tableRow([EMPTY, '', ''], perX);
+    list.forEach(g => pdf.tableRow([fit(g.nama, 50), `${g.transaksi}x`, money(g.total)], perX, 17));
+    pdf.totalRow([`TOTAL ${label}`, '', money(total)], perX);
+    pdf.gap(10);
+  });
   return { blob: pdf.toBlob(), documentName };
 }
 
