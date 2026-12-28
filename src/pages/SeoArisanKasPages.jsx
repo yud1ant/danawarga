@@ -71,6 +71,7 @@ const articles = {
     ctaTitle: 'Biar Pengurus Tidak Sibuk Mencari Catatan',
     ctaText: 'Kenali fitur arisan DANAWARGA dan lihat bagaimana pencatatan peserta, setoran, kocokan, serta pencairan dapat dikelola bersama fitur keuangan komunitas lainnya.',
     related: [
+      ['/aplikasi-iuran-anggota/', 'Aplikasi Iuran Anggota Gratis'],
       ['/buku-kas-rt-excel/', 'Masih Pakai Buku Kas RT Excel?'],
       ['/aplikasi-iuran-kas-rt-rw/', 'Aplikasi Iuran dan Kas RT RW'],
       ['/aplikasi-simpan-pinjam-warga/', 'Pencatatan Simpan Pinjam Warga'],

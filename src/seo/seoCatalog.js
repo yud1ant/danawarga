@@ -107,6 +107,11 @@ export const LANDING_FAQS = [
     { path: '/aplikasi-manajemen-masjid-gratis', label: 'Lihat fitur masjid' },
   ],
   [
+    'Apakah DANAWARGA bisa dipakai untuk iuran anggota selain RT?',
+    'Bisa. DANAWARGA juga bisa dipakai untuk mencatat iuran anggota kas kelas, arisan, paguyuban, alumni, karang taruna, dan komunitas lain. Sebutan "Warga" bisa diganti menjadi "Anggota".',
+    { path: '/aplikasi-iuran-anggota', label: 'Lihat aplikasi iuran anggota' },
+  ],
+  [
     'Bagaimana cara download aplikasi RT DANAWARGA di HP Android atau iPhone?',
     'DANAWARGA saat ini berbasis web app (PWA), sehingga belum perlu dicari di Play Store atau App Store dan tidak perlu file APK tidak resmi. Buka danawarga.id di Chrome (Android) lalu ketuk Install / Tambahkan ke layar utama, atau di Safari (iPhone/iPad) ketuk Bagikan lalu pilih Tambahkan ke Layar Utama.',
   ],
@@ -442,6 +447,7 @@ export const SEO_PAGES = [
       '/aplikasi-pengingat-tagihan-iuran-otomatis',
       '/aplikasi-iuran-kas-rt-rw',
       '/aplikasi-manajemen-iuran-warga',
+      '/aplikasi-iuran-anggota',
       '/iuran-jimpitan-rt-digital',
       '/download-aplikasi-rt',
       '/buku-kas-rt-excel',
@@ -1324,6 +1330,7 @@ export const SEO_PAGES = [
       [
         'Bisakah istilah "Warga" diganti sesuai jenis paguyuban?',
         'Bisa. Di pengaturan komunitas, pengurus dapat menyesuaikan nama komunitas, jenis komunitas, serta sebutan anggota dan koordinator.',
+        { path: '/aplikasi-iuran-anggota', label: 'Lihat aplikasi iuran anggota' },
       ],
       [
         'Apakah anggota bisa bergabung dari berbagai kota?',
@@ -2537,6 +2544,7 @@ Terima kasih.
     related: [
       '/aplikasi-rt-gratis-proyek-sosial',
       '/aplikasi-kas-paguyuban-gratis',
+      '/aplikasi-iuran-anggota',
       '/aplikasi-arisan-gratis',
       '/aplikasi-kocok-arisan-online',
       '/iuran-jimpitan-rt-digital',
@@ -3525,7 +3533,7 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
     description:
       'Aplikasi iuran anggota online gratis (Rp 0, tanpa MDR & tanpa batas anggota). Kelola iuran bulanan, arisan, PKK, kelas, paguyuban & laporan PDF QR.',
     datePublished: DEFAULT_DATE_MODIFIED,
-    dateModified: DEFAULT_DATE_MODIFIED,
+    dateModified: '2026-12-28',
     changefreq: 'weekly',
     priority: '0.9',
     eyebrow: 'Aplikasi Iuran Anggota Gratis',
@@ -3550,6 +3558,45 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
           'Multi Payment (tunai, transfer bank, atau QRIS + bukti foto): dukung bayar beberapa bulan sekaligus, iuran sukarela, tabungan, maupun cicilan.',
           'Multi-komunitas (1 akun banyak komunitas): cukup 1 akun untuk ikut atau mengelola beberapa grup sekaligus dengan data yang terpisah penuh.',
           'Notifikasi push lintas perangkat (Android, iPhone, dan laptop) serta ekspor laporan PDF bertanda tangan QR gratis.',
+        ],
+      },
+      {
+        heading: 'Cara Mulai Mencatat Iuran Anggota',
+        steps: [
+          'Buka danawarga.id, ketuk Masuk, lalu Daftarkan Komunitas Baru. Pilih jenis komunitas yang paling sesuai.',
+          'Isi Sebutan Anggota sesuai kelompok Anda, misalnya Anggota, Warga, atau Jamaah.',
+          'Buka menu Setting, pilih Iuran bulanan, lalu isi nama iuran, nominal, dan bulan mulai ditagih.',
+          'Masukkan anggota lewat tautan undangan WhatsApp, import dari Excel/CSV, atau catat satu per satu.',
+          'Catat pembayaran yang masuk. Untuk transfer atau QRIS, anggota mengirim foto bukti dan bendahara menyetujuinya setelah uang diterima.',
+          'Buka menu Tunggakan untuk melihat siapa yang belum bayar, lalu menu Laporan untuk mengunduh rekap kas.',
+        ],
+      },
+      {
+        heading: 'Contoh Rekap Iuran Anggota Kas Kelas',
+        paragraphs: [
+          'Misalnya satu kelompok berisi lima orang sepakat membayar kas Rp20.000 per bulan. Dewi baru bergabung bulan Agustus, jadi bulan Juli tidak ditagihkan kepadanya. Rekap tiga bulannya seperti ini.',
+        ],
+        tabel: {
+          caption: 'Contoh rekap iuran anggota, Rp20.000 per bulan (nama dan nominal hanya contoh)',
+          headers: ['Anggota', 'Juli', 'Agustus', 'September', 'Tunggakan'],
+          polos: true,
+          rows: [
+            ['Andi', 'Lunas', 'Lunas', 'Lunas', 'Rp0'],
+            ['Budi', 'Lunas', 'Lunas', 'Belum', 'Rp20.000'],
+            ['Citra', 'Lunas', 'Belum', 'Belum', 'Rp40.000'],
+            ['Dewi', 'Belum bergabung', 'Lunas', 'Lunas', 'Rp0'],
+            ['Eko', 'Lunas', 'Lunas', 'Lunas', 'Rp0'],
+            ['Total', 'Rp80.000', 'Rp80.000', 'Rp60.000', 'Rp60.000'],
+          ],
+        },
+      },
+      {
+        heading: 'Cara Membaca Rekapnya',
+        bullets: [
+          'Uang terkumpul selama tiga bulan Rp220.000, dan yang belum dibayar Rp60.000.',
+          'Kalau semua lunas, totalnya Rp280.000. Angka ini cocok dengan Rp220.000 ditambah Rp60.000.',
+          'Budi cukup diingatkan untuk satu bulan, sedangkan Citra untuk dua bulan.',
+          'Pola yang sama bisa dipakai untuk iuran paguyuban, arisan, alumni, karang taruna, atau klub olahraga.',
         ],
       },
     ],
@@ -3795,6 +3842,7 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
     ],
     related: [
       '/aplikasi-kas-pkk-dasawisma',
+      '/aplikasi-iuran-anggota',
       '/buku-kas-rt-excel',
       '/aplikasi-iuran-kas-rt-rw',
       '/aplikasi-simpan-pinjam-warga',
