@@ -59,6 +59,12 @@ for (const r of masjid[1]) {
 for (const k of [1, 2, 3, 4]) assert.equal(jumlah(masjid[1].slice(0, -1), k), rp(masjid[1].at(-1)[k]));
 assert.equal(rp(masjid[1].at(-1)[1]), rp(masjid[0][0][4]));
 
+// Patungan kurban & lelang amal: angka contoh sama dengan rumus aplikasinya.
+const [kurban, lelang] = getSeoPage('/aplikasi-manajemen-masjid-gratis').sections.filter(s => s.tabel).map(s => s.tabel.rows);
+for (const r of kurban) assert.equal(rp(r[1]) / rp(r[2]) + rp(r[3]), rp(r[4]), r[0]);
+for (const r of lelang.slice(0, -1)) assert.equal(rp(r[1]) * rp(r[2]), rp(r[3]), r[0]);
+assert.equal(jumlah(lelang.slice(0, -1), 3), rp(lelang.at(-1)[3]));
+
 assert.match(buildArticleGraph(getSeoPage('/contoh-kartu-iuran-rt'))['@graph'][0].image[0], /contoh-kartu-iuran-bulanan-rt\.webp$/);
 
 const isi = await ambilIsiHalamanLama();

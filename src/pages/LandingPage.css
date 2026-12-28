@@ -1923,3 +1923,104 @@
   color: #be123c;
   font-weight: 800;
 }
+
+/* Fitur baru: Data Warga dan fitur masjid */
+.dw-baru {
+  padding: 56px 24px;
+  background: #fff;
+}
+.dw-baru > h2 {
+  margin: 0 0 24px;
+  text-align: center;
+  font-size: clamp(23px, 6vw, 28px);
+  font-weight: 800;
+  line-height: 1.25;
+  color: #0f172a;
+}
+.dw-baru-grid {
+  max-width: 1080px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+.dw-baru article {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  background: #f8fafc;
+}
+.dw-baru-teks {
+  flex: 1;
+  padding: 24px 24px 20px;
+}
+.dw-baru-teks p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #475569;
+}
+.dw-baru-teks .dw-baru-untuk {
+  font-size: 13px;
+  font-weight: 700;
+  color: #be123c;
+}
+.dw-baru h3 {
+  margin: 4px 0 8px;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: #0f172a;
+}
+.dw-baru ul {
+  margin: 12px 0 0;
+  padding-left: 18px;
+  list-style: disc;
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #334155;
+}
+.dw-baru a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #be123c;
+}
+.dw-baru-gambar {
+  height: 340px;
+  overflow: hidden;
+  padding: 0 24px;
+}
+.dw-baru-gambar img {
+  display: block;
+  width: 100%;
+  max-width: 300px;
+  height: auto;
+  margin: 0 auto;
+  border: 1px solid #cbd5e1;
+  border-bottom: 0;
+  border-radius: 16px 16px 0 0;
+}
+@media (max-width: 860px) {
+  .dw-baru {
+    padding: 44px 16px;
+  }
+  .dw-baru-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .dw-baru-teks {
+    padding: 20px 18px 16px;
+  }
+  .dw-baru-gambar {
+    height: 300px;
+    padding: 0 18px;
+  }
+}

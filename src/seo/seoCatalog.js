@@ -1,5 +1,6 @@
 import { CONTACT_EMAIL } from '../lib/kontak.js';
 import { ARTIKEL_TAMU } from './artikelTamu.js';
+import { ARTIKEL_DATA_MASJID } from './artikelDataMasjid.js';
 import { ARTIKEL_VERIFIKASI } from './artikelVerifikasi.js';
 import { ARTIKEL_UNDUHAN, GAMBAR } from './artikelUnduhan.js';
 
@@ -94,6 +95,16 @@ export const LANDING_FAQS = [
   [
     'Bagaimana jika ada warga atau anggota yang tidak punya HP atau kesulitan memakai aplikasi?',
     'Tidak masalah. DANAWARGA tetap mendukung pencatatan manual untuk pembayaran tunai maupun transfer (misalnya dititipkan lewat anggota keluarga). Bendahara atau koordinator wilayah (Dawis) cukup mencatat pembayaran atas nama warga tersebut — status lunas, tunggakan, saldo kas, dan laporan bulanan tetap terupdate otomatis sehingga pengurus jadi jauh lebih mudah.',
+  ],
+  [
+    'Apakah DANAWARGA bisa dipakai untuk mendata warga RT?',
+    'Bisa. Fitur Data Warga mencatat KK dan anggota keluarga, menghitung jumlah jiwa serta kelompok umur, dan bisa diunduh ke Excel. Di aplikasi, admin bisa melihat semua data, sedangkan warga hanya melihat keluarganya sendiri.',
+    { path: '/aplikasi-pendataan-warga-gratis', label: 'Lihat caranya' },
+  ],
+  [
+    'Apakah DANAWARGA bisa dipakai untuk masjid?',
+    'Bisa. Saat mendaftar, pilih Masjid / Mushola. Tersedia pencatatan infaq per dana, Laporan Jumat lewat link, patungan kurban, dan lelang amal. Semuanya gratis.',
+    { path: '/aplikasi-manajemen-masjid-gratis', label: 'Lihat fitur masjid' },
   ],
   [
     'Bagaimana cara download aplikasi RT DANAWARGA di HP Android atau iPhone?',
@@ -313,7 +324,7 @@ export const SEO_PAGES = [
     description:
       'Aplikasi iuran warga gratis untuk RT/RW, proyek sosial tanpa biaya: catat iuran, QRIS/transfer, kas, arisan, dan laporan PDF. Bisa dipakai pengurus saja.',
     datePublished: '2026-05-01',
-    dateModified: '2026-12-27',
+    dateModified: '2026-12-28',
     changefreq: 'weekly',
     priority: '1.0',
     eyebrow: 'Proyek Sosial Indonesia, 100% Gratis',
@@ -330,6 +341,8 @@ export const SEO_PAGES = [
           'Kas masuk-keluar multi dompet dana, pindah dana, pengeluaran dengan bukti, dan laporan PDF bertanda tangan QR.',
           'Simpan pinjam internal (opsional) dengan Buku Tabungan, Kartu Pinjaman, dan penanda cicilan telat.',
           'Arisan digital multi-slot dengan kocokan transparan dan pencatatan pencairan.',
+          'Data Warga untuk RT: KK, NIK, anggota keluarga, statistik umur, saringan, dan unduhan Excel.',
+          'Fitur masjid: infaq beberapa tujuan, Laporan Jumat lewat link, patungan kurban per slot, dan lelang amal.',
           'Multi-komunitas: satu akun dapat mengelola atau mengikuti banyak RT dan paguyuban sekaligus.',
         ],
       },
@@ -345,6 +358,8 @@ export const SEO_PAGES = [
     related: [
       '/panduan',
       '/aplikasi-kas-rt-tanpa-warga-pakai-aplikasi',
+      '/aplikasi-pendataan-warga-gratis',
+      '/aplikasi-manajemen-masjid-gratis',
       '/aplikasi-iuran-kas-rt-rw',
       '/aplikasi-iuran-online',
       '/aplikasi-iuran-bulanan-warga',
@@ -819,6 +834,7 @@ export const SEO_PAGES = [
       isi: 'Masuk dengan akun demo untuk melihat pencatatan kas dan laporannya, atau langsung daftarkan masjid dengan memilih "Masjid / Mushola". Gratis dan bisa dibuka dari HP maupun laptop.',
     },
     related: [
+      '/aplikasi-manajemen-masjid-gratis',
       '/pencatatan-inventaris-barang-rt',
       '/contoh-laporan-kas-rt-bulanan',
       '/contoh-berita-acara-serah-terima-bendahara-rt',
@@ -3910,13 +3926,14 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
     description:
       'Aplikasi data warga membantu RT/RW mengelola data anggota, keluarga, kontak, status iuran, direktori, arsip, dan laporan komunitas.',
     datePublished: '2026-05-24',
-    dateModified: DEFAULT_DATE_MODIFIED,
+    dateModified: '2026-12-28',
     changefreq: 'monthly',
     priority: '0.7',
     eyebrow: 'Data Warga Digital',
     tldr:
       'DANAWARGA menghubungkan data warga dan keluarga langsung dengan status iuran, direktori, pengumuman, dan arsip komunitas sehingga serah terima pengurus lebih mudah.',
     related: [
+      '/aplikasi-pendataan-warga-gratis',
       '/aplikasi-lapor-tamu-rt',
       '/pencatatan-inventaris-barang-rt',
       '/sistem-informasi-manajemen-rt',
@@ -3940,6 +3957,7 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
     tldr:
       'DANAWARGA dapat dipakai sebagai sistem informasi manajemen RT bertahap: mulai dari data warga, iuran bulanan, dan kas RT, lalu aktifkan simpan pinjam, arisan, polling, dan arsip digital saat dibutuhkan.',
     related: [
+      '/aplikasi-pendataan-warga-gratis',
       '/aplikasi-lapor-tamu-rt',
       '/pencatatan-inventaris-barang-rt',
       '/aplikasi-data-warga-rt-digital',
@@ -4436,6 +4454,7 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
   ...ARTIKEL_UNDUHAN,
   ...ARTIKEL_TAMU,
   ...ARTIKEL_VERIFIKASI,
+  ...ARTIKEL_DATA_MASJID,
 ];
 
 export const SEO_PAGE_MAP = Object.fromEntries(SEO_PAGES.map(page => [page.path, page]));

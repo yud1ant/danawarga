@@ -12,7 +12,7 @@
 - **Status**: Alat bantu pencatatan keuangan komunitas independen. **Bukan aplikasi pinjol** (tidak menyalurkan pinjaman publik, tidak menyimpan dana pengguna, tidak melakukan penagihan).
 - **Perangkat & Download**: Progressive Web App (PWA) resmi di https://danawarga.id — pasang lewat Chrome (Android) atau Safari (iPhone/iPad), serta bisa dibuka dari laptop/PC.
 - **Multi-Komunitas**: Satu akun dapat mengikuti atau mengelola banyak komunitas RT/RW/paguyuban dengan data dan peran yang terpisah.
-- **Fitur Utama**: Iuran warga & iuran bulanan multi-jenis, bulan mulai ditagih per warga, Multi Payment (tunai/transfer/QRIS + bukti foto), koordinator wilayah (Dawis), tunggakan otomatis, kas multi-dompet & pindah dana, arisan multi-slot, simpan pinjam internal (Buku Tabungan & Kartu Pinjaman), laporan PDF bertanda tangan QR, data warga, inventaris, polling, dan pengumuman.
+- **Fitur Utama**: Iuran warga & iuran bulanan multi-jenis, bulan mulai ditagih per warga, Multi Payment (tunai/transfer/QRIS + bukti foto), koordinator wilayah (Dawis), tunggakan otomatis, kas multi-dompet & pindah dana, arisan multi-slot, simpan pinjam internal (Buku Tabungan & Kartu Pinjaman), laporan PDF bertanda tangan QR, data warga (KK, statistik, Excel), fitur masjid (infaq, Laporan Jumat, patungan kurban, lelang amal), inventaris, polling, dan pengumuman.
 - **Kontak Pengembang**: danawarga.id@gmail.com
 
 ## Halaman & Panduan Utama
@@ -73,3 +73,5 @@
 - [Buku Kas Kelas](https://danawarga.id/buku-kas-kelas/): Contoh buku kas kelas dan daftar setoran mingguan siswa. Unduh format Excel gratis, lengkap dengan cara mencatat, contoh pengeluaran, dan tips bendahara kelas.
 - [Aplikasi Lapor Tamu RT](https://danawarga.id/aplikasi-lapor-tamu-rt/): Tamu 1x24 jam wajib lapor? Kini warga cukup melapor dari HP, atau kirim link supaya tamu mengisi sendiri. Pengurus RT langsung melihat datanya.
 - [Perlukah Verifikasi Iuran Otomatis?](https://danawarga.id/perlukah-verifikasi-pembayaran-iuran-rt-otomatis/): Untuk kebanyakan RT, tidak perlu. Biarkan aplikasi yang menghitung dan mencatat, sementara bendahara tetap memeriksa uang dan menyapa warganya.
+- [Aplikasi Pendataan Warga Gratis](https://danawarga.id/aplikasi-pendataan-warga-gratis/): Aplikasi pendataan warga gratis untuk RT: KK, NIK, anggota keluarga, statistik umur, dan unduh Excel. Tersedia juga contoh format data warga RT.
+- [Aplikasi Manajemen Masjid Gratis](https://danawarga.id/aplikasi-manajemen-masjid-gratis/): DANAWARGA untuk masjid: aplikasi manajemen masjid gratis untuk kas, infaq, laporan Jumat, patungan kurban, lelang amal, jamaah, dan inventaris.

@@ -73,6 +73,7 @@ const KELOMPOK = [
     isi: [
       '/aplikasi-ipl-perumahan',
       '/aplikasi-kas-masjid-gratis',
+      '/aplikasi-manajemen-masjid-gratis',
       '/aplikasi-kas-pkk-dasawisma',
       '/aplikasi-kas-paguyuban-gratis',
       '/buku-kas-karang-taruna',
@@ -84,6 +85,7 @@ const KELOMPOK = [
     id: 'administrasi',
     judul: 'Data dan Administrasi Warga',
     isi: [
+      '/aplikasi-pendataan-warga-gratis',
       '/aplikasi-data-warga-rt-digital',
       '/aplikasi-lapor-tamu-rt',
       '/pencatatan-inventaris-barang-rt',

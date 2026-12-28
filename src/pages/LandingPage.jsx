@@ -13,7 +13,32 @@ import { useSeoHead } from '../seo/useSeoHead';
 import RegisterTermsModal from '../components/RegisterTermsModal';
 import './LandingPage.css';
 
-const HERO_FITUR = ['Iuran', 'Kas', 'Cash/QRIS/transfer', 'Tunggakan', 'Arisan', 'Simpan pinjam', 'Keuangan pribadi', 'Data warga', 'Buku tamu', 'Inventaris', 'Laporan PDF', 'Android & iPhone'];
+const FITUR_BARU = [
+  {
+    untuk: 'Untuk RT/RW',
+    judul: 'Data Warga',
+    isi: 'Data KK dan anggota keluarga terkumpul tanpa mengetik ulang. Warga mengisi sendiri, atau pengurus yang mengisikan.',
+    poin: ['Jumlah KK, jiwa, balita, dan lansia terhitung otomatis', 'Cari data tertentu, lalu unduh ke Excel', 'Tambah kolom sendiri, misalnya daya listrik'],
+    gambar: '/panduan-gambar/statistik-data-warga-rt.webp',
+    alt: 'Statistik Data Warga di DANAWARGA berisi jumlah KK, jumlah jiwa, dan kelompok umur',
+    tinggi: 1110,
+    href: '/aplikasi-pendataan-warga-gratis/',
+    ajak: 'Lihat cara mendata warga',
+  },
+  {
+    untuk: 'Untuk masjid dan mushola',
+    judul: 'Kas, Infaq, Kurban, dan Lelang Amal',
+    isi: 'Jamaah melihat laporan, sisa slot kurban, dan kebutuhan masjid cukup lewat link di WhatsApp.',
+    poin: ['Laporan Jumat tersusun dari catatan kas', 'Patungan kurban per slot, bisa dicicil', 'Lelang amal per satuan, mulai dari satu sak semen'],
+    gambar: '/panduan-gambar/patungan-kurban-masjid.webp',
+    alt: 'Halaman patungan kurban masjid di DANAWARGA dengan sisa slot sapi dan kambing',
+    tinggi: 1540,
+    href: '/aplikasi-manajemen-masjid-gratis/',
+    ajak: 'Lihat fitur masjid',
+  },
+];
+
+const HERO_FITUR = ['Iuran', 'Kas', 'Cash/QRIS/transfer', 'Tunggakan', 'Arisan', 'Simpan pinjam', 'Keuangan pribadi', 'Data warga', 'Infaq masjid', 'Patungan kurban', 'Buku tamu', 'Inventaris', 'Laporan PDF', 'Android & iPhone'];
 
 function IconWrap({ children, size = 28, tone = 'red' }) {
   const background = tone === 'blue' ? '#eff6ff' : '#fef2f2';
@@ -376,7 +401,7 @@ export default function LandingPage() {
       href: '/aplikasi-iuran-kas-rt-rw',
       title: 'Cocok untuk RT / RW',
       body: 'DANAWARGA membantu kegiatan administrasi RT/RW berjalan lebih rapi, mulai dari iuran warga, kas masuk dan keluar, tunggakan, laporan keuangan, data warga, pengumuman, sampai dokumentasi kegiatan. Pengurus lebih mudah mencatat dan membagikan informasi, sementara warga bisa ikut memantau status pembayaran, kas komunitas, dan kabar penting lingkungan dengan lebih jelas. Warga juga dapat membayar iuran melalui transfer atau QRIS jika komunitas mengaktifkan metode pembayaran tersebut.',
-      highlights: ['Iuran warga', 'Kas RT/RW', 'Transfer/QRIS', 'Laporan'],
+      highlights: ['Iuran warga', 'Kas RT/RW', 'Data warga', 'Laporan'],
     },
     {
       icon: <IconWrap>{iconSet.wallet}</IconWrap>,
@@ -397,10 +422,10 @@ export default function LandingPage() {
     {
       icon: <IconWrap>{iconSet.mosque}</IconWrap>,
       label: 'Masjid',
-      href: '/aplikasi-kas-masjid-gratis',
+      href: '/aplikasi-manajemen-masjid-gratis',
       title: 'Cocok untuk Masjid',
-      body: 'DANAWARGA dapat membantu pengurus masjid atau mushola mencatat kas kegiatan, donasi jamaah, pengeluaran operasional, laporan sederhana, nomor penting, arsip dokumen, dan dokumentasi kegiatan. Pengurus lebih mudah menjaga pencatatan dana agar tertib, sementara jamaah atau warga sekitar dapat melihat informasi kegiatan, laporan yang dibagikan, dan kabar penting masjid dengan lebih mudah.',
-      highlights: ['Kas kegiatan', 'Donasi', 'Arsip', 'Info jamaah'],
+      body: 'DANAWARGA membantu takmir, DKM, dan pengurus mushola mencatat infaq dan pengeluaran per dana, membagikan Laporan Jumat lewat link, membuka patungan kurban per slot, dan menggalang kebutuhan masjid lewat lelang amal. Jamaah bisa melihat laporan, sisa slot kurban, dan kebutuhan yang masih dicari langsung dari HP.',
+      highlights: ['Infaq', 'Laporan Jumat', 'Patungan kurban', 'Lelang amal'],
     },
     {
       icon: <IconWrap>{iconSet.handshake}</IconWrap>,
@@ -424,6 +449,10 @@ export default function LandingPage() {
     { icon: <IconWrap>{iconSet.sparkles}</IconWrap>, title: 'Ini Baru Sebagian', label: 'Sekilas fitur', accent: '#e11d48', chips: ['Geser untuk melihat'], desc: 'Yang terlihat di sini baru sebagian fitur DANAWARGA. Masih ada banyak alat bantu lain untuk pengurus dan warga, dari kebutuhan sehari-hari sampai urusan komunitas yang lebih khusus. Fitur-fitur dapat diaktifkan, dinonaktifkan, dan disesuaikan sesuai kebutuhan komunitas Anda.' },
     { icon: <IconWrap>{iconSet.checklist}</IconWrap>, title: 'Iuran Warga/Anggota', label: 'Urusan iuran', accent: '#dc2626', chips: ['Status bayar', 'Cash/transfer', 'Multi iuran'], desc: 'Pengaturan iuran yang dapat disesuaikan kebutuhan. Warga bisa melihat status iuran dan membayar beberapa iuran sekaligus dengan cash maupun transfer.' },
     { icon: <IconWrap>{iconSet.receipt}</IconWrap>, title: 'Kas Masuk & Keluar', label: 'Urusan kas', accent: '#16a34a', chips: ['Pemasukan', 'Pengeluaran'], desc: 'Catat pemasukan dan pengeluaran komunitas secara tertib, lengkap dengan rekap yang mudah dipantau oleh pengurus dan semua anggota.' },
+    { icon: <IconWrap>{iconSet.users}</IconWrap>, title: 'Data Warga', label: 'Administrasi RT', accent: '#1d4ed8', chips: ['KK & NIK', 'Statistik', 'Excel'], desc: 'Catat KK dan anggota keluarga, lihat jumlah jiwa dan kelompok umur, lalu saring dan unduh ke Excel saat kelurahan meminta data. Warga bisa mengisi sendiri.' },
+    { icon: <IconWrap>{iconSet.mosque}</IconWrap>, title: 'Kas & Infaq Masjid', label: 'Masjid', accent: '#15803d', chips: ['Infaq', 'Laporan Jumat'], desc: 'Infaq dan pengeluaran tercatat per dana. Laporan Jumat dibagikan lewat link yang bisa dibuka jamaah tanpa mendaftar.' },
+    { icon: <IconWrap>{iconSet.coins}</IconWrap>, title: 'Patungan Kurban', label: 'Masjid', accent: '#15803d', chips: ['Slot sapi', 'Bisa dicicil'], desc: 'Jamaah mengambil slot sapi atau kambing. Biaya per slot, sisa slot, dan kekurangan pembayaran terhitung otomatis.' },
+    { icon: <IconWrap>{iconSet.handshake}</IconWrap>, title: 'Lelang Amal', label: 'Masjid', accent: '#15803d', chips: ['Per satuan', 'Link untuk jamaah'], desc: 'Bagi kebutuhan pembangunan menjadi satuan kecil, misalnya semen per sak, supaya setiap jamaah bisa ikut membantu.' },
     { icon: <IconWrap>{iconSet.hub}</IconWrap>, title: 'Multi Komunitas', label: 'Banyak komunitas', accent: '#2563eb', chips: ['Data terpisah', 'Pindah mudah'], desc: 'Buat, kelola dan pindah antar komunitas dengan mudah. Setiap komunitas memiliki data, anggota, kas, iuran, dan pengaturan sendiri.' },
     { icon: <IconWrap>{iconSet.chat}</IconWrap>, title: 'Undangan Anggota', label: 'Urusan anggota', accent: '#db2777', chips: ['Link undangan', 'Admin cek'], desc: 'Kirim link undangan lewat WhatsApp agar anggota bisa bergabung dan melengkapi data sendiri. Pengurus tinggal mengecek dan merapikan data yang masuk.' },
     { icon: <IconWrap>{iconSet.coins}</IconWrap>, title: 'Simpan Pinjam', label: 'Simpan pinjam', accent: '#ca8a04', chips: ['Simpanan', 'Angsuran'], desc: 'Kelola tabungan, pengajuan pinjaman, angsuran, biaya admin, dan sisa pokok dalam satu sistem komunitas. Fitur ini opsional dan dapat diaktifkan atau dinonaktifkan sesuai kebutuhan komunitas.' },
@@ -434,7 +463,7 @@ export default function LandingPage() {
   ];
 
   const demoAccounts = [
-    { role: 'Akun Demo', username: 'demo', password: '123456', desc: 'Satu akun untuk mencoba tampilan admin dan warga di beberapa komunitas demo.' },
+    { role: 'Akun Demo', username: 'demo', password: '123456', desc: 'Satu akun untuk mencoba tampilan admin dan warga di komunitas demo, termasuk contoh RT dan masjid.' },
   ];
 
   const appScreenshots = [
@@ -652,6 +681,26 @@ export default function LandingPage() {
                 <span className="dw-audience-card-cta">Lihat panduan →</span>
               </Link>
             </div>
+          ))}
+        </div>
+      </section>
+
+      <section id="fitur-baru" className="dw-baru">
+        <h2>Lebih dari Sekadar Catat Kas</h2>
+        <div className="dw-baru-grid">
+          {FITUR_BARU.map(f => (
+            <article key={f.judul}>
+              <div className="dw-baru-teks">
+                <p className="dw-baru-untuk">{f.untuk}</p>
+                <h3>{f.judul}</h3>
+                <p>{f.isi}</p>
+                <ul>{f.poin.map(p => <li key={p}>{p}</li>)}</ul>
+                <Link to={f.href}>{f.ajak}</Link>
+              </div>
+              <div className="dw-baru-gambar">
+                <img src={f.gambar} alt={f.alt} width="585" height={f.tinggi} loading="lazy" decoding="async" />
+              </div>
+            </article>
           ))}
         </div>
       </section>

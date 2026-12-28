@@ -529,6 +529,30 @@ export function SeoKelolaSimpanPinjamPage() {
   );
 }
 
+export function SeoPendataanWargaPage() {
+  return (
+    <SeoPillarArticle
+      path="/aplikasi-pendataan-warga-gratis"
+      topic="Pendataan warga RT: KK, NIK, anggota keluarga, statistik & format Excel"
+      audience="Ketua RT/RW, sekretaris, dan pengurus lingkungan"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/aplikasi-lapor-tamu-rt/', label: 'Lapor Tamu Menginap' }}
+    />
+  );
+}
+
+export function SeoManajemenMasjidPage() {
+  return (
+    <SeoPillarArticle
+      path="/aplikasi-manajemen-masjid-gratis"
+      topic="Kas, infaq, laporan Jumat, patungan kurban & lelang amal"
+      audience="Takmir, DKM, dan panitia kurban masjid atau mushola"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/aplikasi-kas-masjid-gratis/', label: 'Contoh Buku Kas Masjid' }}
+    />
+  );
+}
+
 export function SeoLaporTamuPage() {
   return (
     <SeoPillarArticle
