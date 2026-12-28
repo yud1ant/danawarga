@@ -6,7 +6,9 @@ export const PUTARAN_LIVE = 14; // jumlah putaran botol yang sama di semua HP
 
 const PESAN = {
   ditolak: 'Live belum bisa dipakai di HP ini. Keluar lalu login lagi. Kocokan tetap bisa dilakukan tanpa live.',
-  dipakai: 'Pengurus lain sedang membuka kocokan arisan ini. Pastikan hanya satu orang yang mengocok.',
+  dipakai: 'Pengurus lain sedang membuka kocokan arisan ini. Tunggu sampai selesai, lalu tekan tombol di bawah bila perlu mengocok dari HP ini.',
+  berakhir: 'Kocokan arisan ini sudah dibuka di HP lain. Cukup satu HP yang mengocok.',
+  berjalan: 'Kocokan sebelumnya masih tampil di HP peserta. Tunggu beberapa detik, lalu coba lagi.',
   hilang: 'Grup arisan ini belum tersimpan di server. Kocokan tetap bisa dilakukan tanpa live.',
   belum_siap: 'Live belum aktif di server. Kocokan tetap bisa dilakukan tanpa live.',
   gagal: 'Live tidak tersambung. Kocokan tetap bisa dilakukan tanpa live.',
@@ -52,5 +54,25 @@ export const jedaLive = (daftar, kini) => Math.min(10000, ...(daftar || []).map(
   if (tahap === 'putar' && !l.tiket) return 300;
   return 3000;
 }));
+
+// Alasan yang berarti ada HP lain yang memegang kocokan ini, jadi HP ini tidak boleh ikut mengocok.
+export const kocokanDipegangLain = r => !!r && !r.ok && ['dipakai', 'berakhir'].includes(r.alasan);
+
+export const kunciLive = l => `${l.sesi}-${l.putaran}`;
+
+// Memilih satu kocokan bila beberapa grup tayang bersamaan. Yang berputar didahulukan;
+// hasil sah hanya untuk yang tadi menonton dan tidak menutupi kocokan lain.
+export const pilihLive = (daftar, idArisan, kini, { ditonton = [], ditutup = [] } = {}) => {
+  const nilai = l => {
+    const kunci = kunciLive(l), tahap = tahapLive(l, kini);
+    if (tahap === 'sah') return ditonton.includes(kunci) && !ditutup.includes(kunci) ? 2 : null;
+    if (ditutup.includes(kunci)) return 4;
+    return { mundur: 0, putar: 0, tunggu: 1 }[tahap] ?? 3;
+  };
+  return (daftar || []).filter(l => idArisan.includes(l.arisan_id))
+    .map(l => ({ l, n: nilai(l), lama: ditonton.includes(kunciLive(l)) ? 0 : 1 }))
+    .filter(x => x.n !== null)
+    .sort((a, b) => a.n - b.n || a.lama - b.lama)[0]?.l || null;
+};
 
 export const pemenangLive = live => (live?.tiket ? (live.peserta || []).find(p => p.id === live.tiket) || null : null);

@@ -1,16 +1,14 @@
 import { useEffect, useState } from 'react';
 import ArisanBottle from '../ArisanBottle';
 import HitungMundur from './HitungMundur';
-import { PUTARAN_LIVE, jedaLive, lihatLive, pemenangLive, tahapLive } from '../../lib/arisanLive';
-
-const kunciLive = l => `${l.sesi}-${l.putaran}`;
+import { PUTARAN_LIVE, jedaLive, kunciLive, lihatLive, pemenangLive, pilihLive, tahapLive } from '../../lib/arisanLive';
 
 // Kocokan yang sedang ditayangkan pengurus. Tidak menampilkan apa pun bila tidak ada.
 export default function ArisanLive({ tenantId, arisans = [], wargaId }) {
   const [daftar, setDaftar] = useState([]);
   const [kini, setKini] = useState(() => Date.now());
-  const [ditutup, setDitutup] = useState('');
-  const [ditonton, setDitonton] = useState('');
+  const [ditutup, setDitutup] = useState([]);
+  const [ditonton, setDitonton] = useState([]);
   const ada = arisans.some(a => a.status !== 'CLOSED' || daftar.some(l => l.arisan_id === a.id));
 
   useEffect(() => {
@@ -27,8 +25,6 @@ export default function ArisanLive({ tenantId, arisans = [], wargaId }) {
       if (r.ok) {
         setKini(Date.now());
         setDaftar(r.live);
-        const jalan = r.live.find(l => l.status === 'putar');
-        if (jalan) setDitonton(kunciLive(jalan));
       }
       else if (['ditolak', 'belum_siap'].includes(r.alasan)) { setDaftar([]); return; }
       jam = setTimeout(muat, r.ok ? jedaLive(r.live, Date.now()) : 3000);
@@ -39,8 +35,9 @@ export default function ArisanLive({ tenantId, arisans = [], wargaId }) {
     return () => { hidup = false; clearTimeout(jam); document.removeEventListener('visibilitychange', kembali); };
   }, [tenantId, ada]);
 
-  const live = daftar.find(l => arisans.some(a => a.id === l.arisan_id));
-  const berjalan = live?.status === 'putar';
+  const idArisan = arisans.map(a => a.id);
+  const live = pilihLive(daftar, idArisan, kini, { ditonton, ditutup });
+  const berjalan = daftar.some(l => l.status === 'putar' && idArisan.includes(l.arisan_id));
   useEffect(() => {
     if (!berjalan) return undefined;
     const t = setInterval(() => setKini(Date.now()), 250);
@@ -51,19 +48,19 @@ export default function ArisanLive({ tenantId, arisans = [], wargaId }) {
   const tahap = tahapLive(live, kini);
   const nama = arisans.find(a => a.id === live.arisan_id)?.nama || 'Arisan';
   const kunci = kunciLive(live);
+  const tertutup = ditutup.includes(kunci);
+  if (live.status === 'putar' && !tertutup && !ditonton.includes(kunci)) setDitonton([...ditonton, kunci]);
   const pemenang = pemenangLive(live);
   const saya = pemenang?.warga_id === wargaId;
 
-  // Hasil sah hanya untuk yang tadi menonton; yang lain melihatnya di riwayat pemenang.
-  if (tahap === 'sah' && (ditutup === kunci || ditonton !== kunci)) return null;
-  if (tahap === 'siap' || tahap === 'ulang' || ditutup === kunci) {
+  if (tahap === 'siap' || tahap === 'ulang' || tertutup) {
     return (
       <div className="dw ar-live-kartu" role="status">
         <span className="ar-live-titik">LIVE</span>
         <div>
-          <b>{ditutup === kunci && live.status === 'putar' ? `Kocokan ${nama} sedang berlangsung` : tahap === 'ulang' ? `Kocokan ${nama} akan diulang` : `Kocokan ${nama} segera dimulai`}</b>
-          <span>{tahap === 'ulang' ? 'Hasil tadi tidak disahkan pengurus. ' : ''}{ditutup === kunci && live.status === 'putar' ? '' : 'Tetap di halaman ini, botolnya akan muncul sendiri.'}</span>
-          {ditutup === kunci && live.status === 'putar' && <button type="button" className="dw-link" onClick={() => setDitutup('')}>Tonton lagi</button>}
+          <b>{tertutup && live.status === 'putar' ? `Kocokan ${nama} sedang berlangsung` : tahap === 'ulang' ? `Kocokan ${nama} akan diulang` : `Kocokan ${nama} segera dimulai`}</b>
+          <span>{tahap === 'ulang' ? 'Hasil tadi tidak disahkan pengurus. ' : ''}{tertutup && live.status === 'putar' ? '' : 'Tetap di halaman ini, botolnya akan muncul sendiri.'}</span>
+          {tertutup && live.status === 'putar' && <button type="button" className="dw-link" onClick={() => setDitutup(ditutup.filter(k => k !== kunci))}>Tonton lagi</button>}
         </div>
       </div>
     );
@@ -82,7 +79,7 @@ export default function ArisanLive({ tenantId, arisans = [], wargaId }) {
           {tahap === 'tunggu' && pemenang && <p className="ar-ket">Menunggu pengurus mengesahkan hasilnya.</p>}
           {tahap === 'sah' && pemenang && <p className="ar-tanya">{saya ? 'Selamat, Anda dapat arisan!' : `${pemenang.name} sah sebagai pemenang.`}</p>}
         </div>
-        <button type="button" className={`dw-btn ${tahap === 'sah' ? 'main' : 'ghost'} ar-full`} onClick={() => setDitutup(kunci)}>Tutup</button>
+        <button type="button" className={`dw-btn ${tahap === 'sah' ? 'main' : 'ghost'} ar-full`} onClick={() => setDitutup([...ditutup, kunci])}>Tutup</button>
       </div>
     </div>
   );

@@ -105,5 +105,18 @@ try {
   assert.equal(L.jedaLive([l], 11300), 300);
   assert.equal(L.pemenangLive({ ...l, tiket: 'T2' }).name, 'Sri');
   assert.equal(L.pemenangLive(l), null);
+  // ── Beberapa grup tayang bersamaan ──
+  const grup = (arisan_id, status, mulaiPada = null) => ({ arisan_id, sesi: arisan_id, putaran: 1, status, mulaiPada });
+  const pilih = (d, o) => L.pilihLive(d, ['A', 'B'], 50000, o)?.arisan_id;
+  const [sahA, putarB] = [grup('A', 'sah', 1000), grup('B', 'putar', 49000)];
+  assert.equal(pilih([sahA, putarB], { ditonton: ['A-1'] }), 'B', 'hasil sah grup A tidak menutupi botol grup B');
+  assert.equal(pilih([sahA]), undefined, 'hasil sah tidak muncul untuk yang tidak menonton');
+  assert.equal(pilih([sahA, grup('B', 'siap')], { ditonton: ['A-1'] }), 'A', 'pengumuman yang ditonton tidak hilang karena grup lain baru dibuka');
+  assert.equal(pilih([sahA, grup('B', 'siap')], { ditonton: ['A-1'], ditutup: ['A-1'] }), 'B');
+  assert.equal(pilih([grup('A', 'putar', 55000), putarB], { ditonton: ['B-1'] }), 'B', 'tidak berpindah di tengah putaran');
+  assert.equal(pilih([grup('A', 'putar', 1000), putarB], { ditonton: ['A-1'] }), 'B', 'yang berputar sebelum yang menunggu pengesahan');
+  assert.equal(pilih([grup('A', 'putar', 49000), grup('B', 'siap')], { ditutup: ['A-1'] }), 'B');
+  assert.equal(pilih([grup('C', 'putar', 49000)]), undefined, 'grup yang tidak diikuti');
+  assert.deepEqual(['dipakai', 'berakhir', 'gagal', 'belum_siap'].map(alasan => L.kocokanDipegangLain({ ok: false, alasan })), [true, true, false, false]);
   console.log('test-arisan-live-61: lulus');
 } finally { await vite.close(); }

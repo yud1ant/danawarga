@@ -8,7 +8,7 @@ import {
   getArisanParticipantSlotTickets, getArisanPayoutDue, getArisanRoundNo, getArisanWinnersPerDraw,
 } from '../../utils';
 import { namaBulan, pesanHasil } from '../../lib/arisanView';
-import { PUTARAN_LIVE, aturLive } from '../../lib/arisanLive';
+import { PUTARAN_LIVE, aturLive, kocokanDipegangLain } from '../../lib/arisanLive';
 import { idBaru } from '../../lib/lelang';
 import { sendPushBroadcast } from '../../lib/pushNotifications';
 
@@ -21,9 +21,10 @@ const acakSatu = (items = []) => {
   }
   return items[Math.floor(Math.random() * items.length)];
 };
+const susunBotol = tiket => tiket.map(t => ({ id: t.ticket_id, name: t.nama, slotNo: t.slot_no, totalSlots: t.total_slots }));
 const sebutan = (urutan, total) => (total > 1 ? `pemenang ke-${urutan}` : 'pemenang');
 
-// Layar kocokan. Hasil baru tersimpan setelah pengurus menekan "Sah, simpan";
+// Layar kocokan. Pemenang baru dinyatakan sah setelah server menyimpannya (tombol "Sah, simpan");
 // saat simulasi tidak ada yang disimpan.
 export default function ArisanKocokan({ tenantId, arisan, month, simulasi = false, wargaList = [], drawWinner, setToast, onClose }) {
   const [percobaan, setPercobaan] = useState(0);
@@ -36,6 +37,8 @@ export default function ArisanKocokan({ tenantId, arisan, month, simulasi = fals
   const [mulaiPada, setMulaiPada] = useState(null); // hitung mundur sedang berjalan
   const [mengirim, setMengirim] = useState(false);
   const [notif, setNotif] = useState('');
+  const [menyimpan, setMenyimpan] = useState(false);
+  const [gagalSimpan, setGagalSimpan] = useState(false);
   const sesi = useRef(null);
   const antrean = useRef(Promise.resolve());
   const jam = useRef(null);
@@ -51,8 +54,9 @@ export default function ArisanKocokan({ tenantId, arisan, month, simulasi = fals
   ).map(t => ({ ...t, nama: namaOf(t.warga_id) }));
   const jumlahOrang = new Set(tiket.map(t => t.warga_id)).size;
   // Susunan nama dikunci sejak botol diputar, supaya botol tetap menunjuk pemenang setelah hasilnya disimpan.
-  const botol = hasil?.botol || tiket.map(t => ({ id: t.ticket_id, name: t.nama, slotNo: t.slot_no, totalSlots: t.total_slots }));
+  const botol = hasil?.botol || susunBotol(tiket);
   const selesai = pemenangBulanIni.length >= jumlahPemenang;
+  const terkunci = tayang && kocokanDipegangLain(live); // HP lain sedang mengocok grup ini
   const belumDisimpan = !simulasi && (mulaiPada || (hasil && !hasil.tersimpan));
 
   // Kiriman ke ruang live dijalankan berurutan supaya "tutup" tidak mendahului "sah".
@@ -82,29 +86,33 @@ export default function ArisanKocokan({ tenantId, arisan, month, simulasi = fals
   }, [tayang, tenantId, arisan.id]);
   useEffect(() => () => clearTimeout(jam.current), []);
 
-  const mulaiBotol = (terpilih) => {
+  // Susunan botol diambil dari daftar tiket yang sama dengan yang dikirim ke HP peserta.
+  const mulaiBotol = (terpilih, susunan) => {
     setMulaiPada(null);
     setBerhenti(false);
     setPercobaan(n => n + 1);
-    setHasil({ tiket: terpilih, nama: terpilih.nama, urutan, tersimpan: false, botol });
+    setHasil({ tiket: terpilih, nama: terpilih.nama, urutan, tersimpan: false, botol: susunan, riwayatId: `WIN-${idBaru()}` });
+    setGagalSimpan(false);
   };
   const putar = async () => {
-    if (mengirim || mulaiPada) return;
+    if (mengirim || mulaiPada || terkunci) return;
     const terpilih = acakSatu(tiket);
     if (!terpilih) { alert('Tidak ada peserta yang masih berhak pada kocokan ini.'); return; }
-    if (!tayang || !live?.ok) { mulaiBotol(terpilih); return; }
+    const susunan = susunBotol(tiket);
+    if (!tayang || !live?.ok) { mulaiBotol(terpilih, susunan); return; }
     setMengirim(true);
     const r = await kirimLive('putar', { ...isiLive(), tiket: terpilih.ticket_id });
     setMengirim(false);
     if (!r.ok) {
-      setLive(r);
       setToast(r.pesan, 'error');
-      mulaiBotol(terpilih);
+      if (r.alasan === 'berjalan') return;
+      setLive(r);
+      if (!kocokanDipegangLain(r)) mulaiBotol(terpilih, susunan);
       return;
     }
     setLive(r);
     setMulaiPada(r.live.mulaiPada);
-    jam.current = setTimeout(() => mulaiBotol(terpilih), Math.max(0, r.live.mulaiPada - Date.now()));
+    jam.current = setTimeout(() => mulaiBotol(terpilih, susunan), Math.max(0, r.live.mulaiPada - Date.now()));
   };
   const kabari = async () => {
     setNotif('kirim');
@@ -125,18 +133,31 @@ export default function ArisanKocokan({ tenantId, arisan, month, simulasi = fals
     setHasil(null);
     setTimeout(putar, 0);
   };
-  const simpan = () => {
-    const tersimpan = drawWinner(arisan.id, {
-      month, winner_id: hasil.tiket.warga_id, winner_slot_no: hasil.tiket.slot_no, winner_ticket_id: hasil.tiket.ticket_id,
+  const simpan = async () => {
+    if (menyimpan) return;
+    setMenyimpan(true);
+    const r = await drawWinner(arisan.id, {
+      month, winner_id: hasil.tiket.warga_id, winner_slot_no: hasil.tiket.slot_no, winner_ticket_id: hasil.tiket.ticket_id, history_id: hasil.riwayatId,
     });
-    if (!tersimpan) {
-      alert('Pemenang tidak bisa disimpan. Data mungkin sudah berubah, silakan kocok ulang.');
+    setMenyimpan(false);
+    setGagalSimpan(!r.ok && r.alasan === 'gagal');
+    if (r.ok) {
+      setHasil(h => ({ ...h, tersimpan: true, jatah: r.payout_due }));
+      if (tayang) kabariSah(hasil.tiket.ticket_id);
+    } else if (r.alasan !== 'gagal') {
+      if (tayang) kirimLive('ulang');
+      alert(`${hasil.nama} tidak tersimpan sebagai pemenang karena data arisan sudah diubah dari HP lain. Data terbaru sudah dimuat. Periksa riwayat pemenang sebelum mengocok lagi.`);
+      setPercobaan(n => n + 1);
       setHasil(null);
-      return;
+      setBerhenti(false);
     }
-    setHasil(h => ({ ...h, tersimpan: true, jatah: tersimpan.payout_due }));
-    if (tayang) kirimLive('sah');
   };
+  // Pengesahan ditayangkan hanya bila tiket di HP peserta memang tiket yang baru disimpan.
+  const kabariSah = async (tiketId) => {
+    const r = await kirimLive('pantau');
+    if (r.ok && r.live?.status === 'putar') kirimLive(r.live.tiket === tiketId ? 'sah' : 'ulang');
+  };
+  const ambilAlih = () => { setLive(null); kirimLive('buka', isiLive()).then(setLive); };
   const tidakSah = () => {
     setLewati(list => [...new Set([...list, hasil.tiket.warga_id])]);
     if (tayang) kirimLive('ulang');
@@ -152,7 +173,7 @@ export default function ArisanKocokan({ tenantId, arisan, month, simulasi = fals
 
   return (
     <div className="dw ar-kocok">
-      <button type="button" className="ar-back" onClick={() => (belumDisimpan ? setTanyaKeluar(true) : onClose())}>‹ Kembali</button>
+      <button type="button" className="ar-back" disabled={menyimpan} onClick={() => (belumDisimpan ? setTanyaKeluar(true) : onClose())}>‹ Kembali</button>
       <div>
         <h1>Kocokan {arisan.nama}</h1>
         <p className="ar-ket">{simulasi ? 'Mencoba animasi' : `${namaBulan(month)}${jumlahPemenang > 1 ? `, pemenang ${Math.min(hasil?.urutan || urutan, jumlahPemenang)} dari ${jumlahPemenang}` : ''}`}</p>
@@ -162,11 +183,12 @@ export default function ArisanKocokan({ tenantId, arisan, month, simulasi = fals
       {!simulasi && !hasil && !mulaiPada && (
         <div className="ar-tayang">
           <label>
-            <input type="checkbox" checked={tayang} disabled={mengirim} onChange={e => { setTayang(e.target.checked); setLive(null); }} />
+            <input type="checkbox" checked={tayang} disabled={mengirim || terkunci} onChange={e => { setTayang(e.target.checked); setLive(null); }} />
             <span><b>Tayangkan live ke HP peserta</b><small>{!tayang ? 'Botol hanya berputar di HP ini.'
               : !live ? 'Menyambungkan...'
                 : live.ok ? `${live.live.penonton} HP sedang menonton. Peserta cukup membuka halaman Arisan.` : live.pesan}</small></span>
           </label>
+          {terkunci && <button type="button" className="dw-btn ghost ar-full" onClick={ambilAlih}>Kocok dari HP ini</button>}
           {tayang && live?.ok && (
             <button type="button" className="dw-btn ghost ar-full" disabled={notif !== ''} onClick={kabari}>
               {notif === 'sudah' ? 'Peserta sudah dikabari' : notif === 'kirim' ? 'Mengirim...' : 'Kabari peserta lewat notifikasi'}
@@ -186,7 +208,7 @@ export default function ArisanKocokan({ tenantId, arisan, month, simulasi = fals
       {mulaiPada && <p className="ar-ket">Hitung mundur yang sama sedang tampil di HP peserta.</p>}
       {!hasil && !mulaiPada && (
         <div>
-          <button type="button" className="dw-btn main ar-full" style={{ minHeight: 54, fontSize: 16 }} disabled={mengirim || (tayang && !live)} onClick={putar}>
+          <button type="button" className="dw-btn main ar-full" style={{ minHeight: 54, fontSize: 16 }} disabled={mengirim || terkunci || (tayang && !live)} onClick={putar}>
             {simulasi ? 'Putar botol' : `Putar botol, cari ${sebutan(urutan, jumlahPemenang)}`}
           </button>
           <p className="ar-ket">{tiket.length} tiket milik {jumlahOrang} peserta{simulasi ? '.' : ' yang masih berhak.'}{tayang && live?.ok ? ' Setelah ditekan ada hitung mundur 10 detik.' : ''}</p>
@@ -203,10 +225,12 @@ export default function ArisanKocokan({ tenantId, arisan, month, simulasi = fals
           ) : !hasil.tersimpan ? (
             <>
               <p className="ar-tanya">Apakah {hasil.nama} sah sebagai {sebutan(hasil.urutan, jumlahPemenang)}?</p>
-              <p className="ar-ket">Hasil belum tersimpan sampai Anda menekan Sah.</p>
+              <p className="ar-ket" role={gagalSimpan ? 'alert' : undefined}>{gagalSimpan
+                ? 'Belum dipastikan tersimpan di server, jadi belum diumumkan sah ke peserta. Periksa internet, lalu coba lagi. Pemenangnya tidak akan tercatat dua kali.'
+                : 'Hasil belum tersimpan sampai Anda menekan Sah.'}</p>
               <div className="dw-actions">
-                <button type="button" className="dw-btn ghost" onClick={tidakSah}>Tidak hadir, ulangi</button>
-                <button type="button" className="dw-btn ok" onClick={simpan}>Sah, simpan</button>
+                {!gagalSimpan && <button type="button" className="dw-btn ghost" disabled={menyimpan} onClick={tidakSah}>Tidak hadir, ulangi</button>}
+                <button type="button" className="dw-btn ok" disabled={menyimpan} onClick={simpan}>{menyimpan ? 'Menyimpan...' : gagalSimpan ? 'Coba simpan lagi' : 'Sah, simpan'}</button>
               </div>
             </>
           ) : (
@@ -227,7 +251,7 @@ export default function ArisanKocokan({ tenantId, arisan, month, simulasi = fals
       <ConfirmActionModal
         open={tanyaKeluar}
         title="Hasil belum disimpan"
-        message={`Kocokan untuk ${hasil?.nama || 'pemenang'} belum disahkan. Bila keluar sekarang, hasil ini hilang.`}
+        message={`Kocokan untuk ${hasil?.nama || 'pemenang'} ${gagalSimpan ? 'belum dipastikan tersimpan. Bila keluar sekarang, periksa riwayat pemenang sebelum mengocok lagi.' : 'belum disahkan. Bila keluar sekarang, hasil ini hilang.'}`}
         confirmLabel="Keluar"
         cancelLabel="Kembali"
         onCancel={() => setTanyaKeluar(false)}

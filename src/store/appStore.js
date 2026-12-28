@@ -2055,7 +2055,38 @@ const useAppStore = create((set, get) => ({
     return { ...a, participants: a.participants.map(pt => pt.warga_id === wargaId ? { ...pt, status } : pt) };
   })),
 
-  drawWinner: (arisanId, options = {}) => {
+  // Mengesahkan pemenang. Riwayat di HP baru berubah setelah server menyimpannya.
+  // Hasil: { ok: true, payout_due, ... } atau { ok: false, alasan: 'berubah' | 'gagal' }.
+  // options.history_id yang sama aman dikirim ulang: pemenang tidak tercatat dua kali.
+  drawWinner: async (arisanId, options = {}) => {
+    const historyId = options.history_id || `WIN-${uid()}`;
+    const sudahAda = (row) => (row?.history || []).find(h => h.id === historyId);
+    const selesai = (h) => ({ ok: true, history_id: historyId, payout_due: h.payout_due });
+
+    for (let percobaan = 0; percobaan < 2; percobaan += 1) {
+      const a = (get().arisans || []).find(x => x.id === arisanId);
+      if (sudahAda(a)) return selesai(sudahAda(a));
+      const susunan = get().susunPemenangArisan(arisanId, { ...options, history_id: historyId });
+      if (!susunan) return { ok: false, alasan: 'berubah' };
+
+      const r = await sync.arisanTunggu({ ...susunan.arisan }, a.tenant_id, a.updated_at);
+      if (r.status === 'gagal') return { ok: false, alasan: 'gagal' };
+      if (r.status === 'ok') {
+        const { history, status, current_round, updated_at } = susunan.arisan;
+        get().patchArisanFromServer(arisanId, { history, status, current_round, updated_at: r.updated_at || updated_at });
+        return { ok: true, ...susunan.hasil };
+      }
+      // Server sudah berubah: muat yang terbaru. Pemenang yang ternyata sudah masuk dianggap tersimpan.
+      get().patchArisanFromServer(arisanId, r.row, true);
+      if (sudahAda(r.row)) return selesai(sudahAda(r.row));
+      // Hanya dicoba lagi bila riwayat pemenangnya tidak bertambah (misalnya baru ada undangan yang dijawab).
+      if ((r.row.history || []).length !== (a.history || []).length) return { ok: false, alasan: 'berubah' };
+    }
+    return { ok: false, alasan: 'berubah' };
+  },
+
+  // Menyusun baris arisan dengan pemenang baru, tanpa menyimpannya.
+  susunPemenangArisan: (arisanId, options = {}) => {
     const arisans = get().arisans;
     const a = arisans.find(x => x.id === arisanId);
     if (!a) return null;
@@ -2096,7 +2127,7 @@ const useAppStore = create((set, get) => ({
     const payoutDue = getArisanPayoutDue(normalized);
     const winnerOrder = monthlyDrawHistory.length + 1;
     const eventId = monthlyDrawHistory[0]?.event_id || `EVT-${roundNo}-${drawMonth}-${uid()}`;
-    const historyId = `WIN-${uid()}`;
+    const historyId = options.history_id || `WIN-${uid()}`;
 
     const newHistory = [...normalized.history, { 
       id: historyId,
@@ -2126,19 +2157,20 @@ const useAppStore = create((set, get) => ({
       pt.status === 'ACCEPTED' &&
       (nextWinCount[pt.warga_id] || 0) < getArisanParticipantSlots(pt)
     ));
-    get().setArisans(p => p.map(x => x.id === arisanId ? { ...x, history: newHistory, status: remaining.length === 0 ? 'CLOSED' : 'ACTIVE', current_round: roundNo, updated_at: new Date().toISOString() } : x));
-
     return {
-      winner,
-      amount: payoutDue,
-      payout_due: payoutDue,
-      period_no,
-      history_id: historyId,
-      event_id: eventId,
-      winner_order: winnerOrder,
-      winners_per_draw: winnersPerDraw,
-      month: drawMonth,
-      is_event_complete: winnerOrder >= winnersPerDraw,
+      arisan: normalizeArisanData({ ...a, history: newHistory, status: remaining.length === 0 ? 'CLOSED' : 'ACTIVE', current_round: roundNo, updated_at: new Date().toISOString() }, a.tenant_id),
+      hasil: {
+        winner,
+        amount: payoutDue,
+        payout_due: payoutDue,
+        period_no,
+        history_id: historyId,
+        event_id: eventId,
+        winner_order: winnerOrder,
+        winners_per_draw: winnersPerDraw,
+        month: drawMonth,
+        is_event_complete: winnerOrder >= winnersPerDraw,
+      },
     };
   },
 

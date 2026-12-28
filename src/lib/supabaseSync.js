@@ -1002,6 +1002,34 @@ export const sync = {
     }
   },
 
+  // Simpan satu grup arisan dan tunggu jawaban server. Dipakai saat pemenang disahkan.
+  // Hasil: { status: 'ok', updated_at } | { status: 'basi', row } | { status: 'gagal' }.
+  async arisanTunggu(row, tenant_id, base, batasMs = 15000) {
+    if (!canSync()) return { status: 'ok' }; // tanpa server, data memang hanya di perangkat ini
+    const targetTenantId = resolveTenantId(row?.tenant_id, tenant_id, 'Arisan', row);
+    if (!targetTenantId) return { status: 'gagal' };
+    const kirim = async () => {
+      const { updated_at: _lokal, ...changes } = { ...row, tenant_id: targetTenantId };
+      const { data, error } = base
+        ? await supabase.from('arisan').update(changes).eq('id', row.id).eq('tenant_id', targetTenantId).eq('updated_at', base).select('updated_at')
+        : await supabase.from('arisan').upsert({ ...row, tenant_id: targetTenantId }, { onConflict: 'id' }).select('updated_at');
+      if (error) throw error;
+      if (data?.length) return { status: 'ok', updated_at: data[0].updated_at };
+      const lama = await supabase.from('arisan').select('*').eq('id', row.id).eq('tenant_id', targetTenantId).maybeSingle();
+      if (lama.error || !lama.data) throw lama.error || new Error('Grup arisan tidak ditemukan di server');
+      return { status: 'basi', row: lama.data };
+    };
+    let jam;
+    try {
+      return await Promise.race([kirim(), new Promise((_, tolak) => { jam = setTimeout(() => tolak(new Error('Server terlalu lama menjawab')), batasMs); })]);
+    } catch (err) {
+      console.error('[Sync] Arisan belum tersimpan:', err?.message || err);
+      return { status: 'gagal' };
+    } finally {
+      clearTimeout(jam);
+    }
+  },
+
   async deleteArisan(id) {
     await deleteFromSupabase('arisan', id);
   },

@@ -8,15 +8,17 @@ const eq = (a, b, msg) => { assert.deepEqual(a, b, msg); passed++; };
 
 // ── Supabase tiruan (tabel arisan di memori) ────────────────────
 const fake = `
-export const server = { rows: new Map(), writes: [], clock: 0 };
+export const server = { rows: new Map(), writes: [], clock: 0, putus: '' };
 const stamp = () => '2026-12-08T10:00:00.' + String(++server.clock).padStart(6, '0') + '+00:00';
 const q = (table) => {
   const st = { table, filters: [], op: 'select', payload: null };
   const match = () => [...server.rows.values()].filter(r => st.filters.every(([k, v]) => r[k] === v));
   const run = () => {
+    if (server.putus === 'kirim' && st.op !== 'select') return { data: null, error: { message: 'Failed to fetch' } };
     if (st.op === 'update') {
       const hits = match();
       hits.forEach(r => { Object.assign(r, st.payload, { updated_at: stamp() }); server.writes.push(['update', r.id]); });
+      if (server.putus === 'jawaban') return { data: null, error: { message: 'Failed to fetch' } };
       return { data: hits.map(r => ({ updated_at: r.updated_at })), error: null };
     }
     if (st.op === 'upsert') {
@@ -134,6 +136,41 @@ try {
   const lokalA = useAppStore.getState().arisans.find(a => a.id === 'A1');
   eq([lokalA.status, lokalA.history[0].payout_paid, lokalA.updated_at], ['ACTIVE', 1800, 's1-baru'], 'Data lokal dimuat ulang dari server');
   eq(alerts.length, 1, 'Pengguna diminta mengulang');
+
+  // ── Mengesahkan pemenang: "sah" hanya setelah server menyimpan ──
+  const peserta = ['W1', 'W2', 'W3'].map(warga_id => ({ warga_id, status: 'ACCEPTED', slots: 1 }));
+  const rowC = { id: 'C1', tenant_id: 'T1', nama: 'Kocok', status: 'ACTIVE', nominal: 50000, winners_per_draw: 2, current_round: 1, participants: peserta, history: [], updated_at: 'c1' };
+  const mulai = () => { server.rows.set('C1', structuredClone(rowC)); useAppStore.setState({ arisans: [...useAppStore.getState().arisans.filter(a => a.id !== 'C1'), structuredClone(rowC)], funds: [{ id: 'FUND-C1', saldo: 150000 }], txns: [] }); server.writes.length = 0; alerts.length = 0; };
+  const lokal = () => useAppStore.getState().arisans.find(a => a.id === 'C1');
+  const diServer = () => server.rows.get('C1').history.map(h => h.winner_id);
+  const sah = (w, id) => useAppStore.getState().drawWinner('C1', { month: '2026-12', winner_id: w, history_id: id });
+
+  mulai(); server.putus = 'kirim';
+  eq(await sah('W1', 'WIN-1'), { ok: false, alasan: 'gagal' }, 'Internet putus: tidak dinyatakan sah');
+  eq([lokal().history, diServer()], [[], []], 'Internet putus: riwayat di HP juga tidak berubah');
+  server.putus = 'jawaban'; // server menyimpan, tetapi jawabannya hilang di jalan
+  eq((await sah('W1', 'WIN-1')).ok, false, 'Jawaban hilang: belum dinyatakan sah');
+  server.putus = '';
+  eq((await sah('W1', 'WIN-1')).ok, true, 'Coba lagi: dinyatakan sah');
+  eq([diServer(), lokal().history.length], [['W1'], 1], 'Coba lagi: pemenang tercatat satu kali');
+  eq((await sah('W1', 'WIN-1')).ok, true, 'Ditekan sekali lagi tetap aman');
+  eq(diServer(), ['W1'], 'Tidak tercatat dua kali');
+  eq(lokal().updated_at, server.rows.get('C1').updated_at, 'Versi lokal mengikuti server');
+  eq([(await sah('W2', 'WIN-2')).ok, diServer()], [true, ['W1', 'W2']], 'Pemenang kedua tersimpan');
+  eq(await sah('W3', 'WIN-3'), { ok: false, alasan: 'berubah' }, 'Pemenang bulan ini sudah lengkap');
+
+  // Pengurus lain lebih dulu menyimpan pemenang → milik HP ini ditolak dan data terbaru dimuat.
+  mulai();
+  Object.assign(server.rows.get('C1'), { history: [{ id: 'WIN-LAIN', winner_id: 'W2', winner_slot_no: 1, round_no: 1, bulan: '2026-12', source: 'draw' }], updated_at: 'c1-lain' });
+  eq(await sah('W1', 'WIN-9'), { ok: false, alasan: 'berubah' }, 'Kocokan bersamaan: yang belakangan ditolak');
+  eq([diServer(), lokal().history.map(h => h.id)], [['W2'], ['WIN-LAIN']], 'Pemenang pengurus lain utuh dan dimuat');
+
+  // Hanya undangan yang dijawab di HP lain → tetap tersimpan tanpa kocok ulang, jawaban itu tidak hilang.
+  mulai();
+  Object.assign(server.rows.get('C1'), { participants: [...peserta, { warga_id: 'W4', status: 'ACCEPTED', slots: 1 }], updated_at: 'c1-jawab' });
+  eq([(await sah('W1', 'WIN-10')).ok, diServer(), server.rows.get('C1').participants.length], [true, ['W1'], 4], 'Jawaban undangan tidak tertimpa');
+  eq([useAppStore.getState().funds, useAppStore.getState().txns, alerts.length], [[{ id: 'FUND-C1', saldo: 150000 }], [], 0], 'Saldo dan transaksi tidak tersentuh');
+  server.rows.delete('C1'); useAppStore.setState({ arisans: useAppStore.getState().arisans.filter(a => a.id !== 'C1') });
 
   // Undangan kedaluwarsa tetap diproses.
   useAppStore.setState({ arisans: useAppStore.getState().arisans.map(a => a.id === 'B1' ? { ...a, participants: [{ warga_id: 'W2', status: 'INVITED', invited_at: '2026-01-01T00:00:00Z' }] } : a) });
