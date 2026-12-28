@@ -349,7 +349,7 @@ function TransferDetailModal({ report, loans = [], onApprove, onReject, onClose 
     if (item.jenis === 'tabungan_keluarga') return 'Kas Keluarga';
     if (item.jenis === 'simpanan_goal') return 'Kantong Impian';
     if (item.jenis === 'arisan') return 'Arisan';
-    if (item.jenis === 'donasi') return 'Donasi';
+    if (item.jenis === 'donasi') return item.meta?.income_category?.name || 'Donasi';
     return 'Pembayaran';
   };
   const getItemDetails = (item = {}) => {
@@ -357,6 +357,7 @@ function TransferDetailModal({ report, loans = [], onApprove, onReject, onClose 
     const months = getItemMonths(item);
     if (months.length > 0) details.push(`Bulan: ${months.map(month => fmtMonth(month)).join(', ')}`);
     if (item.meta?.target_nama) details.push(`Untuk: ${item.meta.target_nama}`);
+    if (item.jenis === 'donasi' && item.meta?.dana_nama) details.push(`Masuk ke dana: ${item.meta.dana_nama}`);
     if (item.jenis === 'angsuran') {
       const loan = loanById.get(item.meta?.loan_id);
       if (loan) {

@@ -119,9 +119,46 @@ export const susunInfaq = f => {
   };
 };
 
+// Dana yang bisa dipilih jamaah saat infaq lewat transfer. Belum ada dana sendiri = Dana Lain-Lain.
+export const danaInfaq = ({ funds = [], txns = [], settings = {} } = {}) => {
+  if (!isMasjid(settings)) return [];
+  const iuran = new Set((settings?.jenis_iuran || []).map(j => j?.fund_id).filter(Boolean));
+  const dana = danaMasjid({ funds, txns, settings }).filter(f => !['LL', 'DONASI'].includes(f.id) && !iuran.has(f.id));
+  return dana.length ? dana : (funds || []).filter(f => f?.id === 'LL');
+};
+
+// Dana yang langsung terpilih saat jamaah memilih jenis infaq. Jenis lain dipilih sendiri dananya.
+const DANA_JENIS = { INFAQ_JUMAT: ['MSJ_OPERASIONAL', 'operasional'], KOTAK_AMAL: ['MSJ_OPERASIONAL', 'operasional'], ZAKAT: ['MSJ_ZAKAT', 'zakat'] };
+export const danaUntukJenis = (jenis, dana = []) => {
+  const [id, kata] = DANA_JENIS[jenis] || [];
+  if (!id) return '';
+  return (dana.find(f => f.id === id) || dana.find(f => rapi(f.nama).includes(kata)))?.id || '';
+};
+
+// Item laporan transfer infaq dari jamaah, jenisnya sama dengan form bendahara.
+// Dana tujuannya dibaca server saat pengurus menyetujui (SQL 55).
+export const itemInfaq = ({ jenis, dana, nominal, keterangan = '' }) => {
+  const kategori = KATEGORI_INFAQ.find(k => k.id === jenis);
+  const rincian = String(keterangan).trim();
+  if (!kategori) return { error: 'Pilih jenis infaq terlebih dahulu.' };
+  if (!dana?.id) return { error: 'Pilih dana tujuan infaq terlebih dahulu.' };
+  if (!(Number(nominal) > 0)) return { error: 'Masukkan nominal infaq.' };
+  if (jenis === 'LAINNYA' && !rincian) return { error: 'Isi keterangan untuk jenis Lainnya.' };
+  return {
+    item: {
+      jenis: 'donasi',
+      label: [jenis === 'LAINNYA' ? '' : kategori.nama, rincian].filter(Boolean).join(' - '),
+      nominal: Number(nominal),
+      meta: { fund_id: dana.id, dana_nama: dana.nama, income_category: { id: kategori.id, name: kategori.nama } },
+    },
+  };
+};
+
 // Label menu: "Warga" → sebutan masjid. Komunitas lain menerima label apa adanya.
 export const labelMasjid = (label, settings) => (
-  isMasjid(settings) ? String(label).replace('Warga', settings?.sebutan_anggota || 'Jamaah') : label
+  !isMasjid(settings) ? label
+    : label === 'Donasi' ? 'Infaq'
+      : String(label).replace('Warga', settings?.sebutan_anggota || 'Jamaah')
 );
 
 // Data khusus masjid di kolom settings.masjid (SQL 53): { jabatan_ketua, anggaran, target }.

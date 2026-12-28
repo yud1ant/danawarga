@@ -14,6 +14,7 @@ import CustomSelect from '../components/CustomSelect';
 import IuranMonthPicker from '../components/IuranMonthPicker';
 import { payableIuranSelection } from '../lib/iuranMonthSelection';
 import './TransferPaymentPage.css';
+import { isMasjid } from '../lib/masjid';
 import RupiahInput from '../components/RupiahInput';
 import KembaliTutup from '../components/KembaliTutup';
 
@@ -1051,6 +1052,8 @@ export default function TransferPaymentPage() {
                   </details>
                 )}
 
+                {/* Masjid memakai halaman Infaq / Donasi sendiri karena dananya harus dipilih. */}
+                {(!isMasjid(settings) || hasDonation) && (
                 <div style={{ marginBottom: 16, paddingTop: 16, borderTop: '2px dashed #f1f5f9' }}>
                   <div style={{ marginBottom: 12 }}>
                     <div style={{ fontSize: 15, fontWeight: 900, color: '#1e293b' }}>Mau Ikut Berdonasi?</div>
@@ -1088,6 +1091,7 @@ export default function TransferPaymentPage() {
                     />
                   </div>
                 </div>
+                )}
 
                 <div style={{ padding: '0 4px', marginTop: 12 }}>
                   {canProceed && (

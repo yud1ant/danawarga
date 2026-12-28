@@ -1,6 +1,7 @@
 import { isKasSaja } from '../lib/fiturKomunitas';
 import { isMasjid } from '../lib/masjid';
 import KartuKasMasjid from '../components/masjid/KartuKasMasjid';
+import TombolInfaq from '../components/masjid/TombolInfaq';
 import { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useOutletContext } from 'react-router-dom';
@@ -519,6 +520,7 @@ export default function HomePage() {
             </HomeMiniStat>
           </div>
         )}
+        {isMasjid(settings) && <TombolInfaq settings={settings} />}
         <JalanPintasHome settings={settings} />
         <KartuTutorial />
         <SapaWargaCard />
@@ -568,7 +570,7 @@ export default function HomePage() {
         </>
       )}
 
-      {modeWarga && !showPaymentQuickAction && <><JalanPintasHome settings={settings} /><KartuTutorial /></>}
+      {modeWarga && !showPaymentQuickAction && <>{isMasjid(settings) && <TombolInfaq settings={settings} />}<JalanPintasHome settings={settings} /><KartuTutorial /></>}
 
       {showPaymentInfo && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', backdropFilter: 'blur(4px)', zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onClick={() => setShowPaymentInfo(false)}>
@@ -708,7 +710,7 @@ export default function HomePage() {
              </div>
              <div style={{ fontSize: 12, color: '#64748b', marginTop: 12, lineHeight: 1.5, textAlign: 'center' }}>
                {isMasjid(settings) && settings?.iuran_aktif === false ? (
-                 <>Infaq dan donasi bisa ditransfer ke rekening atau QRIS di atas. Kirim bukti transfernya ke bendahara masjid agar dicatat.</>
+                 <>Infaq dan donasi bisa ditransfer ke rekening atau QRIS di atas. {modeWarga ? 'Kirim bukti transfernya lewat tombol Infaq / Donasi.' : 'Jamaah mengirim buktinya lewat tombol Infaq / Donasi di Home.'}</>
                ) : (
                  <>Silakan transfer ke rekening atau <i>scan</i> QRIS di atas untuk melakukan pembayaran.<br/><b>Penting:</b> Simpan bukti transfer untuk dikonfirmasi ke Admin/Bendahara melalui menu Upload.</>
                )}

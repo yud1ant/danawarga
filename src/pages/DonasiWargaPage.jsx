@@ -5,9 +5,10 @@ import useAuthStore from '../store/authStore';
 import { fmt, uid, resolveImageUrl } from '../utils';
 import useUnggahBukti from '../lib/useUnggahBukti';
 import RupiahInput from '../components/RupiahInput';
+import { KATEGORI_INFAQ, danaInfaq, danaUntukJenis, isMasjid, itemInfaq } from '../lib/masjid';
 
 export default function DonasiWargaPage() {
-  const { settings, transferReports, kirimLaporanTransfer, deleteTransferReport } = useAppStore(useShallow(s => ({ settings: s.settings, transferReports: s.transferReports, kirimLaporanTransfer: s.kirimLaporanTransfer, deleteTransferReport: s.deleteTransferReport })));
+  const { settings, funds, txns, transferReports, kirimLaporanTransfer, deleteTransferReport } = useAppStore(useShallow(s => ({ settings: s.settings, funds: s.funds, txns: s.txns, transferReports: s.transferReports, kirimLaporanTransfer: s.kirimLaporanTransfer, deleteTransferReport: s.deleteTransferReport })));
   const { user } = useAuthStore();
 
   const [step, setStep] = useState('input'); // input → qris → upload → done
@@ -20,6 +21,17 @@ export default function DonasiWargaPage() {
 
   const realWargaId = user?.warga_id || user?.id;
   const namaKomunitas = settings?.nama_komunitas || 'Komunitas';
+  // Masjid: jamaah memilih dana tujuan infaqnya. Komunitas lain memakai dompet Donasi seperti biasa.
+  const masjid = isMasjid(settings);
+  const kata = masjid ? 'infaq' : 'donasi';
+  const Kata = masjid ? 'Infaq' : 'Donasi';
+  const pilihanDana = danaInfaq({ funds, txns, settings });
+  const [danaId, setDanaId] = useState('');
+  const dana = pilihanDana.find(f => f.id === danaId) || (pilihanDana.length === 1 ? pilihanDana[0] : null);
+  const [jenis, setJenis] = useState('');
+  const pilihJenis = id => { setJenis(id); setDanaId(danaUntukJenis(id, pilihanDana)); };
+  const infaq = masjid ? itemInfaq({ jenis, dana, nominal, keterangan }) : null;
+  const belumLengkap = !nominal || +nominal <= 0 || Boolean(infaq?.error);
 
   // Cek apakah sudah ada laporan donasi pending dari warga ini
   const pendingDonasi = (transferReports || []).filter(
@@ -31,10 +43,11 @@ export default function DonasiWargaPage() {
   const submitDonasi = async () => {
     if (mengirim || mengunggah) return;
     if (!bukti) return alert('Upload foto bukti transfer terlebih dahulu');
-    if (!nominal || +nominal <= 0) return alert('Masukkan nominal donasi');
+    if (!nominal || +nominal <= 0) return alert(`Masukkan nominal ${kata}`);
+    if (infaq?.error) return alert(infaq.error);
 
     const label = keterangan.trim() || `Donasi ${namaKomunitas}`;
-    const item = {
+    const item = infaq ? infaq.item : {
       jenis: 'donasi',
       label,
       nominal: +nominal,
@@ -62,7 +75,7 @@ export default function DonasiWargaPage() {
   };
 
   const hapusPending = (id) => {
-    if (!window.confirm('Hapus laporan donasi yang belum dikonfirmasi ini?')) return;
+    if (!window.confirm(`Hapus laporan ${kata} yang belum dikonfirmasi ini?`)) return;
     deleteTransferReport(id);
   };
 
@@ -81,9 +94,9 @@ export default function DonasiWargaPage() {
         <div style={{ position: 'absolute', bottom: -30, left: -10, width: 100, height: 100, background: 'rgba(255,255,255,0.1)', borderRadius: '50%', filter: 'blur(30px)' }} />
         <div style={{ position: 'relative', zIndex: 1 }}>
           <div style={{ fontSize: 36, marginBottom: 10 }}>🤲</div>
-          <div style={{ fontSize: 20, fontWeight: 900, marginBottom: 6 }}>Donasi / Sumbangan</div>
+          <div style={{ fontSize: 20, fontWeight: 900, marginBottom: 6 }}>{masjid ? 'Infaq / Donasi' : 'Donasi / Sumbangan'}</div>
           <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.9)', lineHeight: 1.6 }}>
-            Salurkan donasi atau sedekah Anda untuk kebaikan bersama di <strong>{namaKomunitas}</strong>.
+            {masjid ? 'Salurkan infaq atau donasi Anda untuk' : 'Salurkan donasi atau sedekah Anda untuk kebaikan bersama di'} <strong>{namaKomunitas}</strong>.
           </div>
         </div>
       </div>
@@ -95,7 +108,7 @@ export default function DonasiWargaPage() {
             <div key={r.id} className="card" style={{ padding: 16, border: r.catatan_admin ? '2px solid #fee2e2' : '1px solid #fde68a', background: r.catatan_admin ? '#fff8f8' : '#fffbeb', borderRadius: 16 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 }}>
                 <div>
-                  <div style={{ fontSize: 11, fontWeight: 900, color: '#92400e', textTransform: 'uppercase', marginBottom: 4 }}>Laporan Donasi Aktif</div>
+                  <div style={{ fontSize: 11, fontWeight: 900, color: '#92400e', textTransform: 'uppercase', marginBottom: 4 }}>Laporan {Kata} Aktif</div>
                   <div style={{ fontSize: 20, fontWeight: 900, color: '#1e293b' }}>{fmt(r.total)}</div>
                   <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>{r.items?.[0]?.label}</div>
                 </div>
@@ -125,7 +138,7 @@ export default function DonasiWargaPage() {
                 onClick={() => hapusPending(r.id)}
                 style={{ width: '100%', padding: '10px', background: r.catatan_admin ? '#dc2626' : '#f1f5f9', color: r.catatan_admin ? '#fff' : '#ef4444', border: r.catatan_admin ? 'none' : '1px solid #fee2e2', borderRadius: 10, fontWeight: 700, fontSize: 13, cursor: 'pointer' }}
               >
-                {r.catatan_admin ? 'Hapus & Buat Donasi Baru' : 'Batalkan Laporan'}
+                {r.catatan_admin ? `Hapus & Buat ${Kata} Baru` : 'Batalkan Laporan'}
               </button>
             </div>
           ))}
@@ -137,9 +150,31 @@ export default function DonasiWargaPage() {
         <>
           {step === 'input' && (
             <div className="card" style={{ padding: 24 }}>
+              {masjid && (
+                <>
+                  <div role="radiogroup" aria-label="Jenis infaq" style={{ marginBottom: 20 }}>
+                    <div style={{ fontSize: 13, fontWeight: 800, color: '#1e293b', marginBottom: 10 }}>Jenis Infaq</div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                      {KATEGORI_INFAQ.map(k => (
+                        <button key={k.id} type="button" role="radio" aria-checked={jenis === k.id} onClick={() => pilihJenis(k.id)} style={{ padding: '10px 14px', minHeight: 44, fontSize: 13, fontWeight: 800, borderRadius: 999, cursor: 'pointer', lineHeight: 1.3, overflowWrap: 'anywhere', background: jenis === k.id ? '#fffbeb' : '#f8fafc', border: `2px solid ${jenis === k.id ? '#d97706' : '#e2e8f0'}`, color: jenis === k.id ? '#92400e' : '#475569' }}>{k.nama}</button>
+                      ))}
+                    </div>
+                  </div>
+                  {jenis && pilihanDana.length > 0 && (
+                  <div role="radiogroup" aria-label="Masuk ke dana" style={{ marginBottom: 20 }}>
+                    <div style={{ fontSize: 13, fontWeight: 800, color: '#1e293b', marginBottom: 10 }}>Masuk ke Dana</div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                      {pilihanDana.map(k => (
+                        <button key={k.id} type="button" role="radio" aria-checked={dana?.id === k.id} onClick={() => setDanaId(k.id)} style={{ padding: '10px 14px', minHeight: 44, fontSize: 13, fontWeight: 800, borderRadius: 999, cursor: 'pointer', lineHeight: 1.3, overflowWrap: 'anywhere', background: dana?.id === k.id ? '#fffbeb' : '#f8fafc', border: `2px solid ${dana?.id === k.id ? '#d97706' : '#e2e8f0'}`, color: dana?.id === k.id ? '#92400e' : '#475569' }}>{k.nama}</button>
+                      ))}
+                    </div>
+                  </div>
+                  )}
+                </>
+              )}
               {/* Nominal */}
               <div style={{ marginBottom: 20 }}>
-                <div style={{ fontSize: 13, fontWeight: 800, color: '#1e293b', marginBottom: 10 }}>Pilih Nominal Donasi</div>
+                <div style={{ fontSize: 13, fontWeight: 800, color: '#1e293b', marginBottom: 10 }}>Pilih Nominal {Kata}</div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 12 }}>
                   {[10000, 25000, 50000, 100000].map(n => (
                     <button
@@ -173,12 +208,12 @@ export default function DonasiWargaPage() {
               {/* Keterangan */}
               <div style={{ marginBottom: 24 }}>
                 <div style={{ fontSize: 13, fontWeight: 800, color: '#1e293b', marginBottom: 8 }}>
-                  Keterangan / Peruntukan <span style={{ color: '#94a3b8', fontWeight: 600 }}>(Opsional)</span>
+                  Keterangan / Peruntukan <span style={{ color: '#94a3b8', fontWeight: 600 }}>{masjid && jenis === 'LAINNYA' ? '(Wajib)' : '(Opsional)'}</span>
                 </div>
                 <textarea
                   value={keterangan}
                   onChange={e => setKeterangan(e.target.value)}
-                  placeholder="Contoh: Sedekah Jumat, Donasi Kerja Bakti 17 Agustus, dll..."
+                  placeholder={masjid ? 'Contoh: untuk beli semen, atas nama almarhum ayah' : 'Contoh: Sedekah Jumat, Donasi Kerja Bakti 17 Agustus, dll...'}
                   rows={3}
                   style={{ width: '100%', padding: '12px 14px', fontSize: 13, borderRadius: 14, border: '2px solid #e2e8f0', boxSizing: 'border-box', resize: 'vertical', fontFamily: 'inherit', outline: 'none', lineHeight: 1.6 }}
                 />
@@ -186,18 +221,18 @@ export default function DonasiWargaPage() {
 
               <button
                 className="btn-primary btn-block"
-                disabled={!nominal || +nominal <= 0}
+                disabled={belumLengkap}
                 style={{
                   padding: '16px', borderRadius: 16, fontSize: 15, fontWeight: 800,
                   background: 'linear-gradient(135deg, #f59e0b, #d97706)',
-                  opacity: (!nominal || +nominal <= 0) ? 0.5 : 1,
-                  cursor: (!nominal || +nominal <= 0) ? 'not-allowed' : 'pointer',
+                  opacity: belumLengkap ? 0.5 : 1,
+                  cursor: belumLengkap ? 'not-allowed' : 'pointer',
                   border: 'none', color: '#fff',
-                  boxShadow: (!nominal || +nominal <= 0) ? 'none' : '0 8px 20px -4px rgba(245,158,11,0.4)'
+                  boxShadow: belumLengkap ? 'none' : '0 8px 20px -4px rgba(245,158,11,0.4)'
                 }}
                 onClick={() => setStep('qris')}
               >
-                {(!nominal || +nominal <= 0) ? 'Masukkan Nominal Terlebih Dahulu' : `Lanjutkan → ${fmt(+nominal)}`}
+                {infaq?.error ? infaq.error.replace(/\.$/, '') : belumLengkap ? 'Masukkan Nominal Terlebih Dahulu' : `Lanjutkan → ${fmt(+nominal)}`}
               </button>
             </div>
           )}
@@ -205,8 +240,9 @@ export default function DonasiWargaPage() {
           {step === 'qris' && (
             <div className="card" style={{ padding: 24 }}>
               <div style={{ textAlign: 'center', marginBottom: 20 }}>
-                <div style={{ fontSize: 13, fontWeight: 800, color: '#64748b', textTransform: 'uppercase', marginBottom: 4 }}>Total Donasi</div>
+                <div style={{ fontSize: 13, fontWeight: 800, color: '#64748b', textTransform: 'uppercase', marginBottom: 4 }}>Total {Kata}</div>
                 <div style={{ fontSize: 32, fontWeight: 900, color: '#d97706' }}>{fmt(+nominal)}</div>
+                {masjid && dana && <div style={{ marginTop: 4, fontSize: 13, fontWeight: 800, color: '#475569' }}>{KATEGORI_INFAQ.find(k => k.id === jenis)?.nama} · masuk ke dana {dana.nama}</div>}
                 {keterangan && (
                   <div style={{ marginTop: 6, fontSize: 12, color: '#92400e', background: '#fef3c7', padding: '6px 14px', borderRadius: 100, display: 'inline-block', fontWeight: 700 }}>
                     📝 {keterangan}
@@ -256,7 +292,7 @@ export default function DonasiWargaPage() {
             <div className="card" style={{ padding: 24 }}>
               <div style={{ fontSize: 15, fontWeight: 800, marginBottom: 6 }}>📎 Upload Bukti Transfer</div>
               <div style={{ fontSize: 13, color: '#64748b', marginBottom: 20 }}>
-                Upload foto bukti transfer agar Admin dapat memverifikasi donasi Anda sebesar <strong style={{ color: '#d97706' }}>{fmt(+nominal)}</strong>.
+                Upload foto bukti transfer agar Admin dapat memverifikasi {kata} Anda sebesar <strong style={{ color: '#d97706' }}>{fmt(+nominal)}</strong>.
               </div>
 
               {bukti && !mengunggah && (
@@ -295,7 +331,7 @@ export default function DonasiWargaPage() {
                 }}
                 onClick={submitDonasi}
               >
-                {mengirim ? 'Mengirim...' : mengunggah ? 'Tunggu foto selesai...' : bukti ? '🤲 Kirim Laporan Donasi' : 'Silakan Upload Bukti Dulu'}
+                {mengirim ? 'Mengirim...' : mengunggah ? 'Tunggu foto selesai...' : bukti ? `🤲 Kirim Laporan ${Kata}` : 'Silakan Upload Bukti Dulu'}
               </button>
               <button className="btn-ghost btn-block" disabled={mengirim} onClick={() => { batalkanUnggah(); setGalatKirim(''); setStep('qris'); }}>← Kembali</button>
             </div>
@@ -311,18 +347,24 @@ export default function DonasiWargaPage() {
             Terima Kasih Banyak!
           </div>
           <div style={{ fontSize: 14, color: '#64748b', lineHeight: 1.7, marginBottom: 28 }}>
-            Laporan donasi Anda telah dikirim dan sedang menunggu konfirmasi Admin.
-            Semoga kebaikan Anda membawa berkah bagi seluruh warga <strong>{namaKomunitas}</strong>. 🤲
+            Laporan {kata} Anda telah dikirim dan sedang menunggu konfirmasi Admin.
+            Semoga kebaikan Anda membawa berkah bagi seluruh {masjid ? 'jamaah' : 'warga'} <strong>{namaKomunitas}</strong>. 🤲
           </div>
           <div style={{
             background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 16, padding: '16px',
             marginBottom: 24, textAlign: 'left'
           }}>
-            <div style={{ fontSize: 11, color: '#92400e', fontWeight: 800, textTransform: 'uppercase', marginBottom: 8 }}>Rincian Donasi</div>
+            <div style={{ fontSize: 11, color: '#92400e', fontWeight: 800, textTransform: 'uppercase', marginBottom: 8 }}>Rincian {Kata}</div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
               <span style={{ color: '#64748b' }}>Nominal</span>
               <span style={{ fontWeight: 800, color: '#d97706' }}>{fmt(+nominal)}</span>
             </div>
+            {masjid && dana && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
+                <span style={{ color: '#64748b' }}>Untuk dana</span>
+                <span style={{ fontWeight: 700, color: '#1e293b' }}>{dana.nama}</span>
+              </div>
+            )}
             {keterangan && (
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
                 <span style={{ color: '#64748b' }}>Keterangan</span>
@@ -336,9 +378,9 @@ export default function DonasiWargaPage() {
               padding: '12px 30px', borderRadius: 14, fontWeight: 800,
               background: 'linear-gradient(135deg, #f59e0b, #d97706)', border: 'none', color: '#fff'
             }}
-            onClick={() => { setStep('input'); setReportId(uid()); pasangBukti(''); setNominal(''); setKeterangan(''); }}
+            onClick={() => { setStep('input'); setReportId(uid()); pasangBukti(''); setNominal(''); setKeterangan(''); setJenis(''); setDanaId(''); }}
           >
-            Kembali ke Halaman Donasi
+            Kembali ke Halaman {Kata}
           </button>
         </div>
       )}
