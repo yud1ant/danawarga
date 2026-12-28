@@ -38,8 +38,7 @@ export const kodeSah = (kode) => /^[0-9a-f]{20}$/.test(String(kode || ''));
 export const teksLinkTamu = ({ kode, tuanRumah, komunitas, sampai }) => [
   `Halo, mohon isi data tamu yang akan menginap di rumah ${tuanRumah}${komunitas ? ` (${komunitas})` : ''}:`,
   urlTamu(kode),
-  '',
-  `Cukup satu orang yang mengisi untuk satu rombongan. Link hanya bisa diisi sekali${sampai ? `, paling lambat ${waktu(sampai)}` : ''}.`,
+  ...(sampai ? ['', `Link berlaku sampai ${waktu(sampai)}.`] : []),
 ].join('\n');
 
 export const lamaMenginap = (t) => Math.round((Date.parse(t.pulang) - Date.parse(t.datang)) / 864e5);

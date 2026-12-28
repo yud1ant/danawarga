@@ -26,7 +26,7 @@ export const ARTIKEL_TAMU = [
     description:
       'Tamu 1x24 jam wajib lapor? Kini warga cukup melapor dari HP, atau kirim link supaya tamu mengisi sendiri. Pengurus RT langsung melihat datanya.',
     datePublished: TGL,
-    dateModified: TGL,
+    dateModified: '2026-12-28',
     changefreq: 'weekly',
     priority: '0.9',
     eyebrow: 'Lapor Tamu Menginap',
@@ -42,7 +42,7 @@ export const ARTIKEL_TAMU = [
       },
       {
         heading: 'Tiga Cara Lapor Tamu di DANAWARGA',
-        paragraphs: ['Satu laporan berlaku untuk satu rombongan. Kalau ada lima orang yang menginap di rumah Pak Budi, cukup satu orang yang mengisi.'],
+        paragraphs: ['Pilih cara yang paling mudah. Satu laporan bisa memuat beberapa nama, dan setiap tamu juga boleh mengisi laporannya sendiri.'],
         daftarFitur: true,
         bullets: [
           'Tuan rumah melapor: buka menu Tamu, tekan Lapor tamu, lalu isi datanya. Admin mendapat pemberitahuan kalau notifikasinya aktif.',
@@ -60,7 +60,7 @@ export const ARTIKEL_TAMU = [
           'Admin atau koordinator wilayah memeriksa laporan, lalu menekan Diketahui.',
           'Kalau tamu menginap lebih lama, perpanjang tanggalnya. Kalau sudah pulang, tandai Sudah pulang.',
         ],
-        catatan: 'Link untuk tamu hanya bisa diisi satu kali dan berlaku 3 hari. Himbauan tampil di formulir, dan tamu menyetujuinya sebelum mengirim.',
+        catatan: 'Link untuk tamu berlaku 24 jam dan bisa dipakai beberapa tamu di rumah yang sama. Himbauan tampil di formulir, dan tamu menyetujuinya sebelum mengirim.',
         gambar: [GAMBAR_TAMU.formulir],
       },
       {
@@ -95,7 +95,7 @@ Caranya mudah, pilih salah satu:
 2. Kirim link formulir supaya tamu mengisi sendiri.
 3. Hubungi pengurus di [nomor HP] untuk dibantu mencatat.
 
-Cukup satu laporan untuk satu rombongan. Data hanya dipakai untuk keamanan lingkungan dan tidak disebarkan.
+Data hanya dipakai untuk keamanan lingkungan dan tidak disebarkan.
 
 Terima kasih.
 Pengurus RT [05]`,
@@ -137,11 +137,11 @@ Plat kendaraan: [boleh kosong]`,
       ],
       [
         'Kalau tamunya lima orang, apakah semuanya dikirimi link?',
-        'Tidak perlu. Satu link untuk satu rombongan. Satu orang mengisi nama semua tamu dewasa dan jumlah anak yang ikut.',
+        'Boleh. Link yang sama bisa diisi oleh setiap tamu selama masih berlaku, yaitu 24 jam. Bisa juga satu orang mengisi nama semua tamu dewasa dan jumlah anak yang ikut.',
       ],
       [
         'Apakah foto KTP tamu wajib?',
-        'Tergantung keputusan pengurus. Bawaannya tidak diminta. Kalau diwajibkan, hanya tamu utama yang melampirkan. Yang tidak punya KTP bisa memakai SIM atau paspor.',
+        'Tergantung keputusan pengurus. Bawaannya tidak diminta. Kalau diwajibkan, tamu utama di setiap laporan yang melampirkan. Yang tidak punya KTP bisa memakai SIM atau paspor.',
       ],
       [
         'Apakah laporan di DANAWARGA menggantikan laporan resmi ke kelurahan?',

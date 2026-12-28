@@ -45,6 +45,7 @@ try {
   const kode = 'a1'.repeat(10);
   const teks = m.teksLinkTamu({ kode, tuanRumah: 'Budi', komunitas: 'RT 05', sampai: '2026-12-28T03:00:00Z' });
   assert.ok(teks.includes(`https://danawarga.id/tamu/${kode}`) && teks.includes('rumah Budi (RT 05)') && teks.includes('28 Des 2026'));
+  assert.doesNotMatch(teks, /rombongan|sekali|satu orang/i, 'SQL 60: setiap tamu boleh mengisi sendiri');
   for (const k of ['', 'abc', '../x', 'A'.repeat(20)]) assert.deepEqual(await m.bukaFormTamu(k), { ada: false, alasan: 'tidak_ada' });
 } finally { await vite.close(); }
 

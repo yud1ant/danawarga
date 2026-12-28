@@ -4,18 +4,18 @@ import { HUBUNGAN, periksaIsian } from '../lib/tamu';
 import { fmtDate } from '../utils';
 import './TamuForm.css';
 
-function Isian({ label, opsional, children }) {
+function Isian({ label, children }) {
   const id = useId();
   return (
     <div className="tm-isian">
-      <label htmlFor={id}>{label}{opsional && <small> (boleh kosong)</small>}</label>
+      <label htmlFor={id}>{label}</label>
       {children(id)}
     </div>
   );
 }
 
 // Foto dikecilkan dan diberi tanda air begitu dipilih; baru dikirim ke server saat formulir dikirim.
-function IsianKtp({ wajib, sudahAda, komunitas, hariIni, onFoto, onGalat }) {
+function IsianKtp({ sudahAda, komunitas, hariIni, onFoto, onGalat }) {
   const id = useId();
   const [url, setUrl] = useState('');
   const [sibuk, setSibuk] = useState(false);
@@ -39,7 +39,7 @@ function IsianKtp({ wajib, sudahAda, komunitas, hariIni, onFoto, onGalat }) {
 
   return (
     <div className="tm-isian tm-ktp">
-      <span>Foto KTP tamu utama{!wajib && <small> (boleh kosong)</small>}</span>
+      <span>Foto KTP tamu utama</span>
       <p>Tidak punya KTP? Pakai SIM atau paspor. Foto otomatis diberi tanda air, hanya dilihat pengurus, dan dihapus 7 hari setelah pulang.</p>
       {url && <img src={url} alt="Foto KTP yang akan dikirim" />}
       <label htmlFor={id} className="tm-tambah">{sibuk ? 'Menyiapkan foto…' : url || sudahAda ? 'Ganti foto KTP' : '📷 Ambil atau pilih foto KTP'}</label>
@@ -106,7 +106,7 @@ export default function TamuForm({ awal, hariIni, tombol = 'Kirim', atas, bawah,
         </div>
       </div>
 
-      <Isian label="Asal kota">{id => <input id={id} value={isi.asal} onChange={ubah('asal')} maxLength={80} placeholder="Contoh: Semarang" />}</Isian>
+      <Isian label="Asal kota">{id => <input id={id} value={isi.asal} onChange={ubah('asal')} maxLength={80} placeholder="Contoh: Surabaya" />}</Isian>
       <Isian label="Hubungan dengan tuan rumah">
         {id => (
           <select id={id} value={isi.hubungan} onChange={ubah('hubungan')}>
@@ -119,9 +119,9 @@ export default function TamuForm({ awal, hariIni, tombol = 'Kirim', atas, bawah,
         <Isian label="Tanggal datang">{id => <input id={id} type="date" value={isi.datang} onChange={ubah('datang')} />}</Isian>
         <Isian label="Perkiraan pulang">{id => <input id={id} type="date" value={isi.pulang} min={isi.datang || undefined} onChange={ubah('pulang')} />}</Isian>
       </div>
-      <Isian label="Nomor HP" opsional>{id => <input id={id} type="tel" inputMode="tel" value={isi.hp} onChange={ubah('hp')} maxLength={20} />}</Isian>
-      <Isian label="Plat kendaraan" opsional>{id => <input id={id} value={isi.plat} onChange={ubah('plat')} maxLength={15} autoCapitalize="characters" placeholder="Contoh: H 1234 AB" />}</Isian>
-      <Isian label="Catatan" opsional>{id => <textarea id={id} rows={2} value={isi.catatan} onChange={ubah('catatan')} maxLength={300} />}</Isian>
+      <Isian label="Nomor HP">{id => <input id={id} type="tel" inputMode="tel" value={isi.hp} onChange={ubah('hp')} maxLength={20} />}</Isian>
+      <Isian label="Plat kendaraan">{id => <input id={id} value={isi.plat} onChange={ubah('plat')} maxLength={15} autoCapitalize="characters" placeholder="Contoh: H 1234 AB" />}</Isian>
+      <Isian label="Catatan">{id => <textarea id={id} rows={2} value={isi.catatan} onChange={ubah('catatan')} maxLength={300} />}</Isian>
 
       {ktp && <IsianKtp {...ktp} hariIni={hariIni} onGalat={setGalat} onFoto={f => { foto.current = f; }} />}
       {bawah}

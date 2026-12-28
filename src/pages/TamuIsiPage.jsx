@@ -77,7 +77,7 @@ export default function TamuIsiPage() {
                   tombol="Kirim data tamu"
                   onKirim={kirim}
                   ktp={data.wajib_ktp ? { wajib: true, komunitas: data.komunitas } : undefined}
-                  atas={<p>Cukup satu orang yang mengisi untuk satu rombongan. {data.wajib_ktp ? 'Siapkan KTP tamu utama untuk difoto.' : 'Tidak perlu NIK atau foto KTP.'} Link berlaku sampai {waktu(data.sampai)}.</p>}
+                  atas={<p>{data.wajib_ktp && 'Siapkan KTP untuk difoto. '}Link berlaku sampai {waktu(data.sampai)}.</p>}
                   bawah={(
                     <>
                       <section className="tm-himbauan" aria-labelledby="tm-himbauan">

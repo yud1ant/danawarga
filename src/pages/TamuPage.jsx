@@ -60,7 +60,7 @@ const TANYA = {
   tolak: { title: 'Tolak laporan ini?', message: 'Laporan pindah ke Riwayat dan ditandai ditolak. Tuan rumah masih bisa memperbaikinya. Foto KTP, bila ada, ikut dihapus.', confirmLabel: 'Ya, Tolak' },
   pulang: { title: 'Tamu sudah pulang?', message: 'Laporan pindah ke Riwayat.', confirmLabel: 'Ya, Sudah Pulang' },
   hapus: { title: 'Hapus laporan ini?', message: 'Data tamu, termasuk foto KTP bila ada, dihapus dan tidak bisa dikembalikan.', confirmLabel: 'Ya, Hapus' },
-  batal: { title: 'Batalkan link ini?', message: 'Tamu tidak bisa lagi membuka formulirnya.', confirmLabel: 'Ya, Batalkan' },
+  batal: { title: 'Batalkan link ini?', message: 'Tamu tidak bisa lagi membuka formulirnya. Laporan yang sudah masuk tetap ada.', confirmLabel: 'Ya, Batalkan' },
 };
 const SELESAI = { diketahui: 'Laporan ditandai sudah diketahui', tolak: 'Laporan ditolak', pulang: 'Tamu ditandai sudah pulang', hapus: 'Laporan dihapus', batal: 'Link dibatalkan' };
 const LABEL = { menunggu: ['tm-cek', 'Menunggu dicek'], ditolak: ['tm-no', 'Ditolak'], diketahui: ['tm-ok', 'Sudah diketahui'] };
@@ -122,7 +122,7 @@ const TAB = [['menginap', 'Menginap'], ['riwayat', 'Riwayat'], ['link', 'Link ak
 const KOSONG = {
   menginap: ['Belum ada tamu', 'Tamu yang menginap atau akan datang tampil di sini.'],
   riwayat: ['Belum ada riwayat', 'Tamu yang sudah pulang tampil di sini, lalu dihapus otomatis setelah 90 hari.'],
-  link: ['Tidak ada link aktif', 'Link yang belum diisi tamu tampil di sini.'],
+  link: ['Tidak ada link aktif', 'Link yang masih berlaku tampil di sini.'],
 };
 const BELUM_TERMUAT = 'Data warga Anda belum termuat. Tutup lalu buka lagi aplikasinya.';
 
@@ -245,8 +245,8 @@ export default function TamuPage() {
           <KembaliTutupForm onTutup={tutup} />
           <h2>{data ? 'Ubah data tamu' : kelola ? 'Catat tamu' : 'Lapor tamu'}</h2>
           <p>
-            {kelola ? 'Satu laporan untuk satu rombongan. Laporan dari pengurus langsung tercatat sudah diketahui.'
-              : data ? 'Perubahan akan dicek pengurus lagi.' : 'Satu laporan untuk satu rombongan yang menginap di rumah Anda.'}
+            {kelola ? 'Laporan dari pengurus langsung tercatat sudah diketahui.'
+              : data ? 'Perubahan akan dicek pengurus lagi.' : 'Isi data tamu yang menginap di rumah Anda.'}
           </p>
           <TamuForm
             awal={data} hariIni={hariIni} onBatal={tutup} onKirim={simpan}
@@ -269,13 +269,13 @@ export default function TamuPage() {
           <h2>Kirim link ke tamu</h2>
           {layar.teks ? (
             <>
-              <p>Kirim pesan ini ke satu orang saja. Orang itu mengisi nama semua tamu dalam rombongannya.</p>
+              <p>Kirim pesan ini ke tamu yang akan menginap.</p>
               <div className="tm-teks">{layar.teks}</div>
               <KirimLink teks={layar.teks} />
             </>
           ) : (
             <>
-              <p>Tamu mengisi datanya sendiri tanpa akun. Link hanya bisa diisi sekali dan berlaku 3 hari.</p>
+              <p>Tamu mengisi datanya sendiri tanpa akun. Link berlaku 24 jam.</p>
               {kelola && <PilihTuanRumah daftar={calonTuan} nilai={tuan} onPilih={w => { setTuan(w); setGalatLink(''); }} />}
               {galatLink && <div className="tm-galat" role="alert" style={{ marginTop: 12 }}>{galatLink}</div>}
             </>
@@ -320,7 +320,7 @@ export default function TamuPage() {
               <div className="dw-row">
                 <div className="dw-main">
                   <span className="dw-name">Tamu {t.tuan_rumah}</span>
-                  <span className="dw-sub">Belum diisi, berlaku sampai {waktu(t.link_sampai)}</span>
+                  <span className="dw-sub">Berlaku sampai {waktu(t.link_sampai)}</span>
                 </div>
               </div>
               <div style={{ padding: '0 14px 8px' }}>
