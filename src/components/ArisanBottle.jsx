@@ -29,10 +29,14 @@ const getInitials = (name = '') => {
   return `${words[0][0]}${words[words.length - 1][0]}`.toUpperCase();
 };
 
-export default function ArisanBottle({ participants = [], onFinish, targetWinnerId }) {
+const waktuTerlewat = (mulaiPada) => (mulaiPada ? Math.min(SPIN_DURATION_MS, Math.max(0, Date.now() - mulaiPada)) : 0);
+
+// mulaiPada & putaranPenuh dipakai kocokan live: HP yang terlambat masuk ikut di tengah putaran yang sama.
+export default function ArisanBottle({ participants = [], onFinish, targetWinnerId, mulaiPada = null, putaranPenuh = null }) {
   const [spinning, setSpinning] = useState(false);
   const [winner, setWinner] = useState(null);
   const [rotation, setRotation] = useState(0);
+  const [lewat, setLewat] = useState(0);
   const [showConfetti, setShowConfetti] = useState(false);
   const spinTimerRef = useRef(null);
 
@@ -76,7 +80,9 @@ export default function ArisanBottle({ participants = [], onFinish, targetWinner
     // Calculate rotation: 
     // Each participant gets an equal point around the circle.
     const sliceAngle = 360 / (drawParticipants.length || 1);
-    const fullTurns = getRandomInt(12, 18);
+    const fullTurns = putaranPenuh || getRandomInt(12, 18);
+    const sudahLewat = waktuTerlewat(mulaiPada);
+    setLewat(sudahLewat);
     const targetRotation = (360 * fullTurns) + (sliceAngle * (winnerIndex === -1 ? 0 : winnerIndex));
     
     setRotation(targetRotation);
@@ -87,7 +93,7 @@ export default function ArisanBottle({ participants = [], onFinish, targetWinner
       setWinner(winParticipant);
       setShowConfetti(true);
       if (onFinish) onFinish(winParticipant);
-    }, SPIN_DURATION_MS);
+    }, SPIN_DURATION_MS - sudahLewat);
   };
 
   // A keyed bottle instance spins once for the target selected by its parent.
@@ -262,7 +268,7 @@ export default function ArisanBottle({ participants = [], onFinish, targetWinner
         {/* The Spinning Bottle */}
         <div 
           className="bottle-sprite" 
-          style={{ transform: `rotate(${rotation}deg)` }}
+          style={{ transform: `rotate(${rotation}deg)`, transitionDelay: `-${lewat}ms` }}
         >
           <div className="bottle-cap" />
         </div>

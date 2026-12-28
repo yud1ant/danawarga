@@ -8,6 +8,7 @@ import { barisPencairan, fundIdArisan } from '../lib/arisanView';
 import ArisanAdmin, { DaftarArisanAdmin } from '../components/arisan/ArisanAdmin';
 import ArisanCairkan from '../components/arisan/ArisanCairkan';
 import ArisanKocokan from '../components/arisan/ArisanKocokan';
+import ArisanLive from '../components/arisan/ArisanLive';
 import { FormGrup, PilihBulan } from '../components/arisan/ArisanParts';
 import ArisanWarga from '../components/arisan/ArisanWarga';
 import './DaftarWarga.css';
@@ -52,9 +53,12 @@ export default function ArisanPage() {
     );
   }
 
+  const wargaId = findUserWarga(user, wargaList, s.activeCommunityId)?.id || user?.warga_id || user?.id;
   if (!pengurus) {
-    const wargaId = findUserWarga(user, wargaList, s.activeCommunityId)?.id || user?.warga_id || user?.id;
+    const ikut = arisans.filter(a => (a.participants || []).some(p => p.warga_id === wargaId && p.status === 'ACCEPTED'));
     return (
+      <>
+      <ArisanLive tenantId={s.activeCommunityId} arisans={ikut} wargaId={wargaId} />
       <ArisanWarga
         arisans={arisans}
         wargaId={wargaId}
@@ -63,6 +67,7 @@ export default function ArisanPage() {
         onJawab={(id, status) => s.respondToArisan(id, wargaId, status)}
         onBayar={() => navigate('/iuran')}
       />
+      </>
     );
   }
 
@@ -74,6 +79,7 @@ export default function ArisanPage() {
   if (dibuka && kocok) {
     return (
       <ArisanKocokan
+        tenantId={s.activeCommunityId}
         arisan={dibuka}
         month={month}
         simulasi={kocok === 'simulasi'}
@@ -144,6 +150,7 @@ export default function ArisanPage() {
 
   return (
     <>
+      <ArisanLive tenantId={s.activeCommunityId} arisans={arisans} wargaId={wargaId} />
       {dibuka ? (
         <ArisanAdmin
           key={dibuka.id}

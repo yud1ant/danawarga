@@ -52,3 +52,22 @@ button.ar-card { width: 100%; text-align: left; cursor: pointer; font: inherit; 
 .ar-kocok h1 { font-size: 20px; font-weight: 900; color: #0f172a; overflow-wrap: anywhere; }
 .ar-kocok .ar-pil { display: inline-block; margin-top: 8px; white-space: normal; }
 .ar-tanya { font-size: 15px; font-weight: 800; color: #0f172a; line-height: 1.45; }
+
+/* Kocokan live */
+.ar-tayang { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 12px 14px; text-align: left; }
+.ar-tayang label { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; cursor: pointer; }
+.ar-tayang input { flex: 0 0 22px; width: 22px; height: 22px; margin-top: 1px; accent-color: #be123c; }
+.ar-tayang b { display: block; font-size: 14px; font-weight: 800; color: #0f172a; }
+.ar-tayang small { display: block; font-size: 13px; line-height: 1.45; color: #64748b; margin-top: 2px; }
+.ar-mundur { min-height: min(450px, 58dvh); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+.ar-mundur strong { width: 190px; height: 190px; border-radius: 50%; background: #be123c; color: #fff; font-size: 96px; font-weight: 900; line-height: 1; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; animation: ar-denyut .35s ease-out; }
+.ar-mundur span { font-size: 15px; font-weight: 800; color: #0f172a; }
+@keyframes ar-denyut { from { transform: scale(1.12); } to { transform: scale(1); } }
+.ar-live { position: fixed; inset: 0; z-index: 1200; background: #f8fafc; overflow-y: auto; overscroll-behavior: contain; padding: calc(20px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom)); display: flex; }
+.ar-live > .ar-kocok { width: 100%; max-width: 440px; margin: auto; }
+.ar-live h1 { margin-top: 10px; }
+.ar-live-titik { display: inline-block; flex-shrink: 0; background: #be123c; color: #fff; font-size: 12px; font-weight: 900; border-radius: 6px; padding: 3px 8px; }
+.dw.ar-live-kartu { display: flex; flex-direction: row; align-items: flex-start; gap: 12px; background: #fff1f2; border: 1px solid #fecdd3; border-radius: 16px; padding: 14px; margin-bottom: 14px; }
+.ar-live-kartu b { display: block; font-size: 15px; font-weight: 900; color: #0f172a; line-height: 1.35; }
+.ar-live-kartu div > span { display: block; font-size: 13px; line-height: 1.5; color: #475569; margin-top: 2px; }
+@media (prefers-reduced-motion: reduce) { .ar-mundur strong { animation: none; } }

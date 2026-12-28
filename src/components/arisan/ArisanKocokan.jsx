@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import ArisanBottle from '../ArisanBottle';
+import HitungMundur from './HitungMundur';
 import ConfirmActionModal from '../ConfirmActionModal';
 import { copyText } from '../../lib/inviteLink';
 import {
@@ -7,6 +8,9 @@ import {
   getArisanParticipantSlotTickets, getArisanPayoutDue, getArisanRoundNo, getArisanWinnersPerDraw,
 } from '../../utils';
 import { namaBulan, pesanHasil } from '../../lib/arisanView';
+import { PUTARAN_LIVE, aturLive } from '../../lib/arisanLive';
+import { idBaru } from '../../lib/lelang';
+import { sendPushBroadcast } from '../../lib/pushNotifications';
 
 const acakSatu = (items = []) => {
   if (items.length === 0) return null;
@@ -21,12 +25,20 @@ const sebutan = (urutan, total) => (total > 1 ? `pemenang ke-${urutan}` : 'pemen
 
 // Layar kocokan. Hasil baru tersimpan setelah pengurus menekan "Sah, simpan";
 // saat simulasi tidak ada yang disimpan.
-export default function ArisanKocokan({ arisan, month, simulasi = false, wargaList = [], drawWinner, setToast, onClose }) {
+export default function ArisanKocokan({ tenantId, arisan, month, simulasi = false, wargaList = [], drawWinner, setToast, onClose }) {
   const [percobaan, setPercobaan] = useState(0);
   const [berhenti, setBerhenti] = useState(false);
   const [hasil, setHasil] = useState(null);
   const [lewati, setLewati] = useState([]);
   const [tanyaKeluar, setTanyaKeluar] = useState(false);
+  const [tayang, setTayang] = useState(!simulasi); // saklar live
+  const [live, setLive] = useState(null); // null | { ok, live } | { ok: false, pesan }
+  const [mulaiPada, setMulaiPada] = useState(null); // hitung mundur sedang berjalan
+  const [mengirim, setMengirim] = useState(false);
+  const [notif, setNotif] = useState('');
+  const sesi = useRef(null);
+  const antrean = useRef(Promise.resolve());
+  const jam = useRef(null);
 
   const roundNo = getArisanRoundNo(arisan);
   const jumlahPemenang = getArisanWinnersPerDraw(arisan);
@@ -38,19 +50,76 @@ export default function ArisanKocokan({ arisan, month, simulasi = false, wargaLi
     : getArisanDrawTickets(arisan, month, roundNo, lewati)
   ).map(t => ({ ...t, nama: namaOf(t.warga_id) }));
   const jumlahOrang = new Set(tiket.map(t => t.warga_id)).size;
-  const botol = tiket.map(t => ({ id: t.ticket_id, name: t.nama, slotNo: t.slot_no, totalSlots: t.total_slots }));
-  if (hasil && !botol.some(b => b.id === hasil.tiket.ticket_id)) {
-    botol.unshift({ id: hasil.tiket.ticket_id, name: hasil.nama, slotNo: hasil.tiket.slot_no, totalSlots: hasil.tiket.total_slots });
-  }
+  // Susunan nama dikunci sejak botol diputar, supaya botol tetap menunjuk pemenang setelah hasilnya disimpan.
+  const botol = hasil?.botol || tiket.map(t => ({ id: t.ticket_id, name: t.nama, slotNo: t.slot_no, totalSlots: t.total_slots }));
   const selesai = pemenangBulanIni.length >= jumlahPemenang;
-  const belumDisimpan = !simulasi && hasil && !hasil.tersimpan;
+  const belumDisimpan = !simulasi && (mulaiPada || (hasil && !hasil.tersimpan));
 
-  const putar = () => {
-    const terpilih = acakSatu(tiket);
-    if (!terpilih) return alert('Tidak ada peserta yang masih berhak pada kocokan ini.');
+  // Kiriman ke ruang live dijalankan berurutan supaya "tutup" tidak mendahului "sah".
+  const kirimLive = (aksi, data) => {
+    const id = sesi.current;
+    const janji = antrean.current.then(() => aturLive(tenantId, arisan.id, id, aksi, data));
+    antrean.current = janji;
+    return janji;
+  };
+  const isiLive = () => ({
+    judul: `${namaBulan(month)}${jumlahPemenang > 1 ? `, pemenang ${Math.min(urutan, jumlahPemenang)} dari ${jumlahPemenang}` : ''}`,
+    peserta: tiket.map(t => ({ id: t.ticket_id, warga_id: t.warga_id, name: t.nama, slotNo: t.slot_no, totalSlots: t.total_slots })),
+  });
+
+  useEffect(() => {
+    if (!tayang || !tenantId) return undefined;
+    let hidup = true;
+    sesi.current = idBaru();
+    kirimLive('buka', isiLive()).then(r => { if (hidup) setLive(r); });
+    const pantau = setInterval(() => {
+      if (document.hidden) return;
+      kirimLive('pantau').then(r => { if (hidup) setLive(l => (r.ok || (l?.ok && r.alasan !== 'gagal') ? r : l)); });
+    }, 4000);
+    return () => { hidup = false; clearInterval(pantau); kirimLive('tutup'); };
+    // Ruang dibuka sekali per layar kocokan; daftar peserta terbaru dikirim lagi saat botol diputar.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tayang, tenantId, arisan.id]);
+  useEffect(() => () => clearTimeout(jam.current), []);
+
+  const mulaiBotol = (terpilih) => {
+    setMulaiPada(null);
     setBerhenti(false);
     setPercobaan(n => n + 1);
-    setHasil({ tiket: terpilih, nama: terpilih.nama, urutan, tersimpan: false });
+    setHasil({ tiket: terpilih, nama: terpilih.nama, urutan, tersimpan: false, botol });
+  };
+  const putar = async () => {
+    if (mengirim || mulaiPada) return;
+    const terpilih = acakSatu(tiket);
+    if (!terpilih) { alert('Tidak ada peserta yang masih berhak pada kocokan ini.'); return; }
+    if (!tayang || !live?.ok) { mulaiBotol(terpilih); return; }
+    setMengirim(true);
+    const r = await kirimLive('putar', { ...isiLive(), tiket: terpilih.ticket_id });
+    setMengirim(false);
+    if (!r.ok) {
+      setLive(r);
+      setToast(r.pesan, 'error');
+      mulaiBotol(terpilih);
+      return;
+    }
+    setLive(r);
+    setMulaiPada(r.live.mulaiPada);
+    jam.current = setTimeout(() => mulaiBotol(terpilih), Math.max(0, r.live.mulaiPada - Date.now()));
+  };
+  const kabari = async () => {
+    setNotif('kirim');
+    try {
+      const r = await sendPushBroadcast({
+        tenant_id: tenantId, type: 'arisan_live', target_mode: 'user_ids',
+        user_ids: getArisanAcceptedParticipants(arisan).map(p => p.warga_id),
+        title: 'Kocokan arisan segera dimulai', body: `${arisan.nama}: buka DANAWARGA untuk menonton botolnya berputar.`, url: '/arisan',
+      });
+      setNotif('sudah');
+      setToast(`Notifikasi terkirim ke ${r?.success_count || 0} HP.`, 'success');
+    } catch (error) {
+      setNotif('');
+      setToast(error?.message || 'Notifikasi belum terkirim.', 'error');
+    }
   };
   const putarLagi = () => {
     setHasil(null);
@@ -66,9 +135,11 @@ export default function ArisanKocokan({ arisan, month, simulasi = false, wargaLi
       return;
     }
     setHasil(h => ({ ...h, tersimpan: true, jatah: tersimpan.payout_due }));
+    if (tayang) kirimLive('sah');
   };
   const tidakSah = () => {
     setLewati(list => [...new Set([...list, hasil.tiket.warga_id])]);
+    if (tayang) kirimLive('ulang');
     setPercobaan(n => n + 1); // botol kembali ke awal, nama sebelumnya hilang
     setHasil(null);
     setBerhenti(false);
@@ -88,19 +159,37 @@ export default function ArisanKocokan({ arisan, month, simulasi = false, wargaLi
         {simulasi && <span className="ar-pil awas">Percobaan, hasil tidak disimpan</span>}
       </div>
 
-      <ArisanBottle
+      {!simulasi && !hasil && !mulaiPada && (
+        <div className="ar-tayang">
+          <label>
+            <input type="checkbox" checked={tayang} disabled={mengirim} onChange={e => { setTayang(e.target.checked); setLive(null); }} />
+            <span><b>Tayangkan live ke HP peserta</b><small>{!tayang ? 'Botol hanya berputar di HP ini.'
+              : !live ? 'Menyambungkan...'
+                : live.ok ? `${live.live.penonton} HP sedang menonton. Peserta cukup membuka halaman Arisan.` : live.pesan}</small></span>
+          </label>
+          {tayang && live?.ok && (
+            <button type="button" className="dw-btn ghost ar-full" disabled={notif !== ''} onClick={kabari}>
+              {notif === 'sudah' ? 'Peserta sudah dikabari' : notif === 'kirim' ? 'Mengirim...' : 'Kabari peserta lewat notifikasi'}
+            </button>
+          )}
+        </div>
+      )}
+
+      {mulaiPada ? <HitungMundur mulaiPada={mulaiPada} /> : <ArisanBottle
         key={`${arisan.id}-${month}-${percobaan}`}
         participants={botol}
         targetWinnerId={hasil?.tiket.ticket_id}
         onFinish={() => setBerhenti(true)}
-      />
+        putaranPenuh={tayang && live?.ok ? PUTARAN_LIVE : null}
+      />}
 
-      {!hasil && (
+      {mulaiPada && <p className="ar-ket">Hitung mundur yang sama sedang tampil di HP peserta.</p>}
+      {!hasil && !mulaiPada && (
         <div>
-          <button type="button" className="dw-btn main ar-full" style={{ minHeight: 54, fontSize: 16 }} onClick={putar}>
+          <button type="button" className="dw-btn main ar-full" style={{ minHeight: 54, fontSize: 16 }} disabled={mengirim || (tayang && !live)} onClick={putar}>
             {simulasi ? 'Putar botol' : `Putar botol, cari ${sebutan(urutan, jumlahPemenang)}`}
           </button>
-          <p className="ar-ket">{tiket.length} tiket milik {jumlahOrang} peserta{simulasi ? '.' : ' yang masih berhak.'}</p>
+          <p className="ar-ket">{tiket.length} tiket milik {jumlahOrang} peserta{simulasi ? '.' : ' yang masih berhak.'}{tayang && live?.ok ? ' Setelah ditekan ada hitung mundur 10 detik.' : ''}</p>
         </div>
       )}
       {hasil && !berhenti && <p className="ar-ket">Tunggu sampai botol berhenti.</p>}
