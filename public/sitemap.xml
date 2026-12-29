@@ -160,9 +160,15 @@
   </url>
   <url>
     <loc>https://danawarga.id/tugas-bendahara-rt/</loc>
-    <lastmod>2026-12-23</lastmod>
+    <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://danawarga.id/cara-mencocokkan-kas-tunai-dan-bank/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
   </url>
   <url>
     <loc>https://danawarga.id/aplikasi-kas-pkk-dasawisma/</loc>
@@ -229,9 +235,15 @@
   </url>
   <url>
     <loc>https://danawarga.id/aplikasi-iuran-anggota/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://danawarga.id/aplikasi-iuran-kas-kelas-gratis/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
   </url>
   <url>
     <loc>https://danawarga.id/aplikasi-manajemen-iuran-warga/</loc>
@@ -400,7 +412,7 @@
   </url>
   <url>
     <loc>https://danawarga.id/buku-kas-kelas/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -454,6 +466,12 @@
     <image:image>
       <image:loc>https://danawarga.id/panduan-gambar/lelang-amal-masjid.webp</image:loc>
     </image:image>
+  </url>
+  <url>
+    <loc>https://danawarga.id/tutorial-danawarga/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
   </url>
   <url>
     <loc>https://danawarga.id/login/</loc>

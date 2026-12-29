@@ -21,6 +21,7 @@ import {
 } from '../src/seo/seoCatalog.js';
 import { daftarPanduan } from '../src/seo/panduan.js';
 import { TUTORIAL_PLAYLIST_URL } from '../src/lib/tutorial.js';
+import { nomorTutorial, videoUrl } from '../src/seo/artikelTutorial.js';
 import { ambilIsiHalamanLama } from './isi-halaman-lama.mjs';
 
 const ROOT_DIR = process.cwd();
@@ -76,6 +77,17 @@ function renderGambar(gambar = []) {
   return gambar.map(g =>
     `<figure style="margin:18px 0"><img src="${escapeHtml(g.path)}" alt="${escapeHtml(g.alt)}" width="${g.lebar}" height="${g.tinggi}" loading="lazy" style="display:block;width:100%;max-width:${g.hp ? 300 : g.lebar}px;height:auto" />` +
     `<figcaption>${escapeHtml(g.keterangan)}</figcaption></figure>`).join('');
+}
+
+function renderJalur(jalur = []) {
+  if (!jalur.length) return '';
+  return `<ul>${jalur.map(j => `<li><strong>${escapeHtml(j.untuk)}</strong>: ${j.nomor.map(no => `<a href="#tutorial-${nomorTutorial(no)}">Tutorial ${nomorTutorial(no)}</a>`).join(', ')}</li>`).join('')}</ul>`;
+}
+
+function renderVideo(video = []) {
+  return video.map(v =>
+    `<div id="tutorial-${nomorTutorial(v.no)}"><h3>Tutorial ${nomorTutorial(v.no)}: ${escapeHtml(v.judul)}</h3><p>${escapeHtml(v.isi)} ` +
+    `<a href="${escapeHtml(videoUrl(v.id))}" rel="noopener noreferrer">Tonton video: ${escapeHtml(v.judul)}</a></p></div>`).join('');
 }
 
 function renderSemanticBody(page, isiLama) {
@@ -166,6 +178,7 @@ function renderSemanticBody(page, isiLama) {
       if (Array.isArray(section.steps)) {
         parts.push(`<ol>${section.steps.map(s => `<li>${escapeHtml(s)}</li>`).join('')}</ol>`);
       }
+      parts.push(renderJalur(section.jalur), renderVideo(section.video));
       if (section.catatan) parts.push(`<p>${escapeHtml(section.catatan)}</p>`);
       parts.push(renderTabel(section.tabel), renderGambar(section.gambar), renderUnduhan(section.unduhan));
       if (Array.isArray(section.quoteBoxes)) {

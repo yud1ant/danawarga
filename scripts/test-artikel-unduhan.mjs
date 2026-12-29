@@ -45,6 +45,25 @@ kelas.slice(0, -1).forEach((r, i) => {
 });
 assert.deepEqual([jumlah(kelas.slice(0, -1), 1), jumlah(kelas.slice(0, -1), 2), saldo], kelas.at(-1).slice(1).map(rp));
 
+// Kas himpunan: saldo berjalan dan jumlahnya cocok dengan narasi (36 dari 40 orang x Rp25.000).
+const himpunan = getSeoPage('/aplikasi-iuran-kas-kelas-gratis').sections.find(s => s.tabel).tabel.rows;
+himpunan.slice(0, -1).forEach((r, i) => {
+  saldo = i ? saldo + rp(r[1]) - rp(r[2]) : rp(r[3]);
+  assert.equal(saldo, rp(r[3]), r[0]);
+});
+assert.deepEqual([jumlah(himpunan.slice(0, -1), 1), jumlah(himpunan.slice(0, -1), 2), saldo], himpunan.at(-1).slice(1).map(rp));
+assert.equal(rp(himpunan[1][1]), 36 * 25_000);
+
+// Kas & Bank: rumus selisih benar, dan tarik tunai tidak mengubah total.
+const [cocok, gerak] = getSeoPage('/cara-mencocokkan-kas-tunai-dan-bank').sections.filter(s => s.tabel).map(s => s.tabel.rows.map(r => r.slice(1).map(rp)));
+const [catat, pinjam, harus, tunai, bank, ada, beda] = cocok.map(r => r[0]);
+assert.deepEqual([catat - pinjam, tunai + bank, harus - ada], [harus, ada, beda]);
+const perubahan = [[0, 0], [300, 0], [0, 700], [1000, -1000], [-750, 0]];
+gerak.forEach(([t, b, total], i) => {
+  assert.equal(t + b, total);
+  if (i) assert.deepEqual([t - gerak[i - 1][0], b - gerak[i - 1][1]], perubahan[i]);
+});
+
 // Kas masjid: buku kas berjalan benar, dan laporan Jumat (1-7 Jan) cocok dengan buku kasnya.
 const masjid = getSeoPage('/aplikasi-kas-masjid-gratis').sections.filter(s => s.tabel).map(s => s.tabel.rows);
 saldo = rp(masjid[0][0][4]);

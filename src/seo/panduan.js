@@ -10,6 +10,7 @@ const KELOMPOK = [
     isi: [
       '/aplikasi-rt-gratis-proyek-sosial',
       '/apa-itu-danawarga',
+      '/tutorial-danawarga',
       '/danawarga-bukan-aplikasi-pinjol',
       '/aplikasi-iuran-warga-rt-yang-aman',
       '/download-aplikasi-rt',
@@ -45,6 +46,7 @@ const KELOMPOK = [
     judul: 'Kas, Laporan, dan Tugas Bendahara',
     isi: [
       '/tugas-bendahara-rt',
+      '/cara-mencocokkan-kas-tunai-dan-bank',
       '/contoh-laporan-pertanggungjawaban-bendahara-rt',
       '/contoh-berita-acara-serah-terima-bendahara-rt',
       '/contoh-laporan-kas-rt-bulanan',
@@ -77,6 +79,7 @@ const KELOMPOK = [
       '/aplikasi-kas-pkk-dasawisma',
       '/aplikasi-kas-paguyuban-gratis',
       '/buku-kas-karang-taruna',
+      '/aplikasi-iuran-kas-kelas-gratis',
       '/buku-kas-kelas',
       '/aplikasi-koperasi-simpan-pinjam-gratis',
     ],

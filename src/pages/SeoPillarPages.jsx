@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { BRAND_NAME, LOGO_SRC } from '../constants';
 import { getSeoPage, pageHref } from '../seo/seoCatalog';
 import { useSeoHead } from '../seo/useSeoHead';
-import { SeoComparisonTable, SeoFaqSection, SeoGambar, SeoSumber, SeoTldr, SeoUnduhan } from '../seo/SeoBlocks';
+import { TUTORIAL_PLAYLIST_URL } from '../lib/tutorial';
+import { SeoComparisonTable, SeoFaqSection, SeoGambar, SeoJalur, SeoSumber, SeoTldr, SeoUnduhan, SeoVideo } from '../seo/SeoBlocks';
 import { ArisanCalculator, WaMessageGenerator } from '../seo/SeoTools';
 import './SeoArticlePage.css';
 
@@ -71,9 +72,15 @@ function SeoPillarArticle({ path, primaryCta, secondaryCta, audience, topic }) {
             <Link to={primaryCta.to} className="seo-button seo-button-primary">
               {primaryCta.label}
             </Link>
-            <Link to={secondaryCta.to} className="seo-button seo-button-secondary">
-              {secondaryCta.label}
-            </Link>
+            {secondaryCta.href ? (
+              <a href={secondaryCta.href} target="_blank" rel="noopener noreferrer" className="seo-button seo-button-secondary">
+                {secondaryCta.label}
+              </a>
+            ) : (
+              <Link to={secondaryCta.to} className="seo-button seo-button-secondary">
+                {secondaryCta.label}
+              </Link>
+            )}
           </div>
         </section>
       </header>
@@ -119,6 +126,8 @@ function SeoPillarArticle({ path, primaryCta, secondaryCta, audience, topic }) {
                   {section.steps.map((item) => <li key={item}>{item}</li>)}
                 </ol>
               )}
+              <SeoJalur jalur={section.jalur} />
+              <SeoVideo video={section.video} />
               {section.catatan && <p>{section.catatan}</p>}
               <SeoComparisonTable table={section.tabel} />
               {section.gambar && <SeoGambar gambar={section.gambar} />}
@@ -137,9 +146,9 @@ function SeoPillarArticle({ path, primaryCta, secondaryCta, audience, topic }) {
 
           {!page.tanpaCta && (
             <section className="seo-cta-panel">
-              <h2>{page.ctaPanel?.judul || 'Siap Mencoba Aplikasi Iuran RT Gratis?'}</h2>
+              <h2>{page.ctaPanel?.judul || 'Siap Mencoba Aplikasi Iuran & Kas Gratis?'}</h2>
               <p>
-                {page.ctaPanel?.isi || 'Masuk dengan akun demo untuk mencoba pencatatan iuran warga, iuran bulanan, kas RT/RW, arisan, dan simpan pinjam dari HP Android, iPhone, maupun laptop.'}
+                {page.ctaPanel?.isi || 'Masuk dengan akun demo untuk mencoba pencatatan iuran, kas, arisan, simpan pinjam, dan laporan dari HP Android, iPhone, maupun laptop. Cocok untuk RT/RW, masjid, kelas, dan komunitas.'}
               </p>
               <div>
                 <Link to="/login" className="seo-button seo-button-primary">Coba Akun Demo</Link>
@@ -421,6 +430,18 @@ export function SeoTunggakanIuranPage() {
   );
 }
 
+export function SeoKasTunaiBankPage() {
+  return (
+    <SeoPillarArticle
+      path="/cara-mencocokkan-kas-tunai-dan-bank"
+      topic="Mencocokkan kas tunai dan saldo bank, mencari selisih kas"
+      audience="Bendahara RT/RW, masjid, kelas, dan komunitas"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/tugas-bendahara-rt/', label: 'Tugas Bendahara RT' }}
+    />
+  );
+}
+
 export function SeoTugasBendaharaPage() {
   return (
     <SeoPillarArticle
@@ -633,6 +654,30 @@ export function SeoKasKarangTarunaPage() {
       audience="Ketua, bendahara, dan panitia karang taruna"
       primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
       secondaryCta={{ to: '/contoh-laporan-kas-rt-bulanan/', label: 'Contoh Laporan Kas RT' }}
+    />
+  );
+}
+
+export function SeoTutorialPage() {
+  return (
+    <SeoPillarArticle
+      path="/tutorial-danawarga"
+      topic="Petunjuk penggunaan dan pengaturan aplikasi"
+      audience="Admin, bendahara, koordinator, dan warga"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ href: TUTORIAL_PLAYLIST_URL, label: 'Buka Playlist YouTube' }}
+    />
+  );
+}
+
+export function SeoIuranKelasPage() {
+  return (
+    <SeoPillarArticle
+      path="/aplikasi-iuran-kas-kelas-gratis"
+      topic="Iuran dan kas kelas, kas angkatan, himpunan mahasiswa, UKM & alumni"
+      audience="Bendahara kelas, pengurus himpunan & UKM, wali kelas"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/buku-kas-kelas/', label: 'Contoh Buku Kas Kelas' }}
     />
   );
 }

@@ -2,6 +2,7 @@ import { CONTACT_EMAIL } from '../lib/kontak.js';
 import { ARTIKEL_TAMU } from './artikelTamu.js';
 import { ARTIKEL_DATA_MASJID } from './artikelDataMasjid.js';
 import { ARTIKEL_VERIFIKASI } from './artikelVerifikasi.js';
+import { ARTIKEL_TUTORIAL } from './artikelTutorial.js';
 import { ARTIKEL_UNDUHAN, GAMBAR } from './artikelUnduhan.js';
 
 // Sumber tunggal metadata SEO, GEO, dan konten prerender untuk semua halaman publik DANAWARGA.
@@ -527,6 +528,7 @@ export const SEO_PAGES = [
       ],
     ],
     related: [
+      '/tutorial-danawarga',
       '/cara-pindah-catatan-manual-ke-digital',
       '/aplikasi-android-pencatatan-kas-iuran-laporan-rt',
       '/aplikasi-iuran-kas-rt-rw',
@@ -1340,6 +1342,7 @@ export const SEO_PAGES = [
     related: [
       '/buku-kas-karang-taruna',
       '/buku-kas-kelas',
+      '/aplikasi-iuran-kas-kelas-gratis',
       '/aplikasi-kas-pkk-dasawisma',
       '/aplikasi-iuran-anggota',
       '/aplikasi-arisan-gratis',
@@ -2326,7 +2329,7 @@ Terima kasih.
     description:
       'Apa saja tugas bendahara RT? Simak rincian tugas harian sampai tahunan, contoh pembukuan kas RT sederhana, dan panduan minggu pertama untuk bendahara baru.',
     datePublished: '2026-12-23',
-    dateModified: '2026-12-23',
+    dateModified: '2026-12-29',
     changefreq: 'weekly',
     priority: '0.9',
     eyebrow: 'Tugas Bendahara RT',
@@ -2427,6 +2430,7 @@ Terima kasih.
       isi: 'Coba dulu dengan akun demo. Datanya hanya contoh, jadi bebas dipakai belajar mencatat iuran dan pengeluaran.',
     },
     related: [
+      '/cara-mencocokkan-kas-tunai-dan-bank',
       '/mengelola-simpan-pinjam-warga-rt',
       '/contoh-kartu-iuran-rt',
       '/aplikasi-kas-rt-tanpa-warga-pakai-aplikasi',
@@ -2437,6 +2441,166 @@ Terima kasih.
       '/contoh-laporan-kas-rt-bulanan',
       '/aplikasi-bendahara-rt-rw-terlengkap',
       '/buku-kas-rt-excel',
+    ],
+  },
+  {
+    path: '/cara-mencocokkan-kas-tunai-dan-bank',
+    group: 'Panduan',
+    type: 'article',
+    title: 'Cara Mencocokkan Kas Tunai dan Saldo Bank Bendahara',
+    shortTitle: 'Mencocokkan Kas Tunai & Bank',
+    description:
+      'Uang kas tidak sama dengan catatan? Ini cara bendahara mencocokkan kas tunai dan saldo bank, mencari penyebab selisih, dan mencatat biaya admin bank.',
+    datePublished: '2026-12-29',
+    dateModified: '2026-12-29',
+    changefreq: 'weekly',
+    priority: '0.8',
+    eyebrow: 'Kas & Bank',
+    tldr:
+      'Hitung uang tunai di tangan, lihat saldo rekening, lalu jumlahkan. Hasilnya dibandingkan dengan saldo kas di catatan setelah dikurangi uang yang sedang dipinjam anggota. Kalau berbeda, biasanya ada biaya bank, bunga, atau transaksi yang belum dicatat. Di DANAWARGA, posisi uang tunai dan bank bisa dipantau lewat fitur Kas & Bank.',
+    sections: [
+      {
+        heading: 'Kenapa Uang Kas Tidak Sama dengan Catatan?',
+        paragraphs: [
+          'Uang kas komunitas jarang berada di satu tempat. Sebagian dipegang bendahara, sebagian di rekening, dan kadang ada yang sedang dipinjam anggota. Karena itu saldo di buku tidak akan sama dengan isi dompet kas saja atau isi rekening saja.',
+          'Kalau semua tempat sudah dijumlahkan dan masih berbeda, penyebabnya biasanya salah satu dari ini:',
+        ],
+        bullets: [
+          'Biaya administrasi bulanan, biaya transfer, atau pajak bunga yang dipotong bank.',
+          'Bunga bank yang masuk ke rekening tetapi belum dicatat.',
+          'Belanja kecil yang lupa ditulis karena notanya terselip.',
+          'Iuran yang sudah diterima tetapi belum dicatat, atau tercatat dua kali.',
+          'Bendahara menalangi belanja dengan uang pribadi dan belum diganti.',
+        ],
+      },
+      {
+        heading: 'Rumus Mencocokkan Kas Tunai dan Bank',
+        paragraphs: [
+          'Uang tunai + saldo rekening = saldo kas tercatat − uang yang sedang dipinjam anggota.',
+          'Contohnya, catatan kas RT menunjukkan Rp12.500.000 dan ada pinjaman anggota yang belum kembali sebesar Rp4.000.000.',
+        ],
+        tabel: {
+          caption: 'Contoh mencocokkan kas (nominal hanya contoh)',
+          headers: ['Yang dihitung', 'Jumlah'],
+          polos: true,
+          rows: [
+            ['Saldo kas tercatat', 'Rp12.500.000'],
+            ['Sedang dipinjam anggota', 'Rp4.000.000'],
+            ['Uang yang seharusnya ada', 'Rp8.500.000'],
+            ['Uang tunai di bendahara', 'Rp1.200.000'],
+            ['Saldo rekening', 'Rp7.285.000'],
+            ['Uang yang benar-benar ada', 'Rp8.485.000'],
+            ['Selisih (kurang)', 'Rp15.000'],
+          ],
+        },
+        catatan: 'Pada tabel ini uangnya kurang Rp15.000. Setelah mutasi rekening diperiksa, itu ternyata biaya administrasi bank. Begitu dicatat sebagai pengeluaran, catatan dan uangnya kembali cocok.',
+      },
+      {
+        heading: 'Langkah Mencocokkan Kas Setiap Bulan',
+        steps: [
+          'Catat dulu semua transaksi yang belum masuk buku atau aplikasi.',
+          'Hitung uang tunai per pecahan. Kalau bisa, ditemani satu pengurus lain.',
+          'Buka mutasi rekening pada hari yang sama, lalu catat saldonya.',
+          'Jumlahkan tunai dan rekening, lalu bandingkan dengan uang yang seharusnya ada.',
+          'Kalau ada selisih, periksa mutasi dan nota satu per satu dari tanggal pencocokan terakhir.',
+          'Catat penyebabnya sebagai pengeluaran atau pemasukan. Jangan mengubah saldo supaya terlihat cocok.',
+          'Kalau penyebabnya belum ketemu, tulis selisihnya apa adanya dan sampaikan kepada pengurus lain.',
+        ],
+      },
+      {
+        heading: 'Tarik Tunai dari Bank Bukan Pengeluaran',
+        paragraphs: [
+          'Ini kekeliruan yang sering terjadi. Saat bendahara menarik Rp1.000.000 dari rekening, uang kasnya tidak berkurang. Uangnya hanya pindah dari bank ke tangan bendahara. Pengeluaran baru terjadi ketika uang itu dibelanjakan.',
+        ],
+        tabel: {
+          caption: 'Contoh pergerakan uang (dalam ribu rupiah)',
+          ringkas: true,
+          headers: ['Kejadian', 'Tunai', 'Bank', 'Total'],
+          polos: true,
+          rows: [
+            ['Awal', '500', '8.000', '8.500'],
+            ['Iuran tunai 300', '800', '8.000', '8.800'],
+            ['Iuran transfer 700', '800', '8.700', '9.500'],
+            ['Tarik 1.000', '1.800', '7.700', '9.500'],
+            ['Belanja tunai 750', '1.050', '7.700', '8.750'],
+          ],
+        },
+        catatan: 'Perhatikan baris Tarik 1.000 pada tabel ini: tunai bertambah, bank berkurang, dan totalnya tetap.',
+      },
+      {
+        heading: 'Fitur Kas & Bank di DANAWARGA',
+        paragraphs: [
+          'Kas & Bank menampilkan berapa uang yang tunai di bendahara dan berapa yang di rekening, langsung di Dashboard. Fitur ini hanya terlihat oleh admin dan bendahara, dan mati sampai dinyalakan sendiri.',
+        ],
+        daftarFitur: true,
+        bullets: [
+          'Isi awal: tulis uang tunai dan saldo rekening saat ini. Setelah itu angkanya mengikuti transaksi yang dicatat.',
+          'Sumber uang jelas: saat mencatat uang, pengurus wajib memilih tunai atau transfer. Laporan transfer warga yang disetujui masuk ke bank.',
+          'Pindah uang: catat tarik tunai atau setor ke bank tanpa mengubah saldo dompet.',
+          'Tidak bisa melebihi catatan: pengeluaran tunai Rp750.000 ditolak kalau tunai yang tercatat hanya Rp500.000.',
+          'Cocokkan: isi hasil hitungan, lalu selisihnya langsung terlihat.',
+          'Catat selisih: pilih biaya bank, bunga bank, atau transaksi yang belum dicatat, lalu pilih dompetnya.',
+        ],
+      },
+      {
+        heading: 'Cara Memakai Kas & Bank',
+        steps: [
+          'Masuk sebagai admin, buka Setting, nyalakan Kas & Bank, lalu simpan.',
+          'Buka Dashboard dan ketuk Isi tunai dan bank.',
+          'Catat uang masuk dan keluar seperti biasa sambil memilih tunai atau transfer.',
+          'Setiap menarik atau menyetor uang, ketuk Pindah uang.',
+          'Sebulan sekali, ketuk Cocokkan dan isi hasil hitungan terbaru.',
+        ],
+        catatan: 'DANAWARGA tidak terhubung ke rekening bank. Saldo rekening diisi sendiri oleh bendahara saat mencocokkan.',
+      },
+      {
+        heading: 'Kebiasaan yang Mencegah Selisih',
+        bullets: [
+          'Catat uang pada hari yang sama, termasuk belanja kecil.',
+          'Pisahkan uang kas dari uang pribadi.',
+          'Pegang uang tunai secukupnya, sisanya simpan di rekening yang disepakati.',
+          'Foto nota sebelum disimpan.',
+          'Cocokkan sebelum laporan bulanan dibagikan dan sebelum bendahara berganti.',
+        ],
+      },
+    ],
+    faqs: [
+      [
+        'Kenapa saldo rekening berbeda dengan saldo buku kas?',
+        'Karena sebagian uang kas mungkin masih tunai atau sedang dipinjam. Jumlahkan dulu semuanya. Kalau masih berbeda, periksa biaya administrasi bank, bunga, dan transaksi yang belum dicatat.',
+      ],
+      [
+        'Biaya administrasi bank dicatat sebagai apa?',
+        'Sebagai pengeluaran kas. Tulis keterangannya, misalnya biaya administrasi bank Desember, dan ambil dari dompet yang disepakati pengurus.',
+      ],
+      [
+        'Apakah tarik tunai dari rekening termasuk pengeluaran?',
+        'Tidak. Uangnya hanya pindah tempat. Yang dicatat sebagai pengeluaran adalah belanjanya, dan biaya tarik tunai kalau ada.',
+      ],
+      [
+        'Seberapa sering kas perlu dicocokkan?',
+        'Minimal sebulan sekali, sebelum laporan dibagikan. Kalau transaksinya banyak, misalnya saat ada acara besar, cocokkan setiap minggu.',
+      ],
+      [
+        'Bagaimana kalau selisihnya tidak ketemu?',
+        'Tulis jumlah selisihnya dan sampaikan kepada pengurus. Jangan menambah transaksi karangan supaya cocok. Selisih yang ditulis apa adanya lebih mudah ditelusuri di kemudian hari.',
+      ],
+      [
+        'Apakah fitur Kas & Bank mengubah saldo kas?',
+        'Tidak. Mengisi angka awal, memindahkan uang, dan mencocokkan tidak mengubah saldo dompet. Saldo baru berubah kalau bendahara mencatat selisihnya sebagai pengeluaran atau pemasukan.',
+      ],
+    ],
+    ctaPanel: {
+      judul: 'Ingin Tahu Uang Kas Ada di Mana?',
+      isi: 'DANAWARGA gratis untuk RT/RW, masjid, kelas, dan komunitas lain. Coba dulu dengan akun demo yang isinya hanya data contoh.',
+    },
+    related: [
+      '/tugas-bendahara-rt',
+      '/contoh-laporan-kas-rt-bulanan',
+      '/contoh-laporan-pertanggungjawaban-bendahara-rt',
+      '/contoh-berita-acara-serah-terima-bendahara-rt',
+      '/buku-kas-rt-excel',
+      '/mengelola-simpan-pinjam-warga-rt',
     ],
   },
   {
@@ -3533,7 +3697,7 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
     description:
       'Aplikasi iuran anggota online gratis (Rp 0, tanpa MDR & tanpa batas anggota). Kelola iuran bulanan, arisan, PKK, kelas, paguyuban & laporan PDF QR.',
     datePublished: DEFAULT_DATE_MODIFIED,
-    dateModified: '2026-12-28',
+    dateModified: '2026-12-29',
     changefreq: 'weekly',
     priority: '0.9',
     eyebrow: 'Aplikasi Iuran Anggota Gratis',
@@ -3625,12 +3789,166 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
       ],
     ],
     related: [
+      '/aplikasi-iuran-kas-kelas-gratis',
       '/danaku-aplikasi-catatan-keuangan-pribadi',
       '/aplikasi-manajemen-iuran-warga',
       '/aplikasi-iuran-bulanan-warga',
       '/aplikasi-kas-paguyuban-gratis',
       '/aplikasi-arisan-gratis',
       '/aplikasi-iuran-kas-rt-rw',
+      '/download-aplikasi-rt',
+    ],
+  },
+  {
+    path: '/aplikasi-iuran-kas-kelas-gratis',
+    group: 'Panduan',
+    type: 'article',
+    title: 'Aplikasi Iuran & Kas Kelas Gratis untuk Sekolah dan Kampus',
+    shortTitle: 'Aplikasi Iuran & Kas Kelas Gratis',
+    description:
+      'Aplikasi iuran dan kas kelas gratis untuk sekolah dan kampus. Catat kas kelas, angkatan, himpunan, dan UKM: siapa yang sudah bayar, saldo, dan laporan PDF.',
+    datePublished: '2026-12-29',
+    dateModified: '2026-12-29',
+    changefreq: 'weekly',
+    priority: '0.8',
+    eyebrow: 'Kas Kelas, Angkatan & Himpunan',
+    tldr:
+      'DANAWARGA bisa dipakai sebagai aplikasi iuran dan kas kelas gratis untuk sekolah dan kampus. Bendahara mencatat iuran, melihat siapa yang belum bayar, dan membagikan laporan kas dari HP. Iurannya dihitung per bulan, jadi kas mingguan perlu disesuaikan dengan cara di bawah. Aplikasi ini untuk kas kesepakatan bersama, bukan untuk SPP atau pungutan sekolah.',
+    sections: [
+      {
+        heading: 'Cocok untuk Kas Apa Saja?',
+        bullets: [
+          'Kas kelas SMP dan SMA/SMK, didampingi wali kelas atau orang tua.',
+          'Kas kelas atau kas angkatan mahasiswa.',
+          'Iuran himpunan mahasiswa, UKM, dan organisasi kampus.',
+          'Kas ekstrakurikuler atau OSIS, sesuai aturan sekolah.',
+          'Kas alumni untuk reuni dan kegiatan sosial.',
+        ],
+      },
+      {
+        heading: 'Yang Bisa Dilakukan Bendahara dan Anggota',
+        bullets: [
+          'Bendahara mencatat pembayaran tunai, dan anggota bisa mengirim foto bukti transfer atau QRIS untuk diperiksa bendahara.',
+          'Menu Tunggakan menunjukkan siapa yang belum bayar dan untuk bulan apa.',
+          'Pengeluaran bisa dilampiri foto nota, misalnya fotokopi atau konsumsi rapat.',
+          'Dana bisa dipisah per dompet, misalnya Kas Umum dan Dana Acara.',
+          'Anggota yang punya akun bisa melihat status iurannya sendiri.',
+          'Laporan kas bisa diunduh sebagai PDF, lalu dibagikan ke grup.',
+        ],
+      },
+      {
+        heading: 'Cara Membuat Iuran dan Kas Kelas di DANAWARGA',
+        steps: [
+          'Sepakati dulu besar iuran, penggunaannya, dan siapa bendaharanya.',
+          'Buka danawarga.id, ketuk Masuk, lalu Daftarkan Komunitas Baru.',
+          'Pilih jenis Lainnya, isi nama kelas atau himpunan, lalu pilih Ya, pakai iuran.',
+          'Pada Sebutan Anggota, pilih Anggota.',
+          'Setelah masuk, buka Setting lalu Iuran bulanan. Isi nama iuran, nominal, dan bulan mulai ditagih.',
+          'Masukkan anggota lewat tautan undangan WhatsApp, import dari Excel/CSV, atau catat satu per satu.',
+          'Catat setiap uang masuk dan keluar, lalu bagikan laporannya setiap akhir bulan.',
+        ],
+      },
+      {
+        heading: 'Kalau Kas Kelasnya Mingguan',
+        paragraphs: [
+          'Iuran di DANAWARGA dihitung per bulan. Kalau kelas Anda menagih setiap minggu, pilih salah satu cara ini.',
+        ],
+        bullets: [
+          'Jadikan bulanan: kas Rp5.000 per minggu ditulis sebagai iuran Rp20.000 per bulan untuk empat minggu. Anggota membayar sekali sebulan.',
+          'Tetap mingguan: tulis setoran tiap siswa di Excel, lalu catat total minggu itu sebagai uang masuk di DANAWARGA. Dengan cara ini status bayar tiap siswa ada di Excel, bukan di aplikasi.',
+        ],
+        unduhan: {
+          judul: 'Unduh Buku Kas Kelas (Excel)',
+          isi: 'Berisi daftar setoran mingguan untuk 40 siswa dan buku kas satu bulan. Gratis.',
+          berkas: [{ path: '/unduhan/buku-kas-kelas.xlsx', label: 'Unduh Excel (.xlsx)' }],
+        },
+      },
+      {
+        heading: 'Contoh Laporan Kas Himpunan Mahasiswa',
+        paragraphs: [
+          'Misalnya himpunan beranggotakan 40 orang dengan iuran Rp25.000 per bulan. Bulan ini 36 orang sudah membayar, dan ada dana kegiatan untuk seminar.',
+        ],
+        tabel: {
+          caption: 'Contoh laporan kas himpunan sebulan (nama kegiatan dan nominal hanya contoh)',
+          headers: ['Uraian', 'Masuk', 'Keluar', 'Saldo'],
+          polos: true,
+          rows: [
+            ['Saldo awal', '', '', 'Rp500.000'],
+            ['Iuran 36 anggota', 'Rp900.000', '', 'Rp1.400.000'],
+            ['Dana kegiatan seminar', 'Rp2.000.000', '', 'Rp3.400.000'],
+            ['Konsumsi rapat', '', 'Rp150.000', 'Rp3.250.000'],
+            ['Biaya seminar', '', 'Rp1.750.000', 'Rp1.500.000'],
+            ['Jumlah sebulan', 'Rp2.900.000', 'Rp1.900.000', 'Rp1.500.000'],
+          ],
+        },
+        catatan: 'Empat anggota belum membayar, jadi masih ada Rp100.000 yang perlu diingatkan.',
+      },
+      {
+        heading: 'Bedakan Kas Bersama dengan Pungutan Sekolah',
+        paragraphs: [
+          'Kas kelas sebaiknya lahir dari kesepakatan, ringan, dan tidak memberatkan siapa pun. Teman atau orang tua yang kesulitan perlu diberi kelonggaran tanpa dipermalukan.',
+          'Untuk iuran yang melibatkan orang tua murid, bicarakan dulu dengan wali kelas dan komite, lalu ikuti aturan sekolah serta dinas pendidikan setempat. DANAWARGA hanya alat pencatatan dan bukan sistem pembayaran SPP.',
+        ],
+      },
+      {
+        heading: 'Serah Terima Bendahara Tiap Tahun',
+        paragraphs: [
+          'Pengurus kelas dan himpunan biasanya berganti setiap tahun. Supaya catatannya tidak hilang, lakukan ini sebelum pengurus lama selesai.',
+        ],
+        steps: [
+          'Cocokkan saldo di aplikasi dengan uang tunai dan saldo rekening.',
+          'Unduh laporan terakhir, lalu bagikan kepada anggota.',
+          'Buka Setting, pilih Pengurus, lalu tambahkan atau serahkan admin kepada pengurus baru.',
+          'Serahkan uang dan nota fisik dengan disaksikan anggota lain.',
+        ],
+      },
+    ],
+    comparisonTable: {
+      caption: 'Pilih Excel, Grup WhatsApp, atau DANAWARGA?',
+      headers: ['Kebutuhan', 'Buku / Excel', 'Grup WhatsApp', 'DANAWARGA'],
+      polos: true,
+      rows: [
+        ['Kas mingguan per siswa', 'Paling cocok', 'Mudah tercecer', 'Dicatat sebagai total mingguan'],
+        ['Iuran bulanan per anggota', 'Bisa, diisi manual', 'Mudah tercecer', 'Status lunas dan tunggakan otomatis'],
+        ['Anggota mengecek sendiri', 'Perlu dibagikan', 'Perlu mencari pesan lama', 'Lewat akun masing-masing'],
+        ['Foto nota dan bukti transfer', 'Disimpan terpisah', 'Bercampur dengan obrolan', 'Menempel di transaksinya'],
+        ['Ganti bendahara', 'Pindah berkas', 'Pesan lama bisa hilang', 'Admin diserahkan, catatan tetap ada'],
+      ],
+    },
+    faqs: [
+      [
+        'Apakah aplikasi iuran dan kas kelas ini benar-benar gratis?',
+        'Ya. DANAWARGA adalah proyek sosial dan 100% gratis, tanpa biaya langganan dan tanpa batas jumlah anggota.',
+      ],
+      [
+        'Apakah bisa dipakai untuk membayar SPP atau uang kuliah?',
+        'Tidak. DANAWARGA untuk mencatat kas bersama, misalnya kas kelas, angkatan, atau himpunan. SPP dan uang kuliah tetap dibayar lewat cara resmi sekolah atau kampus.',
+      ],
+      [
+        'Apakah semua anggota harus memasang aplikasi?',
+        'Tidak. Bendahara bisa mencatat pembayaran atas nama anggota. Anggota yang ingin memeriksa sendiri dapat membuka danawarga.id dari browser HP atau laptop.',
+      ],
+      [
+        'Uang kasnya disimpan di mana?',
+        'Tetap di tangan bendahara atau rekening yang disepakati. DANAWARGA tidak menampung uang. Transfer dan QRIS diperiksa bendahara sebelum disetujui.',
+        BACA_VERIFIKASI,
+      ],
+      [
+        'Bisakah satu orang mengelola kas kelas dan himpunan sekaligus?',
+        'Bisa. Satu akun dapat dipakai untuk beberapa komunitas, dan catatan setiap komunitas tetap terpisah.',
+      ],
+      [
+        'Bagaimana kalau kelas kami hanya butuh catatan mingguan sederhana?',
+        'Berkas Excel sering kali sudah cukup. Contoh dan cara mengisinya tersedia gratis.',
+        { path: '/buku-kas-kelas', label: 'Lihat contoh buku kas kelas' },
+      ],
+    ],
+    related: [
+      '/buku-kas-kelas',
+      '/aplikasi-iuran-anggota',
+      '/aplikasi-kas-paguyuban-gratis',
+      '/buku-kas-karang-taruna',
+      '/perlukah-verifikasi-pembayaran-iuran-rt-otomatis',
       '/download-aplikasi-rt',
     ],
   },
@@ -4503,6 +4821,7 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
   ...ARTIKEL_TAMU,
   ...ARTIKEL_VERIFIKASI,
   ...ARTIKEL_DATA_MASJID,
+  ...ARTIKEL_TUTORIAL,
 ];
 
 export const SEO_PAGE_MAP = Object.fromEntries(SEO_PAGES.map(page => [page.path, page]));

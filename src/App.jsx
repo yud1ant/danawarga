@@ -70,12 +70,15 @@ const SeoInventarisRtPage = lazy(() => import('./pages/SeoPillarPages').then(m =
 const SeoLpjBendaharaPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoLpjBendaharaPage })));
 const SeoSerahTerimaBendaharaPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoSerahTerimaBendaharaPage })));
 const SeoTunggakanIuranPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoTunggakanIuranPage })));
+const SeoKasTunaiBankPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoKasTunaiBankPage })));
 const SeoTugasBendaharaPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoTugasBendaharaPage })));
 const SeoKasPkkPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoKasPkkPage })));
 const SeoKartuIuranPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoKartuIuranPage })));
 const SeoSuratEdaranIuranPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoSuratEdaranIuranPage })));
 const SeoIuranPungliPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoIuranPungliPage })));
 const SeoKasKarangTarunaPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoKasKarangTarunaPage })));
+const SeoTutorialPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoTutorialPage })));
+const SeoIuranKelasPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoIuranKelasPage })));
 const SeoKasKelasPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoKasKelasPage })));
 const SeoBungaSimpanPinjamPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoBungaSimpanPinjamPage })));
 const SeoDanakuPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoDanakuPage })));
@@ -307,11 +310,14 @@ export default function App() {
         <Route path="/contoh-laporan-pertanggungjawaban-bendahara-rt" element={<SeoLpjBendaharaPage />} />
         <Route path="/contoh-berita-acara-serah-terima-bendahara-rt" element={<SeoSerahTerimaBendaharaPage />} />
         <Route path="/cara-mengatasi-warga-menunggak-iuran-rt" element={<SeoTunggakanIuranPage />} />
+        <Route path="/cara-mencocokkan-kas-tunai-dan-bank" element={<SeoKasTunaiBankPage />} />
         <Route path="/tugas-bendahara-rt" element={<SeoTugasBendaharaPage />} />
         <Route path="/contoh-kartu-iuran-rt" element={<SeoKartuIuranPage />} />
         <Route path="/contoh-surat-edaran-iuran-rt" element={<SeoSuratEdaranIuranPage />} />
         <Route path="/iuran-rt-wajib-atau-pungli" element={<SeoIuranPungliPage />} />
         <Route path="/buku-kas-karang-taruna" element={<SeoKasKarangTarunaPage />} />
+        <Route path="/tutorial-danawarga" element={<SeoTutorialPage />} />
+        <Route path="/aplikasi-iuran-kas-kelas-gratis" element={<SeoIuranKelasPage />} />
         <Route path="/buku-kas-kelas" element={<SeoKasKelasPage />} />
         <Route path="/aplikasi-kas-pkk-dasawisma" element={<SeoKasPkkPage />} />
         <Route path="/contoh-perhitungan-bunga-simpan-pinjam-rt" element={<SeoBungaSimpanPinjamPage />} />

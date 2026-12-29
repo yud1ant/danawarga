@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { nomorTutorial, videoUrl } from './artikelTutorial.js';
 
 export function SeoTldr({ text, label = 'Jawaban Singkat' }) {
   if (!text) return null;
@@ -42,6 +43,40 @@ export function SeoGambar({ gambar = [] }) {
   ));
 }
 
+// Urutan tonton per peran: nomornya melompat ke video di halaman yang sama.
+export function SeoJalur({ jalur = [] }) {
+  if (!jalur.length) return null;
+  return (
+    <ul className="seo-jalur">
+      {jalur.map((j) => (
+        <li key={j.untuk}>
+          <strong>{j.untuk}</strong>
+          <span>
+            {j.nomor.map((no) => (
+              <a key={no} href={`#tutorial-${nomorTutorial(no)}`} aria-label={`Tutorial ${nomorTutorial(no)}`}>{nomorTutorial(no)}</a>
+            ))}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function SeoVideo({ video = [] }) {
+  if (!video.length) return null;
+  return (
+    <ul className="seo-video-list">
+      {video.map((v) => (
+        <li key={v.id} id={`tutorial-${nomorTutorial(v.no)}`}>
+          <h3><span>{nomorTutorial(v.no)}</span> {v.judul}</h3>
+          <p>{v.isi}</p>
+          <a href={videoUrl(v.id)} target="_blank" rel="noopener noreferrer" aria-label={`Tonton video: ${v.judul}`}>▶ Tonton video</a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function SeoSumber({ sumber = [], catatan }) {
   if (!sumber.length && !catatan) return null;
   return (
@@ -65,7 +100,7 @@ export function SeoComparisonTable({ table }) {
     <div className="seo-table-card">
       {table.caption && <div className="seo-table-caption">{table.caption}</div>}
       <div className="seo-table-wrap">
-        <table className={`seo-comparison-table${table.polos ? ' seo-table-polos' : ''}${table.headers.length === 2 ? ' seo-table-dua' : ''}`}>
+        <table className={`seo-comparison-table${table.polos ? ' seo-table-polos' : ''}${table.headers.length === 2 ? ' seo-table-dua' : ''}${table.ringkas ? ' seo-table-ringkas' : ''}`}>
           <thead>
             <tr>
               {table.headers.map((header) => (

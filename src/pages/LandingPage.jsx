@@ -946,7 +946,7 @@ export default function LandingPage() {
             ))}
           </div>
           <div className="dw-panduan-link">
-            Butuh contoh laporan, naskah, atau cara mencatat? <Link to="/panduan/">Lihat semua panduan</Link>
+            Butuh contoh laporan, naskah, atau cara mencatat? <Link to="/panduan/">Lihat semua panduan</Link> atau <Link to="/tutorial-danawarga/">petunjuk penggunaan</Link>
           </div>
         </div>
       </section>
