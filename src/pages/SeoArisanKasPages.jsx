@@ -43,6 +43,7 @@ const articles = {
           'DANAWARGA menyediakan animasi kocokan serta pencatatan hasil pemenang. Pengurus dapat mengatur jumlah pemenang per kocokan sesuai aturan kelompok, termasuk jika satu periode memiliki dua pemenang.',
           'Jika kelompok menerapkan aturan wajib hadir, tersedia tindakan kocok ulang saat calon pemenang tidak hadir. Hasil yang disahkan menjadi riwayat arisan. Mode simulasi dapat digunakan untuk mencoba kocokan tanpa menyimpan hasil sebagai pemenang sebenarnya.',
         ],
+        tautan: ['Belum punya akun dan hanya perlu mengocok nama? Pakai alat', '/aplikasi-kocok-arisan-online/', 'Kocok Arisan Online', 'gratis, langsung di browser dan tanpa login.'],
       },
       {
         heading: 'Pemenang Sudah Ada, Pencairan Tetap Perlu Dicatat',
@@ -70,6 +71,8 @@ const articles = {
     ctaTitle: 'Biar Pengurus Tidak Sibuk Mencari Catatan',
     ctaText: 'Kenali fitur arisan DANAWARGA dan lihat bagaimana pencatatan peserta, setoran, kocokan, serta pencairan dapat dikelola bersama fitur keuangan komunitas lainnya.',
     related: [
+      ['/aplikasi-kocok-arisan-online/', 'Kocok Arisan Online'],
+      ['/panduan/arisan-pkk/', 'Panduan Arisan PKK'],
       ['/aplikasi-iuran-anggota/', 'Aplikasi Iuran Anggota Gratis'],
       ['/buku-kas-rt-excel/', 'Masih Pakai Buku Kas RT Excel?'],
       ['/aplikasi-iuran-kas-rt-rw/', 'Aplikasi Iuran dan Kas RT RW'],
@@ -117,6 +120,7 @@ function SeoGuide({ article }) {
             <section key={section.heading}>
               <h2>{section.heading}</h2>
               {section.paragraphs?.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
+              {section.tautan && <p>{section.tautan[0]} <Link to={section.tautan[1]} className="seo-tautan">{section.tautan[2]}</Link> {section.tautan[3]}</p>}
               {section.bullets && <ul>{section.bullets.map(item => <li key={item}>{item}</li>)}</ul>}
               {section.steps && <ol>{section.steps.map(item => <li key={item}>{item}</li>)}</ol>}
             </section>

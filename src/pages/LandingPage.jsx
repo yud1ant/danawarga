@@ -1160,6 +1160,7 @@ export default function LandingPage() {
                 </a>
               </div>
             </div>
+            <a href="https://produk.co/danawarga?ref=badge" target="_blank"><img src="https://produk.co/badge/danawarga.svg?theme=auto" alt="DANAWARGA di Produk.co" width="220" height="54" /></a>
           </div>
         </div>
       </footer>

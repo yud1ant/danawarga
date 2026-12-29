@@ -78,6 +78,7 @@ const SeoSuratEdaranIuranPage = lazy(() => import('./pages/SeoPillarPages').then
 const SeoIuranPungliPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoIuranPungliPage })));
 const SeoKasKarangTarunaPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoKasKarangTarunaPage })));
 const SeoTutorialPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoTutorialPage })));
+const SeoArisanPkkPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoArisanPkkPage })));
 const SeoPanduanIplPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoPanduanIplPage })));
 const SeoIuranKelasPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoIuranKelasPage })));
 const SeoKasKelasPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoKasKelasPage })));
@@ -327,6 +328,7 @@ export default function App() {
         <Route path="/aplikasi-rt-gratis-proyek-sosial" element={<SeoProyekSosialPage />} />
         <Route path="/kebijakan-privasi" element={<KebijakanPrivasiPage />} />
         <Route path="/panduan" element={<PanduanPage />} />
+        <Route path="/panduan/arisan-pkk" element={<SeoArisanPkkPage />} />
         <Route path="/panduan/ipl-perumahan" element={<SeoPanduanIplPage />} />
         <Route path="/cara-pindah-catatan-manual-ke-digital" element={<SeoPindahDigitalPage />} />
         <Route path="/mengelola-simpan-pinjam-warga-rt" element={<SeoKelolaSimpanPinjamPage />} />

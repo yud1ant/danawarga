@@ -108,4 +108,15 @@ for (const [path, html] of isi) {
   const kata = html.replace(/<[^>]+>/g, ' ').trim().split(/\s+/).length;
   assert.ok(kata > 250, `${path} hanya ${kata} kata`);
 }
+// Arisan PKK: hitungan slot cocok, dan jam pada susunan acara bersambung selama 90 menit.
+const pkk = getSeoPage('/panduan/arisan-pkk');
+const [, arisan, acara] = pkk.sections.filter(s => s.tabel).map(s => s.tabel.rows);
+const [setor, pot, terima, lama] = arisan.map(r => r.slice(1).map(x => rp(x)));
+[1, 2].forEach((menang, i) => assert.deepEqual([setor[i] * 26, pot[i] / menang, 26 / menang], [pot[i], terima[i], lama[i]]));
+const jam = acara.map(r => r[0].split(' - ').map(x => Number(x.slice(0, 2)) * 60 + Number(x.slice(3))));
+jam.slice(1).forEach((j, i) => assert.equal(j[0], jam[i][1], acara[i + 1][1]));
+assert.equal(jam.at(-1)[1] - jam[0][0], 90);
+for (const s of pkk.sections.filter(s => s.tautan)) assert.ok(getSeoPage(s.tautan[1]), s.tautan[1]);
+assert.ok(pkk.sections.some(s => s.tautan?.[1] === '/aplikasi-kocok-arisan-online'));
+
 console.log(`OK: ${ARTIKEL_UNDUHAN.length} artikel baru, ${berkas} tautan unduhan, ${isi.size} halaman lama terbaca penuh`);

@@ -3,6 +3,7 @@ import { ARTIKEL_TAMU } from './artikelTamu.js';
 import { ARTIKEL_DATA_MASJID } from './artikelDataMasjid.js';
 import { ARTIKEL_VERIFIKASI } from './artikelVerifikasi.js';
 import { ARTIKEL_IPL } from './artikelIpl.js';
+import { ARTIKEL_ARISAN_PKK } from './artikelArisanPkk.js';
 import { ARTIKEL_TUTORIAL } from './artikelTutorial.js';
 import { ARTIKEL_UNDUHAN, GAMBAR } from './artikelUnduhan.js';
 
@@ -950,7 +951,7 @@ export const SEO_PAGES = [
     h1: 'Kocok Arisan Online Gratis, Tanpa Aplikasi, Tanpa Login',
     shortTitle: 'Kocok Arisan Online',
     description:
-      'Kocok arisan online gratis langsung di HP, tanpa aplikasi dan tanpa login. Tempel nama peserta, pilih botol atau roda putar (spin), lalu bagikan hasilnya ke WhatsApp.',
+      'Kocok arisan online gratis di HP, tanpa aplikasi dan tanpa login. Tulis nama peserta, pilih botol atau roda spin, lalu kirim hasilnya ke WhatsApp.',
     datePublished: DEFAULT_DATE_MODIFIED,
     dateModified: '2026-12-29',
     changefreq: 'weekly',
@@ -1042,8 +1043,8 @@ export const SEO_PAGES = [
         'Bisa. Setelah pemenang pertama muncul, tekan Kocok berikutnya. Nama yang sudah menang tidak ikut lagi.',
       ],
       [
-        'Bagaimana kalau ingin setoran arisan ikut tercatat?',
-        'Pakai fitur arisan di aplikasi DANAWARGA. Peserta, setoran, kocokan, dan pencairan tercatat dalam satu tempat, dan tetap gratis.',
+        'Adakah aplikasi kocok arisan yang sekaligus mencatat setoran?',
+        'Ada. Untuk sekadar mengocok, alat spin arisan online di halaman ini sudah cukup. Kalau Anda mencari aplikasi kocok arisan yang juga mencatat peserta, setoran, dan pencairan, pakai fitur arisan di DANAWARGA. Keduanya gratis.',
         { path: '/aplikasi-arisan-gratis', label: 'Lihat aplikasi arisan gratis' },
       ],
     ],
@@ -1053,6 +1054,7 @@ export const SEO_PAGES = [
     },
     related: [
       '/aplikasi-arisan-gratis',
+      '/panduan/arisan-pkk',
       '/aplikasi-iuran-kas-rt-rw',
       '/aplikasi-simpan-pinjam-warga',
       '/download-aplikasi-rt',
@@ -2660,7 +2662,7 @@ Terima kasih.
     description:
       'Aplikasi kas PKK dan dasawisma gratis: catat iuran anggota, setoran tiap dasawisma, arisan, tabungan, dan laporan PDF langsung dari HP.',
     datePublished: '2026-12-23',
-    dateModified: '2026-12-23',
+    dateModified: '2026-12-29',
     changefreq: 'weekly',
     priority: '0.9',
     eyebrow: 'Kas PKK & Dasawisma',
@@ -2754,6 +2756,7 @@ Terima kasih.
       isi: 'Masuk dengan akun demo untuk melihat iuran, arisan, dan laporannya. Bisa dibuka dari HP Android, iPhone, maupun laptop.',
     },
     related: [
+      '/panduan/arisan-pkk',
       '/aplikasi-rt-gratis-proyek-sosial',
       '/aplikasi-kas-paguyuban-gratis',
       '/aplikasi-iuran-anggota',
@@ -4178,7 +4181,7 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
     description:
       'Cari aplikasi arisan gratis? Kenali DANAWARGA untuk mencatat setoran, mengelola peserta dan slot, mengocok pemenang, serta mencatat pencairan arisan.',
     datePublished: '2026-10-09',
-    dateModified: DEFAULT_DATE_MODIFIED,
+    dateModified: '2026-12-29',
     changefreq: 'monthly',
     priority: '0.7',
     eyebrow: 'Arisan Komunitas',
@@ -4208,6 +4211,7 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
     ],
     related: [
       '/aplikasi-kocok-arisan-online',
+      '/panduan/arisan-pkk',
       '/aplikasi-kas-pkk-dasawisma',
       '/aplikasi-iuran-anggota',
       '/buku-kas-rt-excel',
@@ -4981,6 +4985,7 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
   ...ARTIKEL_DATA_MASJID,
   ...ARTIKEL_TUTORIAL,
   ...ARTIKEL_IPL,
+  ...ARTIKEL_ARISAN_PKK,
 ];
 
 export const SEO_PAGE_MAP = Object.fromEntries(SEO_PAGES.map(page => [page.path, page]));

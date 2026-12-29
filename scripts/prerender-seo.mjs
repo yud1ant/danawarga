@@ -180,6 +180,10 @@ function renderSemanticBody(page, isiLama) {
       }
       parts.push(renderJalur(section.jalur), renderVideo(section.video));
       if (section.catatan) parts.push(`<p>${escapeHtml(section.catatan)}</p>`);
+      if (section.tautan) {
+        const [awal, tujuan, label, akhir] = section.tautan;
+        parts.push(`<p>${escapeHtml(awal)} <a href="${escapeHtml(tujuan)}/">${escapeHtml(label)}</a> ${escapeHtml(akhir)}</p>`);
+      }
       parts.push(renderTabel(section.tabel), renderGambar(section.gambar), renderUnduhan(section.unduhan));
       if (Array.isArray(section.quoteBoxes)) {
         for (const box of section.quoteBoxes) {
@@ -254,6 +258,8 @@ function renderSemanticBody(page, isiLama) {
   }
 
   parts.push(FOOTER_HTML);
+  // Lencana yang sama dengan footer beranda (LandingPage.jsx).
+  if (isHome) parts.push(`<p style="text-align:center"><a href="https://produk.co/danawarga?ref=badge" target="_blank"><img src="https://produk.co/badge/danawarga.svg?theme=auto" alt="DANAWARGA di Produk.co" width="220" height="54"></a></p>`);
   parts.push(isHome ? `</main></div>` : `</main>`);
   return parts.join('');
 }

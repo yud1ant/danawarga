@@ -960,3 +960,11 @@
   .seo-table-ringkas th,
   .seo-table-ringkas td { padding-left: 7px; padding-right: 7px; font-size: 13px; }
 }
+
+/* Tautan di tengah paragraf; tanpa ini tampil seperti teks biasa. */
+.seo-tautan {
+  color: #b91c1c;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

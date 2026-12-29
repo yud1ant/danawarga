@@ -62,6 +62,7 @@ const KELOMPOK = [
     id: 'arisan-tabungan',
     judul: 'Arisan, Simpan Pinjam, dan Keuangan Pribadi',
     isi: [
+      '/panduan/arisan-pkk',
       '/aplikasi-arisan-gratis',
       '/aplikasi-kocok-arisan-online',
       '/mengelola-simpan-pinjam-warga-rt',

@@ -263,6 +263,8 @@
 }
 
 .dw-pakai-pilih button {
+  position: relative;
+  overflow: hidden;
   min-height: 44px;
   padding: 0 18px;
   border: none;
@@ -280,6 +282,45 @@
 .dw-pakai-pilih button[aria-pressed="true"] {
   background: #fff;
   color: #b91c1c;
+}
+
+/* Garis waktu pergantian otomatis; habisnya memicu pergantian di HeroPakai.jsx. */
+.dw-pakai-waktu {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 6px;
+  height: 2px;
+  border-radius: 2px;
+  background: #dc2626;
+  transform: scaleX(0);
+  transform-origin: left;
+  animation: dw-pakai-waktu 3s linear forwards;
+  animation-play-state: paused;
+}
+
+.dw-hero-dual-wrap[data-jalan="true"] .dw-pakai-waktu {
+  animation-play-state: running;
+}
+
+.dw-hero-dual-wrap:has(:focus-visible) .dw-pakai-waktu {
+  animation-play-state: paused;
+}
+
+@media (hover: hover) {
+  .dw-hero-dual-wrap:hover .dw-pakai-waktu {
+    animation-play-state: paused;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dw-pakai-waktu {
+    display: none;
+  }
+}
+
+@keyframes dw-pakai-waktu {
+  to { transform: scaleX(1); }
 }
 
 .dw-pakai-pilih button:focus-visible {
@@ -340,7 +381,7 @@
   padding: 7px;
   background: #0f172a;
   box-shadow: 0 28px 56px rgba(0, 0, 0, 0.38);
-  transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease, visibility 0.35s;
+  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease, visibility 0.45s;
 }
 
 .dw-hero-dual-phone img {
@@ -1922,6 +1963,14 @@
 
 .dw-footer-nav a:hover {
   color: #be123c;
+}
+
+/* Lencana Produk.co: kodenya dibiarkan persis dari mereka, ukurannya di HP diatur dari sini. */
+@media (max-width: 640px) {
+  footer img[src^="https://produk.co/badge/"] {
+    width: 140px;
+    height: auto;
+  }
 }
 
 .dw-panduan-link {

@@ -134,7 +134,7 @@ export function SeoFaqSection({ faqs = [], heading = 'Pertanyaan yang Sering Dia
         {faqs.map(([question, answer, link]) => (
           <div className="seo-faq-item" key={question}>
             <h3>{question}</h3>
-            <p>{answer}{link && <> <Link to={`${link.path}/`}>{link.label}</Link></>}</p>
+            <p>{answer}{link && <> <Link to={`${link.path}/`} className="seo-tautan">{link.label}</Link></>}</p>
           </div>
         ))}
       </div>

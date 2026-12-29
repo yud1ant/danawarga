@@ -138,6 +138,13 @@ function SeoPillarArticle({ path, primaryCta, secondaryCta, audience, topic, ala
               <SeoJalur jalur={section.jalur} />
               <SeoVideo video={section.video} />
               {section.catatan && <p>{section.catatan}</p>}
+              {section.tautan && (
+                <p>
+                  {section.tautan[0]}{' '}
+                  <Link to={`${section.tautan[1]}/`} className="seo-tautan">{section.tautan[2]}</Link>{' '}
+                  {section.tautan[3]}
+                </p>
+              )}
               <SeoComparisonTable table={section.tabel} />
               {section.gambar && <SeoGambar gambar={section.gambar} />}
               <SeoUnduhan unduhan={section.unduhan} />
@@ -231,6 +238,18 @@ export function SeoBukuKasExcelPage() {
       audience="Bendahara & pengurus RT/RW"
       primaryCta={{ unduh: '/unduhan/buku-kas-rt-tahunan.xlsx', label: 'Unduh Template Gratis' }}
       secondaryCta={{ to: '/aplikasi-iuran-kas-rt-rw/', label: 'Lihat Aplikasi Kas RT' }}
+    />
+  );
+}
+
+export function SeoArisanPkkPage() {
+  return (
+    <SeoPillarArticle
+      path="/panduan/arisan-pkk"
+      topic="Aturan, susunan acara, undangan, dan buku arisan PKK"
+      audience="Ketua, bendahara & pengurus arisan PKK"
+      primaryCta={{ to: '/aplikasi-kocok-arisan-online/', label: 'Kocok Arisan Gratis' }}
+      secondaryCta={{ to: '/aplikasi-arisan-gratis/', label: 'Lihat Aplikasi Arisan' }}
     />
   );
 }
