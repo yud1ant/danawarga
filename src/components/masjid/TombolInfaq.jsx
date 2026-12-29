@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom';
+import { adaTujuanBayar } from '../../lib/tujuanBayar';
 
 // Tombol infaq di Home jamaah. Hanya tampil bila pengurus sudah mengisi rekening atau QRIS.
 export default function TombolInfaq({ settings }) {
-  if (!settings?.qris_image && !(settings?.rek_aktif && settings?.rek_nomor)) return null;
+  if (!adaTujuanBayar(settings)) return null;
   return (
     <Link to="/donasi-warga" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '15px 16px', borderRadius: 20, background: 'linear-gradient(135deg, #047857 0%, #065f46 100%)', color: '#fff', textDecoration: 'none', boxShadow: '0 12px 26px rgba(4,120,87,.24)' }}>
       <span style={{ width: 40, height: 40, borderRadius: 14, background: 'rgba(255,255,255,.16)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>

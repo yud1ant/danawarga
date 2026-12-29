@@ -58,6 +58,21 @@
   z-index: 2;
 }
 
+.dw-audience-alat {
+  margin: 22px auto 0;
+  max-width: 780px;
+  color: #475569;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.dw-audience-alat a {
+  color: #b91c1c;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 @media (max-width: 640px) {
   .dw-audience-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

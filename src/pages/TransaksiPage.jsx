@@ -9,6 +9,8 @@ import { fmt, fmtDate, fmtMonth, fmtTxnWhen, genMonths, resolveImageUrl, getEffe
 import { uploadImage } from '../lib/mediaUpload';
 import { DEFAULT_JENIS_IURAN } from '../constants';
 import TransferPaymentPage from './TransferPaymentPage';
+import BelumAdaRekening from '../components/BelumAdaRekening';
+import { adaTujuanBayar } from '../lib/tujuanBayar';
 import CustomSelect from '../components/CustomSelect';
 import ConfirmActionModal from '../components/ConfirmActionModal';
 import { notifyApprovers } from '../lib/pushNotifications';
@@ -1451,6 +1453,7 @@ export default function TransaksiPage() {
 
               {dawisDepositForm.paymentMethod && dawisDepositForm.paymentMethod !== 'cash' && (
                 <>
+                  {!adaTujuanBayar(settings) && <BelumAdaRekening />}
                   {settings?.qris_image && dawisDepositForm.paymentMethod === 'qris' && (
                     <div style={{ marginBottom: 12, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                       <div style={{ fontSize: 12, fontWeight: 800, color: '#64748b', marginBottom: 6 }}>QRIS Bendahara</div>

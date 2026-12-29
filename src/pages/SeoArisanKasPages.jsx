@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
 import { BRAND_NAME, LOGO_SRC } from '../constants';
 import { useSeoHead } from '../seo/useSeoHead';
-import { ExcelTemplateDownload } from '../seo/SeoTools';
 import { SeoUnduhan } from '../seo/SeoBlocks';
 import { getSeoPage } from '../seo/seoCatalog';
 import './SeoArticlePage.css';
@@ -77,79 +76,6 @@ const articles = {
       ['/aplikasi-simpan-pinjam-warga/', 'Pencatatan Simpan Pinjam Warga'],
     ],
   },
-  excel: {
-    slug: 'buku-kas-rt-excel',
-    title: 'Buku Kas RT Excel: Masih Rekap Manual Setiap Bulan?',
-    description: 'Buku kas RT Excel mulai merepotkan? Pelajari pencatatan kas dan iuran yang rapi, lalu kenali DANAWARGA sebagai alternatif untuk pengurus dan warga.',
-    eyebrow: 'Pembukuan Kas RT',
-    lead: 'File bertambah, rumus ikut berubah, dan warga menunggu laporan. Kenali cara mengelola kas RT yang lebih praktis bersama DANAWARGA.',
-    audience: 'Bendahara dan pengurus RT/RW',
-    topic: 'Dari spreadsheet ke pencatatan kas digital',
-    intro: 'Buku kas RT Excel sering menjadi pilihan pertama bendahara: mudah dibuat, kolomnya fleksibel, dan bisa disesuaikan dengan kebiasaan lingkungan. Namun, ketika pembayaran warga dan jenis iuran semakin banyak, waktu pengurus bisa habis untuk mencocokkan data. Artikel ini membahas kapan spreadsheet masih mencukupi dan bagaimana DANAWARGA dapat membantu saat kebutuhan pencatatan berkembang.',
-    sections: [
-      {
-        heading: 'Yang Perlu Ada dalam Buku Kas RT',
-        paragraphs: [
-          'Apa pun alat yang dipakai, buku kas harus menjelaskan uang masuk, uang keluar, dan saldo yang tersisa. Kolom tanggal, uraian, pemasukan, pengeluaran, dan saldo berjalan menjadi dasar untuk menelusuri transaksi. Tambahkan nomor bukti dan sumber dana jika lingkungan memiliki beberapa kas.',
-          'Pisahkan tanggal pembayaran dari bulan iuran. Uang yang diterima pada September untuk iuran Oktober tetap merupakan penerimaan kas September, sementara kewajiban warga yang dilunasi adalah periode Oktober. Pembedaan ini membantu pengurus menjelaskan laporan kas dan status iuran tanpa mencampurkan keduanya.',
-        ],
-      },
-      {
-        heading: 'Kenapa Rekap Excel Bisa Makin Merepotkan?',
-        paragraphs: [
-          'Spreadsheet tetap berguna jika transaksinya sedikit dan file dikelola dengan disiplin. Kesulitan biasanya muncul ketika catatan tersebar: daftar pembayaran ada di satu sheet, bukti transfer ada di chat, sedangkan laporan bulan lalu tersimpan pada perangkat pengurus lain.',
-          'Pembayaran beberapa bulan sekaligus perlu dibagi ke periode yang tepat. Koreksi transaksi harus tercermin pada rekap. Saat ada dua versi file, pengurus juga harus memastikan versi mana yang terbaru sebelum membagikan laporan kepada warga.',
-        ],
-        bullets: [
-          'Rumus terlewat saat menambahkan baris transaksi.',
-          'Bukti pembayaran sulit ditemukan kembali.',
-          'Status iuran perlu dicocokkan dengan buku kas secara manual.',
-          'Pergantian pengurus membutuhkan penjelasan banyak file dan sheet.',
-        ],
-      },
-      {
-        heading: 'Dari Buku Kas RT Excel ke DANAWARGA',
-        paragraphs: [
-          'DANAWARGA menghubungkan catatan keuangan dengan data warga dan jenis iuran. Pengurus dapat mencatat pembayaran, memantau tunggakan, mencatat pengeluaran, serta melihat laporan melalui aplikasi yang sama.',
-          'Untuk warga, informasi keuangan yang tersedia dalam aplikasi membantu mereka mengikuti kegiatan komunitas. Pengurus tidak perlu mengirim ulang seluruh file pembukuan setiap kali seseorang ingin melihat informasi yang dapat diaksesnya.',
-          'Jika komunitas juga memiliki arisan atau simpan pinjam, modul tersebut dapat digunakan sesuai kebutuhan. Mulailah dari pencatatan kas dan iuran yang paling sering dikerjakan, lalu tambahkan fitur ketika pengurus sudah terbiasa.',
-        ],
-      },
-      {
-        heading: 'Jangan Sekadar Memindahkan Angka Saldo',
-        paragraphs: [
-          'Sebelum beralih dari Excel, tentukan tanggal mulai pencatatan dan cocokkan saldo buku dengan uang tunai serta rekening komunitas. Periksa transaksi yang belum dicatat, pisahkan kas menurut peruntukannya, dan simpan file lama sebagai arsip.',
-          'Saldo awal perlu mempunyai dasar yang jelas. Sebagai ilustrasi, saldo awal Rp500.000 ditambah penerimaan Rp1.000.000 dan dikurangi pengeluaran Rp300.000 menghasilkan saldo akhir Rp1.200.000. Jika uang nyata berbeda, telusuri transaksi dan bukti yang belum cocok sebelum melakukan koreksi.',
-          'Hindari mencatat saldo awal sekaligus seluruh transaksi lama yang sudah membentuk saldo tersebut. Tentukan batas periode bersama pengurus agar pemasukan tidak terhitung dua kali.',
-        ],
-      },
-      {
-        heading: 'Mulai dengan Alur yang Sederhana',
-        steps: [
-          'Rapikan daftar warga, jenis iuran, dan catatan kas yang masih dipakai.',
-          'Tentukan tanggal perpindahan dan saldo pembuka yang sudah diperiksa.',
-          'Daftarkan komunitas di DANAWARGA dan atur jenis iuran sesuai kesepakatan warga.',
-          'Catat transaksi baru beserta keterangan dan bukti yang diperlukan.',
-          'Periksa laporan secara berkala dan cocokkan dengan uang tunai serta rekening.',
-        ],
-      },
-    ],
-    faqs: [
-      ['Apakah buku kas RT Excel harus ditinggalkan?', 'Tidak. Excel tetap bisa dipakai jika sesuai kebutuhan dan dikelola dengan baik. DANAWARGA menjadi pilihan saat pengurus membutuhkan hubungan antara transaksi, status iuran, data warga, dan laporan dalam satu aplikasi.'],
-      ['Apakah halaman ini menyediakan download template Excel?', 'Halaman ini berisi panduan dan alternatif pengelolaan buku kas melalui DANAWARGA, bukan file template Excel. Anda dapat mengenal aplikasi melalui halaman utama dan mencoba akun demo yang tersedia.'],
-      ['Apakah semua data Excel bisa langsung diimpor?', 'Jangan menganggap seluruh sheet atau rumus bisa dipindahkan langsung. Gunakan fasilitas impor yang tersedia sesuai formatnya, lalu periksa hasilnya. Transaksi dan saldo pembuka perlu disiapkan sesuai alur pencatatan aplikasi.'],
-      ['Apakah DANAWARGA bisa digunakan tanpa biaya?', 'Bisa. Semua fitur DANAWARGA gratis untuk membantu pencatatan keuangan komunitas. Pengurus dapat mulai dari fitur yang dibutuhkan lingkungannya.'],
-    ],
-    ctaTitle: 'Rekap Kas Lebih Terarah, Pengurus Lebih Terbantu',
-    ctaText: 'Lihat DANAWARGA untuk mengenal pencatatan iuran, pengeluaran, tunggakan, dan laporan komunitas. Coba alurnya melalui akun demo di halaman utama sebelum mulai mencatat data komunitas Anda.',
-    related: [
-      ['/aplikasi-iuran-bulanan-warga/', 'Aplikasi Iuran Bulanan Warga'],
-      ['/aplikasi-iuran-kas-rt-rw/', 'Aplikasi Iuran dan Kas RT RW Gratis'],
-      ['/aplikasi-manajemen-iuran-warga/', 'Mengelola Iuran Warga'],
-      ['/download-aplikasi-rt/', 'Download Aplikasi RT Gratis'],
-      ['/aplikasi-arisan-gratis/', 'Aplikasi Arisan Gratis'],
-    ],
-  },
 };
 
 function SeoGuide({ article }) {
@@ -186,7 +112,6 @@ function SeoGuide({ article }) {
         </aside>
         <div className="seo-article-content">
           <p>{article.intro}</p>
-          {article.slug === 'buku-kas-rt-excel' && <ExcelTemplateDownload />}
           <SeoUnduhan unduhan={getSeoPage(`/${article.slug}`)?.unduhan} />
           {article.sections.map(section => (
             <section key={section.heading}>
@@ -222,8 +147,4 @@ function SeoGuide({ article }) {
 
 export function SeoArisanGratisPage() {
   return <SeoGuide article={articles.arisan} />;
-}
-
-export function SeoBukuKasExcelPage() {
-  return <SeoGuide article={articles.excel} />;
 }

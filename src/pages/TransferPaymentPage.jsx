@@ -17,6 +17,8 @@ import './TransferPaymentPage.css';
 import { isMasjid } from '../lib/masjid';
 import RupiahInput from '../components/RupiahInput';
 import KembaliTutup from '../components/KembaliTutup';
+import BelumAdaRekening from '../components/BelumAdaRekening';
+import { adaTujuanBayar } from '../lib/tujuanBayar';
 
 const PaymentIcon = ({ type }) => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}>
@@ -51,6 +53,7 @@ export default function TransferPaymentPage() {
   const { user, tenant_id: authTenantId } = useAuthStore();
   const location = useLocation();
   const spAktif = settings?.sp_aktif !== false;
+  const adaTujuan = adaTujuanBayar(settings);
   
   const isAnak = user?.role === 'penabung';
   const initialMode = location.state?.mode || (isAnak ? 'tabungan' : 'multi');
@@ -690,6 +693,7 @@ export default function TransferPaymentPage() {
         <>
           {step === 'pilih' && (
             <>
+              {!adaTujuan && <BelumAdaRekening />}
               {mengubah && (
                 <div className="card" style={{ padding: '12px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
                   <span style={{ fontSize: 13, fontWeight: 700, color: '#1e293b' }}>Mengubah isi laporan</span>
@@ -1128,7 +1132,7 @@ export default function TransferPaymentPage() {
 
       {step === 'qris' && (
         <div className="card" style={{ padding: 20 }}>
-          <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 12, textAlign: 'center' }}>📱 Scan QRIS untuk Transfer</div>
+          <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 12, textAlign: 'center' }}>📱 Transfer ke Pengurus</div>
           <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 8, padding: 16, marginBottom: 12 }}>
             {items.map(it => (
               <div key={it.label} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, padding: '3px 0', borderBottom: '1px solid #f1f5f9' }}>
@@ -1140,7 +1144,7 @@ export default function TransferPaymentPage() {
             </div>
           </div>
 
-          <div style={{ 
+          {adaTujuan && <div style={{ 
             background: '#fff7ed', 
             border: '1px solid #ffedd5', 
             borderRadius: 8, 
@@ -1155,7 +1159,7 @@ export default function TransferPaymentPage() {
           }}>
             <span>💡</span>
             <span>Pembayaran di atas <b>{fmt(500000)}</b> kemungkinan dikenakan biaya admin oleh sistem/bank.</span>
-          </div>
+          </div>}
           
           {settings?.qris_image && (
             <div style={{ marginBottom: 12 }}>
@@ -1173,12 +1177,10 @@ export default function TransferPaymentPage() {
             </div>
           )}
           
-          {!settings?.qris_image && !settings?.rek_aktif && (
-            <div className="alert-w" style={{ fontSize: 12, marginBottom: 12 }}>⚠ Info pembayaran belum diatur admin. Hubungi admin.</div>
-          )}
-          
-          <div style={{ fontSize: 12, color: '#64748b', textAlign: 'center', marginBottom: 16 }}>Transfer tepat {fmt(total)} sesuai nominal di atas</div>
-          <button className="btn-primary btn-block" onClick={() => setStep('upload')}>Sudah Transfer, Upload Bukti →</button>
+          {adaTujuan
+            ? <div style={{ fontSize: 12, color: '#64748b', textAlign: 'center', marginBottom: 16 }}>Transfer tepat {fmt(total)} sesuai nominal di atas</div>
+            : <BelumAdaRekening kerangka />}
+          <button className="btn-primary btn-block" disabled={!adaTujuan} style={adaTujuan ? undefined : { opacity: 0.45, cursor: 'not-allowed', filter: 'grayscale(1)' }} onClick={() => setStep('upload')}>Sudah Transfer, Upload Bukti →</button>
           
           <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
             <button className="btn-ghost" style={{ flex: 1, fontSize: 12, padding: '10px' }} onClick={() => {

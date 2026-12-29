@@ -6,6 +6,8 @@ import { fmt, uid, resolveImageUrl } from '../utils';
 import useUnggahBukti from '../lib/useUnggahBukti';
 import { notifyApprovers } from '../lib/pushNotifications';
 import { bungaJatuhTempo } from '../lib/bungaPinjaman';
+import BelumAdaRekening from './BelumAdaRekening';
+import { adaTujuanBayar } from '../lib/tujuanBayar';
 
 export default function BayarTransferForm({ items, total, onClose }) {
   const { settings, kirimLaporanTransfer, activeCommunityId, loans } = useAppStore(useShallow(s => ({ settings: s.settings, kirimLaporanTransfer: s.kirimLaporanTransfer, activeCommunityId: s.activeCommunityId, loans: s.loans })));
@@ -110,6 +112,8 @@ export default function BayarTransferForm({ items, total, onClose }) {
     );
   }
 
+  const adaTujuan = adaTujuanBayar(settings);
+
   if (step === 'qris') {
     return (
       <div>
@@ -179,15 +183,13 @@ export default function BayarTransferForm({ items, total, onClose }) {
           </div>
         )}
         
-        {!settings?.qris_image && !settings?.rek_aktif && (
-          <div className="alert-w" style={{ fontSize: 12, marginBottom: 12 }}>⚠ Info pembayaran belum diatur admin. Hubungi admin.</div>
-        )}
-        
-        <div style={{ fontSize: 12, color: '#64748b', textAlign: 'center', marginBottom: 16 }}>Transfer tepat {fmt(totalToPay)} sesuai nominal di atas</div>
+        {adaTujuan
+          ? <div style={{ fontSize: 12, color: '#64748b', textAlign: 'center', marginBottom: 16 }}>Transfer tepat {fmt(totalToPay)} sesuai nominal di atas</div>
+          : <BelumAdaRekening kerangka />}
         <button 
           className="btn-primary btn-block" 
-          disabled={!isValid}
-          style={{ opacity: isValid ? 1 : 0.5, cursor: isValid ? 'pointer' : 'not-allowed' }}
+          disabled={!isValid || !adaTujuan}
+          style={{ opacity: isValid && adaTujuan ? 1 : 0.45, cursor: isValid && adaTujuan ? 'pointer' : 'not-allowed', filter: adaTujuan ? 'none' : 'grayscale(1)' }}
           onClick={() => setStep('upload')}
         >
           Sudah Transfer, Upload Bukti →

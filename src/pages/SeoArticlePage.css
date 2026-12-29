@@ -946,3 +946,17 @@
   font-weight: 800;
   text-decoration: none;
 }
+
+/* Halaman yang berisi alat (kocok arisan): judul dirapatkan supaya alatnya langsung terlihat. */
+.seo-berisi-alat .seo-hero-content { margin-top: 26px; }
+.seo-berisi-alat .seo-hero-content h1 { font-size: clamp(26px, 5vw, 44px); line-height: 1.12; }
+.seo-berisi-alat .seo-eyebrow { margin-bottom: 8px; }
+.seo-berisi-alat .seo-lead { margin-top: 12px; font-size: 16px; line-height: 1.55; }
+.seo-berisi-alat .seo-article-hero { padding-bottom: 52px; }
+.seo-berisi-alat .seo-article-shell { margin-top: 0; }
+
+/* Tabel ringkas di HP: jarak dirapatkan supaya empat kolom angka muat tanpa digeser. */
+@media (max-width: 480px) {
+  .seo-table-ringkas th,
+  .seo-table-ringkas td { padding-left: 7px; padding-right: 7px; font-size: 13px; }
+}

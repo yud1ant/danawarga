@@ -683,6 +683,9 @@ export default function LandingPage() {
             </div>
           ))}
         </div>
+        <p className="dw-audience-alat">
+          Mau kocok arisan sekarang? <Link to="/aplikasi-kocok-arisan-online/">Coba kocok arisan online gratis, tanpa login</Link>
+        </p>
       </section>
 
       <section id="fitur-baru" className="dw-baru">

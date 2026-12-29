@@ -16,6 +16,8 @@ import { daftarNama, itemKurban, ringkasKurban, sisaSlot, statusPeserta, susunSl
 import { aturKurban, daftarKurban, ikutKurban, lupakanKurban, simpanKurban } from '../lib/kurbanRpc';
 import { bacaPilihan, idBaru } from '../lib/lelang';
 import { isMasjid } from '../lib/masjid';
+import BelumAdaRekening from '../components/BelumAdaRekening';
+import { adaTujuanBayar } from '../lib/tujuanBayar';
 
 const kecil = { margin: 0, fontSize: 13, lineHeight: 1.55, color: '#475569' };
 const judulKartu = { margin: '0 0 4px', fontSize: 15, fontWeight: 900, color: '#0f172a' };
@@ -212,7 +214,7 @@ export default function KurbanPage() {
     downloadBlob(blob, `daftar-kurban-${todayStr()}.pdf`);
   });
 
-  const adaRekening = settings?.qris_image || (settings?.rek_aktif && settings?.rek_nomor);
+  const adaRekening = adaTujuanBayar(settings);
   const waSaya = nomorWa(wargaList.find(w => w.id === user?.warga_id) || {});
   if (data.status !== 'ada') {
     return (
@@ -345,6 +347,7 @@ export default function KurbanPage() {
           {milik.length > 0 && (
             <div className="card" style={{ padding: 16 }}>
               <h3 style={{ ...judulKartu, marginBottom: 10 }}>Slot saya</h3>
+              {!pengurus && !adaRekening && belum.length > 0 && <BelumAdaRekening />}
               {adaRekening && belum.length > 1 && !form && <button type="button" className="lel-tombol" onClick={() => bayarTransfer(buka, belum.map(p => ({ p, nominal: uang(p).kurang })))}>Bayar semuanya {fmt(jumlahkan(u => u.kurang))}</button>}
               {milik.map(barisPeserta)}
             </div>

@@ -6,6 +6,8 @@ import useAuthStore from '../store/authStore';
 import { fmt, uid, resolveImageUrl } from '../utils';
 import useUnggahBukti from '../lib/useUnggahBukti';
 import RupiahInput from '../components/RupiahInput';
+import BelumAdaRekening from '../components/BelumAdaRekening';
+import { adaTujuanBayar } from '../lib/tujuanBayar';
 import { lupakanKurban } from '../lib/kurbanRpc';
 import { lupakanLelang } from '../lib/lelangRpc';
 import { contohInfaq, danaInfaq, isMasjid, judulInfaq, susunInfaqJamaah } from '../lib/masjid';
@@ -298,15 +300,13 @@ export default function DonasiWargaPage() {
                 </div>
               )}
 
-              {!settings?.qris_image && !settings?.rek_aktif && (
-                <div className="alert-w" style={{ fontSize: 12, marginBottom: 16 }}>⚠ Info pembayaran belum diatur Admin. Hubungi Admin/Bendahara langsung.</div>
-              )}
+              {adaTujuanBayar(settings) ? (
+                <div style={{ fontSize: 12, color: '#64748b', textAlign: 'center', marginBottom: 16 }}>
+                  Transfer tepat <strong style={{ color: '#d97706' }}>{fmt(+nominal)}</strong> sesuai nominal di atas
+                </div>
+              ) : <BelumAdaRekening kerangka />}
 
-              <div style={{ fontSize: 12, color: '#64748b', textAlign: 'center', marginBottom: 16 }}>
-                Transfer tepat <strong style={{ color: '#d97706' }}>{fmt(+nominal)}</strong> sesuai nominal di atas
-              </div>
-
-              <button className="btn-primary btn-block" style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)', border: 'none', borderRadius: 14, padding: '14px', fontWeight: 800, color: '#fff', marginBottom: 8 }}
+              <button className="btn-primary btn-block" style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)', border: 'none', borderRadius: 14, padding: '14px', fontWeight: 800, color: '#fff', marginBottom: 8, ...(adaTujuanBayar(settings) ? {} : { opacity: 0.45, cursor: 'not-allowed', filter: 'grayscale(1)' }) }} disabled={!adaTujuanBayar(settings)}
                 onClick={() => setStep('upload')}>
                 Sudah Transfer → Upload Bukti
               </button>

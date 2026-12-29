@@ -18,10 +18,11 @@ import PasswordReminderBanner from '../PasswordReminderBanner';
 import IdentityBanner from '../IdentityBanner';
 import IdentityGate from '../IdentityGate';
 import { EVENT_DITOLAK } from '../../lib/penolakanServer';
-import { hiddenTabIds, isSimpananSaja } from '../../lib/fiturKomunitas';
+import { fiturBelumAktif, hiddenTabIds, isSimpananSaja } from '../../lib/fiturKomunitas';
 import { isMasjid, labelMasjid } from '../../lib/masjid';
 import { TUTORIAL_PLAYLIST_URL } from '../../lib/tutorial';
 import CatatFab from '../CatatFab';
+import FiturBelumAktif from '../FiturBelumAktif';
 import { lewatPenjaga } from '../../lib/penjagaPerubahan';
 import { readFabPref, readPfActive } from '../../lib/keuanganPribadi';
 import { getPersonalFinanceOwnerKey } from '../../lib/personalFinanceDb';
@@ -366,6 +367,7 @@ export default function AppLayout() {
 
   const [activeMode, setActiveMode] = useState(null);
   const [showMore, setShowMore] = useState(false);
+  const [infoFitur, setInfoFitur] = useState(null); // menu fitur belum aktif yang ditekan warga
   useKembaliMenutup(showMore, () => setShowMore(false));
   const [pushStatus, setPushStatus] = useState('checking');
   const [pushBusy, setPushBusy] = useState(false);
@@ -516,11 +518,16 @@ export default function AppLayout() {
   if (!showFamilyMenu(settings, familyGroups)) tabs = tabs.filter(t => t.id !== 'keluarga');
   // Menu fitur yang dimatikan ikut hilang (iuran, simpan pinjam, arisan).
   const hiddenFeatureTabs = hiddenTabIds(settings, effectiveMode === 'admin');
-  tabs = tabs.filter(t => !hiddenFeatureTabs.has(t.id));
+  // Mode warga: fitur yang belum dinyalakan tetap terlihat redup di urutan terakhir, supaya warga tahu
+  // layanannya ada. Menunggu pengaturan dari server supaya fitur yang aktif tidak sekejap tampak mati.
+  const belumAktif = effectiveMode === 'warga' && settings?.tenant_id === activeCommunityId ? fiturBelumAktif(settings) : {};
+  const tabsBelumAktif = tabs.filter(t => belumAktif[t.id]).map(t => ({ ...t, belumAktif: belumAktif[t.id] }));
+  tabs = tabs.filter(t => !hiddenFeatureTabs.has(t.id) && !belumAktif[t.id]);
   // Menu Support belum dibuka; disembunyikan daripada tampil redup tanpa penjelasan.
   tabs = tabs.filter(t => t.id !== 'support');
   // Komunitas simpanan saja (SQL 38): menu SIMPIN berganti nama SIMPAN.
   if (isSimpananSaja(settings)) tabs = tabs.map(t => (t.id === 'simpan_pinjam' ? { ...t, label: 'SIMPAN' } : t));
+  tabs = [...tabs, ...tabsBelumAktif];
   if (isMasjid(settings)) tabs = tabs.map(t => ({ ...t, label: labelMasjid(t.label, settings) }));
   // Laporan warga aktif lagi setelah redesign 4 jenis laporan (21 Des 2026).
   const isWargaLaporanDisabled = () => false;
@@ -653,6 +660,11 @@ export default function AppLayout() {
   };
 
   const handleNav = (tab) => {
+    if (tab.belumAktif) {
+      setShowMore(false);
+      setInfoFitur(tab);
+      return;
+    }
     if (isWargaLaporanDisabled(tab)) {
       setShowMore(false);
       showLaporanRedesignToast();
@@ -746,7 +758,7 @@ export default function AppLayout() {
         onClick={() => handleNav(tab)}
         title={isDisabled ? 'Sedang didesain ulang' : undefined}
         style={{
-          opacity: isDisabled ? 0.5 : 1,
+          opacity: isDisabled || tab.belumAktif ? 0.6 : 1,
           cursor: isDisabled ? 'not-allowed' : 'pointer',
           filter: isDisabled ? 'grayscale(1)' : 'none',
         }}
@@ -756,6 +768,7 @@ export default function AppLayout() {
           {badge > 0 && <span style={{ position: 'absolute', top: -4, right: -6, background: '#dc2626', color: '#fff', fontSize: 9, borderRadius: 10, padding: '1px 4px', lineHeight: 1.2 }}>{badge}</span>}
         </span>
         <span>{tab.label}</span>
+        {tab.belumAktif && <span style={{ marginLeft: 'auto', fontSize: 11, fontWeight: 700 }}>Belum aktif</span>}
         {isDisabled && (
           <span style={{ marginLeft: 'auto', fontSize: 9, fontWeight: 900, color: '#94a3b8', background: '#f1f5f9', borderRadius: 999, padding: '3px 6px', letterSpacing: '.2px' }}>
             DESAIN
@@ -1146,6 +1159,7 @@ export default function AppLayout() {
                                 display: 'flex', 
                                 alignItems: 'center', 
                                 justifyContent: 'center', 
+                                opacity: t.belumAktif ? 0.45 : 1,
                                 background: isUnavailable ? '#f1f5f9' : (isActive ? '#fee2e2' : '#f1f5f9'),
                                 border: 'none',
                                 boxShadow: 'none',
@@ -1153,6 +1167,7 @@ export default function AppLayout() {
                                 marginBottom: 2
                               }}>{t.icon}</div>
                             <span style={{ textAlign: 'center', lineHeight: 1.2 }}>{t.label}</span>
+                            {t.belumAktif && <span style={{ marginTop: -4, fontSize: 10, fontWeight: 700, color: '#64748b', lineHeight: 1.1 }}>Belum aktif</span>}
                             {isDisabled && <span style={{ fontSize: 8, fontWeight: 900, color: '#94a3b8', lineHeight: 1 }}>DESAIN</span>}
                           </button>
                         )})}
@@ -1199,6 +1214,7 @@ export default function AppLayout() {
       </nav>
 
       {/* â”€â”€ Global Modal â”€â”€ */}
+      {infoFitur && <FiturBelumAktif tab={infoFitur} onTutup={() => setInfoFitur(null)} />}
       {modal && (
         <Suspense fallback={null}>
           <Modal />

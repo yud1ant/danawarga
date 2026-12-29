@@ -5,3 +5,4 @@
 .kk-tombol button { flex: 1; min-height: 44px; }
 .kk-tombol .btn-primary { flex: 2; }
 .kk-tombol .btn-primary:disabled { opacity: .5; cursor: not-allowed; }
+.kk-tombol a.btn-primary { flex: 2; border-radius: 14px; font-weight: 800; min-height: 44px; display: flex; align-items: center; justify-content: center; text-decoration: none; }

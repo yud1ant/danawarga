@@ -248,28 +248,3 @@ export function ArisanCalculator() {
     </section>
   );
 }
-
-export function ExcelTemplateDownload() {
-  return (
-    <section className="seo-tool-card seo-download-card" aria-labelledby="excel-template-title">
-      <div className="seo-tool-eyebrow">Download Gratis (.xlsx)</div>
-      <h2 id="excel-template-title">Template Buku Kas RT Excel Siap Pakai</h2>
-      <p className="seo-tool-desc">
-        Berisi 2 sheet: <strong>Buku Kas RT</strong> (dengan rumus saldo berjalan &amp; total otomatis) dan{' '}
-        <strong>Rekap Iuran</strong> bulanan Jan–Des. Kompatibel dengan Microsoft Excel &amp; Google Sheets.
-      </p>
-      <div className="seo-tool-actions">
-        <a
-          href="/template-buku-kas-rt-danawarga.xlsx"
-          download="template-buku-kas-rt-danawarga.xlsx"
-          className="seo-button seo-button-primary"
-        >
-          Download Template Excel (.xlsx)
-        </a>
-        <Link to="/panduan-migrasi-excel-ke-danawarga/" className="seo-button seo-button-secondary">
-          Cara Pindah ke Aplikasi →
-        </Link>
-      </div>
-    </section>
-  );
-}

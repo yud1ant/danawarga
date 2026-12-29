@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BRAND_NAME, LOGO_SRC } from '../constants';
 import { getSeoPage, pageHref } from '../seo/seoCatalog';
@@ -7,6 +7,8 @@ import { TUTORIAL_PLAYLIST_URL } from '../lib/tutorial';
 import { SeoComparisonTable, SeoFaqSection, SeoGambar, SeoJalur, SeoSumber, SeoTldr, SeoUnduhan, SeoVideo } from '../seo/SeoBlocks';
 import { ArisanCalculator, WaMessageGenerator } from '../seo/SeoTools';
 import './SeoArticlePage.css';
+
+const KocokArisanGratis = lazy(() => import('../components/kocok/KocokArisanGratis'));
 
 function SeoQuoteBoxes({ boxes = [] }) {
   const [copiedTitle, setCopiedTitle] = useState('');
@@ -43,14 +45,15 @@ function SeoQuoteBoxes({ boxes = [] }) {
   );
 }
 
-function SeoPillarArticle({ path, primaryCta, secondaryCta, audience, topic }) {
+// alat: alat yang langsung bisa dipakai, tampil tepat di bawah judul menggantikan tombol ajakan.
+function SeoPillarArticle({ path, primaryCta, secondaryCta, audience, topic, alat = null }) {
   const page = getSeoPage(path);
   useSeoHead(path);
 
   if (!page) return null;
 
   return (
-    <main className="seo-article-page">
+    <main className={`seo-article-page${alat ? ' seo-berisi-alat' : ''}`}>
       <header className="seo-article-hero">
         <nav className="seo-article-nav" aria-label="Navigasi artikel">
           <Link to="/" className="seo-brand">
@@ -65,13 +68,17 @@ function SeoPillarArticle({ path, primaryCta, secondaryCta, audience, topic }) {
 
         <section className="seo-hero-content">
           <p className="seo-eyebrow">{page.eyebrow}</p>
-          <h1>{page.title}</h1>
+          <h1>{page.h1 || page.title}</h1>
           {page.tagline && <p className="seo-tagline">{page.tagline}</p>}
           <p className="seo-lead">{page.description}</p>
-          <div className="seo-hero-cta">
-            <Link to={primaryCta.to} className="seo-button seo-button-primary">
-              {primaryCta.label}
-            </Link>
+          {!alat && <div className="seo-hero-cta">
+            {primaryCta.unduh ? (
+              <a href={primaryCta.unduh} download className="seo-button seo-button-primary">{primaryCta.label}</a>
+            ) : (
+              <Link to={primaryCta.to} className="seo-button seo-button-primary">
+                {primaryCta.label}
+              </Link>
+            )}
             {secondaryCta.href ? (
               <a href={secondaryCta.href} target="_blank" rel="noopener noreferrer" className="seo-button seo-button-secondary">
                 {secondaryCta.label}
@@ -81,9 +88,11 @@ function SeoPillarArticle({ path, primaryCta, secondaryCta, audience, topic }) {
                 {secondaryCta.label}
               </Link>
             )}
-          </div>
+          </div>}
         </section>
       </header>
+
+      {alat}
 
       <article className="seo-article-shell">
         <aside className="seo-article-aside" aria-label="Ringkasan artikel">
@@ -214,6 +223,30 @@ export function SeoIplPerumahanPage() {
   );
 }
 
+export function SeoBukuKasExcelPage() {
+  return (
+    <SeoPillarArticle
+      path="/buku-kas-rt-excel"
+      topic="Template buku kas, contoh pembukuan, dan laporan keuangan RT"
+      audience="Bendahara & pengurus RT/RW"
+      primaryCta={{ unduh: '/unduhan/buku-kas-rt-tahunan.xlsx', label: 'Unduh Template Gratis' }}
+      secondaryCta={{ to: '/aplikasi-iuran-kas-rt-rw/', label: 'Lihat Aplikasi Kas RT' }}
+    />
+  );
+}
+
+export function SeoPanduanIplPage() {
+  return (
+    <SeoPillarArticle
+      path="/panduan/ipl-perumahan"
+      topic="Arti, dasar hukum, biaya, dan cara menghitung IPL"
+      audience="Penghuni, pengurus paguyuban & pengelola perumahan"
+      primaryCta={{ to: '/aplikasi-iuran-kas-rt-rw/', label: 'Lihat Aplikasi Iuran Gratis' }}
+      secondaryCta={{ to: '/login', label: 'Coba Akun Demo' }}
+    />
+  );
+}
+
 export function SeoKasMasjidPage() {
   return (
     <SeoPillarArticle
@@ -242,10 +275,9 @@ export function SeoKocokArisanPage() {
   return (
     <SeoPillarArticle
       path="/aplikasi-kocok-arisan-online"
-      topic="Kocok arisan online di HP, multi-slot & arisan PKK"
+      topic="Kocok arisan dan spin arisan online"
       audience="Pengurus arisan PKK, RT/RW, keluarga & paguyuban"
-      primaryCta={{ to: '/login', label: 'Coba Kocokan Demo' }}
-      secondaryCta={{ to: '/aplikasi-arisan-gratis/', label: 'Fitur Arisan Lengkap' }}
+      alat={<Suspense fallback={<div className="ka-tunggu" style={{ minHeight: 700 }} aria-busy="true" />}><KocokArisanGratis /></Suspense>}
     />
   );
 }

@@ -18,7 +18,6 @@ export const HALAMAN_LAMA = {
   '/aplikasi-sapa-warga-rt-digital': ['SeoSapaWargaPage', 'default'],
   '/aplikasi-sayang-warga-rt-digital': ['SeoSayangWargaPage', 'default'],
   '/aplikasi-arisan-gratis': ['SeoArisanKasPages', 'SeoArisanGratisPage'],
-  '/buku-kas-rt-excel': ['SeoArisanKasPages', 'SeoBukuKasExcelPage'],
   '/aplikasi-iuran-lingkungan-digital': ['SeoKeywordArticlePages', 'SeoIuranLingkunganPage'],
   '/aplikasi-manajemen-iuran-warga': ['SeoKeywordArticlePages', 'SeoManajemenIuranPage'],
   '/aplikasi-data-warga-rt-digital': ['SeoKeywordArticlePages', 'SeoDataWargaPage'],

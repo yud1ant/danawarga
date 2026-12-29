@@ -84,6 +84,22 @@ for (const r of kurban) assert.equal(rp(r[1]) / rp(r[2]) + rp(r[3]), rp(r[4]), r
 for (const r of lelang.slice(0, -1)) assert.equal(rp(r[1]) * rp(r[2]), rp(r[3]), r[0]);
 assert.equal(jumlah(lelang.slice(0, -1), 3), rp(lelang.at(-1)[3]));
 
+// Buku kas RT: saldo berjalan benar dan narasi laporannya cocok.
+const [, bukuRt] = getSeoPage('/buku-kas-rt-excel').sections.filter(s => s.tabel).map(s => s.tabel.rows);
+saldo = rp(bukuRt[0][3]);
+bukuRt.slice(1, -1).forEach(r => { saldo += rp(r[1]) - rp(r[2]); assert.equal(saldo, rp(r[3]), r[0]); });
+assert.deepEqual([jumlah(bukuRt.slice(0, -1), 1), jumlah(bukuRt.slice(0, -1), 2), saldo], bukuRt.at(-1).slice(1).map(rp));
+assert.deepEqual([32 * 50_000, 4 * 2 * 50_000, 1_305_000 + 4_000_000], [rp(bukuRt[1][1]), rp(bukuRt[3][1]), saldo]);
+
+// IPL perumahan: jumlah biaya, dana cadangan 10%, bagi rata, dan bagi menurut luas cocok.
+const [, ipl, bagi] = getSeoPage('/panduan/ipl-perumahan').sections.filter(s => s.tabel).map(s => s.tabel.rows);
+const totalIpl = rp(ipl.at(-1)[1]);
+assert.equal(jumlah(ipl.slice(0, -1), 1), totalIpl);
+assert.equal(jumlah(ipl.slice(0, -2), 1) / 10, rp(ipl.at(-2)[1]));
+assert.deepEqual(bagi[0].slice(1).map(rp), [totalIpl / 120, totalIpl / 120]);
+assert.deepEqual(bagi[1].slice(1).map(rp), [72 * 2500, 120 * 2500]);
+assert.equal(80 * rp(bagi[1][1]) + 40 * rp(bagi[1][2]), totalIpl);
+
 assert.match(buildArticleGraph(getSeoPage('/contoh-kartu-iuran-rt'))['@graph'][0].image[0], /contoh-kartu-iuran-bulanan-rt\.webp$/);
 
 const isi = await ambilIsiHalamanLama();

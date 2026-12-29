@@ -22,9 +22,11 @@ import JalanPintasHome from '../components/JalanPintasHome';
 import KartuTutorial from '../components/KartuTutorial';
 import { findUserWarga, fmt, fmtMonth, getArisanHistoryMonth, getIuranStartMonth, resolveImageUrl, resolveIuranNominal } from '../utils';
 import KembaliTutup from '../components/KembaliTutup';
+import { adaTujuanBayar } from '../lib/tujuanBayar';
 
 // Daftar kota baru diunduh bila ajakannya memang perlu tampil.
 const KartuKota = lazy(() => import('../components/KartuKota'));
+const KartuRekening = lazy(() => import('../components/KartuRekening'));
 
 function HomeIcon({ children, size = 18, bg = '#eef2ff', color = '#4f46e5' }) {
   return (
@@ -256,6 +258,8 @@ export default function HomePage() {
   const kasSaja = isKasSaja(settings);
   // tenant_id hanya ada setelah pengaturan dari server termuat, jadi ajakan tidak muncul sekejap saat memuat.
   const perluKota = settings?.tenant_id === activeCommunityId && !String(settings?.kota_komunitas || '').trim();
+  // Satu ajakan saja sekaligus: kota dulu, baru rekening.
+  const perluRekening = settings?.tenant_id === activeCommunityId && !perluKota && !adaTujuanBayar(settings);
   const modeWarga = outletMode
     ? outletMode === 'warga' && roles.includes('warga')
     : roles.includes('warga') && !roles.some(r => ['admin', 'bendahara', 'koordinator'].includes(r));
@@ -446,6 +450,7 @@ export default function HomePage() {
       )}
 
       {isAdminMode && !modeWarga && perluKota && <Suspense fallback={null}><KartuKota key={activeCommunityId} komunitas={activeCommunityId} /></Suspense>}
+      {isAdminMode && !modeWarga && perluRekening && <Suspense fallback={null}><KartuRekening key={activeCommunityId} komunitas={activeCommunityId} /></Suspense>}
       <AjakanPasangIos />
       {!modeWarga && <KartuTutorial />}
 

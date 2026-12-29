@@ -40,7 +40,7 @@
   </url>
   <url>
     <loc>https://danawarga.id/aplikasi-ipl-perumahan/</loc>
-    <lastmod>2026-12-23</lastmod>
+    <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
@@ -73,9 +73,12 @@
   </url>
   <url>
     <loc>https://danawarga.id/aplikasi-kocok-arisan-online/</loc>
-    <lastmod>2026-12-23</lastmod>
+    <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://danawarga.id/screenshots/spin-arisan-online-pemenang.png</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://danawarga.id/contoh-pesan-tagih-iuran-rt-wa/</loc>
@@ -277,9 +280,15 @@
   </url>
   <url>
     <loc>https://danawarga.id/buku-kas-rt-excel/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-29</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://danawarga.id/panduan-gambar/contoh-pembukuan-kas-rt.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://danawarga.id/panduan-gambar/contoh-laporan-keuangan-rt.webp</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://danawarga.id/iuran-jimpitan-rt-digital/</loc>
@@ -472,6 +481,12 @@
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://danawarga.id/panduan/ipl-perumahan/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
   </url>
   <url>
     <loc>https://danawarga.id/login/</loc>

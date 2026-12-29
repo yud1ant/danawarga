@@ -34,6 +34,7 @@ const KELOMPOK = [
       '/contoh-kartu-iuran-rt',
       '/contoh-surat-edaran-iuran-rt',
       '/iuran-rt-wajib-atau-pungli',
+      '/panduan/ipl-perumahan',
       '/aplikasi-iuran-online',
       '/aplikasi-iuran-anggota',
       '/aplikasi-manajemen-iuran-warga',

@@ -15,6 +15,8 @@ import { copyText } from '../lib/inviteLink';
 import { bacaPilihan, banyak, idBaru, itemLelang, kurangBayar, nilaiIkut, ringkasLelang, statusIkut, susunPilihan, teksBagikan, teksIngatkan, urlLelang } from '../lib/lelang';
 import { aturLelang, daftarLelang, ikutLelang, lupakanLelang, simpanLelang } from '../lib/lelangRpc';
 import { isMasjid } from '../lib/masjid';
+import BelumAdaRekening from '../components/BelumAdaRekening';
+import { adaTujuanBayar } from '../lib/tujuanBayar';
 
 const kecil = { margin: 0, fontSize: 13, lineHeight: 1.55, color: '#475569' };
 const kirimWa = (teks, nomor = '') => `https://wa.me/${nomor}?text=${encodeURIComponent(teks)}`;
@@ -217,7 +219,7 @@ export default function LelangPage() {
   const peserta = pengurus ? buka.ikut : buka.ikut.filter(i => i.milikku);
   const belum = peserta.filter(i => i.sah && kurangBayar(i) > 0);
   const { baris, total } = susunPilihan(buka, pilih);
-  const adaRekening = settings?.qris_image || (settings?.rek_aktif && settings?.rek_nomor);
+  const adaRekening = adaTujuanBayar(settings);
   const teks = teksBagikan(buka, namaMasjid);
 
   return (
@@ -264,6 +266,7 @@ export default function LelangPage() {
         <div className="card" style={{ padding: 16 }}>
           <h3 style={{ margin: '0 0 4px', fontSize: 15, fontWeight: 900, color: '#0f172a' }}>{pengurus ? `Peserta (${peserta.length})` : 'Kesanggupan saya'}</h3>
           <p style={{ ...kecil, marginBottom: 10 }}>{belum.length ? `Belum dibayar ${fmt(belum.reduce((s, i) => s + kurangBayar(i), 0))}${pengurus ? ` dari ${belum.length} kesanggupan` : ''}. Belum masuk saldo kas.` : peserta.length ? 'Tidak ada yang menunggu dibayar.' : 'Belum ada peserta.'}</p>
+          {!pengurus && !adaRekening && belum.length > 0 && <BelumAdaRekening />}
           {!pengurus && adaRekening && belum.length > 1 && <button type="button" className="lel-tombol" onClick={() => bayarTransfer(buka, belum)}>Bayar semuanya</button>}
           {peserta.map(i => {
             const barang = barangDari(buka, i);

@@ -1,0 +1,47 @@
+.ka-alat { box-sizing: border-box; width: min(1080px, calc(100% - 28px)); margin: -28px auto 28px; position: relative; padding: 20px 16px; background: #fff; border: 1px solid #e2e8f0; border-radius: 20px; box-shadow: 0 18px 40px rgba(15,23,42,.1); color: #0f172a; }
+.ka-alat *, .ka-alat *::before { box-sizing: border-box; }
+.ka-alat h2 { margin: 0 0 14px; font-size: 22px; line-height: 1.25; font-weight: 900; }
+.ka-alat h3 { margin: 0 0 8px; font-size: 16px; font-weight: 800; }
+.ka-isi { display: grid; gap: 18px; }
+.ka-kiri, .ka-panggung { min-width: 0; }
+.ka-cara { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.ka-cara button { min-height: 46px; border: 1px solid #cbd5e1; border-radius: 12px; background: #fff; color: #334155; font: inherit; font-weight: 800; cursor: pointer; }
+.ka-cara button[aria-pressed="true"] { border: 2px solid #be123c; background: #fff1f2; color: #9f1239; }
+.ka-label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 700; }
+.ka-alat textarea { display: block; width: 100%; padding: 12px; border: 1px solid #94a3b8; border-radius: 12px; background: #fff; color: #0f172a; font: inherit; font-size: 16px; line-height: 1.5; resize: vertical; }
+.ka-ket { margin: 6px 0 10px; font-size: 13px; line-height: 1.5; color: #475569; }
+.ka-panggung { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 380px; overflow: hidden; }
+.ka-kosong { max-width: 260px; margin: 0; text-align: center; color: #475569; line-height: 1.5; }
+.ka-panggung.rapat .participant-name { transform: scale(.42); }
+.ka-roda { position: relative; width: min(330px, calc(100% - 28px)); padding-top: 14px; }
+.ka-roda svg { display: block; width: 100%; height: auto; border-radius: 50%; box-shadow: 0 0 0 5px #fff, 0 8px 26px rgba(15,23,42,.2); transition-property: transform; transition-timing-function: cubic-bezier(.12,.02,.12,1); }
+.ka-jarum { position: absolute; z-index: 2; top: 0; left: 50%; width: 0; height: 0; transform: translateX(-50%); border: 14px solid transparent; border-top: 26px solid #0f172a; border-bottom: 0; filter: drop-shadow(0 1px 0 #fff); }
+.ka-hasil { min-height: 30px; margin: 4px 0 0; text-align: center; font-size: 17px; line-height: 1.4; overflow-wrap: anywhere; }
+.ka-hasil strong { color: #be123c; font-size: 22px; }
+.ka-tombol { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 10px 18px; border-radius: 12px; font: inherit; font-weight: 800; text-align: center; text-decoration: none; cursor: pointer; }
+.ka-tombol.utama { width: 100%; max-width: 330px; min-height: 54px; border: 0; background: #be123c; color: #fff; font-size: 17px; }
+.ka-tombol.utama:disabled { background: #e2e8f0; color: #64748b; cursor: not-allowed; }
+.ka-tombol.polos { border: 1px solid #cbd5e1; background: #fff; color: #0f172a; }
+.ka-tombol.wa { border: 0; background: #047857; color: #fff; }
+.ka-menang { margin-top: 20px; padding-top: 16px; border-top: 1px solid #e2e8f0; }
+.ka-menang ol { margin: 0 0 14px; padding-left: 28px; list-style: decimal; }
+.ka-menang li { padding: 2px 0; }
+.ka-menang li::marker { font-weight: 700; color: #64748b; }
+.ka-menang li span { overflow-wrap: anywhere; }
+.ka-menang small { color: #64748b; font-size: 13px; }
+.ka-menang li button, .ka-tautan { min-height: 44px; padding: 0 8px; border: 0; background: none; color: #be123c; font: inherit; font-size: 14px; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.ka-baris { display: flex; flex-wrap: wrap; gap: 8px; }
+.ka-ajakan { margin: 16px 0 0; padding: 12px 14px; border-radius: 12px; background: #f1f5f9; font-size: 14px; line-height: 1.55; }
+.ka-ajakan a { color: #9f1239; font-weight: 800; }
+.ka-pesan { margin: 8px 0 0; font-size: 14px; font-weight: 700; color: #047857; }
+.ka-kaki { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; margin-top: 6px; font-size: 13px; color: #475569; }
+.ka-alat :focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+.ka-tunggu { min-height: 640px; }
+@media (min-width: 820px) {
+  .ka-alat { padding: 26px 28px; }
+  .ka-isi { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 32px; }
+  .ka-alat textarea { min-height: 260px; }
+  .ka-tunggu { min-height: 540px; }
+}
+/* Botol sudah menampilkan nama pemenang sendiri; teks ini tinggal untuk pembaca layar. */
+.ka-hasil.ka-dibaca { position: absolute; width: 1px; height: 1px; min-height: 0; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

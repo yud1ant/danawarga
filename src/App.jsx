@@ -40,7 +40,7 @@ const SeoManajemenMasjidPage = lazy(() => import('./pages/SeoPillarPages').then(
 const SeoPengurusSajaPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoPengurusSajaPage })));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
 const SeoArisanGratisPage = lazy(() => import('./pages/SeoArisanKasPages').then(m => ({ default: m.SeoArisanGratisPage })));
-const SeoBukuKasExcelPage = lazy(() => import('./pages/SeoArisanKasPages').then(m => ({ default: m.SeoBukuKasExcelPage })));
+const SeoBukuKasExcelPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoBukuKasExcelPage })));
 const SeoBukanPinjolPage = lazy(() => import('./pages/SeoBukanPinjolPage'));
 const SeoAndroidKasRtPage = lazy(() => import('./pages/SeoAndroidKasRtPage'));
 const SeoSimpanPinjamPage = lazy(() => import('./pages/SeoSimpanPinjamPage'));
@@ -78,6 +78,7 @@ const SeoSuratEdaranIuranPage = lazy(() => import('./pages/SeoPillarPages').then
 const SeoIuranPungliPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoIuranPungliPage })));
 const SeoKasKarangTarunaPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoKasKarangTarunaPage })));
 const SeoTutorialPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoTutorialPage })));
+const SeoPanduanIplPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoPanduanIplPage })));
 const SeoIuranKelasPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoIuranKelasPage })));
 const SeoKasKelasPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoKasKelasPage })));
 const SeoBungaSimpanPinjamPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoBungaSimpanPinjamPage })));
@@ -327,6 +328,7 @@ export default function App() {
         <Route path="/aplikasi-rt-gratis-proyek-sosial" element={<SeoProyekSosialPage />} />
         <Route path="/kebijakan-privasi" element={<KebijakanPrivasiPage />} />
         <Route path="/panduan" element={<PanduanPage />} />
+        <Route path="/panduan/ipl-perumahan" element={<SeoPanduanIplPage />} />
         <Route path="/cara-pindah-catatan-manual-ke-digital" element={<SeoPindahDigitalPage />} />
         <Route path="/mengelola-simpan-pinjam-warga-rt" element={<SeoKelolaSimpanPinjamPage />} />
         <Route path="/aplikasi-iuran-warga-rt-yang-aman" element={<SeoKeamananPage />} />

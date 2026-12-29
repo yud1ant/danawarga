@@ -32,6 +32,18 @@ export function hiddenTabIds(settings, admin = false) {
   return hidden;
 }
 
+// Fitur mati yang tetap diperlihatkan ke warga (redup, "Belum aktif") supaya mereka tahu layanannya ada.
+// Iuran tidak ikut: komunitas yang mematikannya memang memilih tanpa iuran.
+export function fiturBelumAktif(settings) {
+  const rt = settings?.jenis_komunitas === 'RT/RW';
+  return {
+    ...(settings?.sp_aktif !== true && { simpan_pinjam: { nama: 'Simpan Pinjam', isi: ['Buku tabungan dengan saldo berjalan', 'Setor lewat aplikasi', 'Ajukan penarikan dari HP', 'Ajukan pinjaman dari HP', 'Sisa cicilan dan jatuh tempo'] } }),
+    ...(settings?.arisan_aktif !== true && { arisan: { nama: 'Arisan', isi: ['Satu orang bisa ikut beberapa slot', 'Kocokan live, ditonton dari HP', 'Setor lewat aplikasi', 'Riwayat pemenang', 'Bisa lebih dari satu grup'] } }),
+    ...(rt && settings?.tamu_aktif !== true && { tamu: { nama: 'Lapor Tamu', isi: ['Lapor tamu menginap dari HP', 'Tamu bisa mengisi sendiri lewat link', 'Satu laporan untuk beberapa tamu', 'Pengurus langsung melihat laporannya'] } }),
+    ...(rt && settings?.data_warga_aktif !== true && { data_warga: { nama: 'Data Warga', isi: ['Isi data keluarga dari HP', 'Perbarui sendiri bila ada perubahan', 'Statistik warga untuk pengurus'] } }),
+  };
+}
+
 // 4 jalan pintas di Home mode warga. Tamu mati bawaan, jadi tempatnya diisi Polling sampai dinyalakan.
 export function jalanPintasWarga(settings) {
   return [
