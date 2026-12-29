@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { readSuperadminSession, superadminNonaktif } from '../../lib/passwordAuth';
 import { SARINGAN, baruDaftar, bisaDipilih, gabungStatus, ikutPilihSemua, masihDipakai } from '../../lib/komunitasDitutup';
 import { fmtDate } from '../../utils';
+import { bacaKota } from '../../lib/kotaIndonesia';
 import useSuperadminOverview, { fmtNumber, fmtRelative } from './useSuperadminOverview';
 import ResetAdminPasswordModal from './ResetAdminPasswordModal';
 import NonaktifkanModal from './NonaktifkanModal';
@@ -46,11 +47,11 @@ export default function SuperAdminTenants() {
     muatStatus().then(setStatus);
   };
 
-  const tenants = useMemo(() => gabungStatus(data?.tenants, status), [data, status]);
+  const tenants = useMemo(() => gabungStatus(data?.tenants, status).map(t => ({ ...t, lokasi: bacaKota(t.kota) })), [data, status]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const list = tenants.filter(t => SARINGAN[saringan].cocok(t, kini)).filter(t => !q || [t.nama, t.admin_nama, t.admin_username, t.admin_no_hp, t.id]
+    const list = tenants.filter(t => SARINGAN[saringan].cocok(t, kini)).filter(t => !q || [t.nama, t.admin_nama, t.admin_username, t.admin_no_hp, t.id, t.lokasi.kota, t.lokasi.provinsi]
       .some(v => String(v || '').toLowerCase().includes(q)));
     return [...list].sort(SORTS[sort].fn);
   }, [tenants, saringan, kini, search, sort]);
@@ -86,7 +87,7 @@ export default function SuperAdminTenants() {
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
         <input
           type="text"
-          placeholder="Cari komunitas, nama/username admin, atau no HP..."
+          placeholder="Cari komunitas, kota, provinsi, admin, atau no HP..."
           value={search}
           onChange={e => setSearch(e.target.value)}
           style={{ flex: '1 1 240px', padding: '10px 14px', borderRadius: 8, background: '#1e293b', border: '1px solid rgba(255,255,255,.1)', color: '#f8fafc', outline: 'none' }}
@@ -163,6 +164,11 @@ export default function SuperAdminTenants() {
                   {t.admin_username ? ` · @${t.admin_username}` : ''}
                   {t.admin_no_hp ? ` · ${t.admin_no_hp}` : ''}
                 </div>
+                {'kota' in t && (
+                  <div style={{ fontSize: 12, color: t.lokasi.kota ? '#cbd5e1' : '#94a3b8', marginTop: 2 }}>
+                    {t.lokasi.kota ? `📍 ${[t.lokasi.kota, t.lokasi.provinsi].filter(Boolean).join(', ')}` : 'Kota belum diisi'}
+                  </div>
+                )}
                 <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
                   Terdaftar: {t.created_at ? fmtDate(t.created_at) : '-'} · Kode: {t.id}
                 </div>

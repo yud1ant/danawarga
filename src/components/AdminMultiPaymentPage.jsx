@@ -1,3 +1,4 @@
+import { PESAN_METODE, metodeAwal, metodeSah } from '../lib/kasTunai';
 import { useEffect, useMemo, useState } from 'react';
 import { bungaJatuhTempo, ringkasBunga } from '../lib/bungaPinjaman';
 import { fmt, fmtDate, fmtMonth, getEffectiveDawis, todayStr } from '../utils';
@@ -95,7 +96,7 @@ export default function AdminMultiPaymentPage({
   const [tunggakanOnly, setTunggakanOnly] = useState(false);
   const [wargaId, setWargaId] = useState(initialWargaId || '');
 
-  const emptyForm = () => ({ date: todayStr(), method: 'cash', selection: {}, savings: {}, familySavings: '', loanPayments: {}, other: { nominal: '', keterangan: '', donasi: false }, proof: '' });
+  const emptyForm = () => ({ date: todayStr(), method: metodeAwal(settings), selection: {}, savings: {}, familySavings: '', loanPayments: {}, other: { nominal: '', keterangan: '', donasi: false }, proof: '' });
   const [form, setForm] = useState(emptyForm);
   const [uploadingProof, setUploadingProof] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -191,6 +192,7 @@ export default function AdminMultiPaymentPage({
 
   const goReview = () => {
     if (uploadingProof) return setError('Tunggu upload bukti selesai.');
+    if (!metodeSah(form.method)) return setError(PESAN_METODE);
     const check = validateAdminMultiItems(items, { wargaId, date: form.date, method: form.method });
     if (!check.valid) return setError(check.errors[0]);
     setError('');

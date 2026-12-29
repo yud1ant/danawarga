@@ -1,3 +1,4 @@
+import { PESAN_METODE, metodeAwal, metodeSah } from '../lib/kasTunai';
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { fmt, fmtMonth, genMonthsForYear, todayStr, resolveIuranNominal, isIuranActiveForWarga, getIuranStartMonth, getEffectiveDawis, getArisanParticipantDue, getArisanParticipantSlots, getSinomanFamilyAllocations } from '../utils';
 import CustomSelect from './CustomSelect';
@@ -23,7 +24,7 @@ export default function IuranForm({ onSubmit, onSubmitMany, onClose, settings, w
     () => genMonthsForYear(settings?.iuran_mulai || '2025-01', paymentYear),
     [settings?.iuran_mulai, paymentYear]
   );
-  const [f, setF] = useState({ dawis: '', warga_id: '', tgl: todayStr(), metode: 'cash' });
+  const [f, setF] = useState({ dawis: '', warga_id: '', tgl: todayStr(), metode: metodeAwal(settings) });
   const [bukti, setBukti] = useState('');
   const [uploadingProof, setUploadingProof] = useState(false);
   const [wargaFilter, setWargaFilter] = useState('kepala');
@@ -207,6 +208,7 @@ export default function IuranForm({ onSubmit, onSubmitMany, onClose, settings, w
     if (selectedMonths.length === 0) return alert('Pilih minimal satu bulan');
     const toSubmit = iuranMatrix.filter(it => checkedIuran[it.id]?.checked && it.unpaidMonths.length > 0);
     if (toSubmit.length === 0) return alert('Tidak ada iuran yang perlu dibayar');
+    if (!metodeSah(f.metode)) return alert(PESAN_METODE);
     const save = () => {
       const rows = [];
       toSubmit.forEach(it => {

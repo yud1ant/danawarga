@@ -5,7 +5,7 @@ import TombolInfaq from '../components/masjid/TombolInfaq';
 import KartuKurban from '../components/masjid/KartuKurban';
 import KartuDataWarga from '../components/datawarga/KartuDataWarga';
 import KartuLelang from '../components/masjid/KartuLelang';
-import { useState, useEffect, useMemo } from 'react';
+import { Suspense, lazy, useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import useAdminMode from '../lib/useAdminMode';
@@ -22,6 +22,9 @@ import JalanPintasHome from '../components/JalanPintasHome';
 import KartuTutorial from '../components/KartuTutorial';
 import { findUserWarga, fmt, fmtMonth, getArisanHistoryMonth, getIuranStartMonth, resolveImageUrl, resolveIuranNominal } from '../utils';
 import KembaliTutup from '../components/KembaliTutup';
+
+// Daftar kota baru diunduh bila ajakannya memang perlu tampil.
+const KartuKota = lazy(() => import('../components/KartuKota'));
 
 function HomeIcon({ children, size = 18, bg = '#eef2ff', color = '#4f46e5' }) {
   return (
@@ -251,6 +254,8 @@ export default function HomePage() {
   const isAdminMode = useAdminMode(roles);
   // Ikut mode aktif: pengurus yang juga warga (SQL 31) dapat tombol bayar saat di mode warga.
   const kasSaja = isKasSaja(settings);
+  // tenant_id hanya ada setelah pengaturan dari server termuat, jadi ajakan tidak muncul sekejap saat memuat.
+  const perluKota = settings?.tenant_id === activeCommunityId && !String(settings?.kota_komunitas || '').trim();
   const modeWarga = outletMode
     ? outletMode === 'warga' && roles.includes('warga')
     : roles.includes('warga') && !roles.some(r => ['admin', 'bendahara', 'koordinator'].includes(r));
@@ -440,6 +445,7 @@ export default function HomePage() {
         </div>
       )}
 
+      {isAdminMode && !modeWarga && perluKota && <Suspense fallback={null}><KartuKota key={activeCommunityId} komunitas={activeCommunityId} /></Suspense>}
       <AjakanPasangIos />
       {!modeWarga && <KartuTutorial />}
 

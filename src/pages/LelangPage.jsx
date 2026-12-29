@@ -1,3 +1,4 @@
+import { PESAN_METODE, metodeAwal, metodeSah } from '../lib/kasTunai';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import { useShallow } from 'zustand/react/shallow';
@@ -21,7 +22,7 @@ const kirimWa = (teks, nomor = '') => `https://wa.me/${nomor}?text=${encodeURICo
 // Uang diterima pengurus. Nominalnya boleh dicicil; saldo baru naik setelah tombol ini dikonfirmasi.
 function TerimaUang({ ikut, sibuk, onSimpan, onBatal }) {
   const [jumlah, setJumlah] = useState(String(kurangBayar(ikut)));
-  const [metode, setMetode] = useState('cash');
+  const [metode, setMetode] = useState(() => metodeAwal(useAppStore.getState().settings));
   return (
     <div style={{ marginTop: 10, padding: 12, borderRadius: 12, background: '#f8fafc' }}>
       <label className="lbl" htmlFor={`uang-${ikut.id}`}>Uang yang diterima (Rp)</label>
@@ -29,7 +30,7 @@ function TerimaUang({ ikut, sibuk, onSimpan, onBatal }) {
       <div role="group" aria-label="Cara bayar" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, margin: '8px 0' }}>
         {[['cash', 'Tunai'], ['transfer', 'Transfer']].map(([id, nama]) => <button key={id} type="button" aria-pressed={metode === id} className={metode === id ? 'btn-primary' : 'btn-ghost'} style={{ minHeight: 44 }} onClick={() => setMetode(id)}>{nama}</button>)}
       </div>
-      <button type="button" className="lel-tombol" disabled={sibuk} onClick={() => onSimpan(Number(jumlah) || 0, metode)}>{sibuk ? 'Menyimpan…' : 'Catat ke kas'}</button>
+      <button type="button" className="lel-tombol" disabled={sibuk} onClick={() => (metodeSah(metode) ? onSimpan(Number(jumlah) || 0, metode) : alert(PESAN_METODE))}>{sibuk ? 'Menyimpan…' : 'Catat ke kas'}</button>
       <button type="button" className="lel-tombol kedua" style={{ marginBottom: 0 }} disabled={sibuk} onClick={onBatal}>Batal</button>
     </div>
   );

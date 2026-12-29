@@ -1,3 +1,5 @@
+import useAppStore from '../store/appStore';
+import { PESAN_METODE, cekKasCukup, metodeAwal, metodeSah } from '../lib/kasTunai';
 import { useMemo, useState } from 'react';
 import { fmt, todayStr, resolveImageUrl } from '../utils';
 import { uploadImage } from '../lib/mediaUpload';
@@ -27,7 +29,8 @@ export default function PengeluaranForm({
   fin,
   txns = [],
 }) {
-  const [f, setF] = useState({ dana: '', jumlah: '', jenis_pengeluaran: '', metode: 'cash', ket: '', tgl: todayStr(), bukti: '' });
+  const [memeriksa, setMemeriksa] = useState(false);
+  const [f, setF] = useState({ dana: '', jumlah: '', jenis_pengeluaran: '', metode: metodeAwal(useAppStore.getState().settings), ket: '', tgl: todayStr(), bukti: '' });
   const [showAddType, setShowAddType] = useState(false);
   const [newTypeName, setNewTypeName] = useState('');
   const [editingTypeId, setEditingTypeId] = useState('');
@@ -131,13 +134,21 @@ export default function PengeluaranForm({
     setNewTypeName('');
   };
 
-  const submit = () => {
+  const submit = async () => {
+    if (memeriksa) return;
     if (uploadingProof) return alert('Tunggu upload bukti selesai');
     if (!f.dana) return alert('Pilih sumber dana');
     if (!f.jumlah || +f.jumlah <= 0) return alert('Masukkan jumlah');
     if (!f.jenis_pengeluaran) return alert('Pilih jenis pengeluaran');
+    if (!metodeSah(f.metode)) return alert(PESAN_METODE);
     if (isOtherExpense && !f.ket.trim()) return alert('Keterangan wajib diisi untuk jenis Lainnya');
     if (f.tgl < todayStr()) return alert('Tanggal pengeluaran tidak boleh mundur!');
+
+    setMemeriksa(true);
+    const { settings, activeCommunityId } = useAppStore.getState();
+    const kurang = await cekKasCukup(settings, activeCommunityId, f.metode, +f.jumlah);
+    setMemeriksa(false);
+    if (kurang) return alert(kurang);
 
     const targetFund = (funds || []).find(x => x.id === f.dana);
     const targetName = targetFund?.nama || f.dana;

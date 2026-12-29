@@ -1,3 +1,4 @@
+import { PESAN_METODE, metodeAwal, metodeSah } from '../lib/kasTunai';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import { useShallow } from 'zustand/react/shallow';
@@ -23,11 +24,12 @@ const kirimWa = (teks, nomor = '') => `https://wa.me/${nomor}?text=${encodeURICo
 // Isian uang untuk satu slot: jamaah membayar, pengurus menerima, atau pengurus mengembalikan.
 function IsianUang({ id, label, awal, maks, keterangan, tombol, metode: pakaiMetode, sibuk, onSimpan, onBatal }) {
   const [jumlah, setJumlah] = useState(String(awal || ''));
-  const [metode, setMetode] = useState('cash');
+  const [metode, setMetode] = useState(() => metodeAwal(useAppStore.getState().settings));
   const simpan = () => {
     const n = Number(jumlah) || 0;
     if (!(n > 0)) return alert('Isi jumlah uangnya');
     if (n > maks) return alert(`Paling banyak ${fmt(maks)}.`);
+    if (pakaiMetode && !metodeSah(metode)) return alert(PESAN_METODE);
     return onSimpan(n, metode);
   };
   return (

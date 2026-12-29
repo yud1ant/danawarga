@@ -1,3 +1,4 @@
+import { PESAN_METODE, metodeAwal, metodeSah } from '../lib/kasTunai';
 import { useState } from 'react';
 import { todayStr } from '../utils';
 import CustomSelect from './CustomSelect';
@@ -7,7 +8,7 @@ import TransactionProofUpload from './TransactionProofUpload';
 import RupiahInput from './RupiahInput';
 
 export default function SimpananForm({ onSubmit, onClose, wargaList }) {
-  const [f, setF] = useState({ warga_id: '', jumlah: '', ket: '', tgl: todayStr(), jenis_simpanan: 'reguler', metode: 'cash', bukti: '' });
+  const [f, setF] = useState({ warga_id: '', jumlah: '', ket: '', tgl: todayStr(), jenis_simpanan: 'reguler', metode: metodeAwal(useAppStore.getState().settings), bukti: '' });
   const [uploadingProof, setUploadingProof] = useState(false);
   const [ketCustom, setKetCustom] = useState(false);
   const familyGroups = useAppStore.getState().familyGroups || [];
@@ -21,6 +22,7 @@ export default function SimpananForm({ onSubmit, onClose, wargaList }) {
 
   const buildDefaultKet = () => {
     const typeLabel = savingTypeOptions.find(item => item.id === f.jenis_simpanan)?.ket || 'Simpanan';
+    if (!f.metode) return typeLabel;
     const methodLabel = f.metode === 'transfer' ? 'Transfer' : 'Cash';
     return `${typeLabel} [${methodLabel}]`;
   };
@@ -40,6 +42,7 @@ export default function SimpananForm({ onSubmit, onClose, wargaList }) {
     if (!f.warga_id) return alert('Pilih penabung');
     if (!f.jumlah || +f.jumlah <= 0) return alert('Masukkan jumlah');
     if (f.tgl < todayStr()) return alert('Tanggal simpanan tidak boleh mundur!');
+    if (!metodeSah(f.metode)) return alert(PESAN_METODE);
     const ket = String(ketValue || '').trim();
     onSubmit({ ...f, ket: (!ket || ket === '-') ? buildDefaultKet() : ket, jumlah: +f.jumlah });
   };

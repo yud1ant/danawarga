@@ -8,6 +8,7 @@ import { getRingkasanTunggakan } from '../lib/tunggakanPinjaman';
 import SapaWargaCard from '../components/SapaWargaCard';
 import TombolDataWarga from '../components/datawarga/TombolDataWarga';
 import KembaliTutup from '../components/KembaliTutup';
+import KasTunaiKartu from '../components/kas/KasTunaiKartu';
 
 function DashIcon({ children, size = 17, bg = '#fff1f2', color = '#dc2626' }) {
   return (
@@ -232,6 +233,8 @@ export default function Dashboard() {
           )}
         </div>
       )}
+
+      {canSeeFinancialSummary && <KasTunaiKartu fin={fin} />}
 
       {showInfo === 'FUND_BALANCES' && (
         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(4px)', zIndex: 1050, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>

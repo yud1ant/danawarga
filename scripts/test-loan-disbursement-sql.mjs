@@ -122,18 +122,21 @@ try {
   let rpcResult = { success: true, duplicate: false, loan: { ...state.loans[0], status: 'AKTIF' }, transactions: [{id:'committed',dana:'SP',jumlah:500000}] };
   let fail = false;
   const storage = new Map();
+  const cara = []; let caraGagal = false;
+  state.refreshLoanDataFromCloud = async () => ({ success: true });
   state.isSpEnabled = () => true;
   state.ensureFreshLoanData = () => true;
   state.applyCommittedFundTransfer = result => { state.txns = result.transactions; };
   state.refreshFinancialFromCloud = async () => ({ success: true });
   state.setTransferReports = fn => { state.reports = fn(state.reports || []); };
-  const action = new Function('get','set','isValidTenantId','ls','disburseLoan','todayStr','getCurrentInputActor','uid',`return (${body});`)(
+  const action = new Function('get','set','isValidTenantId','ls','disburseLoan','todayStr','getCurrentInputActor','uid','isKasTunaiAktif','simpanCaraCair',`return (${body});`)(
     () => state,
     next => Object.assign(state, typeof next === 'function' ? next(state) : next),
     id => id === tenant,
     {s:(key,value)=>storage.set(key,value)},
     async () => { calls++; await new Promise(resolve=>{release=resolve;}); if(fail) throw new Error('test offline'); return rpcResult; },
-    ()=>'2026-10-09', ()=>({id:'admin'}), ()=>'report-id');
+    ()=>'2026-10-09', ()=>({id:'admin'}), ()=>'report-id',
+    settings => settings?.kas_tunai_aktif === true, async (...isi) => { cara.push(isi); if (caraGagal) throw new Error('uang tunai kurang'); });
   const first = action('new','proof');
   assert.equal(state.loanDisbursements.new,true);
   assert.equal((await action('new','proof')).success,false,'Second in-flight click is blocked');
@@ -156,5 +159,13 @@ try {
   const switched = action('new','proof'); state.activeCommunityId='OTHER'; release();
   assert.equal((await switched).success,false);
   assert.equal(state.reports.length,1,'Community switch cannot send notification in another tenant');
+  // Kas & Bank nyala: cara penyerahan disimpan dulu; bila ditolak, pinjaman tidak dicairkan.
+  assert.equal(cara.length,0,'Fitur mati: tidak menanyakan cara penyerahan');
+  state.activeCommunityId = tenant; state.settings = { kas_tunai_aktif: true }; state.loans = [{ id: 'new', tenant_id: tenant, jumlah: 500000, admin_fee: 10000, admin_fee_dipotong: true }];
+  const sebelum = calls; caraGagal = true;
+  assert.equal((await action('new','proof','cash')).msg,'uang tunai kurang');
+  assert.equal(calls,sebelum,'Pencairan tidak dikirim bila cara penyerahan ditolak');
+  assert.deepEqual([cara[0][0],cara[0][1].metode,cara[0][1].jumlah],['loans','cash',490000]);
+  assert.equal(state.loanDisbursements.new,undefined);
   console.log('Loan UI/store compilation and fail-closed path checks passed.');
 } finally { await server.close(); }

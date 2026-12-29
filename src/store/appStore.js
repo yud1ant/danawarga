@@ -35,6 +35,7 @@ import { cairkanPenarikan, cairkanPenarikanTalangan, lunasiTalanganSp } from '..
 import { applyFinancialRealtimeEvent, mergeFinancialFundDefaults } from '../lib/financialRealtime';
 import { canApplyFinancialSnapshot, financialServerError, financialSyncToken, observeFinancialChange, subscribeFinancialWrites, trackFinancialWrite } from '../lib/financialSyncState';
 import { disburseLoan } from '../lib/loanDisbursementRpc';
+import { isKasTunaiAktif, simpanCaraCair } from '../lib/kasTunai';
 import { postAdminMultiPayment } from '../lib/adminMultiPaymentRpc';
 import { getBatasCashPinjaman, wajibTransferPinjaman } from '../lib/batasCashPinjaman';
 import { cekTargetUbahSkema } from '../lib/aturanPinjaman';
@@ -1122,7 +1123,7 @@ const useAppStore = create((set, get) => ({
   },
 
   loanDisbursements: {},
-  cairkanLoan: async (loanId, bukti = '') => {
+  cairkanLoan: async (loanId, bukti = '', metode = '') => {
     if (!get().isSpEnabled()) {
       return { success: false, msg: get().getSpDisabledMessage() };
     }
@@ -1136,6 +1137,8 @@ const useAppStore = create((set, get) => ({
     set(state => ({ loanDisbursements: { ...state.loanDisbursements, [loanId]: true } }));
     const buktiUrl = typeof bukti === 'string' ? bukti : (bukti?.url || '');
     try {
+      const potong = loan.admin_fee_dipotong === true && !loan.admin_fee_lunas ? Number(loan.admin_fee) || 0 : 0;
+      if (isKasTunaiAktif(get().settings)) await simpanCaraCair('loans', { settings: get().settings, tenant: tenantId, id: loanId, metode, jumlah: Number(loan.jumlah) - potong });
       const result = await disburseLoan({ tenantId, loanId, date: todayStr(), proof: buktiUrl, actor: getCurrentInputActor() || {} });
       if (get().activeCommunityId !== tenantId) {
         return { success: false, msg: 'Pencairan tersimpan, tetapi komunitas aktif berubah. Muat ulang komunitas asal.' };
@@ -1151,6 +1154,7 @@ const useAppStore = create((set, get) => ({
       }, ...p]);
       return { success: true, duplicate: result.duplicate };
     } catch (error) {
+      if (isKasTunaiAktif(get().settings) && get().activeCommunityId === tenantId) Promise.resolve(get().refreshLoanDataFromCloud(tenantId)).catch(() => {});
       return { success: false, msg: error.message || 'Pencairan gagal. Muat ulang data dan periksa sebelum mencoba lagi.' };
     } finally {
       set(state => {
@@ -1441,13 +1445,15 @@ const useAppStore = create((set, get) => ({
 
   withdrawalDisbursements: {},
   // Pencairan di server: status penarikan dan transaksi keluar tersimpan bersamaan.
-  cairkanWithdrawalDiServer: async (wdId, buktiAdmin, cairkan) => {
+  cairkanWithdrawalDiServer: async (wdId, buktiAdmin, cairkan, metode = '') => {
     const { activeCommunityId: tenantId } = get();
     if (!isValidTenantId(tenantId)) return { success: false, msg: 'Komunitas belum terbaca. Muat ulang data.' };
     if (get().withdrawalDisbursements[wdId]) return { success: false, msg: 'Pencairan sedang diproses.' };
     set(state => ({ withdrawalDisbursements: { ...state.withdrawalDisbursements, [wdId]: true } }));
     const proof = typeof buktiAdmin === 'string' ? buktiAdmin : JSON.stringify(buktiAdmin || '');
     try {
+      const jumlah = Number(get().withdrawals.find(w => w.id === wdId)?.jumlah) || 0;
+      if (isKasTunaiAktif(get().settings)) await simpanCaraCair('withdrawals', { settings: get().settings, tenant: tenantId, id: wdId, metode, jumlah });
       const result = await cairkan({
         tenantId, withdrawalId: wdId, date: todayStr(), proof, actor: getCurrentInputActor() || {},
       });
@@ -1500,7 +1506,7 @@ const useAppStore = create((set, get) => ({
     }
   },
 
-  cairkanWithdrawal: async (wdId, buktiAdmin) => {
+  cairkanWithdrawal: async (wdId, buktiAdmin, metode = '') => {
     if (!get().isSpEnabled()) {
       alert(get().getSpDisabledMessage());
       return { success: false, msg: get().getSpDisabledMessage() };
@@ -1517,7 +1523,7 @@ const useAppStore = create((set, get) => ({
     if (!wd || wd.status !== 'DISETUJUI') return { success: false, msg: 'Pengajuan penarikan tidak ditemukan atau belum disetujui.' };
 
     // Penarikan dengan talangan dicairkan di server dalam satu transaksi (SQL 15).
-    if (getWithdrawalTalanganPlan(wd).length > 0) return get().cairkanWithdrawalDiServer(wdId, buktiAdmin, cairkanPenarikanTalangan);
+    if (getWithdrawalTalanganPlan(wd).length > 0) return get().cairkanWithdrawalDiServer(wdId, buktiAdmin, cairkanPenarikanTalangan, metode);
 
     const spLiquidity = getSpWithdrawalLiquidity(get().getFin(), withdrawals, wdId);
     if (Number(wd.jumlah) > spLiquidity.availableCash) {
@@ -1527,7 +1533,7 @@ const useAppStore = create((set, get) => ({
     }
     
     // Saldo tiap warga dan kas SP dicek ulang di server dari data terbaru (SQL 44).
-    return get().cairkanWithdrawalDiServer(wdId, buktiAdmin, cairkanPenarikan);
+    return get().cairkanWithdrawalDiServer(wdId, buktiAdmin, cairkanPenarikan, metode);
   },
 
   rejectWithdrawal: (wdId, alasan = '') => {

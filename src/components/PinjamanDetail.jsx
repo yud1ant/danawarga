@@ -1,3 +1,4 @@
+import { PESAN_METODE, metodeAwal, metodeSah } from '../lib/kasTunai';
 import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { fmt, fmtDate, todayStr, isLoanAdminFeePaid, stripBatchMarker } from '../utils';
@@ -156,7 +157,7 @@ function RestructureModal({ loan, settings, onConfirm, onClose }) {
 export default function PinjamanDetail({ loan, payments, isAdmin, isBendahara, settings, onApprove, onApproveBendahara, onReject, onPayment, onOpenMultiPayment, onRestructure, onClose }) {
   const [showTolak, setShowTolak] = useState(false);
   const [showRestructure, setShowRestructure] = useState(false);
-  const [payForm, setPayForm] = useState({ jumlah: '', tgl: todayStr(), metode: 'cash', bukti: '' });
+  const [payForm, setPayForm] = useState({ jumlah: '', tgl: todayStr(), metode: metodeAwal(settings), bukti: '' });
   const [uploadingPaymentProof, setUploadingPaymentProof] = useState(false);
   const batchRef = useRef({ sig: '', id: '' });
   if (!loan) return null;
@@ -441,6 +442,7 @@ export default function PinjamanDetail({ loan, payments, isAdmin, isBendahara, s
             onClick={() => {
               if (uploadingPaymentProof) return alert('Tunggu upload bukti selesai');
               if (!payForm.jumlah || nomInput <= 0) return alert('Masukkan nominal');
+              if (!metodeSah(payForm.metode)) return alert(PESAN_METODE);
               if (nomInput > loan.sisa && loan.sisa > 0) return alert('Nominal melebihi sisa pokok pinjaman (' + fmt(loan.sisa) + ').');
               const data = { jumlah: nomInput, admin: adminFeeTagih, bunga: bungaTagih, tgl: payForm.tgl, metode: payForm.metode, bukti: payForm.bukti };
               // Isi yang sama = ID yang sama, supaya kirim ulang tidak tercatat dua kali.

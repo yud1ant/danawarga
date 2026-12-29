@@ -1,3 +1,5 @@
+import useAppStore from '../../store/appStore';
+import { PESAN_METODE, metodeAwal, metodeSah } from '../../lib/kasTunai';
 import { useState } from 'react';
 import { fmt, todayStr } from '../../utils';
 import CustomSelect from '../CustomSelect';
@@ -8,7 +10,7 @@ import { HAMBA_ALLAH, KATEGORI_INFAQ, susunInfaq } from '../../lib/masjid';
 // Pemasukan khusus masjid: jenis infaq, dana tujuan, donatur, dan saksi hitung kotak.
 export default function InfaqForm({ dana = [], wargaList = [], sebutan = 'Jamaah', onSubmit, onPilihDana, onClose }) {
   const [f, setF] = useState(() => ({
-    kategori: '', dana: dana[0]?.id || '', jumlah: '', ket: '', tgl: todayStr(), warga_id: '', nama_pemberi: '', hamba: false, saksi: '', metode: 'cash', bukti: '',
+    kategori: '', dana: dana[0]?.id || '', jumlah: '', ket: '', tgl: todayStr(), warga_id: '', nama_pemberi: '', hamba: false, saksi: '', metode: metodeAwal(useAppStore.getState().settings), bukti: '',
   }));
   const [mengunggah, setMengunggah] = useState(false);
   const set = patch => setF(p => ({ ...p, ...patch }));
@@ -17,6 +19,7 @@ export default function InfaqForm({ dana = [], wargaList = [], sebutan = 'Jamaah
     if (mengunggah) return alert('Tunggu upload bukti selesai');
     const { error, data } = susunInfaq(f);
     if (error) return alert(error);
+    if (!metodeSah(f.metode)) return alert(PESAN_METODE);
     onSubmit(data);
   };
   const chip = on => ({

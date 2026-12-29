@@ -6,6 +6,7 @@ import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { LOGO_SRC, BRAND_NAME, BRAND_TAGLINE, JENIS_KOMUNITAS_KARTU, SEBUTAN_ANGGOTA_OPTS, SEBUTAN_KOORDINATOR_OPTS, INIT_SETTINGS, DEFAULT_JENIS_IURAN } from '../constants';
 import CustomSelect from '../components/CustomSelect';
+import PilihKota from '../components/PilihKota';
 import { cekPendaftaran, pendaftaranTerakhir } from '../lib/saklarPendaftaran';
 import { passwordWeakness, WEAK_PASSWORD_MESSAGE } from '../lib/passwordAuth';
 import { identityAccountId } from '../lib/identitySession';
@@ -41,7 +42,7 @@ export default function RegisterPage() {
   }, []);
 
   const [form, setForm] = useState({
-    nama_komunitas: '', nama_rt: '', jenis_komunitas: '',
+    nama_komunitas: '', nama_rt: '', kota_komunitas: '', jenis_komunitas: '',
     sebutan_anggota: 'Warga', sebutan_koordinator: 'Koordinator',
     pakai_iuran: true,
     nama_admin: '', hp: '', password: '', konfirmasi: '',
@@ -73,6 +74,7 @@ export default function RegisterPage() {
   const nextStep = () => {
     if (!form.jenis_komunitas) { setError('Pilih jenis komunitas dulu'); return; }
     if (!form.nama_komunitas.trim()) { setError('Nama komunitas wajib diisi'); return; }
+    if (!form.kota_komunitas) { setError('Pilih kabupaten/kota dulu'); return; }
     setError(''); setStep(2);
   };
 
@@ -94,6 +96,7 @@ export default function RegisterPage() {
     setError('');
     if (isDemoAccount) { setError(DEMO_RESTRICTION_MESSAGE); return; }
     if (!form.nama_komunitas.trim()) { setError('Nama komunitas wajib diisi'); return; }
+    if (!form.kota_komunitas) { setError('Pilih kabupaten/kota dulu'); return; }
     const adminName = reuseLoggedInAccount ? (currentUser.nama || currentAccount?.nama || currentUser.hp || 'Admin') : form.nama_admin;
     const adminUsername = (reuseLoggedInAccount ? (currentAccount?.username || currentUser.hp || currentUser.username) : form.hp)?.trim();
     if (!adminName?.trim()) { setError('Nama admin wajib diisi'); return; }
@@ -111,6 +114,7 @@ export default function RegisterPage() {
       ...INIT_SETTINGS,
       nama_komunitas: form.nama_komunitas,
       nama_rt: form.nama_rt,
+      kota_komunitas: form.kota_komunitas,
       jenis_komunitas: form.jenis_komunitas,
       sebutan_anggota: form.sebutan_anggota,
       sebutan_koordinator: form.sebutan_koordinator,
@@ -362,12 +366,13 @@ export default function RegisterPage() {
             {form.jenis_komunitas && (<>
             <div className="field">
               <label className="lbl">{masjid ? 'Nama Masjid / Mushola *' : 'Nama Komunitas *'}</label>
-              <input placeholder={masjid ? 'cth: Masjid Al-Ikhlas' : 'cth: Komunitas Melati Indah'} value={form.nama_komunitas} onChange={e => set('nama_komunitas', e.target.value)} />
+              <input placeholder={masjid ? 'cth: Masjid Al-Ikhlas' : form.jenis_komunitas === 'Lainnya' ? 'cth: Komunitas, Kelas, Paguyuban dll' : 'cth: Komunitas Melati Indah'} value={form.nama_komunitas} onChange={e => set('nama_komunitas', e.target.value)} />
             </div>
             <div className="field">
               <label className="lbl">{masjid ? 'Alamat singkat (opsional)' : 'Identitas (opsional)'}</label>
               <input placeholder={masjid ? 'cth: Jl. Melati No. 5, Sukamaju' : 'cth: RT 08 RW 04 / Arisan Ibu PKK Blok B'} value={form.nama_rt} onChange={e => set('nama_rt', e.target.value)} />
             </div>
+            <PilihKota label="Kabupaten/Kota *" value={form.kota_komunitas} onChange={v => { setError(''); set('kota_komunitas', v); }} />
             {masjid ? (
               <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 12, padding: '11px 13px', fontSize: 12.5, color: '#166534', lineHeight: 1.6 }}>
                 <b>Sudah disiapkan untuk masjid:</b> catat infaq dan pengeluaran, saldo per dana, laporan Jumat, dan rencana keuangan. Anggotanya disebut Jamaah.
@@ -440,10 +445,10 @@ export default function RegisterPage() {
                 onClick={reuseLoggedInAccount ? handleSubmit : nextStep} 
                 style={{ 
                   flex: 2,
-                  opacity: (!form.jenis_komunitas || !form.nama_komunitas.trim() || loading) ? 0.5 : 1,
-                  cursor: (!form.jenis_komunitas || !form.nama_komunitas.trim() || loading) ? 'not-allowed' : 'pointer'
+                  opacity: (!form.jenis_komunitas || !form.nama_komunitas.trim() || !form.kota_komunitas || loading) ? 0.5 : 1,
+                  cursor: (!form.jenis_komunitas || !form.nama_komunitas.trim() || !form.kota_komunitas || loading) ? 'not-allowed' : 'pointer'
                 }}
-                disabled={!form.jenis_komunitas || !form.nama_komunitas.trim() || loading}
+                disabled={!form.jenis_komunitas || !form.nama_komunitas.trim() || !form.kota_komunitas || loading}
               >
                 {reuseLoggedInAccount ? (loading ? 'Mendaftar...' : 'Daftarkan Komunitas') : 'Lanjut ->'}
               </button>

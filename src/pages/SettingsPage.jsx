@@ -8,6 +8,7 @@ import { opsiJenisKomunitas, SEBUTAN_ANGGOTA_OPTS, SEBUTAN_KOORDINATOR_OPTS } fr
 import { fmt, resolveImageUrl } from '../utils';
 import { uploadImage } from '../lib/mediaUpload';
 import CustomSelect from '../components/CustomSelect';
+import PilihKota from '../components/PilihKota';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { migrateToSupabase } from '../lib/supabaseInit';
 import { loadFromSupabase } from '../lib/supabaseSync';
@@ -358,6 +359,7 @@ function SettingsForm() {
     iuran_aktif: settings?.iuran_aktif !== false,
     ...(settings?.bukti_link_aktif === false ? { bukti_link_aktif: false } : {}),
     ...(settings?.tamu_aktif === true ? { tamu_aktif: true } : {}),
+    ...(settings?.kas_tunai_aktif === true ? { kas_tunai_aktif: true } : {}),
     ...(settings?.tamu_wajib_ktp === true ? { tamu_wajib_ktp: true } : {}),
     ...(settings?.tamu_himbauan ? { tamu_himbauan: settings.tamu_himbauan } : {}),
     sp_aktif: settings?.sp_aktif === true,
@@ -465,6 +467,15 @@ function SettingsForm() {
       .catch(() => { if (alive) setLinkBuktiSiap(false); });
     return () => { alive = false; };
   }, []);
+  // Kas tunai & bank (SQL 62): mati secara bawaan.
+  const [kasTunaiSiap, setKasTunaiSiap] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    supabase.from('settings').select('kas_tunai_aktif').limit(1)
+      .then(({ error }) => { if (alive) setKasTunaiSiap(!error); })
+      .catch(() => { if (alive) setKasTunaiSiap(false); });
+    return () => { alive = false; };
+  }, []);
   // Tamu menginap (SQL 50): mati secara bawaan.
   const [tamuSiap, setTamuSiap] = useState(false);
   const [ktpSiap, setKtpSiap] = useState(false);
@@ -499,6 +510,7 @@ function SettingsForm() {
     ...(saklarPinjamanSiap ? { pinjaman_aktif: pinjamanOn !== false } : {}),
     ...(linkBuktiSiap ? { bukti_link_aktif: f.bukti_link_aktif !== false } : {}),
     ...(tamuSiap ? { tamu_aktif: f.tamu_aktif === true, tamu_himbauan: himbauanUntukSimpan(f.tamu_himbauan) } : {}),
+    ...(kasTunaiSiap ? { kas_tunai_aktif: f.kas_tunai_aktif === true } : {}),
     ...(ktpSiap ? { tamu_wajib_ktp: f.tamu_wajib_ktp === true } : {}),
     // Berlaku untuk pengajuan berikutnya; pinjaman yang sudah diajukan tetap.
     ...(jasaAwalSiap ? { admin_fee_waktu: feeWaktu === 'awal' ? 'awal' : 'akhir' } : {}),
@@ -798,6 +810,14 @@ function SettingsForm() {
                 onChange={value => setF({ ...f, bukti_link_aktif: value })}
               />
             )}
+            {kasTunaiSiap && (
+              <ToggleRow
+                title="Kas &amp; Bank"
+                desc="Dashboard admin dan bendahara menampilkan berapa uang yang tunai di tangan dan berapa yang di bank. Setelah dinyalakan, isi dulu kedua angkanya di Dashboard, dan setiap pencatatan uang wajib memilih tunai atau transfer. Pengeluaran yang melebihi uang tunai atau bank ditolak. Saldo dompet tidak berubah."
+                checked={f.kas_tunai_aktif === true}
+                onChange={value => setF({ ...f, kas_tunai_aktif: value })}
+              />
+            )}
             {tamuSiap && (
               <>
                 <ToggleRow
@@ -878,10 +898,7 @@ function SettingsForm() {
             </div>
           </div>
           <div className="g2">
-            <div className="field">
-              <label className="lbl">Kota/Kabupaten</label>
-              <input type="text" value={f.kota_komunitas} onChange={e => setF({...f, kota_komunitas: e.target.value})} placeholder="Contoh: Jakarta / Surabaya" />
-            </div>
+            <PilihKota value={f.kota_komunitas} onChange={v => setF({...f, kota_komunitas: v})} />
           </div>
           <div style={{ marginTop: 4, padding: 16, border: '1px solid #e2e8f0', borderRadius: 18, background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 58%, #fff1f2 100%)', boxShadow: '0 10px 26px rgba(15, 23, 42, 0.04)' }}>
             <div style={{ marginBottom: 14 }}>

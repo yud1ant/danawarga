@@ -1,3 +1,6 @@
+import { PESAN_METODE, isKasTunaiAktif, metodeAwal, metodeSah } from '../lib/kasTunai';
+import { wajibTransferPinjaman } from '../lib/batasCashPinjaman';
+import PilihCaraCair from './kas/PilihCaraCair';
 import { STATUS_PESERTA } from '../lib/arisanView';
 import { isIuranAktif } from '../lib/fiturKomunitas';
 import { useMemo, useState } from 'react';
@@ -699,7 +702,7 @@ function AngsuranPilihForm({ loans, setModal, onClose }) {
 
 // LainLainForm
 function LainLainForm({ wargaList, onSubmit, onClose }) {
-  const [f, setF] = useState({ jenisPenerimaan: '', jumlah: '', ket: '', tgl: todayStr(), warga_id: '', nama_pemberi: '', metode: 'cash', bukti: '' });
+  const [f, setF] = useState({ jenisPenerimaan: '', jumlah: '', ket: '', tgl: todayStr(), warga_id: '', nama_pemberi: '', metode: metodeAwal(useAppStore.getState().settings), bukti: '' });
   const [uploadingProof, setUploadingProof] = useState(false);
   const filteredWarga = (wargaList || []).filter(w => w.aktif !== false);
   const submit = () => {
@@ -707,6 +710,7 @@ function LainLainForm({ wargaList, onSubmit, onClose }) {
     if (!f.jenisPenerimaan) return alert('Pilih jenis penerimaan');
     if (!f.ket.trim()) return alert('Masukkan keterangan');
     if (!f.jumlah || +f.jumlah <= 0) return alert('Masukkan jumlah');
+    if (!metodeSah(f.metode)) return alert(PESAN_METODE);
     const ket = f.ket + (f.nama_pemberi ? ' - dari: ' + f.nama_pemberi : '');
     onSubmit({ ...f, ket });
   };
@@ -938,14 +942,15 @@ export default function Modal() {
   const coordinatorDawis = getUserEffectiveDawis(user, wargaList, familyGroups, activeCommunityId);
   const coordinatorUser = { ...user, dawis: coordinatorDawis };
   const [buktiCair, setBuktiCair] = useState('');
+  const [caraCair, setCaraCair] = useState({ id: '', metode: '' }); // per pinjaman, supaya pilihan lama tidak terbawa
   const [confirmDialog, setConfirmDialog] = useState(null);
   const [menyimpan, setMenyimpan] = useState(false); // selama true, tombol Kembali HP tidak menutup dialog
   const requestTransactionConfirm = (message = 'Apakah Anda sudah yakin data transaksi ini benar dan siap disimpan?', onConfirm) => {
     if (!(isAdmin || isBendahara || isKolektor)) return onConfirm?.();
     setConfirmDialog({ message, onConfirm });
   };
-  const saveLoanDisbursement = async (loanId, proof = '') => {
-    const result = await store.cairkanLoan(loanId, proof);
+  const saveLoanDisbursement = async (loanId, proof = '', metode = '') => {
+    const result = await store.cairkanLoan(loanId, proof, metode);
     if (!result?.success) return alert(result?.msg || 'Pencairan gagal disimpan.');
     if (result.duplicate) alert('Pinjaman ini sudah dicairkan. Tidak ada transaksi pencairan baru.');
     closeModal();
@@ -1128,6 +1133,8 @@ export default function Modal() {
     }));
     return (
       <AdminPengeluaranPage
+        settings={settings}
+        tenantId={activeCommunityId}
         funds={store.funds}
         fin={store.getFin()}
         txns={txns}
@@ -1601,6 +1608,8 @@ export default function Modal() {
           const loan = loans.find(l => l.id === modal.id);
           const bukti = buktiCair;
           const setBukti = setBuktiCair;
+          const tanyaCara = isKasTunaiAktif(settings);
+          const cara = caraCair.id === modal.id ? caraCair.metode : '';
           const handleFile = async (e) => {
             const file = e.target.files[0];
             if (!file) return;
@@ -1632,6 +1641,11 @@ export default function Modal() {
                 })()}
               </div>
 
+              {tanyaCara && (
+                <PilihCaraCair value={cara} onChange={metode => setCaraCair({ id: modal.id, metode })}
+                  diminta={loan?.metode} wajibTransfer={wajibTransferPinjaman(loan?.jumlah, settings)} />
+              )}
+
               <div className="field">
                 <label className="lbl">Upload Bukti (Kamera/Galeri)</label>
                 <input type="file" accept="image/*" onChange={handleFile} style={{ display: 'none' }} id="up-bukti-cair" />
@@ -1651,8 +1665,9 @@ export default function Modal() {
                   style={{ background: '#16a34a' }}
                   disabled={!!store.loanDisbursements[modal.id]}
                   onClick={() => {
+                    if (tanyaCara && !metodeSah(cara)) return alert(PESAN_METODE);
                     if (!bukti) return alert('Mohon upload bukti pencairan (foto/struk)');
-                    requestTransactionConfirm('Apakah Anda sudah yakin pencairan pinjaman ini benar dan siap disimpan?', () => saveLoanDisbursement(modal.id, bukti));
+                    requestTransactionConfirm('Apakah Anda sudah yakin pencairan pinjaman ini benar dan siap disimpan?', () => saveLoanDisbursement(modal.id, bukti, cara));
                   }}
                 >
                   {store.loanDisbursements[modal.id] ? 'Memproses...' : 'Konfirmasi'}

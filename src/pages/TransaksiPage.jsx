@@ -1,3 +1,5 @@
+import { PESAN_METODE, isKasTunaiAktif, metodeAwal, metodeSah } from '../lib/kasTunai';
+import PilihCaraCair from '../components/kas/PilihCaraCair';
 import { useState, useMemo, useEffect } from 'react';
 import { useOutletContext, useLocation, useNavigate } from 'react-router-dom';
 import useAppStore from '../store/appStore';
@@ -514,6 +516,7 @@ export default function TransaksiPage() {
   const [selectedTxn, setSelectedTxn] = useState(null);
   const [selectedTr, setSelectedTr] = useState(null);
   const [buktiWdUpload, setBuktiWdUpload] = useState({});
+  const [caraWd, setCaraWd] = useState({}); // tunai/transfer per penarikan
   const [showWizard, setShowWizard] = useState(!!(loc.state?.openWizard || loc.state?.mode));
   const navigate = useNavigate();
   // Perintah "buka formulir" ikut dilepas, supaya muat ulang tidak membukanya lagi.
@@ -814,7 +817,7 @@ export default function TransaksiPage() {
     }
     setDawisDepositForm({
       batchId: myDawisDraft.id,
-      paymentMethod: 'cash',
+      paymentMethod: metodeAwal(settings),
       depositorName: user?.nama || myDawisDraft.coordinatorName || '',
       paymentProof: '',
       submitting: false,
@@ -822,7 +825,8 @@ export default function TransaksiPage() {
   };
   const confirmDawisDeposit = () => {
     if (!dawisDepositForm || !myDawisDraftView || !(myDawisDraftView.items || []).length) return;
-    const paymentMethod = dawisDepositForm.paymentMethod || 'cash';
+    const paymentMethod = dawisDepositForm.paymentMethod;
+    if (!metodeSah(paymentMethod)) return alert('Pilih dulu metode setoran: Cash, QRIS, atau Transfer.');
     const depositorName = String(dawisDepositForm.depositorName || '').trim();
     if (!depositorName) return alert('Nama penyetor wajib diisi.');
     if (paymentMethod !== 'cash' && !dawisDepositForm.paymentProof) return alert('Upload bukti setoran untuk QRIS/Transfer.');
@@ -1445,7 +1449,7 @@ export default function TransaksiPage() {
                 ))}
               </div>
 
-              {dawisDepositForm.paymentMethod !== 'cash' && (
+              {dawisDepositForm.paymentMethod && dawisDepositForm.paymentMethod !== 'cash' && (
                 <>
                   {settings?.qris_image && dawisDepositForm.paymentMethod === 'qris' && (
                     <div style={{ marginBottom: 12, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
@@ -1755,6 +1759,9 @@ export default function TransaksiPage() {
                   </div>
                 ) : w.status === 'DISETUJUI' && isBendahara ? (
                   <div style={{ flex: 1 }}>
+                    {isKasTunaiAktif(settings) && (
+                      <PilihCaraCair value={caraWd[w.id]} onChange={metode => setCaraWd(p => ({ ...p, [w.id]: metode }))} diminta={w.metode} />
+                    )}
                     <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 12, padding: 12, marginBottom: 8 }}>
                       <div style={{ fontSize: 11, fontWeight: 800, color: '#92400e', marginBottom: 8, textTransform: 'uppercase' }}>📸 Upload Bukti Pencairan:</div>
                       <input 
@@ -1782,9 +1789,10 @@ export default function TransaksiPage() {
                       style={{ width: '100%', borderRadius: 10, fontWeight: 800, padding: '12px', opacity: buktiWdUpload[w.id] ? 1 : 0.5 }} 
                       disabled={!buktiWdUpload[w.id]}
                       onClick={() => {
+                        if (isKasTunaiAktif(settings) && !metodeSah(caraWd[w.id])) return alert(PESAN_METODE);
                         requestTransactionConfirm('Apakah Anda sudah yakin pencairan penarikan ini benar dan siap disimpan?', async () => {
                           // Penarikan dengan talangan diproses di server (async).
-                          const result = await cairkanWithdrawal(w.id, buktiWdUpload[w.id]);
+                          const result = await cairkanWithdrawal(w.id, buktiWdUpload[w.id], caraWd[w.id]);
                           if (result?.success === false) return;
                           setBuktiWdUpload(p => { const n = { ...p }; delete n[w.id]; return n; });
                         });

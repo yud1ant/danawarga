@@ -21,6 +21,8 @@ export default function CustomSelect({
     const term = search.toLowerCase();
     const name = (opt.nama || opt.label || '').toLowerCase();
     const sub = (opt.sub || opt.alamat || '').toLowerCase();
+    // Pilihan dengan `cari` dicocokkan per kata, urutan bebas ("kab bandung", "solo").
+    if (opt.cari) return term.split(/[\s.,]+/).every(kata => opt.cari.includes(kata));
     return name.includes(term) || sub.includes(term);
   });
 

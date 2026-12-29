@@ -1,3 +1,4 @@
+import { PESAN_METODE, cekKasCukup, metodeAwal, metodeSah } from '../lib/kasTunai';
 import { useEffect, useMemo, useState } from 'react';
 import { fmt, fmtDate, resolveImageUrl, todayStr } from '../utils';
 import { uploadImage } from '../lib/mediaUpload';
@@ -71,11 +72,11 @@ function KelolaJenis({ types, contoh, onAdd, onUpdate, onDelete, onClose }) {
 }
 
 export default function AdminPengeluaranPage({
-  funds = [], fin = {}, txns = [], expenseTypes = [], user, contohJenis = 'Contoh: Konsumsi rapat', cekAnggaran,
+  funds = [], fin = {}, txns = [], expenseTypes = [], user, tenantId, contohJenis = 'Contoh: Konsumsi rapat', cekAnggaran, settings,
   onAddExpenseType, onUpdateExpenseType, onDeleteExpenseType, onSave, onClose,
 }) {
   const today = todayStr();
-  const emptyForm = () => ({ dana: '', jumlah: '', jenis: '', metode: 'cash', ket: '', bukti: '' });
+  const emptyForm = () => ({ dana: '', jumlah: '', jenis: '', metode: metodeAwal(settings), ket: '', bukti: '' });
   const [form, setForm] = useState(emptyForm);
   const [step, setStep] = useState('form');
   const [error, setError] = useState('');
@@ -135,10 +136,16 @@ export default function AdminPengeluaranPage({
     }
   };
 
-  const goReview = () => {
+  const goReview = async () => {
+    if (busy) return;
     const message = validatePengeluaran({ dana: form.dana, jumlah, jenis: form.jenis, ket: form.ket, uploading });
     if (message) return setError(message);
+    if (!metodeSah(form.metode)) return setError(PESAN_METODE);
     setError('');
+    setBusy(true);
+    const kurang = await cekKasCukup(settings, tenantId, form.metode, jumlah);
+    setBusy(false);
+    if (kurang) return setError(kurang);
     setStep('review');
   };
 

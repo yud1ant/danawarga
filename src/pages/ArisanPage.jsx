@@ -1,3 +1,4 @@
+import { cekKasCukup, isKasTunaiAktif } from '../lib/kasTunai';
 import { useEffect, useState } from 'react';
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import { useShallow } from 'zustand/react/shallow';
@@ -91,14 +92,18 @@ export default function ArisanPage() {
     );
   }
 
-  const cairkan = (d) => {
+  const cairkan = async (d) => {
     const fundId = fundIdArisan(dibuka);
     if (!fund) return alert('Dompet arisan belum ditemukan.');
     if (!d.warga_id || !(d.jumlah > 0)) return alert('Pilih pemenang dan isi nominal pencairan.');
     if (d.jumlah > saldo) return alert(`Saldo arisan tidak cukup. Saldo tersedia ${fmt(saldo)}.`);
     if (d.jumlah > d.payout_remaining_before) return alert(`Nominal melebihi sisa jatah pemenang. Sisa jatah ${fmt(d.payout_remaining_before)}.`);
+    // Dicek sebelum dicatat: bila ditolak server, tanda "sudah dibayar" di pemenang tidak boleh terlanjur ada.
+    const kurang = await cekKasCukup(s.settings, s.activeCommunityId, d.metode, d.jumlah);
+    if (kurang) return alert(kurang);
     const roundNo = getArisanRoundNo(dibuka);
     const txn = s.addTxn('PENGELUARAN', fundId, d.jumlah, d.ket || `Pencairan Arisan ${dibuka.nama} - Pemenang: ${d.nama}`, d.tanggal, d.warga_id, 'reguler', null, '', {
+      ...(d.metode ? { metode: d.metode } : {}),
       arisan_id: dibuka.id,
       round_no: roundNo,
       metadata: {
@@ -202,7 +207,7 @@ export default function ArisanPage() {
         />
       )}
       {dibuka && cairkanKey !== null && (
-        <ArisanCairkan arisan={dibuka} baris={baris} saldo={saldo} keyAwal={cairkanKey} onSubmit={cairkan} onClose={() => setCairkanKey(null)} />
+        <ArisanCairkan arisan={dibuka} baris={baris} saldo={saldo} keyAwal={cairkanKey} tanyaMetode={isKasTunaiAktif(s.settings)} onSubmit={cairkan} onClose={() => setCairkanKey(null)} />
       )}
     </>
   );

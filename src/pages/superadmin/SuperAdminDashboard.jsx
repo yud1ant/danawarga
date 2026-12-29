@@ -1,4 +1,6 @@
+import { useMemo, useState } from 'react';
 import { fmtDate } from '../../utils';
+import { rekapKota } from '../../lib/kotaIndonesia';
 import useSuperadminOverview, { fmtNumber, fmtRupiah, fmtRelative } from './useSuperadminOverview';
 
 const card = { background: '#1e293b', border: '1px solid rgba(255,255,255,.1)', borderRadius: 12, padding: 16 };
@@ -12,6 +14,42 @@ function StatusBadge({ status }) {
     <span style={{ display: 'inline-block', padding: '2px 8px', borderRadius: 12, fontSize: 10, fontWeight: 700, marginTop: 4, background: active ? 'rgba(16, 185, 129, 0.2)' : 'rgba(239, 68, 68, 0.2)', color: active ? '#34d399' : '#f87171', textTransform: 'uppercase' }}>
       {status}
     </span>
+  );
+}
+
+// Asal komunitas per kota dan provinsi (SQL 63).
+function AsalKomunitas({ tenants }) {
+  const [cara, setCara] = useState('kota');
+  const [semua, setSemua] = useState(false);
+  const rekap = useMemo(() => rekapKota(tenants), [tenants]);
+  const daftar = rekap[cara];
+  const terbanyak = daftar[0]?.jumlah || 1;
+  const tombol = aktif => ({ minHeight: 44, padding: '8px 14px', borderRadius: 8, border: '1px solid rgba(255,255,255,.15)', background: aktif ? '#dc2626' : 'rgba(255,255,255,.06)', color: aktif ? '#fff' : '#cbd5e1', fontSize: 12, fontWeight: 700, cursor: 'pointer' });
+  return (
+    <div style={card}>
+      <h2 style={{ fontSize: 15, fontWeight: 700, color: '#f8fafc', margin: 0 }}>Asal Komunitas</h2>
+      <div style={sub}>{fmtNumber(tenants.length - rekap.kosong)} sudah mengisi kota, {fmtNumber(rekap.kosong)} belum</div>
+      <div style={{ display: 'flex', gap: 8, margin: '12px 0' }}>
+        {[['kota', 'Per kota'], ['provinsi', 'Per provinsi']].map(([id, teks]) => (
+          <button key={id} type="button" aria-pressed={cara === id} onClick={() => { setCara(id); setSemua(false); }} style={tombol(cara === id)}>{teks}</button>
+        ))}
+      </div>
+      {daftar.length === 0 && <div style={sub}>Belum ada komunitas yang mengisi kota.</div>}
+      {(semua ? daftar : daftar.slice(0, 10)).map(k => (
+        <div key={k.nama} style={{ padding: '7px 0' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13, color: '#f8fafc' }}>
+            <span style={{ minWidth: 0 }}>{k.nama}{k.provinsi ? <span style={{ color: '#94a3b8' }}> · {k.provinsi}</span> : null}</span>
+            <strong>{fmtNumber(k.jumlah)}</strong>
+          </div>
+          <div style={{ height: 6, borderRadius: 3, background: 'rgba(255,255,255,.08)', marginTop: 5 }}>
+            <div style={{ width: `${(k.jumlah / terbanyak) * 100}%`, height: '100%', borderRadius: 3, background: '#f87171' }} />
+          </div>
+        </div>
+      ))}
+      {daftar.length > 10 && (
+        <button type="button" onClick={() => setSemua(v => !v)} style={{ ...tombol(false), marginTop: 8 }}>{semua ? 'Tampilkan 10 teratas' : `Lihat semua (${fmtNumber(daftar.length)})`}</button>
+      )}
+    </div>
   );
 }
 
@@ -65,6 +103,8 @@ export default function SuperAdminDashboard() {
           <div style={sub}>Total dari {fmtNumber(s.donasi_jumlah)} dukungan</div>
         </div>
       </div>
+
+      {tenants.length > 0 && 'kota' in tenants[0] && <AsalKomunitas tenants={tenants} />}
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 12 }}>
         <div style={{ ...card, padding: 0, overflow: 'hidden' }}>

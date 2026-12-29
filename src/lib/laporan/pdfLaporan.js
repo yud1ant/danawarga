@@ -4,6 +4,7 @@
 import QRCodeLib from 'qrcode';
 import { fmt, fmtDate, fmtMonth } from '../../utils.js';
 import { isMasjid, jabatanKetua } from '../masjid.js';
+import { tanpaJenis } from '../namaKota.js';
 
 export const MAX_ARCHIVE_FILE_SIZE = 5 * 1024 * 1024;
 
@@ -132,7 +133,7 @@ export const pdfContext = ({ settings = {}, user = {} } = {}) => {
     todayLabel: fmtDate(createdDate),
     organizationName: settings?.nama_komunitas || settings?.nama_rt || 'DANAWARGA',
     subtitle: settings?.nama_rt || settings?.jenis_komunitas || 'Laporan Keuangan Komunitas',
-    signatureCity: settings?.kota_komunitas || 'Kota',
+    signatureCity: tanpaJenis(settings?.kota_komunitas) || 'Kota',
     ketuaName: settings?.ketua_komunitas || 'Ketua Komunitas',
     bendaharaName: settings?.bendahara_komunitas || user?.nama || user?.name || 'Bendahara',
     useSignatureQr: settings?.tanda_tangan_qr_aktif !== false,
