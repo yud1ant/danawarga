@@ -120,7 +120,6 @@ const SHUPage = lazy(() => import('./pages/SHUPage'));
 const SimpanPinjamPage = lazy(() => import('./pages/SimpanPinjamPage'));
 const PanduanPage = lazy(() => import('./pages/PanduanPage'));
 const SyaratKetentuanPage = lazy(() => import('./pages/SyaratKetentuanPage'));
-const SinomanPage = lazy(() => import('./pages/SinomanPage'));
 const SinomanMovedPage = lazy(() => import('./pages/SinomanMovedPage'));
 const SinomanMemberDetailPage = lazy(() => import('./pages/sinoman/SinomanMemberDetailPage'));
 const SuperSettingsPage = lazy(() => import('./pages/superadmin/SuperSettingsPage'));

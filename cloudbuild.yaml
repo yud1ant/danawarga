@@ -1,5 +1,5 @@
 # Pemasangan otomatis: push ke branch `live` -> bangun -> pasang ke Firebase Hosting (danawarga.id).
-# Pemicu `pasang-danawarga` dan nilai _SUPABASE/_CLOUDINARY dibuat oleh scripts/siapkan-pasang-otomatis.mjs.
+# Pemicu `pasang-danawarga` dan nilai _SUPABASE/_CLOUDINARY diatur pemilik di Google Cloud.
 # Gagal sebelum rilis = versi lama tetap tampil.
 steps:
   - id: bangun

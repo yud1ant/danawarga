@@ -59,8 +59,6 @@ Hasilnya ada di folder `dist/`. danawarga.id dilayani Firebase Hosting; aturan r
 
 Yang masih di Netlify: pengelolaan DNS danawarga.id, pengalihan `www`, situs `sinoman.danawarga.id`, dan situs lama sebagai cadangan. Jangan dihapus.
 
-Rincian dan cara kembali ke Netlify: `RENCANA-firebase-hosting.md`.
-
 ## Database
 
 Struktur database dan fungsi server dipasang lewat file `supabase-*-install.sql` di folder `supabase/sql/`. Jalankan di Supabase SQL Editor sesuai urutan nomornya (01, 04, 08, … 19). Beberapa fitur punya file `-check`, `-verify`, atau `-rollback` sebagai pendamping.

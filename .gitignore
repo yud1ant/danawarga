@@ -13,8 +13,7 @@ dist-ssr
 *.local
 
 # Editor directories and files
-.vscode/*
-!.vscode/extensions.json
+.vscode/
 .idea
 .DS_Store
 *.suo
@@ -104,3 +103,10 @@ nul
 # Dokumen analisa baru disimpan lokal saja
 /ANALISIS-*.md
 /CONTEXT-DANAWARGA.md
+
+# Catatan dan alat hosting, setelan editor, dan kode lama: disimpan lokal saja
+/RENCANA-*.md
+/scripts/domain-firebase.mjs
+/scripts/siapkan-pasang-otomatis.mjs
+/.claude/launch.json
+/arsip kode/
