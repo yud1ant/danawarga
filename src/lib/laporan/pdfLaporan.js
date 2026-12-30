@@ -296,8 +296,8 @@ export function buildKasPdf({ kas, mode, ctx }) {
   pdf.gap(6);
 
   const dompetX = [62, 200, 292, 384, 476];
-  pdf.section('RINGKASAN PER DOMPET');
-  pdf.tableHeader(['Dompet Dana', 'Saldo Awal', 'Kas Masuk', 'Kas Keluar', 'Saldo Akhir'], dompetX);
+  pdf.section('RINGKASAN PER KAS');
+  pdf.tableHeader(['Kas', 'Saldo Awal', 'Kas Masuk', 'Kas Keluar', 'Saldo Akhir'], dompetX);
   if (kas.fundRows.length === 0) pdf.tableRow([EMPTY, '', '', '', ''], dompetX);
   kas.fundRows.forEach(item => pdf.tableRow([
     fit(item.name, 24), money(item.saldoAwal), money(item.kasMasuk), money(item.kasKeluar), money(item.saldoAkhir),

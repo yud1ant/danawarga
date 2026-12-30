@@ -244,7 +244,7 @@ export default function LaporanRTPage() {
                   Daftar Dana
                 </div>
                 <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, marginTop: 2 }}>
-                  {displayFunds.length} dompet tersedia
+                  {displayFunds.length} kas tersedia
                 </div>
               </div>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#7c2d12', fontSize: 11, fontWeight: 900, background: '#facc15', border: '1px solid #eab308', borderRadius: 999, padding: '7px 10px', whiteSpace: 'nowrap', boxShadow: '0 6px 14px rgba(234,179,8,0.18)' }}>

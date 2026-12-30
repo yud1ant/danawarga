@@ -185,7 +185,7 @@ export default function AdminPengeluaranPage({
           <div className="amp-scroll">
             <section className="amp-section apg-block">
               <label className="apg-head" htmlFor="apg-dana">Sumber dana</label>
-              {fundList.length === 0 ? <div className="amp-empty">Tidak ada dompet yang bersaldo.</div> : (
+              {fundList.length === 0 ? <div className="amp-empty">Tidak ada kas yang bersaldo.</div> : (
                 <select id="apg-dana" className={`apg-select${form.dana ? '' : ' empty'}`} value={form.dana} onChange={e => setField('dana', e.target.value)}>
                   <option value="" disabled>Pilih sumber dana</option>
                   {fundList.map(f => <option key={f.id} value={f.id}>{f.nama} · {fmt(f.efektif)}</option>)}

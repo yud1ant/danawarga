@@ -12,7 +12,7 @@
 - **Status**: Alat bantu pencatatan keuangan komunitas independen. **Bukan aplikasi pinjol** (tidak menyalurkan pinjaman publik, tidak menyimpan dana pengguna, tidak melakukan penagihan).
 - **Perangkat & Download**: Progressive Web App (PWA) resmi di https://danawarga.id — pasang lewat Chrome (Android) atau Safari (iPhone/iPad), serta bisa dibuka dari laptop/PC.
 - **Multi-Komunitas**: Satu akun dapat mengikuti atau mengelola banyak komunitas RT/RW/paguyuban dengan data dan peran yang terpisah.
-- **Fitur Utama**: Iuran warga & iuran bulanan multi-jenis, bulan mulai ditagih per warga, Multi Payment (tunai/transfer/QRIS + bukti foto), koordinator wilayah (Dawis), tunggakan otomatis, kas multi-dompet & pindah dana, arisan multi-slot, simpan pinjam internal (Buku Tabungan & Kartu Pinjaman), laporan PDF bertanda tangan QR, data warga (KK, statistik, Excel), fitur masjid (infaq, Laporan Jumat, patungan kurban, lelang amal), inventaris, polling, dan pengumuman.
+- **Fitur Utama**: Iuran warga & iuran bulanan multi-jenis, bulan mulai ditagih per warga, Multi Payment (tunai/transfer/QRIS + bukti foto), koordinator wilayah (Dawis), tunggakan otomatis, kas terpisah per keperluan & pindah dana, arisan multi-slot, simpan pinjam internal (Buku Tabungan & Kartu Pinjaman), laporan PDF bertanda tangan QR, data warga (KK, statistik, Excel), fitur masjid (infaq, Laporan Jumat, patungan kurban, lelang amal), inventaris, polling, dan pengumuman.
 - **Kontak Pengembang**: danawarga.id@gmail.com
 
 ## Halaman & Panduan Utama
@@ -43,7 +43,7 @@
 - [Dipakai Pengurus Saja](https://danawarga.id/aplikasi-kas-rt-tanpa-warga-pakai-aplikasi/): DANAWARGA bisa dipakai pengurus atau bendahara saja. Warga cukup didata, tidak perlu install atau login. Iuran, tunggakan, dan pinjaman tetap tercatat.
 - [Keamanan Dana dan Data](https://danawarga.id/aplikasi-iuran-warga-rt-yang-aman/): Uang iuran tidak pernah lewat DANAWARGA, dan untuk memulai tidak perlu NIK, KK, atau foto KTP. Simak cara dana dan data warga RT dijaga.
 - [Mengelola Simpan Pinjam Warga RT](https://danawarga.id/mengelola-simpan-pinjam-warga-rt/): Cara mengelola simpan pinjam warga RT dengan aman: sumber dana dari simpanan dan kas yang belum dipakai, persentase yang bisa dipinjam, dan aturannya.
-- [Aplikasi Iuran & Pencatat Keuangan RT](https://danawarga.id/aplikasi-iuran-kas-rt-rw/): Aplikasi pencatat keuangan RT dan iuran warga gratis (Rp 0, tanpa batas KK & transaksi). Catat kas RT/RW, tunggakan, multi-dompet, arisan & PDF QR.
+- [Aplikasi Iuran & Pencatat Keuangan RT](https://danawarga.id/aplikasi-iuran-kas-rt-rw/): Aplikasi pencatat keuangan RT dan iuran warga gratis (Rp 0, tanpa batas KK & transaksi). Catat kas RT/RW terpisah, tunggakan, arisan & PDF QR.
 - [Aplikasi RT Pintar Gratis](https://danawarga.id/aplikasi-rt-pintar/): DANAWARGA adalah aplikasi RT pintar gratis untuk membantu pengurus mengelola iuran warga, kas RT/RW, simpan pinjam, arisan, laporan, data warga, dan administrasi komunitas.
 - [Aplikasi RT Online Gratis](https://danawarga.id/aplikasi-rt-online-gratis/): Aplikasi RT online gratis berbasis web/PWA untuk Android, iPhone & laptop. Kelola data warga, iuran, kas tanpa batas, laporan PDF TTD QR, notifikasi push, dan pengumuman Rp 0.
 - [Aplikasi Iuran Online Gratis](https://danawarga.id/aplikasi-iuran-online/): Aplikasi iuran online gratis (Rp 0, tanpa MDR). Anggota bayar iuran online lewat transfer/QRIS dengan bukti foto, cek tunggakan sendiri, laporan kas PDF.

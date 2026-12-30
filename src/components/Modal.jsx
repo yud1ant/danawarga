@@ -961,11 +961,18 @@ export default function Modal() {
     const directionLabel = payload.direction === BALANCE_DIRECTIONS.OUT ? 'Dana Keluar' : 'Dana Masuk';
     const confirmed = window.confirm(
       payload.transactionType === BALANCE_TRANSACTION_TYPES.OPENING
-        ? 'Simpan saldo awal ini ke ledger?'
+        ? [
+            'Simpan saldo awal ini?',
+            '',
+            `Kas: ${selectedFund?.nama || payload.fundId}`,
+            `Nominal: ${fmt(payload.amount)}`,
+            '',
+            'Saldo awal hanya bisa dicatat sekali untuk kas ini.',
+          ].join('\n')
         : [
             'Simpan penyesuaian saldo ini ke ledger?',
             '',
-            `Dompet: ${selectedFund?.nama || payload.fundId}`,
+            `Kas: ${selectedFund?.nama || payload.fundId}`,
             `Arah: ${directionLabel}`,
             `Nominal: ${fmt(payload.amount)}`,
             `Saldo sebelum: ${fmt(currentBalance)}`,
@@ -994,6 +1001,12 @@ export default function Modal() {
       console.warn('[Balance Transaction] Saved, but refresh failed:', error);
       refreshFailed = true;
     }
+    // Dibuka dari kartu Mulai: kembali ke daftar kas supaya kas berikutnya bisa langsung diisi.
+    if (modal.data?.kembali && !refreshFailed) {
+      useAppStore.getState().setToast(`Saldo awal ${selectedFund?.nama || 'kas'} tersimpan`);
+      setModal(modal.data.kembali);
+      return;
+    }
     setModal({
       type: 'success_msg',
       msg: result?.duplicate
@@ -1010,7 +1023,7 @@ export default function Modal() {
     const sourceEffectiveCash = Number(effectiveCashByFund[payload.sourceFundId]) || 0;
     const amount = Number(payload.amount) || 0;
     const confirmed = window.confirm([
-      'Transfer dana antar-dompet ini?',
+      'Transfer antar kas ini?',
       '',
       `Dari: ${sourceFund?.nama || payload.sourceFundId}`,
       `Ke: ${targetFund?.nama || payload.targetFundId}`,
@@ -1048,7 +1061,7 @@ export default function Modal() {
         ? 'Transfer ini sudah pernah diproses.'
         : refreshFailed
           ? 'Transfer berhasil disimpan. Saldo lokal sudah diperbarui; sinkronisasi cloud dapat dilanjutkan dengan memuat ulang halaman.'
-          : 'Transfer antar-dompet berhasil disimpan.',
+          : 'Transfer antar kas berhasil disimpan.',
     });
   };
 
@@ -1246,7 +1259,7 @@ export default function Modal() {
             transactions={txns}
             initialFundId={modal.data?.fundId || ''}
             onSubmit={saveBalanceTransaction}
-            onClose={closeModal}
+            onClose={modal.data?.kembali ? () => setModal(modal.data.kembali) : closeModal}
           />
         )}
 
@@ -1632,7 +1645,7 @@ export default function Modal() {
                     <div style={{ fontSize: 11, color: '#15803d', fontWeight: 700 }}>SERAHKAN / TRANSFER KE PEMINJAM:</div>
                     <div style={{ fontSize: 20, fontWeight: 900, color: '#166534' }}>{fmt(Math.max(0, (Number(loan?.jumlah) || 0) - jasaPotong))}</div>
                     <div style={{ fontSize: 11, color: '#166534', marginTop: 6, lineHeight: 1.5 }}>
-                      Pokok pinjaman {fmt(loan?.jumlah || 0)} − jasa admin {fmt(jasaPotong)} (dipotong saat cair, masuk dompet Jasa Admin).
+                      Pokok pinjaman {fmt(loan?.jumlah || 0)} − jasa admin {fmt(jasaPotong)} (dipotong saat cair, masuk kas Jasa Admin).
                       Peminjam tetap mencicil {fmt(loan?.jumlah || 0)}.
                     </div>
                   </>);
@@ -1710,6 +1723,7 @@ export default function Modal() {
               || (!!user?.account_id && modal.data.account_id === user.account_id)
             )}
             editScope={modal.scope || 'community'}
+            mulaiTanpaAplikasi={modal.tanpaAplikasi === true}
             familyGroups={familyGroups}
             wargaList={wargaList}
             onSubmit={async (d, isiAwal, percobaanWarga) => {

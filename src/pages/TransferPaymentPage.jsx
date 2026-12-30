@@ -72,7 +72,7 @@ export default function TransferPaymentPage() {
   const [hapusId, setHapusId] = useState(null);
   const [selectedTr, setSelectedTr] = useState(null);
   const currentYear = new Date().getFullYear();
-  const [paymentYear, setPaymentYear] = useState(currentYear);
+  const [paymentYear, setPaymentYear] = useState(() => (Number(String(settings?.iuran_mulai || '').slice(0, 4)) > currentYear ? currentYear + 1 : currentYear));
 
   const TrDetailModal = ({ item, onClose }) => {
     if (!item) return null;

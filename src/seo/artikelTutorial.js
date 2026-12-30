@@ -39,7 +39,7 @@ export const ARTIKEL_TUTORIAL = [
         heading: 'Mulai Memakai DANAWARGA',
         video: [
           { no: 1, id: 'NdzWDx9I17Q', judul: 'Cara pasang di Android dan iPhone', isi: 'Buka danawarga.id di Chrome (Android) atau Safari (iPhone), lalu tambahkan ke layar utama. Tidak perlu Play Store atau App Store.' },
-          { no: 2, id: 'zGJ2xs8PVac', judul: 'Daftar komunitas dan atur iuran bulanan', isi: 'Isi nama dan identitas, buat akun admin, pilih fitur, atur jenis iuran, lalu catat saldo awal. Saldo awal hanya bisa dicatat sekali untuk setiap dompet, jadi periksa dulu.' },
+          { no: 2, id: 'zGJ2xs8PVac', judul: 'Daftar komunitas dan atur iuran bulanan', isi: 'Isi nama dan identitas, buat akun admin, pilih fitur, atur jenis iuran, lalu catat saldo awal. Saldo awal hanya bisa dicatat sekali untuk setiap kas, jadi periksa dulu.' },
           { no: 3, id: '11G8Kszyrm8', judul: 'Menambah warga, termasuk yang tidak memakai aplikasi', isi: 'Buka menu Warga. Ketuk Undang untuk membagikan link, atau Tambah untuk mencatat sendiri warga yang tidak memakai aplikasi.' },
           { no: 25, id: 'Cw4fB2w2XLs', judul: 'Satu akun untuk beberapa komunitas', isi: 'Ketuk nama komunitas di kiri atas untuk membuat komunitas baru atau berpindah. Kas dan data setiap komunitas terpisah.' },
         ],
@@ -62,7 +62,7 @@ export const ARTIKEL_TUTORIAL = [
         video: [
           { no: 7, id: 'lBkPygE0bHg', judul: 'Mencatat pengeluaran beserta nota', isi: 'Buka Transaksi, Dana Keluar. Pilih sumber dana, isi jumlah dan jenisnya, unggah foto nota, lalu simpan.' },
           { no: 8, id: 'G5XB02AAPKk', judul: 'Mencatat sumbangan atau dana dari luar warga', isi: 'Buka Transaksi, Dana Masuk, lalu Lain-Lain. Pilih Donasi untuk sumbangan.' },
-          { no: 22, id: '0AGekE2fQgM', judul: 'Transfer antar dompet dan salah catat', isi: 'Memindahkan uang antar dompet tidak mengubah total kas. Video ini juga membahas iuran yang tercatat ganda.' },
+          { no: 22, id: '0AGekE2fQgM', judul: 'Transfer antar dompet dan salah catat', isi: 'Memindahkan uang antar kas tidak mengubah total kas. Video ini juga membahas iuran yang tercatat ganda.' },
           { no: 17, id: 'zlz3kM6buv0', judul: 'Laporan kas untuk pengurus dan warga', isi: 'Buka Laporan, Kas bulanan, lalu pilih periodenya. Pengurus bisa membuat PDF dan menerbitkannya ke warga.' },
         ],
       },
@@ -70,12 +70,12 @@ export const ARTIKEL_TUTORIAL = [
         heading: 'Simpan Pinjam',
         paragraphs: ['Fitur ini opsional. Aturannya ditentukan oleh komunitas, bukan oleh DANAWARGA.'],
         video: [
-          { no: 10, id: 'ttNu0HNi8M8', judul: 'Menentukan dompet yang boleh dipinjam', isi: 'Nyalakan di Setting, Fitur aktif. Lalu buka Dompet kas untuk memilih dompet dan mengatur dana cadangannya.' },
+          { no: 10, id: 'ttNu0HNi8M8', judul: 'Menentukan dompet yang boleh dipinjam', isi: 'Nyalakan di Setting, Fitur aktif. Lalu buka Daftar kas untuk memilih kas dan mengatur dana cadangannya.' },
           { no: 11, id: 'o8z6dI6YaAg', judul: 'Mengatur syarat dan batas pinjaman', isi: 'Buka Setting, Aturan pinjaman, untuk mengatur plafon, angsuran, biaya jasa, penjamin, dan persetujuan.' },
           { no: 12, id: '1Y2Y0s7DLgg', judul: 'Dari pengajuan sampai dana cair', isi: 'Langkah untuk warga, admin, dan bendahara. Admin bisa mengajukan atas nama warga yang tidak memakai aplikasi.' },
           { no: 19, id: 'j5RDw_P9bik', judul: 'Bayar angsuran dan pelunasan', isi: 'Buka pinjamannya, ketuk Bayar Angsuran. Untuk melunasi, ubah nominal pokok menjadi seluruh sisanya.' },
           { no: 18, id: 'x1JaptPYlt8', judul: 'Menabung dan menarik simpanan', isi: 'Warga mengetuk Setor atau Tarik di bagian Simpanan. Setoran bertambah ke saldo setelah disetujui pengurus.' },
-          { no: 20, id: 'e3xMR6iaDjE', judul: 'Talangan saat kas simpan pinjam kurang', isi: 'Penarikan tabungan bisa ditalangi dompet lain yang diizinkan, lalu dikembalikan dari angsuran yang masuk.' },
+          { no: 20, id: 'e3xMR6iaDjE', judul: 'Talangan saat kas simpan pinjam kurang', isi: 'Penarikan tabungan bisa ditalangi kas lain yang diizinkan, lalu dikembalikan dari angsuran yang masuk.' },
         ],
       },
       {
@@ -95,7 +95,7 @@ export const ARTIKEL_TUTORIAL = [
       {
         heading: 'Masjid dan Catatan Pribadi',
         video: [
-          { no: 24, id: 'hDwZ18YtlqA', judul: 'DANAWARGA untuk masjid dan mushola', isi: 'Pilih jenis komunitas Masjid / Mushola saat mendaftar. Tersedia dompet dana masjid dan Laporan Jumat.' },
+          { no: 24, id: 'hDwZ18YtlqA', judul: 'DANAWARGA untuk masjid dan mushola', isi: 'Pilih jenis komunitas Masjid / Mushola saat mendaftar. Tersedia kas masjid dan Laporan Jumat.' },
           { no: 27, id: 'sfSXicODjbQ', judul: 'Danaku, catatan keuangan pribadi', isi: 'Catat pengeluaran harian di menu Danaku. Catatannya terpisah dari kas komunitas dan tidak bisa dibuka pengurus.' },
         ],
       },
@@ -108,7 +108,7 @@ export const ARTIKEL_TUTORIAL = [
           rows: [
             ['Nama, alamat, dan ketua', 'Profil komunitas'],
             ['Jenis dan nominal iuran', 'Iuran bulanan'],
-            ['Nama dompet dan dana cadangan', 'Dompet kas'],
+            ['Nama kas dan dana cadangan', 'Daftar kas'],
             ['Rekening dan QRIS', 'Cara bayar'],
             ['Pengingat iuran', 'Pengingat otomatis'],
             ['Menyalakan arisan, simpan pinjam, atau tamu', 'Fitur aktif'],

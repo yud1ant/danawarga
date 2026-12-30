@@ -94,7 +94,7 @@ export default function ArisanPage() {
 
   const cairkan = async (d) => {
     const fundId = fundIdArisan(dibuka);
-    if (!fund) return alert('Dompet arisan belum ditemukan.');
+    if (!fund) return alert('Kas arisan belum ditemukan.');
     if (!d.warga_id || !(d.jumlah > 0)) return alert('Pilih pemenang dan isi nominal pencairan.');
     if (d.jumlah > saldo) return alert(`Saldo arisan tidak cukup. Saldo tersedia ${fmt(saldo)}.`);
     if (d.jumlah > d.payout_remaining_before) return alert(`Nominal melebihi sisa jatah pemenang. Sisa jatah ${fmt(d.payout_remaining_before)}.`);

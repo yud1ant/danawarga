@@ -9,6 +9,7 @@ const vite = await createServer({ configFile: false, server: { middlewareMode: t
 try {
   const J = await vite.ssrLoadModule('/src/lib/laporan/laporanJumat.js');
   const { filterFinanceFunds } = await vite.ssrLoadModule('/src/utils.js');
+  const { samakanKategori } = await vite.ssrLoadModule('/src/lib/linkLaporanJumat.js');
   const sql = name => readFileSync(new URL(`../supabase/sql/${name}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
   const INSTALL = sql('supabase-masjid-53-install.sql');
   const s23 = sql('supabase-keamanan-tahap2a-23-install.sql');
@@ -102,7 +103,7 @@ try {
     // Batas "paling jauh 7 hari ke depan" memakai jam server, jadi link uji ditulis langsung.
     const k = `${jumat.replaceAll('-', '')}abcdefabcdef`;
     await db.query('INSERT INTO danawarga_private.laporan_jumat_link(kode, tenant_id, jumat) VALUES ($1,$2,$3) ON CONFLICT (tenant_id, jumat) DO UPDATE SET kode = $1', [k, 'M', jumat]);
-    const web = await lihat(k);
+    const web = samakanKategori(await lihat(k)); // sama seperti yang dilakukan halaman publiknya
     for (const key of ['jumat', 'dari', 'sampai', 'awal', 'masuk', 'keluar', 'akhir', 'adaPindah']) assert.equal(web[key], app[key], `${jumat} ${key}`);
     assert.deepEqual(urut(web.masukPer), urut(app.masukPer), jumat);
     assert.deepEqual(urut(web.keluarPer), urut(app.keluarPer), jumat);

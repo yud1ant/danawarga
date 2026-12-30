@@ -88,7 +88,7 @@ assert.ok(simpan.indexOf('sync.funds(') < simpan.indexOf("ls.s('funds'"), 'dompe
 assert.match(simpan, /mergeFundSettingsWithoutSaldo\(dompetForm, get\(\)\.funds\)/, 'saldo tidak pernah dari formulir');
 const halaman = baca('src/pages/SettingsPage.jsx');
 assert.ok(!/setSettings\(|setFunds\(/.test(halaman), 'halaman Setting tidak menyimpan tanpa menunggu server');
-assert.match(halaman, /if \(hasil\.success\) \{\n\s+setBaseline\(draftJson\);/);
+assert.match(halaman, /if \(hasil\.success\) \{\n\s+if \(kasBaru\.length\)[^\n]+\n\s+setBaseline\(JSON\.stringify\(\{ \.\.\.JSON\.parse\(draftJson\), myFunds: dompetLengkap \}\)\);/);
 assert.ok(!/n\[i\]\[field\]\s*=/.test(halaman), 'isian tidak mengubah objek milik store');
 assert.match(halaman, /usePenjagaPerubahan\(isDirty/);
 const layout = baca('src/components/layout/AppLayout.jsx');

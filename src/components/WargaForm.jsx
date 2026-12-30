@@ -6,7 +6,7 @@ import { uploadImage } from '../lib/mediaUpload';
 import RupiahInput from './RupiahInput';
 import { passwordAcak, tanpaAplikasi, usernameOtomatis } from '../lib/wargaTanpaAplikasi';
 
-export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin = false, isSelf = false, editScope = 'community', familyGroups = [], wargaList = [] }) {
+export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin = false, isSelf = false, editScope = 'community', familyGroups = [], wargaList = [], mulaiTanpaAplikasi = false }) {
   const ji = settings?.jenis_iuran || DEFAULT_JENIS_IURAN;
   const gunakan_dawis = settings?. koordinator_list?.length > 0;
   const koordList = settings?.koordinator_list || [];
@@ -68,7 +68,7 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
   const isPenabung = !isFamilyAdminEdit && (f.roles || []).includes('penabung') && !(f.roles || []).includes('warga');
   // Hanya untuk warga baru, atau warga yang memang didaftarkan tanpa aplikasi. Akun warga lain tidak berubah.
   const awalTanpaApp = tanpaAplikasi(data);
-  const [centangTanpaApp, setCentangTanpaApp] = useState(awalTanpaApp);
+  const [centangTanpaApp, setCentangTanpaApp] = useState(awalTanpaApp || (mulaiTanpaAplikasi && !data?.id));
   const bisaTanpaApp = canManageCommunityFields && !isPenabung && (!data?.id || awalTanpaApp);
   const tanpaApp = bisaTanpaApp && centangTanpaApp;
   const awalPenabung = !!data?.id && (data.roles || []).includes('penabung') && !(data.roles || []).includes('warga');
@@ -409,7 +409,7 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
                   {iuranMulai && <button type="button" className="btn-ghost" style={{ padding: '10px 12px', fontSize: 12 }} onClick={() => setIuranMulai('')}>Kosongkan</button>}
                 </div>
                 <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>
-                  Untuk warga baru. Bulan sebelumnya tidak dihitung tunggakan.{komunitasMulai ? ` Kosong = ikut mulai komunitas (${fmtMonth(komunitasMulai)}).` : ''}
+                  Untuk warga baru, atau yang sudah bayar di muka. Contoh: sudah lunas sampai Maret, pilih April.{komunitasMulai ? ` Kosong = ikut mulai komunitas (${fmtMonth(komunitasMulai)}).` : ''}
                 </div>
               </div>
               {ji.map(j => (

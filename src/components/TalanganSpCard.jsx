@@ -52,7 +52,7 @@ export default function TalanganSpCard({ txns, funds, withdrawals, kasSp, isAdmi
       </div>
       <div style={{ padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div style={{ fontSize: 11, color: '#64748b', lineHeight: 1.5 }}>
-          Dompet lain menalangi SP saat kas SP kurang untuk penarikan simpanan. Talangan kembali otomatis dari angsuran pinjaman yang masuk ke SP.
+          Kas lain menalangi SP saat kas SP kurang untuk penarikan simpanan. Talangan kembali otomatis dari angsuran pinjaman yang masuk ke SP.
         </div>
 
         {rows.map(row => {

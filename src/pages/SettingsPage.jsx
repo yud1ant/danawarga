@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import KasIuran from '../components/KasIuran';
+import { buatIdKas, kasIuranBaru } from '../lib/kasIuran';
 import useAppStore from '../store/appStore';
 import { changedColumns } from '../lib/changedRows';
 import { useShallow } from 'zustand/react/shallow';
@@ -193,13 +195,10 @@ function CloudSyncTab({ activeCommunityId }) {
 }
 
 // ── Struktur menu Setting (pola "Setting HP") ─────────────────────────────
-const NEW_FUND_OPTION = '__new_fund__';
-const makeFundId = () => `DANA_${Date.now().toString(36).toUpperCase()}`;
-
 const SECTION_TITLES = {
   profil: 'Profil komunitas',
   iuran: 'Iuran bulanan',
-  dompet: 'Dompet kas',
+  dompet: 'Daftar kas',
   bayar: 'Cara bayar',
   fitur: 'Fitur aktif',
   pinjaman: 'Aturan pinjaman',
@@ -544,6 +543,12 @@ function SettingsForm() {
 
   // Mengembalikan 'ok', 'ditolak' (isian perlu dibetulkan), atau 'gagal' (belum diterima server).
   const saveSettings = async () => {
+    if (jenisIuran.some(j => !String(j.nama || '').trim() && !(myFunds || []).some(item => item.id === j.fund_id))) {
+      setToast('Isi nama setiap iuran dulu, contoh: Iuran Sampah', 'error');
+      return 'ditolak';
+    }
+    const kasBaru = kasIuranBaru(jenisIuran, myFunds);
+    const dompetLengkap = [...(myFunds || []), ...kasBaru];
     const fin = getFin();
     const invalidReserve = (myFunds || []).find(nextFund => {
       const prevFund = (funds || []).find(item => item.id === nextFund.id) || {};
@@ -562,7 +567,7 @@ function SettingsForm() {
     const talangan = getTalanganOutstanding(txns);
     if (talangan.total > 0) {
       if (settings?.sp_aktif === true && f.sp_aktif !== true) {
-        setToast(`Modul Simpan Pinjam belum bisa dimatikan. SP masih punya talangan ${fmt(talangan.total)} yang belum kembali ke dompet lain.`, 'error');
+        setToast(`Modul Simpan Pinjam belum bisa dimatikan. SP masih punya talangan ${fmt(talangan.total)} yang belum kembali ke kas lain.`, 'error');
         return 'ditolak';
       }
       const lockedFund = Object.keys(talangan.byFund).find(fundId => {
@@ -571,7 +576,7 @@ function SettingsForm() {
       });
       if (lockedFund) {
         const name = (funds || []).find(item => item.id === lockedFund)?.nama || lockedFund;
-        setToast(`Dompet ${name} belum bisa dihapus atau diarsip. Masih ada talangan ${fmt(talangan.byFund[lockedFund].sisa)} yang belum kembali dari SP.`, 'error');
+        setToast(`Kas ${name} belum bisa dihapus atau diarsip. Masih ada talangan ${fmt(talangan.byFund[lockedFund].sisa)} yang belum kembali dari SP.`, 'error');
         return 'ditolak';
       }
     }
@@ -604,11 +609,12 @@ function SettingsForm() {
     menyimpanRef.current = true;
     setMenyimpan(true);
     setGalatSimpan('');
-    const hasil = await simpanPengaturan(perubahan, myFunds);
+    const hasil = await simpanPengaturan(perubahan, dompetLengkap);
     menyimpanRef.current = false;
     setMenyimpan(false);
     if (hasil.success) {
-      setBaseline(draftJson);
+      if (kasBaru.length) setMyFunds(prev => [...prev, ...kasBaru.filter(k => !prev.some(item => item.id === k.id))]);
+      setBaseline(JSON.stringify({ ...JSON.parse(draftJson), myFunds: dompetLengkap }));
       setKeluar(null);
       setToast('Pengaturan berhasil disimpan!');
       return 'ok';
@@ -619,7 +625,7 @@ function SettingsForm() {
     }
     setGalatSimpan(hasil.error?.hint === 'kunci_uang'
       ? hasil.error.message
-      : `${hasil.bagian === 'dompet' ? 'Perubahan dompet' : 'Pengaturan'} BELUM tersimpan ke server. Isian masih ada di sini. Periksa sinyal, lalu coba lagi.`);
+      : `${hasil.bagian === 'dompet' ? 'Perubahan kas' : 'Pengaturan'} BELUM tersimpan ke server. Isian masih ada di sini. Periksa sinyal, lalu coba lagi.`);
     return 'gagal';
   };
 
@@ -668,18 +674,6 @@ function SettingsForm() {
   const updateItem = (setter, i, field, val) => setter(p => { const n=[...p]; n[i] = field ? { ...n[i], [field]: val } : val; return n; });
   const removeItem = (setter, i) => setter(p => p.filter((_, idx) => idx !== i));
 
-  // "+ Buat dompet baru" dari pilihan dompet iuran: dompet baru saldo 0 masuk draf dompet,
-  // lalu ikut tersimpan lewat tombol Simpan (setFunds tanpa saldo seperti biasa).
-  const createFundForIuran = (index, iuran) => {
-    const fundId = makeFundId();
-    const nama = `Dana ${String(iuran?.nama || '').trim() || 'Iuran Baru'}`;
-    setMyFunds(prev => [...prev, { id: fundId, nama, saldo: 0 }]);
-    updateItem(setJenisIuran, index, 'fund_id', fundId);
-    setToast(`Dompet "${nama}" dibuat. Jangan lupa Simpan.`);
-  };
-
-
-
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       {/* ── Header ── */}
@@ -701,7 +695,7 @@ function SettingsForm() {
 
           <SettingsMenuGroup title="Uang dan iuran">
             <SettingsMenuRow icon="📅" tint="red" title="Iuran bulanan" desc="Jenis iuran, nominal, mulai ditagih" status={f.iuran_aktif === false ? 'Mati' : `${jenisIuran.length} iuran`} onClick={() => openSection('iuran')} />
-            <SettingsMenuRow icon="👛" tint="red" title="Dompet kas" desc="Ganti nama dompet, dana cadangan, bisa dipinjam" status={`${(myFunds || []).filter(fd => !String(fd.nama || '').toLowerCase().startsWith('arsip -')).length} dompet`} onClick={() => openSection('dompet')} />
+            <SettingsMenuRow icon="👛" tint="red" title="Daftar kas" desc="Ganti nama kas, dana cadangan, bisa dipinjam" status={`${(myFunds || []).filter(fd => !String(fd.nama || '').toLowerCase().startsWith('arsip -')).length} kas`} onClick={() => openSection('dompet')} />
             <SettingsMenuRow icon="🏦" tint="red" title="Cara bayar" desc="Rekening bank dan QRIS untuk transfer" status={f.rek_aktif ? 'Aktif' : 'Mati'} onClick={() => openSection('bayar')} />
             {pengingatSiap && (f.iuran_aktif !== false || f.sp_aktif) && (
               <SettingsMenuRow icon="🔔" tint="red" title="Pengingat otomatis" desc="Ingatkan iuran dan cicilan lewat aplikasi" status={ringkasanPengingat(settings)} onClick={() => setModal({ content: <PengingatForm onClose={closeModal} /> })} />
@@ -813,7 +807,7 @@ function SettingsForm() {
             {kasTunaiSiap && (
               <ToggleRow
                 title="Kas &amp; Bank"
-                desc="Dashboard admin dan bendahara menampilkan berapa uang yang tunai di tangan dan berapa yang di bank. Setelah dinyalakan, isi dulu kedua angkanya di Dashboard, dan setiap pencatatan uang wajib memilih tunai atau transfer. Pengeluaran yang melebihi uang tunai atau bank ditolak. Saldo dompet tidak berubah."
+                desc="Dashboard admin dan bendahara menampilkan berapa uang yang tunai di tangan dan berapa yang di bank. Setelah dinyalakan, isi dulu kedua angkanya di Dashboard, dan setiap pencatatan uang wajib memilih tunai atau transfer. Pengeluaran yang melebihi uang tunai atau bank ditolak. Saldo kas tidak berubah."
                 checked={f.kas_tunai_aktif === true}
                 onChange={value => setF({ ...f, kas_tunai_aktif: value })}
               />
@@ -1066,16 +1060,16 @@ function SettingsForm() {
           {activeTab === 'dompet' && (
           <div className="card" style={{ padding: 24 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 16 }}>
-              <h3 className="sec-title" style={{ padding: 0, background: 'none', border: 'none' }}>Daftar dompet kas</h3>
+              <h3 className="sec-title" style={{ padding: 0, background: 'none', border: 'none' }}>Daftar kas</h3>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                 <button className="btn-sm btn-primary" onClick={() => setModal({
                   content: (
                     <div>
                       <h3 style={{ fontSize: 16, fontWeight: 900, color: '#0f172a', margin: '0 0 14px' }}>Petunjuk Kantong Dana</h3>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, fontSize: 13, color: '#475569', lineHeight: 1.65 }}>
-                        <div><b>Kantong Dana</b> adalah dompet/kas yang akan muncul di Dashboard Saldo Dompet, misalnya Dana Sampah, Dana Kematian, atau Kas Sosial.</div>
-                        <div><b>Saldo Awal</b> adalah nominal kas saat pertama kali menggunakan DANAWARGA. Isi sesuai saldo akhir laporan masing-masing kas/dompet sebelum memakai aplikasi, agar saldo di aplikasi sesuai dengan kondisi kas sebenarnya.</div>
-                        <div><b>Bisa Dipinjam</b> menentukan apakah saldo dompet boleh digunakan sebagai sumber dana pinjaman warga. Fitur ini aktif jika komunitas mengaktifkan modul Simpan Pinjam.</div>
+                        <div><b>Kas</b> adalah catatan tempat uang yang akan muncul di Dashboard bagian saldo, misalnya Dana Sampah, Dana Kematian, atau Kas Sosial.</div>
+                        <div><b>Saldo Awal</b> adalah nominal kas saat pertama kali menggunakan DANAWARGA. Isi sesuai saldo akhir laporan masing-masing kas sebelum memakai aplikasi, agar saldo di aplikasi sesuai dengan kondisi kas sebenarnya.</div>
+                        <div><b>Bisa Dipinjam</b> menentukan apakah saldo kas boleh digunakan sebagai sumber dana pinjaman warga. Fitur ini aktif jika komunitas mengaktifkan modul Simpan Pinjam.</div>
                         <div><b>Dana Cadangan</b> adalah persentase dari dana tercatat, bukan dari sisa kas setelah piutang. Misalnya dana tercatat Rp 10.000.000 dan cadangan 10%, maka cadangan yang ditahan Rp 1.000.000.</div>
                         <div>Jika ada pinjaman aktif, cadangan tetap dihitung dari dana tercatat. Contoh dana tercatat Rp 10.000.000, piutang aktif Rp 5.000.000, cadangan 10% tetap Rp 1.000.000, sehingga yang masih bisa dipinjam Rp 4.000.000.</div>
                         <div>Persentase cadangan boleh diturunkan kapan saja. Jika dinaikkan, sistem hanya mengizinkan perubahan ketika kas efektif masih cukup untuk menutup cadangan baru.</div>
@@ -1084,11 +1078,11 @@ function SettingsForm() {
                     </div>
                   )
                 })}>Petunjuk</button>
-                <button className="btn-sm btn-ghost" onClick={() => addItem(setMyFunds, { id: 'F' + Date.now().toString(36).toUpperCase(), nama: '', saldo: 0 })}>+ Tambah Dompet</button>
+                <button className="btn-sm btn-ghost" onClick={() => addItem(setMyFunds, { id: 'F' + Date.now().toString(36).toUpperCase(), nama: '', saldo: 0 })}>+ Tambah Kas</button>
               </div>
             </div>
             <div style={{ fontSize: 13, color: '#64748b', marginBottom: 20, lineHeight: 1.6 }}>
-              Dompet kas adalah tempat uang disimpan, tampil di Dashboard sebagai saldo per dompet. Dompet biasanya dibuat otomatis dari menu Iuran bulanan. Tambah dompet di sini hanya bila perlu dompet tanpa iuran, misalnya Kas Sosial.
+              Kas adalah catatan tempat uang, tampil di Dashboard sebagai saldo per kas. Kas biasanya dibuat otomatis dari menu Iuran bulanan. Tambah kas di sini hanya bila perlu kas tanpa iuran, misalnya Kas Sosial.
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               {myFunds.map((fd, i) => {
@@ -1102,7 +1096,7 @@ function SettingsForm() {
                     </div>
 
                     <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-                      <input type="text" value={fd.nama} onChange={e => updateItem(setMyFunds, i, 'nama', e.target.value)} placeholder="Nama Dompet (cth: Dana Keamanan)" style={{ flex: 1, fontWeight: 700, fontSize: 15 }} />
+                      <input type="text" value={fd.nama} onChange={e => updateItem(setMyFunds, i, 'nama', e.target.value)} placeholder="Nama kas (cth: Kas Keamanan)" style={{ flex: 1, fontWeight: 700, fontSize: 15 }} />
                       <button
                         type="button"
                         className="btn-sm btn-ghost"
@@ -1153,7 +1147,7 @@ function SettingsForm() {
                       )}
 
                       {!['SP', 'DANA_IURAN1', 'LL'].includes(fd.id) && !isArisan && (
-                        <button className="btn-sm" style={{ background: '#fee2e2', color: '#b91c1c', marginLeft: 'auto', padding: '10px 14px', fontWeight: 700 }} onClick={() => removeItem(setMyFunds, i)}>Hapus Dompet</button>
+                        <button className="btn-sm" style={{ background: '#fee2e2', color: '#b91c1c', marginLeft: 'auto', padding: '10px 14px', fontWeight: 700 }} onClick={() => removeItem(setMyFunds, i)}>Hapus Kas</button>
                       )}
                     </div>
                   </div>
@@ -1175,7 +1169,7 @@ function SettingsForm() {
                       <h3 style={{ fontSize: 16, fontWeight: 900, color: '#0f172a', margin: '0 0 14px' }}>Petunjuk Jenis Iuran</h3>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, fontSize: 13, color: '#475569', lineHeight: 1.65 }}>
                         <div><b>Jenis Iuran</b> adalah daftar tagihan rutin yang dipakai saat mencatat iuran warga, misalnya Iuran Bulanan, Sampah, Keamanan, atau Kas Sosial.</div>
-                        <div><b>Dompet Tujuan</b> menentukan kas/dompet mana yang akan menerima uang dari iuran tersebut.</div>
+                        <div><b>Kas</b> untuk tiap iuran dibuat otomatis, jadi saldonya terpisah dan status lunasnya tidak tercampur dengan iuran lain.</div>
                         <div><b>Nominal Bawaan</b> adalah nilai default yang dipakai saat mencatat iuran. Nominal ini tetap bisa diubah khusus per warga melalui pengaturan iuran masing-masing.</div>
                         <div><b>Berlaku Untuk</b> menentukan kepada siapa iuran diterapkan. <b>Kepala Keluarga</b> berarti iuran muncul untuk warga utama/kepala keluarga. <b>Anggota Keluarga</b> berarti iuran muncul untuk anggota yang berada di dalam keluarga.</div>
                         <div>Fitur <b>Berlaku Untuk</b> terutama berguna jika komunitas menerapkan sistem kepala keluarga dan anggota keluarga. Jika komunitas tidak memakai pembagian keluarga, cukup centang <b>Kepala Keluarga</b>.</div>
@@ -1185,11 +1179,11 @@ function SettingsForm() {
                     </div>
                   )
                 })}>Petunjuk</button>
-                <button className="btn-sm btn-ghost" onClick={() => addItem(setJenisIuran, { id: 'IUR' + Date.now().toString(36), nama: '', fund_id: 'LL', warna: '#64748b', nominal_default: 0, berlaku_kk: true, berlaku_anggota: false })}>+ Tambah Iuran</button>
+                <button className="btn-sm btn-ghost" onClick={() => addItem(setJenisIuran, { id: 'IUR' + Date.now().toString(36), nama: '', fund_id: buatIdKas(), warna: '#64748b', nominal_default: 0, berlaku_kk: true, berlaku_anggota: false })}>+ Tambah Iuran</button>
               </div>
             </div>
             <div style={{ fontSize: 13, color: '#64748b', marginBottom: 20 }}>
-              Tulis nama iuran, nominal per bulan, lalu pilih uangnya masuk ke dompet mana. Belum punya dompetnya? Pilih "+ Buat dompet baru". Nominal tetap bisa diubah khusus per warga.
+              Tulis nama iuran dan nominal per bulan. Tempat uangnya dibuat otomatis. Nominal tetap bisa diubah khusus per warga.
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               {jenisIuran.map((j, i) => (
@@ -1199,17 +1193,9 @@ function SettingsForm() {
                       <label className="lbl">Nama Iuran</label>
                       <input type="text" value={j.nama} onChange={e => updateItem(setJenisIuran, i, 'nama', e.target.value)} placeholder="Cth: Iuran Sampah" />
                     </div>
-                    <CustomSelect 
-                      label="Masuk ke dompet"
-                      options={[
-                        ...myFunds
-                          .filter(fd => !String(fd.id).startsWith('FUND-') || fd.id === j.fund_id)
-                          .map(fd => ({ id: fd.id, nama: fd.nama || 'Tanpa Nama' })),
-                        { id: NEW_FUND_OPTION, nama: '+ Buat dompet baru' },
-                      ]}
-                      value={j.fund_id}
-                      onChange={val => (val === NEW_FUND_OPTION ? createFundForIuran(i, j) : updateItem(setJenisIuran, i, 'fund_id', val))}
-                    />
+                    <div style={{ alignSelf: 'center' }}>
+                      <KasIuran iuran={j} jenisIuran={jenisIuran} funds={myFunds} txns={txns} onChange={id => updateItem(setJenisIuran, i, 'fund_id', id)} />
+                    </div>
                   </div>
                   
                   <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 12, borderTop: '1px solid #e2e8f0', paddingTop: 16 }}>
@@ -1317,7 +1303,7 @@ function SettingsForm() {
 
           {activeTab === 'iuran' && (
           <div className="card" style={{ padding: 24 }}>
-            <h3 className="sec-title" style={{ padding: 0, background: 'none', border: 'none', marginBottom: 16 }}>Mulai ditagih dan dana lain-lain</h3>
+            <h3 className="sec-title" style={{ padding: 0, background: 'none', border: 'none', marginBottom: 16 }}>Mulai ditagih</h3>
             <div className="g2">
               <div className="field">
                 <label className="lbl">Bulan Mulai Penagihan Iuran</label>
@@ -1475,7 +1461,7 @@ function SettingsForm() {
                     {f.bunga_aktif && normalisasiPersen(f.bunga_persen) > 0
                       ? <>Contoh: pinjam Rp 1.000.000 selama 5 bulan → bunga {fmt(hitungBunga(1000000, f.bunga_persen, 1).bunga_per_bulan)}/bulan, total {fmt(hitungBunga(1000000, f.bunga_persen, 5).bunga_total)}. </>
                       : 'Mati: pinjaman tanpa bunga (seperti sekarang). '}
-                    Hanya berlaku untuk pinjaman baru; pendapatan masuk dompet {BUNGA_FUND_NAMA}.{' '}
+                    Hanya berlaku untuk pinjaman baru; pendapatan masuk kas {BUNGA_FUND_NAMA}.{' '}
                     <button type="button" onClick={() => setBungaInfo(true)} style={{ border: 'none', background: 'none', padding: 0, color: '#2563eb', fontWeight: 700, fontSize: 11, cursor: 'pointer' }}>Baca penjelasan</button>
                     {bungaSiap === false && <div style={{ color: '#b91c1c', fontWeight: 700, marginTop: 4 }}>Belum bisa dinyalakan: SQL 34 belum dijalankan.</div>}
                   </div>
@@ -1560,7 +1546,7 @@ function SettingsForm() {
                       </div>
                     </div>
                     <div style={{ marginLeft: 30, fontSize: 11, color: '#64748b', marginTop: -6, lineHeight: 1.5 }}>
-                      Kosongkan bila tidak dibatasi. Bila plafon dan "× saldo tabungan" sama-sama diisi, yang dipakai batas yang lebih kecil. Hanya berlaku untuk pengajuan baru; pinjaman yang sudah berjalan tidak berubah. Batas dana yang boleh dipinjamkan diatur lewat dana cadangan di Setting → Dompet kas.
+                      Kosongkan bila tidak dibatasi. Bila plafon dan "× saldo tabungan" sama-sama diisi, yang dipakai batas yang lebih kecil. Hanya berlaku untuk pengajuan baru; pinjaman yang sudah berjalan tidak berubah. Batas dana yang boleh dipinjamkan diatur lewat dana cadangan di Setting → Daftar kas.
                     </div>
 
                     <label style={{ display: 'flex', alignItems: 'flex-start', gap: 12, cursor: 'pointer', color: '#0f172a' }}>
@@ -1872,7 +1858,7 @@ function SettingsForm() {
                 <li>Bunga flat {persen}%/bulan untuk 12 bulan setara sekitar {setaraSisaPinjaman(persen, 12)}%/bulan bila dihitung dari sisa pinjaman. Sebaiknya dicantumkan di Syarat &amp; Ketentuan agar transparan.</li>
               </ul>
               <p style={{ margin: '0 0 14px' }}>
-                <b>Pendapatan bunga</b> dicatat di dompet <b>{BUNGA_FUND_NAMA}</b>. Pemanfaatannya diserahkan ke <b>kebijakan masing-masing komunitas</b>. Bila ingin dijadikan kas komunitas atau dana lain, pindahkan lewat <b>Transfer Dompet</b>.
+                <b>Pendapatan bunga</b> dicatat di kas <b>{BUNGA_FUND_NAMA}</b>. Pemanfaatannya diserahkan ke <b>kebijakan masing-masing komunitas</b>. Bila ingin dijadikan kas komunitas atau dana lain, pindahkan lewat <b>Transfer Antar Kas</b>.
               </p>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button type="button" className="btn-ghost" style={{ flex: 1, margin: 0 }} onClick={() => setBungaInfo(false)}>{sudahAktif ? 'Tutup' : 'Batal'}</button>

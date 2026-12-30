@@ -557,7 +557,7 @@ Pengurus RT [05]`,
           'Karang taruna bisa membuat komunitas sendiri di DANAWARGA, terpisah dari komunitas RT. Pilih jenis "Lainnya", lalu tentukan apakah memakai iuran atau hanya kas.',
         ],
         bullets: [
-          'Dompet dana dapat dipisah, misalnya kas umum dan dana 17 Agustus.',
+          'Kas dapat dipisah, misalnya kas umum dan dana 17 Agustus.',
           'Foto nota bisa dilampirkan pada pengeluaran.',
           'Laporan kas dapat diunduh sebagai PDF untuk anggota, RT, atau sponsor.',
           'Bendahara boleh mencatat sendirian. Anggota tidak wajib memakai aplikasi.',

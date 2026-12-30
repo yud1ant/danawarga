@@ -730,8 +730,8 @@ const useAppStore = create((set, get) => ({
       return { success: false, msg: 'Saldo dilindungi database. Gunakan transaksi penyesuaian dengan alasan yang jelas.' };
     }
     const amount = Number(targetSaldo) || 0;
-    if (!fundId) return { success: false, msg: 'Dompet dana tidak valid' };
-    if (amount < 0) return { success: false, msg: 'Saldo dompet tidak boleh minus' };
+    if (!fundId) return { success: false, msg: 'Kas tidak valid' };
+    if (amount < 0) return { success: false, msg: 'Saldo kas tidak boleh minus' };
 
     const currentFunds = get().funds || [];
     const targetFund = currentFunds.find(f => f.id === fundId);
@@ -748,7 +748,7 @@ const useAppStore = create((set, get) => ({
 
   setOpeningBalance: (fundId, targetAmount, date = null) => {
     const amount = Number(targetAmount) || 0;
-    if (!fundId) return { success: false, msg: 'Dompet dana tidak valid' };
+    if (!fundId) return { success: false, msg: 'Kas tidak valid' };
     if (amount < 0) return { success: false, msg: 'Nominal saldo awal tidak boleh minus' };
     if (fundId === 'SP' && get().settings?.sp_aktif !== true) {
       return { success: false, msg: 'Aktifkan Modul Simpan Pinjam dulu untuk mengatur saldo awal Dana Simpan Pinjam.' };
@@ -1524,7 +1524,7 @@ const useAppStore = create((set, get) => ({
 
     const spLiquidity = getSpWithdrawalLiquidity(get().getFin(), withdrawals, wdId);
     if (Number(wd.jumlah) > spLiquidity.availableCash) {
-      const msg = `Pencairan ditunda karena Kas SP tersedia hanya ${fmt(spLiquidity.availableCash)}. Minta admin mengatur talangan dari dompet lain terlebih dahulu.`;
+      const msg = `Pencairan ditunda karena Kas SP tersedia hanya ${fmt(spLiquidity.availableCash)}. Minta admin mengatur talangan dari kas lain terlebih dahulu.`;
       alert(msg);
       return { success: false, msg };
     }
@@ -2247,7 +2247,7 @@ const useAppStore = create((set, get) => ({
     const fund = (get().funds || []).find(f => f.id === fundId);
     const saldo = Number(fund?.saldo || 0);
     if (normalized.status !== 'CLOSED') return { success: false, msg: 'Putaran terakhir belum closed.' };
-    if (Math.abs(saldo) > 0) return { success: false, msg: `Saldo dompet arisan masih ${fmt(saldo)}.` };
+    if (Math.abs(saldo) > 0) return { success: false, msg: `Saldo kas arisan masih ${fmt(saldo)}.` };
 
     const hasPendingDawis = (get().dawisCollections || []).some(batch =>
       ['draft', 'submitted'].includes(String(batch.status || '').toLowerCase()) &&

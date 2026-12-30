@@ -19,7 +19,7 @@ export default function IuranForm({ onSubmit, onSubmitMany, onClose, settings, w
     return map;
   }, [arisans]);
   const thisYear = now.getFullYear();
-  const [paymentYear, setPaymentYear] = useState(thisYear);
+  const [paymentYear, setPaymentYear] = useState(() => (Number(String(settings?.iuran_mulai || '').slice(0, 4)) > thisYear ? thisYear + 1 : thisYear));
   const months = useMemo(
     () => genMonthsForYear(settings?.iuran_mulai || '2025-01', paymentYear),
     [settings?.iuran_mulai, paymentYear]

@@ -286,7 +286,7 @@ function TxnDetailModal({ item, wName, fundNames, onClose, isAdmin }) {
             {fundTransfer?.id && (
               <>
                 <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f8fafc', paddingBottom: 8, gap: 12 }}>
-                  <span style={{ fontSize: 12, color: '#64748b' }}>Pasangan Dompet</span>
+                  <span style={{ fontSize: 12, color: '#64748b' }}>Pasangan Kas</span>
                   <span style={{ fontSize: 13, fontWeight: 700, textAlign: 'right' }}>{fundTransfer.counterpart_fund_name || fundNames[fundTransfer.counterpart_fund_id] || fundTransfer.counterpart_fund_id}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f8fafc', paddingBottom: 8, gap: 12 }}>
@@ -471,7 +471,7 @@ export default function TransaksiPage() {
       .map(t => (t.tanggal || t._date || t.created_at || '').slice(0, 7))
       .filter(Boolean)
       .sort();
-    return months[0] || settings?.iuran_mulai || nowMonth;
+    return months[0] || [settings?.iuran_mulai || nowMonth, nowMonth].sort()[0];
   }, [nowMonth, settings?.iuran_mulai, txns]);
   const [tipe, setTipe] = useState('SEMUA');
   const [iuranFundFilter, setIuranFundFilter] = useState('SEMUA');
@@ -563,7 +563,7 @@ export default function TransaksiPage() {
     LAIN_LAIN: 'Lain-Lain',
     SALDO_AWAL: 'Saldo Awal',
     PENYESUAIAN_REKONSILIASI: 'Penyesuaian Saldo',
-    TRANSFER_ANTAR_DANA: 'Transfer Dompet',
+    TRANSFER_ANTAR_DANA: 'Transfer Antar Kas',
   };
   const TIPES = ['SEMUA', 'IURAN', 'SIMPANAN', 'ANGSURAN', 'PENARIKAN', 'LAIN_LAIN', 'PENGELUARAN', 'SALDO_AWAL', 'PENYESUAIAN_REKONSILIASI', 'TRANSFER_ANTAR_DANA'];
 
@@ -686,7 +686,7 @@ export default function TransaksiPage() {
     const groups = targetGroup ? [targetGroup] : duplicateIuranGroups;
     const removable = groups.flatMap(group => group.remove);
     if (!removable.length) return;
-    requestTransactionConfirm(`Hapus ${removable.length} transaksi iuran duplikat? Saldo dompet akan otomatis dikurangi sesuai transaksi yang dihapus.`, () => {
+    requestTransactionConfirm(`Hapus ${removable.length} transaksi iuran duplikat? Saldo kas akan otomatis dikurangi sesuai transaksi yang dihapus.`, () => {
       removable.forEach(txn => deleteTxn(txn.id));
     });
   };
@@ -1527,7 +1527,7 @@ export default function TransaksiPage() {
         {(isAdmin || isBendahara) && <button className="btn-danger btn-block" style={{ padding: '14px 10px', fontSize: 13 }} onClick={() => setModal({ type: 'pengeluaran' })}>− Dana Keluar</button>}
         {FUND_TRANSFER_ENABLED && (isAdmin || isBendahara) && (
           <button className="btn-primary btn-block" style={{ padding: '14px 8px', fontSize: 12, fontWeight: 800, background: '#2563eb', borderColor: '#2563eb', color: '#fff' }} onClick={() => setModal({ type: 'transfer_dana_admin' })}>
-            Transfer Dompet
+            Transfer Antar Kas
           </button>
         )}
       </div>
@@ -1548,7 +1548,7 @@ export default function TransaksiPage() {
             Duplikat Iuran Terdeteksi ({duplicateIuranCount})
           </div>
           <div style={{ padding: '0 16px 12px', fontSize: 12, color: '#7f1d1d', lineHeight: 1.5 }}>
-            Sistem menemukan iuran warga untuk bulan dan dompet yang sama lebih dari satu kali. Hapus duplikat akan menyisakan transaksi pertama dan mengurangi saldo dompet sesuai transaksi yang dibuang.
+            Sistem menemukan iuran warga untuk bulan dan kas yang sama lebih dari satu kali. Hapus duplikat akan menyisakan transaksi pertama dan mengurangi saldo kas sesuai transaksi yang dibuang.
           </div>
           {duplicateIuranGroups.slice(0, 5).map(group => {
             const item = group.keep;
@@ -1648,7 +1648,7 @@ export default function TransaksiPage() {
           if (!plan.length) return null;
           return (
             <div style={{ background: '#f0f9ff', border: '1px solid #bae6fd', borderRadius: 12, padding: '10px 12px', marginBottom: 10 }}>
-              <div style={{ fontSize: 10, fontWeight: 800, color: '#0369a1', marginBottom: 6, textTransform: 'uppercase' }}>🤝 Ditalangi dari dompet lain:</div>
+              <div style={{ fontSize: 10, fontWeight: 800, color: '#0369a1', marginBottom: 6, textTransform: 'uppercase' }}>🤝 Ditalangi dari kas lain:</div>
               {plan.map(item => (
                 <div key={item.fund_id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 2 }}>
                   <span style={{ color: '#475569' }}>• {fundName(item.fund_id)}</span>

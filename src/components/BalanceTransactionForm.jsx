@@ -38,7 +38,7 @@ export default function BalanceTransactionForm({
       const existing = byId.get(fund.id);
       byId.set(fund.id, {
         id: fund.id,
-        nama: existing?.nama || fund.nama || fund.id,
+        nama: fund.nama || existing?.nama || fund.id,
         saldo: Number(fund.saldo) || 0,
       });
     });
@@ -98,14 +98,14 @@ export default function BalanceTransactionForm({
           <strong>Khusus pencatatan awal atau koreksi hasil rekonsiliasi, bukan transaksi rutin.</strong>
           <p style={{ margin: '10px 0' }}>
             {isOpening
-              ? 'Saldo Awal menambah saldo dompet dan tercatat sebagai transaksi. Gunakan hanya untuk saldo pembuka yang belum pernah dicatat, bukan untuk mengisi ulang saldo yang sudah ada.'
-              : 'Penyesuaian Saldo menambah atau mengurangi saldo dompet sesuai arah dan nominal yang diisi, bukan mengganti saldo akhir. Gunakan hanya untuk selisih yang sudah diperiksa dengan catatan kas atau rekening.'}
+              ? 'Saldo Awal menambah saldo kas dan tercatat sebagai transaksi. Gunakan hanya untuk saldo pembuka yang belum pernah dicatat, bukan untuk mengisi ulang saldo yang sudah ada.'
+              : 'Penyesuaian Saldo menambah atau mengurangi saldo kas sesuai arah dan nominal yang diisi, bukan mengganti saldo akhir. Gunakan hanya untuk selisih yang sudah diperiksa dengan catatan kas atau rekening.'}
           </p>
           <p style={{ margin: 0 }}>Jika saldo belum terlihat berubah setelah transaksi, periksa riwayat dan muat ulang terlebih dahulu. Jangan input ulang agar tidak tercatat ganda.</p>
         </div>
         <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, margin: '18px 0', fontSize: 13, lineHeight: 1.5, cursor: 'pointer' }}>
           <input type="checkbox" checked={acknowledgedMode === mode} onChange={event => setAcknowledgedMode(event.target.checked ? mode : null)} style={{ marginTop: 3, flexShrink: 0 }} />
-          <span>Saya sudah memeriksa catatan dan memahami bahwa penyimpanan akan mengubah saldo dompet.</span>
+          <span>Saya sudah memeriksa catatan dan memahami bahwa penyimpanan akan mengubah saldo kas.</span>
         </label>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
           <button type="button" className="btn-ghost" style={{ flex: 1 }} onClick={onClose}>Batal</button>
@@ -123,12 +123,12 @@ export default function BalanceTransactionForm({
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 16 }}>
         <CustomSelect
-          label="Jenis Iuran / Dompet"
+          label="Kas"
           value={form.fundId}
           options={fundOptions}
           placeholder="-- Pilih dana --"
           searchable
-          searchPlaceholder="Cari jenis iuran atau dompet..."
+          searchPlaceholder="Cari kas..."
           onChange={value => update('fundId', value)}
         />
 

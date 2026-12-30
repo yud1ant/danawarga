@@ -64,7 +64,7 @@ export default function TalanganPlanPanel({ withdrawal, fin, withdrawals, submit
       <div style={{ fontSize: 11, color: '#64748b', marginBottom: 6 }}>Tersedia = saldo − dipinjam warga − cadangan − talangan penarikan lain.</div>
       <div style={{ display: 'grid', gap: 6, marginBottom: 8 }}>
         {candidateFunds.length === 0 && (
-          <div style={{ fontSize: 12, color: '#94a3b8' }}>Belum ada dompet yang boleh dipinjamkan.</div>
+          <div style={{ fontSize: 12, color: '#94a3b8' }}>Belum ada kas yang boleh dipinjamkan.</div>
         )}
         {candidateFunds.map(fund => {
           const tersedia = capacityByFund[fund.id] || 0;
@@ -101,7 +101,7 @@ export default function TalanganPlanPanel({ withdrawal, fin, withdrawals, submit
 
   return (
     <div style={{ background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: 12, padding: 12, marginTop: 4 }}>
-      <div style={{ fontSize: 11, fontWeight: 900, color: '#334155', textTransform: 'uppercase', marginBottom: 8 }}>Talangan dari Dompet Lain</div>
+      <div style={{ fontSize: 11, fontWeight: 900, color: '#334155', textTransform: 'uppercase', marginBottom: 8 }}>Talangan dari Kas Lain</div>
       <div style={{ display: 'grid', gap: 4, fontSize: 12, color: '#475569', marginBottom: 10 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Penarikan</span><b>{fmt(jumlah)}</b></div>
         <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Kas SP tersedia</span><b>{fmt(sp.availableCash)}</b></div>
@@ -113,7 +113,7 @@ export default function TalanganPlanPanel({ withdrawal, fin, withdrawals, submit
       ) : totalCapacity < shortfall ? (
         <>
           <div style={{ fontSize: 12, color: '#b91c1c', marginBottom: 10 }}>
-            Dompet lain hanya bisa menalangi {fmt(totalCapacity)}. Penarikan ini belum bisa disetujui penuh.
+            Kas lain hanya bisa menalangi {fmt(totalCapacity)}. Penarikan ini belum bisa disetujui penuh.
           </div>
           {fundList}
         </>

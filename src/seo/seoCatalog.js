@@ -216,7 +216,7 @@ export const SOFTWARE_APP_SCHEMA = {
     'Multi Payment tunai, transfer, dan QRIS dengan bukti foto',
     'Koordinator wilayah (Dawis) dan setoran kolektif',
     'Daftar tunggakan otomatis dan pengingat iuran',
-    'Kas masuk, kas keluar, multi dompet dana, dan pindah dana',
+    'Kas masuk, kas keluar, beberapa kas terpisah, dan pindah dana',
     'Simpan pinjam internal dengan Buku Tabungan dan Kartu Pinjaman',
     'Arisan digital multi-slot dan kocokan pemenang transparan',
     'Laporan keuangan PDF dengan tanda tangan QR',
@@ -347,7 +347,7 @@ export const SEO_PAGES = [
           'Iuran warga dan iuran bulanan multi-jenis dengan pengaturan bulan mulai ditagih per warga.',
           'Multi Payment: bayar beberapa iuran, angsuran, atau simpanan sekaligus lewat tunai, transfer, atau QRIS lengkap dengan bukti foto.',
           'Koordinator wilayah (Dawis) untuk penarikan dan setoran kolektif warga.',
-          'Kas masuk-keluar multi dompet dana, pindah dana, pengeluaran dengan bukti, dan laporan PDF bertanda tangan QR.',
+          'Kas masuk-keluar untuk beberapa kas, pindah dana, pengeluaran dengan bukti, dan laporan PDF bertanda tangan QR.',
           'Simpan pinjam internal (opsional) dengan Buku Tabungan, Kartu Pinjaman, dan penanda cicilan telat.',
           'Arisan digital multi-slot dengan kocokan transparan dan pencatatan pencairan.',
           'Data Warga untuk RT: KK, NIK, anggota keluarga, statistik umur, saringan, dan unduhan Excel.',
@@ -574,7 +574,7 @@ export const SEO_PAGES = [
           'Bulan mulai ditagih per penghuni/rumah sehingga penghuni baru tidak tercatat menunggak bulan sebelum masuk.',
           'Multi Payment: penghuni dapat membayar rapel beberapa bulan IPL sekaligus dan mengunggah bukti transfer atau QRIS.',
           'Koordinator blok/gang (Dawis) untuk lingkungan yang masih menarik sebagian pembayaran secara tunai.',
-          'Multi dompet dana & pindah dana untuk memisahkan kas operasional dan dana cadangan fasilitas.',
+          'Beberapa kas terpisah & pindah dana untuk memisahkan kas operasional dan dana cadangan fasilitas.',
           'Notifikasi push lintas perangkat (Android, iPhone, dan laptop) serta laporan keuangan PDF bertanda tangan QR untuk grup WA.',
         ],
       },
@@ -921,7 +921,7 @@ export const SEO_PAGES = [
     faqs: [
       [
         'Bagaimana cara membuat laporan kas RT bulanan otomatis tanpa Excel?',
-        'Catat setiap pemasukan iuran dan pengeluaran harian di DANAWARGA. Pada akhir bulan, buka menu Laporan untuk melihat ringkasan saldo per dompet dana, mutasi lengkap, dan unduh laporan PDF bertanda tangan QR.',
+        'Catat setiap pemasukan iuran dan pengeluaran harian di DANAWARGA. Pada akhir bulan, buka menu Laporan untuk melihat ringkasan saldo per kas, mutasi lengkap, dan unduh laporan PDF bertanda tangan QR.',
       ],
       [
         'Apakah warga yang membayar rapel di bulan November untuk Desember tetap dihitung kas November?',
@@ -1223,7 +1223,7 @@ export const SEO_PAGES = [
     priority: '0.8',
     eyebrow: 'Panduan Pindah Sistem',
     tldr:
-      'Anda tidak perlu memasukkan ulang seluruh histori transaksi tahun lalu saat pindah dari Excel ke DANAWARGA. Cukup mulai dengan tanggal potong (cut-off), masukkan data warga, atur jenis iuran dan bulan mulai ditagih, lalu catat saldo akhir Excel sebagai Saldo Awal tiap dompet dana di DANAWARGA.',
+      'Anda tidak perlu memasukkan ulang seluruh histori transaksi tahun lalu saat pindah dari Excel ke DANAWARGA. Cukup mulai dengan tanggal potong (cut-off), masukkan data warga, atur jenis iuran dan bulan mulai ditagih, lalu catat saldo akhir Excel sebagai Saldo Awal tiap kas di DANAWARGA.',
     sections: [
       {
         heading: '5 Langkah Pindah dari Excel ke DANAWARGA',
@@ -1231,7 +1231,7 @@ export const SEO_PAGES = [
           'Tentukan tanggal mulai (cut-off), misalnya tanggal 1 bulan berikutnya, dan tutup buku Excel sebagai arsip.',
           'Siapkan daftar warga aktif (nama, nomor WA/username, wilayah/Dawis) lalu masukkan ke DANAWARGA — bisa pakai fitur impor CSV bila datanya banyak.',
           'Buat jenis iuran sesuai aturan lingkungan dan atur bulan mulai ditagih per warga bila ada warga baru.',
-          'Catat saldo akhir masing-masing kas dari Excel sebagai transaksi Saldo Awal pada dompet dana terkait.',
+          'Catat saldo akhir masing-masing kas dari Excel sebagai transaksi Saldo Awal pada kas terkait.',
           'Bagikan tautan undangan kepada warga atau koordinator agar pembayaran bulan berjalan mulai tercatat rapi.',
         ],
       },
@@ -1251,7 +1251,7 @@ export const SEO_PAGES = [
       ],
       [
         'Bagaimana dengan saldo kas lama di Excel?',
-        'Cukup masukkan saldo akhir buku Excel sebagai Saldo Awal di masing-masing dompet dana (Kas RT, Keamanan, Kebersihan, atau Simpan Pinjam).',
+        'Cukup masukkan saldo akhir buku Excel sebagai Saldo Awal di masing-masing kas (Kas RT, Keamanan, Kebersihan, atau Simpan Pinjam).',
       ],
     ],
     related: [
@@ -1284,7 +1284,7 @@ export const SEO_PAGES = [
           'Buku Tabungan anggota: riwayat setoran simpanan, penarikan, dan saldo berjalan per anggota.',
           'Kartu Pinjaman & jadwal angsuran: pantau pokok pinjaman, biaya admin/jasa sesuai kesepakatan, sisa kewajiban, dan penanda telat.',
           'Kunci pengajuan pinjaman otomatis bagi anggota yang masih memiliki cicilan telat.',
-          'Pemisahan sumber dana antar dompet (Dana Simpan Pinjam, Kas Operasional, Dana Cadangan, dan lainnya).',
+          'Pemisahan sumber dana antar kas (Dana Simpan Pinjam, Kas Operasional, Dana Cadangan, dan lainnya).',
           'Batas nominal pencairan tunai per komunitas agar transaksi besar tercatat lewat transfer dengan bukti.',
           'Rekap SHU sederhana dan laporan keuangan PDF bertanda tangan QR untuk dibagikan saat rapat anggota.',
         ],
@@ -1374,7 +1374,7 @@ export const SEO_PAGES = [
       rows: [
         ['Daftar iuran anggota lunas/belum', 'Tenggelam oleh obrolan baru', 'Tersusun rapi per anggota & periode'],
         ['Bukti transfer & nota acara', 'Hilang saat ganti HP', 'Tersimpan rapi per transaksi'],
-        ['Pemisahan kas rutin & kas acara', 'Sering tercampur', 'Dompet dana terpisah'],
+        ['Pemisahan kas rutin & kas acara', 'Sering tercampur', 'Kas terpisah'],
         ['Keputusan bersama / voting', 'Hitung chat manual', 'Ada fitur Polling terpusat'],
         ['Laporan keuangan ke anggota', 'Ketik ulang tiap bulan', 'Laporan PDF siap bagikan'],
       ],
@@ -1434,7 +1434,7 @@ export const SEO_PAGES = [
         daftarFitur: true,
         bullets: [
           'Iuran warga: buat beberapa jenis iuran, tentukan mulai bulan apa setiap warga ditagih, lalu catat pembayaran tunai, transfer, atau QRIS, termasuk bayar beberapa bulan sekaligus.',
-          'Kas masuk dan keluar: pisahkan uang ke beberapa dompet dana, misalnya Kas RT, Keamanan, dan Dana Sosial. Pengeluaran bisa dilampiri foto nota, dan dana bisa dipindah antar dompet.',
+          'Kas masuk dan keluar: pisahkan uang ke beberapa kas, misalnya Kas RT, Keamanan, dan Dana Sosial. Pengeluaran bisa dilampiri foto nota, dan dana bisa dipindah antar kas.',
           'Tunggakan: lihat siapa yang belum membayar, untuk iuran apa, dan bulan berapa, tanpa merekap satu per satu.',
           'Simpan pinjam: catat tabungan, penarikan, pinjaman, dan angsuran, lengkap dengan Buku Tabungan dan Kartu Pinjaman. Fitur ini bisa dimatikan kalau RT tidak membutuhkannya.',
           'Arisan: atur peserta dan jumlah slot, pantau setoran bulanan, kocok pemenang, lalu catat pencairannya.',
@@ -1473,7 +1473,7 @@ export const SEO_PAGES = [
         heading: 'Cara Mulai sebagai Bendahara RT RW',
         steps: [
           'Buka akun demo untuk melihat tampilan pengurus dan warga.',
-          'Daftarkan komunitas, lalu isi saldo awal setiap dompet dana sesuai buku kas terakhir.',
+          'Daftarkan komunitas, lalu isi saldo awal setiap kas sesuai buku kas terakhir.',
           'Masukkan data warga lewat undangan WhatsApp, impor Excel/CSV, atau isi manual.',
           'Buat jenis iuran beserta nominal dan bulan mulai ditagih.',
           'Catat transaksi harian, lalu unduh laporan PDF di akhir bulan.',
@@ -2009,7 +2009,7 @@ Bendahara RT              Mengetahui, Ketua RT
         ],
         steps: [
           'Buka menu Laporan, pilih laporan kas, lalu pilih periode "Tahun ini". Rentang bulan juga bisa ditentukan sendiri.',
-          'Periksa saldo awal, pemasukan, pengeluaran, dan saldo akhir setiap dompet dana.',
+          'Periksa saldo awal, pemasukan, pengeluaran, dan saldo akhir setiap kas.',
           'Buka laporan tunggakan untuk melihat iuran yang belum diterima.',
           'Unduh PDF ringkas untuk warga dan PDF rinci sebagai lampiran.',
           'Kalau RT punya arisan atau simpan pinjam, unduh laporannya terpisah. Keduanya tidak digabung ke laporan kas.',
@@ -2438,7 +2438,7 @@ Terima kasih.
         ],
         bullets: [
           'Pemasukan dan pengeluaran dicatat dari HP, lengkap dengan foto nota.',
-          'Uang bisa dipisah ke beberapa dompet dana, misalnya Kas RT, Keamanan, dan Dana Sosial.',
+          'Uang bisa dipisah ke beberapa kas, misalnya Kas RT, Keamanan, dan Dana Sosial.',
           'Iuran yang belum dibayar langsung terlihat di menu Tunggakan.',
           'Laporan kas dapat diunduh sebagai PDF, lalu dibagikan ke grup warga.',
           'Uangnya tetap di kas atau rekening RT. Aplikasi hanya mencatat, tidak menyimpan uang.',
@@ -2517,7 +2517,7 @@ Terima kasih.
       {
         heading: 'Kenapa Uang Kas Tidak Sama dengan Catatan?',
         paragraphs: [
-          'Uang kas komunitas jarang berada di satu tempat. Sebagian dipegang bendahara, sebagian di rekening, dan kadang ada yang sedang dipinjam anggota. Karena itu saldo di buku tidak akan sama dengan isi dompet kas saja atau isi rekening saja.',
+          'Uang kas komunitas jarang berada di satu tempat. Sebagian dipegang bendahara, sebagian di rekening, dan kadang ada yang sedang dipinjam anggota. Karena itu saldo di buku tidak akan sama dengan uang tunai di kas saja atau isi rekening saja.',
           'Kalau semua tempat sudah dijumlahkan dan masih berbeda, penyebabnya biasanya salah satu dari ini:',
         ],
         bullets: [
@@ -2591,10 +2591,10 @@ Terima kasih.
         bullets: [
           'Isi awal: tulis uang tunai dan saldo rekening saat ini. Setelah itu angkanya mengikuti transaksi yang dicatat.',
           'Sumber uang jelas: saat mencatat uang, pengurus wajib memilih tunai atau transfer. Laporan transfer warga yang disetujui masuk ke bank.',
-          'Pindah uang: catat tarik tunai atau setor ke bank tanpa mengubah saldo dompet.',
+          'Pindah uang: catat tarik tunai atau setor ke bank tanpa mengubah saldo kas.',
           'Tidak bisa melebihi catatan: pengeluaran tunai Rp750.000 ditolak kalau tunai yang tercatat hanya Rp500.000.',
           'Cocokkan: isi hasil hitungan, lalu selisihnya langsung terlihat.',
-          'Catat selisih: pilih biaya bank, bunga bank, atau transaksi yang belum dicatat, lalu pilih dompetnya.',
+          'Catat selisih: pilih biaya bank, bunga bank, atau transaksi yang belum dicatat, lalu pilih kasnya.',
         ],
       },
       {
@@ -2626,7 +2626,7 @@ Terima kasih.
       ],
       [
         'Biaya administrasi bank dicatat sebagai apa?',
-        'Sebagai pengeluaran kas. Tulis keterangannya, misalnya biaya administrasi bank Desember, dan ambil dari dompet yang disepakati pengurus.',
+        'Sebagai pengeluaran kas. Tulis keterangannya, misalnya biaya administrasi bank Desember, dan ambil dari kas yang disepakati pengurus.',
       ],
       [
         'Apakah tarik tunai dari rekening termasuk pengeluaran?',
@@ -2642,7 +2642,7 @@ Terima kasih.
       ],
       [
         'Apakah fitur Kas & Bank mengubah saldo kas?',
-        'Tidak. Mengisi angka awal, memindahkan uang, dan mencocokkan tidak mengubah saldo dompet. Saldo baru berubah kalau bendahara mencatat selisihnya sebagai pengeluaran atau pemasukan.',
+        'Tidak. Mengisi angka awal, memindahkan uang, dan mencocokkan tidak mengubah saldo kas. Saldo baru berubah kalau bendahara mencatat selisihnya sebagai pengeluaran atau pemasukan.',
       ],
     ],
     ctaPanel: {
@@ -2729,7 +2729,7 @@ Terima kasih.
       headers: ['Pos', 'Diterima', 'Milik Siapa', 'Dicatat di'],
       rows: [
         ['Iuran wajib, 30 anggota x Rp5.000', 'Rp150.000', 'Kas PKK', 'Iuran'],
-        ['Dana sosial, 30 anggota x Rp2.000', 'Rp60.000', 'Kas sosial', 'Iuran, dompet terpisah'],
+        ['Dana sosial, 30 anggota x Rp2.000', 'Rp60.000', 'Kas sosial', 'Iuran, kas terpisah'],
         ['Arisan, 30 anggota x Rp20.000', 'Rp600.000', 'Pemenang arisan', 'Arisan'],
         ['Tabungan 12 anggota', 'Rp480.000', 'Anggota yang menabung', 'Simpan Pinjam'],
       ],
@@ -2869,7 +2869,7 @@ Disepakati di [tempat], tanggal [tanggal].`,
           'Masuk sebagai admin, buka Setting, lalu cari aturan pinjaman.',
           'Nyalakan bunga pinjaman dan isi persen per bulan.',
           'Saat warga mengajukan pinjaman, bunga per bulan dan totalnya langsung terlihat sebelum dikirim.',
-          'Setiap angsuran dicatat, pokok dan bunganya dipisahkan. Bunga masuk ke dompet Pendapatan Bunga.',
+          'Setiap angsuran dicatat, pokok dan bunganya dipisahkan. Bunga masuk ke kas Pendapatan Bunga.',
           'Warga melihat sisa pokok dan bunganya sendiri di Kartu Pinjaman.',
         ],
       },
@@ -2963,10 +2963,10 @@ Disepakati di [tempat], tanggal [tanggal].`,
         steps: [
           'Tentukan tanggal tutup buku, misalnya 31 Desember. Transaksi sampai tanggal itu tetap di buku lama.',
           'Hitung uang tunai dan cek saldo rekening, lalu cocokkan dengan saldo akhir di buku. Selesaikan dulu kalau ada selisih.',
-          'Daftarkan komunitas di DANAWARGA, lalu buat jenis iuran dan dompet dana yang dipakai.',
+          'Daftarkan komunitas di DANAWARGA, lalu buat jenis iuran dan kas yang dipakai.',
           'Atur bulan mulai ditagih, misalnya Januari, supaya bulan sebelumnya tidak muncul sebagai tunggakan.',
           'Masukkan daftar warga lewat impor Excel atau isi manual.',
-          'Buka input transaksi admin, pilih Saldo Awal, lalu isi saldo akhir setiap dompet sesuai buku.',
+          'Buka input transaksi admin, pilih Saldo Awal, lalu isi saldo akhir setiap kas sesuai buku.',
           'Cocokkan total saldo di aplikasi dengan uang yang ada. Kalau sudah sama, mulai catat transaksi baru.',
         ],
       },
@@ -2992,8 +2992,8 @@ Disepakati di [tempat], tanggal [tanggal].`,
       {
         heading: 'Mencatat Saldo Akhir sebagai Saldo Awal',
         paragraphs: [
-          'Saldo Awal diisi satu kali untuk setiap dompet. Kalau di buku lama uangnya sudah dipisah, misalnya kas RT, keamanan, dan sosial, isi masing-masing sesuai saldo terakhirnya. Kalau hanya ada satu saldo, isi di satu dompet saja.',
-          'Contoh pada tabel di bawah: total ketiga dompet Rp5.150.000. Jumlah itu harus sama dengan uang yang benar-benar ada, yaitu Rp650.000 tunai dan Rp4.500.000 di rekening.',
+          'Saldo Awal diisi satu kali untuk setiap kas. Kalau di buku lama uangnya sudah dipisah, misalnya kas RT, keamanan, dan sosial, isi masing-masing sesuai saldo terakhirnya. Kalau hanya ada satu saldo, isi di satu kas saja.',
+          'Contoh pada tabel di bawah: total ketiga kas Rp5.150.000. Jumlah itu harus sama dengan uang yang benar-benar ada, yaitu Rp650.000 tunai dan Rp4.500.000 di rekening.',
         ],
       },
       {
@@ -3033,7 +3033,7 @@ Pengurus RT [05]`,
     comparisonTable: {
       caption: 'Contoh Memindahkan Saldo Akhir Buku ke Saldo Awal (Ilustrasi)',
       polos: true,
-      headers: ['Dompet', 'Saldo Akhir di Buku, 31 Desember', 'Saldo Awal di Aplikasi'],
+      headers: ['Kas', 'Saldo Akhir di Buku, 31 Desember', 'Saldo Awal di Aplikasi'],
       rows: [
         ['Kas RT', 'Rp2.500.000', 'Rp2.500.000'],
         ['Keamanan', 'Rp1.750.000', 'Rp1.750.000'],
@@ -3376,7 +3376,7 @@ Pengurus RT [05]`,
     priority: '0.9',
     eyebrow: 'Simpan Pinjam Komunitas Kecil',
     tldr:
-      'Dana simpan pinjam RT biasanya berasal dari simpanan warga dan kas yang belum dipakai. Supaya aman, sepakati dulu dompet mana yang boleh dipinjamkan dan berapa persen yang harus tetap tersedia. Sisanya bisa dimanfaatkan warga, dengan batas pinjaman, jadwal cicilan, dan laporan yang terbuka. Boleh atau tidaknya kas RT dipinjamkan tetap diputuskan komunitas.',
+      'Dana simpan pinjam RT biasanya berasal dari simpanan warga dan kas yang belum dipakai. Supaya aman, sepakati dulu kas mana yang boleh dipinjamkan dan berapa persen yang harus tetap tersedia. Sisanya bisa dimanfaatkan warga, dengan batas pinjaman, jadwal cicilan, dan laporan yang terbuka. Boleh atau tidaknya kas RT dipinjamkan tetap diputuskan komunitas.',
     sections: [
       {
         heading: 'Dari Mana Dana Simpan Pinjam RT?',
@@ -3402,7 +3402,7 @@ Pengurus RT [05]`,
         heading: 'Tentukan Berapa Persen yang Bisa Dipinjam',
         paragraphs: [
           'Kesalahan yang sering terjadi adalah meminjamkan hampir semua uang. Begitu ada penabung yang ingin mengambil simpanan atau RT perlu membayar petugas, kasnya kosong.',
-          'Karena itu, sisihkan cadangan di setiap dompet. Kalau cadangan kas RT 50%, berarti 50% sisanya bisa dipinjam. Tabel di halaman ini memberi contohnya. Persentasenya bukan patokan baku, sesuaikan dengan pengeluaran rutin dan kebiasaan warga mengambil tabungan.',
+          'Karena itu, sisihkan cadangan di setiap kas. Kalau cadangan kas RT 50%, berarti 50% sisanya bisa dipinjam. Tabel di halaman ini memberi contohnya. Persentasenya bukan patokan baku, sesuaikan dengan pengeluaran rutin dan kebiasaan warga mengambil tabungan.',
         ],
         bullets: [
           'Hitung dulu pengeluaran rutin untuk beberapa bulan ke depan.',
@@ -3415,7 +3415,7 @@ Pengurus RT [05]`,
         steps: [
           'Musyawarahkan sumber dana, persentase cadangan, dan siapa yang boleh meminjam.',
           'Tulis aturannya: batas pinjaman, lama cicilan, penjamin, biaya atau bunga jika ada, dan cara menangani keterlambatan.',
-          'Pisahkan catatan setiap dompet supaya simpanan warga tidak tercampur dengan kas RT.',
+          'Pisahkan catatan setiap kas supaya simpanan warga tidak tercampur dengan kas RT.',
           'Pisahkan tugas, misalnya satu orang menyetujui dan orang lain mencairkan.',
           'Mulai dari pinjaman kecil dengan cicilan pendek.',
           'Catat pencairan dan setiap cicilan beserta buktinya.',
@@ -3432,16 +3432,16 @@ Pengurus RT [05]`,
       {
         heading: 'Cara Mengaturnya di DANAWARGA',
         paragraphs: [
-          'DANAWARGA sudah menyediakan pengaturan ini untuk setiap dompet, termasuk dompet dana iuran. Pengurus memilih dompet yang boleh dipinjam, lalu mengisi persentase cadangannya. Sisanya otomatis dihitung sebagai dana yang tersedia untuk pinjaman.',
+          'DANAWARGA sudah menyediakan pengaturan ini untuk setiap kas, termasuk kas iuran. Pengurus memilih kas yang boleh dipinjam, lalu mengisi persentase cadangannya. Sisanya otomatis dihitung sebagai dana yang tersedia untuk pinjaman.',
         ],
         steps: [
           'Masuk sebagai admin, buka Setting, lalu nyalakan fitur Simpan pinjam dan Pinjaman.',
-          'Buka menu Dompet kas. Centang "Bisa dipinjam?" pada dompet yang disepakati.',
+          'Buka menu Daftar kas. Centang "Bisa dipinjam?" pada kas yang disepakati.',
           'Isi "Dana cadangan (tidak boleh dipinjam)" dalam persen. Misalnya 40%, maka paling banyak 60% yang bisa dipinjam.',
           'Buka Aturan pinjaman untuk mengatur batas pinjaman, jumlah cicilan, kewajiban penjamin, serta biaya jasa atau bunga kalau disepakati.',
         ],
         catatan:
-          'Pinjaman yang sedang berjalan ikut diperhitungkan, jadi dana yang tersedia berkurang saat uang dipinjam dan bertambah lagi saat cicilan masuk. Pengajuan yang melebihi dana tersedia tidak bisa dikirim. Dana simpan pinjam dipakai lebih dulu, baru dompet lain yang diizinkan. Dompet arisan tidak pernah ikut dipinjamkan.',
+          'Pinjaman yang sedang berjalan ikut diperhitungkan, jadi dana yang tersedia berkurang saat uang dipinjam dan bertambah lagi saat cicilan masuk. Pengajuan yang melebihi dana tersedia tidak bisa dikirim. Dana simpan pinjam dipakai lebih dulu, baru kas lain yang diizinkan. Kas arisan tidak pernah ikut dipinjamkan.',
       },
       {
         heading: 'Contoh Kesepakatan Siap Salin',
@@ -3468,9 +3468,9 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
       },
     ],
     comparisonTable: {
-      caption: 'Contoh Persentase yang Bisa Dipinjam per Dompet',
+      caption: 'Contoh Persentase yang Bisa Dipinjam per Kas',
       polos: true,
-      headers: ['Dompet', 'Bisa Dipinjam', 'Cadangan', 'Saldo'],
+      headers: ['Kas', 'Bisa Dipinjam', 'Cadangan', 'Saldo'],
       rows: [
         ['Simpanan warga', '70% (Rp14.000.000)', '30% (Rp6.000.000)', 'Rp20.000.000'],
         ['Kas RT', '50% (Rp5.000.000)', '50% (Rp5.000.000)', 'Rp10.000.000'],
@@ -3493,7 +3493,7 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
       ],
       [
         'Bagaimana kalau penabung ingin mengambil uangnya saat dana sedang dipinjam?',
-        'Di sinilah cadangan diperlukan. Kalau dana simpan pinjam belum cukup, komunitas bisa menalangi dari dompet lain yang diizinkan, lalu mengembalikannya setelah cicilan masuk.',
+        'Di sinilah cadangan diperlukan. Kalau dana simpan pinjam belum cukup, komunitas bisa menalangi dari kas lain yang diizinkan, lalu mengembalikannya setelah cicilan masuk.',
       ],
       [
         'Apakah simpan pinjam warga RT perlu izin?',
@@ -3524,19 +3524,19 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
     title: 'Aplikasi Iuran RT Gratis & Pencatat Keuangan RT Online | DANAWARGA',
     shortTitle: 'Aplikasi Iuran & Pencatat Keuangan RT',
     description:
-      'Aplikasi pencatat keuangan RT dan iuran warga gratis (Rp 0, tanpa batas KK & transaksi). Catat kas RT/RW, tunggakan, multi-dompet, arisan & PDF QR.',
+      'Aplikasi pencatat keuangan RT dan iuran warga gratis (Rp 0, tanpa batas KK & transaksi). Catat kas RT/RW terpisah, tunggakan, arisan & PDF QR.',
     datePublished: '2026-05-11',
     dateModified: DEFAULT_DATE_MODIFIED,
     changefreq: 'weekly',
     priority: '0.9',
     eyebrow: 'Aplikasi Pencatat Keuangan RT',
     tldr:
-      'DANAWARGA adalah aplikasi pencatat keuangan RT dan aplikasi iuran RT gratis berbasis web (PWA), proyek sosial dari aktivis kemasyarakatan Indonesia. Tanpa biaya langganan, tanpa trial, tanpa batas jumlah warga/KK maupun transaksi kas per bulan, DANAWARGA membantu bendahara mencatat iuran warga, kas masuk-keluar multi-dompet, bukti nota, tunggakan bulanan, Multi Payment transfer/QRIS, arisan multi-slot, simpan pinjam internal, serta laporan keuangan PDF bertanda tangan QR langsung dari Android, iPhone, dan laptop.',
+      'DANAWARGA adalah aplikasi pencatat keuangan RT dan aplikasi iuran RT gratis berbasis web (PWA), proyek sosial dari aktivis kemasyarakatan Indonesia. Tanpa biaya langganan, tanpa trial, tanpa batas jumlah warga/KK maupun transaksi kas per bulan, DANAWARGA membantu bendahara mencatat iuran warga, kas masuk-keluar untuk beberapa kas, bukti nota, tunggakan bulanan, Multi Payment transfer/QRIS, arisan multi-slot, simpan pinjam internal, serta laporan keuangan PDF bertanda tangan QR langsung dari Android, iPhone, dan laptop.',
     sections: [
       {
         heading: 'Fitur Penting dalam Aplikasi Pencatat Keuangan RT Gratis',
         bullets: [
-          'Kas masuk-keluar multi-dompet dana (misalnya Kas RT, Keamanan, Kebersihan, Dana Sosial), pindah dana, dan lampiran bukti nota.',
+          'Kas masuk-keluar untuk beberapa kas (misalnya Kas RT, Keamanan, Kebersihan, Dana Sosial), pindah dana, dan lampiran bukti nota.',
           'Pencatatan iuran warga multi-jenis dengan bulan mulai ditagih per warga dan rekap tunggakan otomatis.',
           'Pembayaran tunai, transfer bank, atau QRIS dengan bukti foto (Multi Payment) serta koordinator wilayah (Dawis).',
           'Laporan keuangan PDF bertanda tangan QR siap bagikan ke grup WA warga, tanpa terkunci di paket berbayar.',
@@ -3699,7 +3699,7 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
         bullets: [
           'Iuran bulanan multi-jenis, bulan mulai ditagih per warga, dan daftar tunggakan otomatis.',
           'Pembayaran tunai tetap bisa dicatat manual berdampingan dengan pembayaran online.',
-          'Kas online multi-dompet, pengeluaran dengan bukti, dan laporan PDF bertanda tangan QR.',
+          'Kas online yang bisa dipisah per keperluan, pengeluaran dengan bukti, dan laporan PDF bertanda tangan QR.',
           'Notifikasi push dan pengumuman ke HP anggota.',
           'Mode Warga/Anggota: anggota cek sendiri status bayar dan riwayatnya tanpa bertanya ke bendahara.',
           'Satu akun bisa dipakai di banyak komunitas (RT, arisan, PKK, paguyuban).',
@@ -3887,7 +3887,7 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
           'Bendahara mencatat pembayaran tunai, dan anggota bisa mengirim foto bukti transfer atau QRIS untuk diperiksa bendahara.',
           'Menu Tunggakan menunjukkan siapa yang belum bayar dan untuk bulan apa.',
           'Pengeluaran bisa dilampiri foto nota, misalnya fotokopi atau konsumsi rapat.',
-          'Dana bisa dipisah per dompet, misalnya Kas Umum dan Dana Acara.',
+          'Dana bisa dipisah per kas, misalnya Kas Umum dan Dana Acara.',
           'Anggota yang punya akun bisa melihat status iurannya sendiri.',
           'Laporan kas bisa diunduh sebagai PDF, lalu dibagikan ke grup.',
         ],
@@ -4440,7 +4440,7 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
         heading: 'Fitur Pencatatan Jimpitan Warga di DANAWARGA',
         bullets: [
           'Koordinator wilayah (Dawis) & setoran kolektif untuk pencatatan jimpitan rutin dari pintu ke pintu.',
-          'Pemisahan dompet kas jimpitan dari kas RT, keamanan, kebersihan, atau arisan.',
+          'Pemisahan kas jimpitan dari kas RT, keamanan, kebersihan, atau arisan.',
           'Mendukung pencatatan tunai maupun transfer/QRIS dengan unggah bukti foto (approval manual, pencatatan otomatis).',
           'Warga dapat memantau status setoran dan saldo kas jimpitan langsung dari Mode Warga di HP.',
           'Laporan PDF bertanda tangan QR gratis — tidak perlu bayar per unit atau per bulan.',
@@ -4466,7 +4466,7 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
       ],
       [
         'Apakah kas jimpitan bisa dipisahkan dari kas RT lainnya?',
-        'Bisa. DANAWARGA mendukung multi dompet dana sehingga kas jimpitan tetap terpisah rapi dari kas RT, arisan, maupun simpan pinjam.',
+        'Bisa. DANAWARGA mendukung beberapa kas sehingga kas jimpitan tetap terpisah rapi dari kas RT, arisan, maupun simpan pinjam.',
       ],
     ],
     related: [
@@ -4673,7 +4673,7 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
         daftarFitur: true,
         bullets: [
           'Iuran: beberapa jenis iuran, daftar tunggakan, bukti transfer atau QRIS, dan koordinator pengumpul iuran.',
-          'Kas: uang masuk dan keluar per dompet dana, foto nota, dan laporan PDF.',
+          'Kas: uang masuk dan keluar per kas, foto nota, dan laporan PDF.',
           'Arisan: peserta, setoran, kocokan, dan pencairan pemenang.',
           'Simpan pinjam: tabungan, pinjaman, dan angsuran anggota. Fitur ini bisa dimatikan.',
           'Administrasi: data warga, inventaris, arsip dokumen, pengumuman, dan polling.',

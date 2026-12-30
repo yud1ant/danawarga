@@ -130,7 +130,7 @@ export default function WargaPage() {
   const [terbuka, setTerbuka] = useState(null);
   const [foto, setFoto] = useState(null);
   const [menu, setMenu] = useState(false);
-  const [panel, setPanel] = useState(null); // 'import' | 'panduan'
+  const [panel, setPanel] = useState(() => (new URLSearchParams(window.location.search).get('impor') === '1' ? 'import' : null)); // 'import' | 'panduan'
   const [tolak, setTolak] = useState(null);
   const [busyId, setBusyId] = useState(null);
 

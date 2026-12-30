@@ -148,7 +148,7 @@ export const makeTxnLabels = ({ jenisIuran = [], financeFunds = [], funds = [], 
     if (t.jenis_txn === 'PENARIKAN') return 'Penarikan Simpanan';
     if (t.jenis_txn === 'SALDO_AWAL') return 'Saldo Awal';
     if (t.jenis_txn === 'PENYESUAIAN_REKONSILIASI') return 'Penyesuaian';
-    if (isFundTransferTransaction(t)) return 'Transfer Dompet';
+    if (isFundTransferTransaction(t)) return 'Transfer Antar Kas';
     if (t.jenis_txn === 'LAIN_LAIN' && t.dana === 'BUNGA') return 'Pendapatan Bunga';
     if (t.jenis_txn === 'LAIN_LAIN') return t.kategori || t.metadata?.income_category?.name || 'Pemasukan Lain';
     return t.kategori || t.jenis_txn || fundName(t.dana);

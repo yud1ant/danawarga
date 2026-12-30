@@ -384,7 +384,7 @@ export default function Dashboard() {
                               <span>Ditalangkan ke SP</span>
                               <span>{fmt(fundTalanganKeluar)}</span>
                             </div>
-                            <div style={{ fontSize: 10, fontWeight: 600, color: '#64748b' }}>Kembali otomatis dari angsuran. Saldo milik dompet: {fmt((f.saldo || 0) + fundTalanganKeluar)}</div>
+                            <div style={{ fontSize: 10, fontWeight: 600, color: '#64748b' }}>Kembali otomatis dari angsuran. Saldo milik kas ini: {fmt((f.saldo || 0) + fundTalanganKeluar)}</div>
                           </div>
                         )}
                         {spUtangTalangan > 0 && (

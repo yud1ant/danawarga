@@ -61,7 +61,7 @@ export function LembarHitung({ tenant, data, r, muat, onClose, onSelesai }) {
   return (
     <Lembar label={awal ? 'Isi tunai dan bank' : 'Cocokkan uang'} sibuk={sibuk} onSubmit={kirim} onClose={onClose}>
       <h2>{awal ? 'Isi tunai dan bank' : 'Cocokkan uang'}</h2>
-      <p className="kb-ket">Hitung uang tunai di tangan dan lihat saldo rekening, lalu tulis apa adanya. Angkanya boleh berbeda dari catatan, dan saldo dompet tidak berubah.</p>
+      <p className="kb-ket">Hitung uang tunai di tangan dan lihat saldo rekening, lalu tulis apa adanya. Angkanya boleh berbeda dari catatan, dan saldo kas tidak berubah.</p>
       <p className="kb-pesan"><b>Catat dulu semua transaksi yang belum masuk aplikasi.</b>Uang yang sudah ikut dihitung di sini lalu baru dicatat belakangan akan terhitung dua kali.</p>
       <div className="field">
         <label className="lbl" htmlFor="kb-tunai">Uang tunai di tangan (Rp)</label>
@@ -102,7 +102,7 @@ export function LembarPindah({ tenant, r, onClose, onSelesai }) {
   return (
     <Lembar label="Pindah uang" sibuk={sibuk} onSubmit={kirim} onClose={onClose}>
       <h2>Pindah uang</h2>
-      <p className="kb-ket">Uangnya hanya pindah tempat. Total kas dan saldo dompet tidak berubah.</p>
+      <p className="kb-ket">Uangnya hanya pindah tempat. Total uang dan saldo tiap kas tidak berubah.</p>
       <div className="kb-pilih" role="group" aria-label="Arah pindah uang">
         <button type="button" aria-pressed={arah === 'tarik'} onClick={() => setArah('tarik')}>Tarik dari bank<small>Bank berkurang, tunai bertambah</small></button>
         <button type="button" aria-pressed={arah === 'setor'} onClick={() => setArah('setor')}>Setor ke bank<small>Tunai berkurang, bank bertambah</small></button>
@@ -176,16 +176,16 @@ export function LembarSelisih({ tenant, fin, selisih, onClose, onSelesai }) {
             <input id="kb-ket" value={ket} maxLength={200} onChange={e => setKet(e.target.value)} placeholder={keluar ? 'Contoh: beli sapu' : 'Contoh: iuran warga yang belum dicatat'} />
           </div>
           <div className="field">
-            <label className="lbl" htmlFor="kb-dana">{keluar ? 'Diambil dari dompet' : 'Masuk ke dompet'}</label>
+            <label className="lbl" htmlFor="kb-dana">{keluar ? 'Diambil dari kas' : 'Masuk ke kas'}</label>
             <select id="kb-dana" value={dana} onChange={e => setDana(e.target.value)}>
-              <option value="">-- Pilih dompet --</option>
+              <option value="">-- Pilih kas --</option>
               {dompet.map(f => <option key={f.id} value={f.id}>{f.nama} ({fmt(f.efektif)})</option>)}
             </select>
           </div>
-          <p className="kb-pesan">Saldo dompet yang dipilih akan {keluar ? 'berkurang' : 'bertambah'} {fmt(nilai)}.</p>
+          <p className="kb-pesan">Saldo kas yang dipilih akan {keluar ? 'berkurang' : 'bertambah'} {fmt(nilai)}.</p>
         </>
       )}
-      {kurang && <p className="kb-pesan salah" role="alert">Saldo dompet itu tidak cukup. Pilih dompet lain.</p>}
+      {kurang && <p className="kb-pesan salah" role="alert">Saldo kas itu tidak cukup. Pilih kas lain.</p>}
       {salah && <p className="kb-pesan salah" role="alert">{salah}</p>}
       <Aksi sibuk={sibuk} siap={Boolean(penyebab && dana && nilai > 0 && nilai <= Math.abs(selisih) && ket.trim() && !kurang)} tombol="Catat" onClose={onClose} />
     </Lembar>
@@ -196,7 +196,7 @@ export function LembarBelum({ daftar, sibuk, onPilih, onClose }) {
   return (
     <Lembar label="Transaksi belum jelas" sibuk={sibuk} isian={false} onClose={onClose}>
       <h2>Tunai atau bank?</h2>
-      <p className="kb-ket">{daftar.length ? 'Transaksi ini tidak punya keterangan cara bayar. Saldo dompet tidak berubah.' : 'Semua transaksi sudah jelas.'}</p>
+      <p className="kb-ket">{daftar.length ? 'Transaksi ini tidak punya keterangan cara bayar. Saldo kas tidak berubah.' : 'Semua transaksi sudah jelas.'}</p>
       <ul className="kb-daftar">
         {daftar.map(t => (
           <li key={t.id}>

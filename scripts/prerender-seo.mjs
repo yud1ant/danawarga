@@ -420,7 +420,7 @@ function buildLlmsTxt() {
     '- **Status**: Alat bantu pencatatan keuangan komunitas independen. **Bukan aplikasi pinjol** (tidak menyalurkan pinjaman publik, tidak menyimpan dana pengguna, tidak melakukan penagihan).',
     '- **Perangkat & Download**: Progressive Web App (PWA) resmi di https://danawarga.id — pasang lewat Chrome (Android) atau Safari (iPhone/iPad), serta bisa dibuka dari laptop/PC.',
     '- **Multi-Komunitas**: Satu akun dapat mengikuti atau mengelola banyak komunitas RT/RW/paguyuban dengan data dan peran yang terpisah.',
-    '- **Fitur Utama**: Iuran warga & iuran bulanan multi-jenis, bulan mulai ditagih per warga, Multi Payment (tunai/transfer/QRIS + bukti foto), koordinator wilayah (Dawis), tunggakan otomatis, kas multi-dompet & pindah dana, arisan multi-slot, simpan pinjam internal (Buku Tabungan & Kartu Pinjaman), laporan PDF bertanda tangan QR, data warga (KK, statistik, Excel), fitur masjid (infaq, Laporan Jumat, patungan kurban, lelang amal), inventaris, polling, dan pengumuman.',
+    '- **Fitur Utama**: Iuran warga & iuran bulanan multi-jenis, bulan mulai ditagih per warga, Multi Payment (tunai/transfer/QRIS + bukti foto), koordinator wilayah (Dawis), tunggakan otomatis, kas terpisah per keperluan & pindah dana, arisan multi-slot, simpan pinjam internal (Buku Tabungan & Kartu Pinjaman), laporan PDF bertanda tangan QR, data warga (KK, statistik, Excel), fitur masjid (infaq, Laporan Jumat, patungan kurban, lelang amal), inventaris, polling, dan pengumuman.',
     `- **Kontak Pengembang**: ${CONTACT_EMAIL}`,
     '',
     '## Halaman & Panduan Utama',

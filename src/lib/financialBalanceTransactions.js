@@ -44,7 +44,7 @@ export const validateBalanceTransaction = (input = {}, existingTransactions = []
   if (transactionType === BALANCE_TRANSACTION_TYPES.OPENING && direction !== BALANCE_DIRECTIONS.IN) {
     errors.push('Saldo awal hanya boleh berupa dana masuk.');
   }
-  if (!fundId) errors.push('Pilih jenis iuran atau dompet dana.');
+  if (!fundId) errors.push('Pilih kas dulu.');
   if (!Number.isFinite(amount) || amount <= 0) errors.push('Nominal harus lebih dari nol.');
   if (
     transactionType === BALANCE_TRANSACTION_TYPES.RECONCILIATION
@@ -52,7 +52,7 @@ export const validateBalanceTransaction = (input = {}, existingTransactions = []
     && Number.isFinite(currentBalance)
     && amount > currentBalance
   ) {
-    errors.push('Dana keluar tidak boleh melebihi saldo dompet saat ini.');
+    errors.push('Dana keluar tidak boleh melebihi saldo kas saat ini.');
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) errors.push('Tanggal transaksi tidak valid.');
   if (transactionType === BALANCE_TRANSACTION_TYPES.RECONCILIATION && reason.length < 5) {
@@ -65,7 +65,7 @@ export const validateBalanceTransaction = (input = {}, existingTransactions = []
     && txn?.jenis_txn === BALANCE_TRANSACTION_TYPES.OPENING
   ));
   if (transactionType === BALANCE_TRANSACTION_TYPES.OPENING && alreadyHasOpening) {
-    errors.push('Dompet ini sudah memiliki transaksi saldo awal. Gunakan Penyesuaian Saldo.');
+    errors.push('Kas ini sudah memiliki transaksi saldo awal. Gunakan Penyesuaian Saldo.');
   }
 
   return { valid: errors.length === 0, errors };

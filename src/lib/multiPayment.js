@@ -31,7 +31,7 @@ export const validateMultiPaymentReport = (report = {}) => {
     if (item?.jenis === 'angsuran' && !item?.meta?.loan_id) errors.push(`Pinjaman item ke-${index + 1} tidak valid.`);
     if (item?.jenis === 'biaya_admin' && !item?.meta?.loan_id) errors.push(`Referensi biaya admin item ke-${index + 1} tidak valid.`);
     if (item?.jenis === 'bunga' && !item?.meta?.loan_id) errors.push(`Referensi bunga item ke-${index + 1} tidak valid.`);
-    if (item?.jenis === 'iuran' && !item?.meta?.dana) errors.push(`Dompet iuran item ke-${index + 1} tidak valid.`);
+    if (item?.jenis === 'iuran' && !item?.meta?.dana) errors.push(`Kas iuran item ke-${index + 1} tidak valid.`);
   });
 
   const calculatedTotal = (report.items || []).reduce((sum, item) => sum + Number(item?.nominal || 0), 0);

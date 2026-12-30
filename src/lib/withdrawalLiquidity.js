@@ -104,9 +104,9 @@ export const validateTalanganPlan = (plan = [], shortfall = 0, capacityByFund = 
   items.forEach(item => {
     const fund = (funds || []).find(f => f.id === item.fund_id);
     const name = fund?.nama || item.fund_id;
-    if (seen.has(item.fund_id)) errors.push(`Dompet ${name} dipilih dua kali.`);
+    if (seen.has(item.fund_id)) errors.push(`Kas ${name} dipilih dua kali.`);
     seen.add(item.fund_id);
-    if (!fund || !isTalanganSourceFund(fund)) errors.push(`Dompet ${name} tidak boleh dipakai untuk talangan.`);
+    if (!fund || !isTalanganSourceFund(fund)) errors.push(`Kas ${name} tidak boleh dipakai untuk talangan.`);
     else if (toAmount(item.jumlah) > (capacityByFund[item.fund_id] || 0)) {
       errors.push(`Talangan dari ${name} melebihi batas.`);
     }

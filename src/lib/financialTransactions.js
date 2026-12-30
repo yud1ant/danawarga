@@ -26,7 +26,7 @@ export const validateFinancialTransaction = (input = {}) => {
   if (!tenantId || ['default', 'local'].includes(tenantId)) errors.push('Komunitas belum valid.');
   if (!transactionType) errors.push('Jenis transaksi wajib diisi.');
   if (!VALID_DIRECTIONS.has(direction)) errors.push('Arah transaksi tidak valid.');
-  if (!fundId) errors.push('Dompet dana wajib dipilih.');
+  if (!fundId) errors.push('Kas wajib dipilih.');
   if (!Number.isFinite(amount) || amount <= 0) errors.push('Nominal harus lebih dari nol.');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) errors.push('Tanggal transaksi tidak valid.');
 

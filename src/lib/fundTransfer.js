@@ -27,16 +27,16 @@ export const validateFundTransfer = (input = {}) => {
   const sourceEffectiveCash = Number(input.sourceEffectiveCash);
 
   if (!tenantId || ['default', 'local'].includes(tenantId)) errors.push('Komunitas belum valid.');
-  if (!sourceFundId) errors.push('Pilih dompet asal.');
-  if (!targetFundId) errors.push('Pilih dompet tujuan.');
-  if (sourceFundId && sourceFundId === targetFundId) errors.push('Dompet asal dan tujuan harus berbeda.');
+  if (!sourceFundId) errors.push('Pilih kas asal.');
+  if (!targetFundId) errors.push('Pilih kas tujuan.');
+  if (sourceFundId && sourceFundId === targetFundId) errors.push('Kas asal dan tujuan harus berbeda.');
   if (!Number.isFinite(amount) || amount <= 0) errors.push('Nominal harus lebih dari nol.');
   if (
     Number.isFinite(amount)
     && Number.isFinite(sourceEffectiveCash)
     && amount > sourceEffectiveCash
   ) {
-    errors.push('Nominal transfer tidak boleh melebihi kas efektif dompet asal.');
+    errors.push('Nominal transfer tidak boleh melebihi saldo yang bisa dipakai di kas asal.');
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) errors.push('Tanggal transfer tidak valid.');
   if (reason.length < 5) errors.push('Alasan transfer wajib diisi minimal 5 karakter.');

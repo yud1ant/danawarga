@@ -1,8 +1,9 @@
 // Kartu "Mulai di sini" untuk admin komunitas baru (onboarding).
 // Semua langkah dicentang otomatis dari data. Tidak ada SQL baru dan tidak menyentuh saldo:
+// - asal catatan -> penanda lokal; bulan mulai iuran -> settings.iuran_mulai
 // - pilih fitur  -> settings.sp_aktif / arisan_aktif
 // - iuran        -> settings.jenis_iuran (dompet baru dibuat saldo 0 lewat buildFundsFromSettings)
-// - saldo awal   -> membuka form resmi 'saldo_awal_admin' (RPC ledger, sekali per dompet)
+// - saldo awal   -> membuka form resmi 'saldo_awal_admin' (RPC ledger, sekali per kas)
 // - pinjaman     -> pakai aturan bawaan (penanda lokal) atau buka Setting tab pinjaman
 // - arisan       -> halaman Arisan
 // - ajak warga   -> halaman Undang (paling akhir)
@@ -13,11 +14,14 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
-import { fmt } from '../utils';
+import { fmt, fmtMonth, localDateStr } from '../utils';
 import { sync } from '../lib/supabaseSync';
 import { FINANCIAL_BALANCE_ADMIN_ENABLED } from '../config/featureFlags';
 import RupiahInput from './RupiahInput';
 import { readOnboardingFlags, writeOnboardingFlags } from '../lib/onboardingFlags';
+import { simpanDompet } from '../lib/dompetBaru';
+import { buatIdKas, kasIuranBaru, namaDompetAda } from '../lib/kasIuran';
+import KasIuran from './KasIuran';
 import { buildInvite, copyText } from '../lib/inviteLink';
 import useAuthStore from '../store/authStore';
 import { TUTORIAL_PLAYLIST_URL } from '../lib/tutorial';
@@ -34,17 +38,7 @@ const kasFunds = (funds, settings) => {
     if (!fund?.id || isArchived(fund) || fund.arisan_id) return false;
     if (iuranFundIds.has(fund.id)) return true;
     if (fund.id === 'SP') return settings?.sp_aktif === true;
-    if (fund.id === 'LL') return settings?.ll_aktif === true;
     if (fund.id === 'DONASI' || fund.id === 'JASA_ADMIN') return false;
-    return true;
-  });
-};
-
-const iuranFundOptions = (funds, settings) => {
-  return (funds || []).filter(fund => {
-    if (!fund?.id || isArchived(fund) || fund.arisan_id) return false;
-    if (['SP', 'DONASI', 'JASA_ADMIN'].includes(fund.id)) return false;
-    if (fund.id === 'LL') return settings?.ll_aktif === true;
     return true;
   });
 };
@@ -76,7 +70,7 @@ function FiturOption({ on, onClick, icon, title, desc, locked }) {
     <span style={{ fontSize: 26 }} aria-hidden="true">{icon}</span>
     <span style={{ flex: 1 }}>
       <span style={{ display: 'block', fontSize: 15, fontWeight: 800, color: '#0f172a' }}>
-        {title}{locked && <span style={{ fontSize: 12, fontWeight: 600, color: '#64748b' }}> (selalu aktif)</span>}
+        {title}
       </span>
       <span style={{ display: 'block', ...hintStyle }}>{desc}</span>
     </span>
@@ -86,6 +80,72 @@ function FiturOption({ on, onClick, icon, title, desc, locked }) {
     }}>{on ? '✓' : ''}</span>
   </button>
 );
+}
+
+// Bulan mulai penagihan (settings.iuran_mulai). Tidak ditawarkan lagi bila iuran sudah pernah dibayar.
+const bulanIni = () => localDateStr(new Date()).slice(0, 7);
+const bulanDepan = () => {
+  const now = new Date();
+  return localDateStr(new Date(now.getFullYear(), now.getMonth() + 1, 1)).slice(0, 7);
+};
+const batasBulan = () => `${new Date().getFullYear() + 1}-12`;
+const bulanSah = value => /^\d{4}-(0[1-9]|1[0-2])$/.test(String(value || '')) && value <= batasBulan();
+const adaIuranDibayar = txns => (txns || []).some(t => t?.jenis_txn === 'IURAN');
+
+function BulanMulai({ value, onChange }) {
+  return (
+    <div style={{ border: '1px solid #e2e8f0', borderRadius: 16, padding: 12, background: '#f8fafc' }}>
+      <label htmlFor="onb-bulan-mulai" style={{ display: 'block', fontSize: 14, fontWeight: 800, color: '#0f172a' }}>Iuran ditagih mulai bulan apa?</label>
+      <div style={{ display: 'flex', gap: 8, margin: '8px 0', flexWrap: 'wrap' }}>
+        {[bulanIni(), bulanDepan()].map(bulan => (
+          <button
+            key={bulan} type="button" aria-pressed={value === bulan}
+            className={`btn-sm ${value === bulan ? 'btn-primary' : 'btn-ghost'}`}
+            onClick={() => onChange(bulan)}
+          >
+            {fmtMonth(bulan)}
+          </button>
+        ))}
+      </div>
+      <input id="onb-bulan-mulai" type="month" value={value} max={batasBulan()} onChange={e => onChange(e.target.value)} style={{ width: '100%' }} />
+      <div style={{ fontSize: 12, color: '#64748b', marginTop: 6 }}>Bulan sebelumnya tidak dihitung sebagai tunggakan.</div>
+    </div>
+  );
+}
+
+// ── Pop-up 0: mulai dari nol atau lanjut dari catatan lama ────────────────
+function AsalSheet({ onDone, awal, adaSaldoAwal }) {
+  const { settings, setSettings, txns, closeModal } = useAppStore(useShallow(s => ({
+    settings: s.settings, setSettings: s.setSettings, txns: s.txns, closeModal: s.closeModal,
+  })));
+  const [asal, setAsal] = useState(awal || '');
+  const [bulan, setBulan] = useState(settings?.iuran_mulai || bulanIni());
+  const [error, setError] = useState('');
+  const tanyaBulan = asal === 'lama' && isIuranAktif(settings) && !adaIuranDibayar(txns);
+
+  const save = () => {
+    if (!asal) return setError('Pilih salah satu dulu');
+    if (tanyaBulan && !bulanSah(bulan)) return setError('Pilih bulan mulai iuran');
+    if (tanyaBulan && bulan !== settings?.iuran_mulai) setSettings(prev => ({ ...prev, iuran_mulai: bulan }));
+    onDone({ asal });
+    closeModal();
+  };
+
+  return (
+    <div>
+      <SheetHeader title="Sudah punya catatan kas?" onClose={closeModal} />
+      <FiturOption on={asal === 'nol'} locked={adaSaldoAwal} onClick={() => { setAsal('nol'); setError(''); }} icon="🌱" title="Mulai dari nol" desc={adaSaldoAwal ? 'Tidak bisa dipilih lagi karena saldo awal sudah dicatat' : 'Belum ada uang kas dan belum ada catatan'} />
+      <FiturOption on={asal === 'lama'} onClick={() => { setAsal('lama'); setError(''); }} icon="📒" title="Lanjut dari catatan lama" desc="Sudah ada uang kas, buku, Excel, atau aplikasi lain" />
+      {asal === 'lama' && (
+        <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 16, padding: 12, marginBottom: 10, fontSize: 13, lineHeight: 1.5, color: '#78350f' }}>
+          <strong>Catatan lama tidak perlu diketik ulang.</strong> Cukup isi saldo akhirnya di langkah berikutnya. Tunggakan lama tetap di buku lama. Kalau nanti dibayar, catat uangnya sebagai pemasukan Lain-lain.
+        </div>
+      )}
+      {tanyaBulan && <BulanMulai value={bulan} onChange={v => { setBulan(v); setError(''); }} />}
+      <div style={errorStyle} role="alert">{error}</div>
+      <button type="button" className="btn-primary btn-block" onClick={save}>Simpan</button>
+    </div>
+  );
 }
 
 // ── Pop-up 1: pilih fitur ─────────────────────────────────────────────────
@@ -131,28 +191,26 @@ function FiturSheet({ onDone }) {
 }
 
 // ── Pop-up 2: iuran bulanan (bisa beberapa jenis) ─────────────────────────
-const NEW_FUND = '__new__';
-
 function IuranSheet() {
-  const { settings, setSettings, funds, activeCommunityId, closeModal, setToast, navigateTo } = useAppStore(useShallow(s => ({
-    settings: s.settings, setSettings: s.setSettings, funds: s.funds, activeCommunityId: s.activeCommunityId,
+  const { txns, settings, setSettings, funds, activeCommunityId, closeModal, setToast, navigateTo } = useAppStore(useShallow(s => ({
+    txns: s.txns, settings: s.settings, setSettings: s.setSettings, funds: s.funds, activeCommunityId: s.activeCommunityId,
     closeModal: s.closeModal, setToast: s.setToast, navigateTo: s.modal?.data?.navigate,
   })));
   const savedIds = new Set((settings?.jenis_iuran || []).map(j => j.id));
   const [rows, setRows] = useState(() => {
     const existing = (settings?.jenis_iuran || []).map(j => ({ ...j, nominal_default: Number(j.nominal_default || 0) }));
-    return existing.length ? existing : [{ id: 'IUR' + Date.now().toString(36), nama: '', fund_id: NEW_FUND, nominal_default: 0, _new: true }];
+    return existing.length ? existing : [{ id: 'IUR' + Date.now().toString(36), nama: '', fund_id: buatIdKas(), nominal_default: 0, _new: true }];
   });
   const [error, setError] = useState('');
-  const fundOptions = iuranFundOptions(funds, settings);
-  const fundName = id => (funds || []).find(fund => fund.id === id)?.nama || id;
+  const [bulan, setBulan] = useState(settings?.iuran_mulai || bulanIni());
+  const tanyaBulan = !adaIuranDibayar(txns);
 
   const update = (index, key, value) => {
     setError('');
     setRows(prev => prev.map((row, i) => (i === index ? { ...row, [key]: value } : row)));
   };
   const addRow = () => setRows(prev => [...prev, {
-    id: 'IUR' + Date.now().toString(36) + prev.length, nama: '', fund_id: NEW_FUND, nominal_default: 0, _new: true,
+    id: 'IUR' + Date.now().toString(36) + prev.length, nama: '', fund_id: buatIdKas(), nominal_default: 0, _new: true,
   }]);
   const removeRow = index => setRows(prev => prev.filter((_, i) => i !== index));
   const total = rows.reduce((sum, row) => sum + (Number(row.nominal_default) || 0), 0);
@@ -160,10 +218,9 @@ function IuranSheet() {
   const save = () => {
     if (rows.some(row => !String(row.nama || '').trim())) return setError('Setiap iuran perlu nama, contoh: Iuran Sampah');
     if (rows.some(row => !(Number(row.nominal_default) > 0))) return setError('Isi nominal setiap iuran, contoh 20.000');
+    if (tanyaBulan && !bulanSah(bulan)) return setError('Pilih bulan mulai iuran');
 
-    const beforeIds = new Set((funds || []).map(fund => fund.id));
-    const stamp = Date.now().toString(36).toUpperCase();
-    const nextIuran = rows.map((row, index) => {
+    const nextIuran = rows.map(row => {
       const { _new, ...clean } = row;
       const base = _new || !savedIds.has(row.id)
         ? { warna: '#64748b', berlaku_kk: true, berlaku_anggota: false, masuk_cadangan: true, bisa_dipinjam: true }
@@ -172,17 +229,22 @@ function IuranSheet() {
         ...base,
         ...clean,
         nama: String(row.nama).trim(),
-        fund_id: row.fund_id === NEW_FUND ? `DANA_${stamp}${index}` : row.fund_id,
         nominal_default: Number(row.nominal_default) || 0,
       };
     });
 
-    setSettings(prev => ({ ...prev, jenis_iuran: nextIuran }));
+    const kasBaru = kasIuranBaru(nextIuran, funds);
+    setSettings(prev => ({ ...prev, jenis_iuran: nextIuran, ...(tanyaBulan ? { iuran_mulai: bulan } : {}) }));
 
-    // Dompet baru (saldo 0) dibuat oleh buildFundsFromSettings; kirim datanya ke server.
+    // setSettings sudah menambah kasnya di HP (saldo 0); di sini namanya dirapikan lalu dikirim ke server.
     // sync.funds tidak pernah mengirim saldo bila pengaman saldo aktif.
-    const createdFunds = (useAppStore.getState().funds || []).filter(fund => !beforeIds.has(fund.id));
-    if (createdFunds.length) sync.funds(createdFunds.map(fund => ({ ...fund, saldo: 0 })), activeCommunityId);
+    if (kasBaru.length) {
+      const nama = new Map(kasBaru.map(kas => [kas.id, kas.nama]));
+      const funds = (useAppStore.getState().funds || []).map(fund => (nama.has(fund.id) ? { ...fund, nama: nama.get(fund.id) } : fund));
+      useAppStore.getState()._persist('funds', funds);
+      useAppStore.setState({ funds });
+      sync.funds(kasBaru, activeCommunityId);
+    }
 
     closeModal();
     setToast('Iuran disimpan');
@@ -192,9 +254,9 @@ function IuranSheet() {
     <div>
       <SheetHeader title="Atur iuran bulanan" onClose={closeModal} />
       <p style={{ ...hintStyle, margin: '0 0 12px' }}>
-        Tulis semua iuran yang ditarik tiap bulan dan ke dompet mana uangnya masuk. Nominal masih bisa dibedakan per warga nanti.
+        Tulis semua iuran yang ditarik tiap bulan. Nominal masih bisa dibedakan per warga nanti.
       </p>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxHeight: '46vh', overflowY: 'auto', paddingRight: 2 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {rows.map((row, index) => {
           const isSaved = savedIds.has(row.id) && !row._new;
           return (
@@ -222,23 +284,10 @@ function IuranSheet() {
                     onChange={e => update(index, 'nominal_default', Number(e.target.value) || 0)}
                   />
                 </div>
-                <div style={{ flex: '1.3 1 150px' }}>
-                  <div style={{ fontSize: 12, color: '#64748b', marginBottom: 4 }}>Masuk ke dompet</div>
-                  {isSaved ? (
-                    <div style={{ fontSize: 14, fontWeight: 700, color: '#334155', padding: '10px 0' }}>{fundName(row.fund_id)}</div>
-                  ) : (
-                    <select value={row.fund_id} aria-label="Dompet tujuan" onChange={e => update(index, 'fund_id', e.target.value)} style={{ width: '100%' }}>
-                      {fundOptions.map(fund => <option key={fund.id} value={fund.id}>{fund.nama || fund.id}</option>)}
-                      <option value={NEW_FUND}>+ Buat dompet baru</option>
-                    </select>
-                  )}
+                <div style={{ flex: '1.3 1 150px', alignSelf: 'center' }}>
+                  <KasIuran iuran={row} jenisIuran={rows} funds={funds} txns={txns} onChange={id => update(index, 'fund_id', id)} />
                 </div>
               </div>
-              {!isSaved && row.fund_id === NEW_FUND && (
-                <div style={{ fontSize: 12, color: '#64748b', marginTop: 6 }}>
-                  Akan dibuat dompet “Dana {String(row.nama || '…').trim() || '…'}” dengan saldo Rp 0.
-                </div>
-              )}
             </div>
           );
         })}
@@ -248,6 +297,7 @@ function IuranSheet() {
         <span style={{ color: '#64748b' }}>Total per warga per bulan</span>
         <strong>{fmt(total)}</strong>
       </div>
+      {tanyaBulan && <div style={{ marginTop: 12 }}><BulanMulai value={bulan} onChange={v => { setBulan(v); setError(''); }} /></div>}
       <div style={errorStyle}>{error}</div>
       <button type="button" className="btn-primary btn-block" onClick={save}>Simpan</button>
       <button
@@ -263,7 +313,46 @@ function IuranSheet() {
 }
 
 // ── Pop-up 3: saldo awal per dompet ───────────────────────────────────────
-function KasSheet({ onDone }) {
+// Dompet di luar iuran bulanan (mis. Kas Sosial): dibuat dengan saldo 0, lalu form Saldo Awal dibuka.
+function TambahDompet() {
+  const { funds, activeCommunityId, setModal } = useAppStore(useShallow(s => ({
+    funds: s.funds, activeCommunityId: s.activeCommunityId, setModal: s.setModal,
+  })));
+  const [buka, setBuka] = useState(false);
+  const [nama, setNama] = useState('');
+  const [error, setError] = useState('');
+  const [menyimpan, setMenyimpan] = useState(false);
+  // ID tetap selama isian terbuka, supaya mencoba lagi setelah gagal tidak membuat dompet ganda.
+  const [id] = useState(() => 'F' + Date.now().toString(36).toUpperCase());
+
+  if (!buka) {
+    return <button type="button" className="btn-ghost btn-block" style={{ marginTop: 4 }} onClick={() => setBuka(true)}>+ Tambah kas lain</button>;
+  }
+  const simpan = async () => {
+    if (menyimpan) return;
+    const bersih = nama.trim().replace(/\s+/g, ' ');
+    if (!bersih) return setError('Isi nama kasnya, contoh: Kas Sosial');
+    if (namaDompetAda(bersih, funds)) return setError('Kas dengan nama ini sudah ada di daftar.');
+    setMenyimpan(true);
+    const hasil = await simpanDompet([{ id, nama: bersih }], activeCommunityId).catch(() => null);
+    setMenyimpan(false);
+    if (!hasil?.success) return setError('Kas belum tersimpan. Periksa sinyal lalu coba lagi.');
+    setModal({ type: 'saldo_awal_admin', data: { fundId: id, kembali: useAppStore.getState().modal } });
+  };
+  return (
+    <div data-sibuk={menyimpan} style={{ border: '1px solid #e2e8f0', borderRadius: 16, padding: 12, background: '#f8fafc', marginTop: 4 }}>
+      <label htmlFor="onb-nama-dompet" style={{ display: 'block', fontSize: 14, fontWeight: 800, color: '#0f172a', marginBottom: 6 }}>Nama kas baru</label>
+      <input id="onb-nama-dompet" type="text" value={nama} maxLength={40} placeholder="Kas Sosial" onChange={e => { setNama(e.target.value); setError(''); }} style={{ width: '100%' }} />
+      <div style={{ ...hintStyle, fontSize: 12, marginTop: 6 }}>Untuk uang di luar iuran bulanan, misalnya Kas Sosial atau dana 17-an.</div>
+      <div style={errorStyle} role="alert">{error}</div>
+      <button type="button" className="btn-primary btn-block" disabled={menyimpan} style={{ opacity: menyimpan ? 0.6 : 1 }} onClick={simpan}>
+        {menyimpan ? 'Menyimpan…' : 'Buat dan isi saldonya'}
+      </button>
+    </div>
+  );
+}
+
+function KasSheet({ onDone, lama }) {
   const { settings, funds, txns, activeCommunityId, setModal, closeModal } = useAppStore(useShallow(s => ({
     settings: s.settings, funds: s.funds, txns: s.txns, activeCommunityId: s.activeCommunityId,
     setModal: s.setModal, closeModal: s.closeModal,
@@ -275,11 +364,16 @@ function KasSheet({ onDone }) {
       .map(t => [t.dana, Number(t.jumlah) || 0])
   );
 
+  const totalAwal = list.reduce((jumlah, fund) => jumlah + (openingByFund.get(fund.id) || 0), 0);
+  const adaSp = openingByFund.has('SP');
+
   return (
     <div>
-      <SheetHeader title="Catat uang kas saat ini" onClose={closeModal} />
+      <SheetHeader title={lama ? 'Isi saldo akhir buku lama' : 'Catat uang kas saat ini'} onClose={closeModal} />
       <p style={{ ...hintStyle, margin: '0 0 8px' }}>
-        Isi uang yang sudah ada di tiap dompet. Dompet yang tidak diisi mulai dari nol.
+        {lama
+          ? 'Hitung dulu uang tunai dan saldo rekening, lalu cocokkan dengan buku. Isi saldo akhirnya di tiap kas. Kas yang tidak diisi mulai dari nol.'
+          : 'Isi uang yang sudah ada di tiap kas. Kas yang tidak diisi mulai dari nol.'}
       </p>
       <div>
         {list.map(fund => {
@@ -290,14 +384,19 @@ function KasSheet({ onDone }) {
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 14, fontWeight: 700, color: '#0f172a' }}>{fund.nama || fund.id}</div>
                 <div style={{ fontSize: 12, color: opening !== undefined ? '#16a34a' : '#64748b', fontWeight: opening !== undefined ? 700 : 400 }}>
-                  {opening !== undefined ? `✓ Saldo awal ${fmt(opening)}` : 'Belum dicatat'}
+                  {opening !== undefined ? `✓ Saldo awal ${fmt(opening)}` : fund.id === 'SP' ? 'Per nama warga' : 'Belum dicatat'}
                 </div>
+                {fund.id === 'SP' && opening === undefined && (
+                  <div style={{ fontSize: 12, color: '#92400e', lineHeight: 1.45, marginTop: 2 }}>
+                    Tidak diisi totalnya di sini. Tabungan dan pinjaman dicatat per nama warga.
+                  </div>
+                )}
               </div>
-              {opening === undefined && FINANCIAL_BALANCE_ADMIN_ENABLED && (
+              {opening === undefined && fund.id !== 'SP' && FINANCIAL_BALANCE_ADMIN_ENABLED && (
                 <button
                   type="button"
                   className="btn-sm btn-ghost"
-                  onClick={() => setModal({ type: 'saldo_awal_admin', data: { fundId: fund.id } })}
+                  onClick={() => setModal({ type: 'saldo_awal_admin', data: { fundId: fund.id, kembali: useAppStore.getState().modal } })}
                 >
                   Isi
                 </button>
@@ -306,7 +405,18 @@ function KasSheet({ onDone }) {
           );
         })}
       </div>
-      <p style={{ ...hintStyle, fontSize: 12, margin: '8px 0 12px' }}>🔒 Saldo awal hanya bisa dicatat sekali per dompet.</p>
+      {FINANCIAL_BALANCE_ADMIN_ENABLED && !isMasjid(settings) && <TambahDompet />}
+      {totalAwal > 0 && (
+        <div style={{ margin: '12px 0 4px', padding: '10px 12px', borderRadius: 12, background: '#f0fdf4', border: '1px solid #bbf7d0' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 14, fontWeight: 800, color: '#14532d' }}>
+            <span>Total saldo awal</span><span>{fmt(totalAwal)}</span>
+          </div>
+          <div style={{ fontSize: 12, color: '#166534', lineHeight: 1.45, marginTop: 2 }}>
+            Harus sama dengan uang tunai ditambah saldo rekening{adaSp ? ', ditambah yang masih dipinjam warga' : settings?.sp_aktif === true ? ', di luar uang simpan pinjam' : ''}.
+          </div>
+        </div>
+      )}
+      <p style={{ ...hintStyle, fontSize: 12, margin: '8px 0 12px' }}>🔒 Saldo awal hanya bisa dicatat sekali per kas.</p>
       <button type="button" className="btn-primary btn-block" onClick={() => { onDone({ kas: true }); closeModal(); }}>
         Selesai, sisanya mulai dari nol
       </button>
@@ -384,10 +494,15 @@ export default function OnboardingCard() {
 
   const fiturDone = !!flags.fitur || spOn || arOn;
   const iuranDone = iuranSet.length > 0;
-  const kasDone = !!flags.kas || tenantTxns.length > 0;
+  const openingCount = tenantTxns.filter(t => t?.jenis_txn === OPENING).length;
+  const asal = openingCount > 0 ? 'lama' : flags.asal;
+  const asalDone = !!asal || !!flags.kas || tenantTxns.length > 0;
+  // Melanjutkan buku lama: transaksi baru saja belum berarti saldo akhirnya sudah diisi.
+  const kasDone = asal === 'nol' || !!flags.kas || (asal === 'lama' ? openingCount > 0 : tenantTxns.length > 0);
   const pinjamanDone = !!flags.pinjaman || (loans || []).length > 0;
   const arisanDone = liveArisans.length > 0;
   const ajakDone = !!flags.ajak || activeWarga.length > 1;
+  const catatDone = tenantTxns.some(t => t?.jenis_txn !== OPENING);
 
   // Komunitas lama yang sudah berjalan tidak perlu kartu ini.
   const established = !flags.touched && (
@@ -407,11 +522,14 @@ export default function OnboardingCard() {
     setToast(`Pesan undangan tersalin. Tempel di grup WhatsApp ${isMasjid(settings) ? 'jamaah' : 'warga'}.`);
   };
 
+  // Admin cukup mengetik nama: warga tidak perlu memasang aplikasi dan tidak perlu diundang dulu.
+  const isiNama = () => { mark({}); setModal({ type: 'warga_form', data: null, tanpaAplikasi: true }); };
+
   const modalData = { navigate };
-  const openSheet = (Component, type) => setModal({
+  const openSheet = (Component, type, props) => setModal({
     type,
     data: modalData,
-    content: <Component onDone={mark} />,
+    content: <Component onDone={mark} {...props} />,
   });
 
   const fiturLabel = [iuranOn && 'Iuran', spOn && 'Simpan Pinjam', arOn && 'Arisan'].filter(Boolean).join(' · ');
@@ -420,9 +538,14 @@ export default function OnboardingCard() {
     : iuranSet.length === 1
       ? `${iuranSet[0].nama} · ${fmt(iuranSet[0].nominal_default)}/bln`
       : `${iuranSet.length} jenis iuran · total ${fmt(iuranSet.reduce((s, j) => s + Number(j.nominal_default || 0), 0))}/bln`;
-  const openingCount = tenantTxns.filter(t => t?.jenis_txn === OPENING).length;
 
   const steps = [
+    {
+      key: 'asal', title: 'Sudah punya catatan kas?', done: asalDone,
+      desc: asal === 'nol' ? 'Mulai dari nol' : asal === 'lama' ? 'Lanjut dari catatan lama' : 'Mulai dari nol atau lanjut dari buku lama',
+      action: asalDone ? 'Ubah' : 'Pilih',
+      onClick: () => openSheet(AsalSheet, 'onboarding_asal', { awal: asal, adaSaldoAwal: openingCount > 0 }),
+    },
     {
       key: 'fitur', title: 'Pilih yang mau dicatat', done: fiturDone,
       desc: fiturDone ? (fiturLabel || 'Kas saja') : 'Iuran, simpan pinjam, arisan',
@@ -432,11 +555,11 @@ export default function OnboardingCard() {
       key: 'iuran', title: 'Atur iuran bulanan', done: iuranDone, desc: iuranLabel,
       action: iuranDone ? 'Ubah' : 'Atur', onClick: () => openSheet(IuranSheet, 'onboarding_iuran'),
     }] : []),
-    {
-      key: 'kas', title: 'Catat uang kas saat ini', done: kasDone,
-      desc: openingCount > 0 ? `Saldo awal dicatat di ${openingCount} dompet` : kasDone ? 'Mulai dari nol' : 'Isi kas tiap dompet sekarang',
-      action: kasDone ? 'Lihat' : 'Catat', onClick: () => openSheet(KasSheet, 'onboarding_kas'),
-    },
+    ...(asal === 'nol' ? [] : [{
+      key: 'kas', title: asal === 'lama' ? 'Isi saldo akhir buku lama' : 'Catat uang kas saat ini', done: kasDone,
+      desc: openingCount > 0 ? `Saldo awal dicatat di ${openingCount} kas${flags.kas ? '' : '. Kas lain masih bisa diisi.'}` : kasDone ? 'Mulai dari nol' : asal === 'lama' ? 'Cukup saldo akhirnya, per kas' : 'Isi uang yang ada sekarang',
+      action: kasDone ? 'Lihat' : asal === 'lama' ? 'Isi' : 'Catat', onClick: () => openSheet(KasSheet, 'onboarding_kas', { lama: asal === 'lama' }),
+    }]),
   ];
   if (spOn) steps.push({
     key: 'pinjaman', title: 'Atur aturan pinjaman', done: pinjamanDone,
@@ -449,13 +572,22 @@ export default function OnboardingCard() {
     action: arisanDone ? 'Lihat' : 'Buat', onClick: () => { mark({}); navigate('/arisan'); },
   });
   steps.push({
-    key: 'ajak', title: 'Ajak warga bergabung', done: ajakDone,
+    key: 'ajak', title: 'Masukkan warga', done: ajakDone,
     desc: activeWarga.length > 1
-      ? `${activeWarga.length - 1} warga sudah bergabung`
+      ? `${activeWarga.length - 1} warga sudah masuk`
       : ajakDone
         ? 'Pesan undangan sudah disalin. Tempel di grup WhatsApp warga.'
-        : 'Salin pesan undangan, lalu tempel di grup WhatsApp warga',
-    action: ajakDone ? 'Salin lagi' : 'Salin link', onClick: copyInvite,
+        : 'Cukup isi namanya. Warga tidak wajib memasang aplikasi.',
+    action: activeWarga.length > 1 ? 'Tambah' : 'Isi nama', onClick: isiNama,
+    lain: [
+      { label: 'Atau salin link undangan', onClick: copyInvite },
+      ...(asal === 'lama' ? [{ label: 'Atau impor daftar dari Excel', onClick: () => { mark({}); navigate('/warga?impor=1'); } }] : []),
+    ],
+  });
+  steps.push({
+    key: 'catat', title: 'Mulai catat kas', done: catatDone,
+    desc: catatDone ? 'Transaksi pertama sudah tercatat' : 'Catat uang masuk pertama, misalnya iuran atau sumbangan',
+    action: 'Catat', onClick: () => { mark({}); setModal({ type: 'masuk_pilih' }); },
   });
 
   // Masjid: dana, saldo awal, infaq pertama; mengajak jamaah boleh dilewati.
@@ -466,20 +598,22 @@ export default function OnboardingCard() {
     const infaqAda = tenantTxns.some(t => t?.jenis_txn === 'LAIN_LAIN');
     const [langkahIuran, langkahKas] = [steps.find(s => s.key === 'iuran'), steps.find(s => s.key === 'kas')];
     const langkahAjak = steps.find(s => s.key === 'ajak');
+    const langkahAsal = steps.find(s => s.key === 'asal');
     steps.splice(0, steps.length,
+      langkahAsal,
       {
         key: 'dana', title: 'Pilih dana masjid', done: danaAda.length > 0,
         desc: danaAda.length ? danaAda.map(f => f.nama).join(' · ') : 'Operasional, pembangunan, santunan',
         action: danaAda.length ? 'Tambah' : 'Pilih', onClick: () => openSheet(DanaMasjidSheet, 'dana_masjid'),
       },
       ...(langkahIuran ? [langkahIuran] : []),
-      { ...langkahKas, title: 'Isi saldo awal', ...(danaAda.length ? {} : { onClick: () => openSheet(DanaMasjidSheet, 'dana_masjid') }), desc: openingCount > 0 ? `Saldo awal dicatat di ${openingCount} dana` : kasDone ? 'Mulai dari nol' : 'Sesuai buku kas terakhir' },
+      ...(langkahKas ? [{ ...langkahKas, title: 'Isi saldo awal', ...(danaAda.length ? {} : { onClick: () => openSheet(DanaMasjidSheet, 'dana_masjid') }), desc: openingCount > 0 ? `Saldo awal dicatat di ${openingCount} dana` : kasDone ? 'Mulai dari nol' : 'Sesuai buku kas terakhir' }] : []),
       {
         key: 'infaq', title: 'Catat infaq pertama', done: infaqAda, desc: infaqAda ? 'Sudah ada pemasukan' : 'Infaq Jumat, kotak amal, atau donatur',
         action: 'Catat', onClick: () => setModal({ type: 'lainlain' }),
       },
       {
-        ...langkahAjak, title: `Ajak ${sebutan} (opsional)`, done: ajakDone || !!flags.lewatiAjak, lewati: !ajakDone && !flags.lewatiAjak,
+        ...langkahAjak, action: ajakDone ? 'Salin lagi' : 'Salin link', onClick: copyInvite, lain: [{ label: 'Atau isi namanya sendiri', onClick: isiNama }], title: `Ajak ${sebutan} (opsional)`, done: ajakDone || !!flags.lewatiAjak, lewati: !ajakDone && !flags.lewatiAjak,
         desc: activeWarga.length > 1 ? `${activeWarga.length - 1} ${sebutan} sudah bergabung`
           : flags.ajak ? 'Pesan undangan sudah disalin. Tempel di grup WhatsApp.'
             : flags.lewatiAjak ? `Dilewati. ${settings?.sebutan_anggota || 'Jamaah'} bisa diajak kapan saja.`
@@ -489,6 +623,7 @@ export default function OnboardingCard() {
 
   const doneCount = steps.filter(step => step.done).length;
   const allDone = doneCount === steps.length;
+  const berikutnya = steps.find(step => !step.done && !step.lewati)?.key;
 
   if (allDone) {
     return (
@@ -531,6 +666,16 @@ export default function OnboardingCard() {
                 Lewati langkah ini
               </button>
             )}
+            {(step.lain || []).map(item => (
+              <button
+                key={item.label}
+                type="button"
+                onClick={item.onClick}
+                style={{ display: 'block', textAlign: 'left', minHeight: 32, padding: '4px 0', border: 'none', background: 'none', color: RED, fontSize: 12, fontWeight: 800, cursor: 'pointer' }}
+              >
+                {item.label}
+              </button>
+            ))}
             {step.key === 'ajak' && pendingWarga > 0 && (
               <button
                 type="button"
@@ -541,7 +686,7 @@ export default function OnboardingCard() {
               </button>
             )}
           </div>
-          <button type="button" className="btn-sm btn-ghost" style={{ flexShrink: 0 }} onClick={step.onClick}>{step.action}</button>
+          <button type="button" className={`btn-sm ${step.key === berikutnya ? 'btn-primary' : 'btn-ghost'}`} style={{ flexShrink: 0 }} onClick={step.onClick}>{step.action}</button>
         </div>
       ))}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 4 }}>

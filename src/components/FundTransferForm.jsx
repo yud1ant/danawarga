@@ -72,7 +72,7 @@ export default function FundTransferForm({
   return (
     <div data-sibuk={submitting}>
       <h2 style={{ fontSize: 16, fontWeight: 900, marginBottom: 6, color: '#0f172a' }}>
-        Transfer Dompet
+        Transfer Antar Kas
       </h2>
       <p style={{ margin: 0, fontSize: 12, color: '#64748b', lineHeight: 1.5 }}>
         Pindahkan kas efektif tanpa mengubah total dana komunitas.
@@ -80,12 +80,12 @@ export default function FundTransferForm({
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 16 }}>
         <CustomSelect
-          label="Dompet Asal"
+          label="Kas Asal"
           value={form.sourceFundId}
           options={fundOptions}
-          placeholder="-- Pilih dompet asal --"
+          placeholder="-- Pilih kas asal --"
           searchable
-          searchPlaceholder="Cari dompet asal..."
+          searchPlaceholder="Cari kas asal..."
           onChange={value => update('sourceFundId', value)}
         />
 
@@ -103,12 +103,12 @@ export default function FundTransferForm({
         )}
 
         <CustomSelect
-          label="Dompet Tujuan"
+          label="Kas Tujuan"
           value={form.targetFundId}
           options={targetOptions}
-          placeholder="-- Pilih dompet tujuan --"
+          placeholder="-- Pilih kas tujuan --"
           searchable
-          searchPlaceholder="Cari dompet tujuan..."
+          searchPlaceholder="Cari kas tujuan..."
           onChange={value => update('targetFundId', value)}
         />
 

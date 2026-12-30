@@ -30,7 +30,7 @@ export default function IuranWargaPage() {
   const currentYear = new Date().getFullYear();
   const startYear = parseInt((settings?.iuran_mulai || '2025-01').split('-')[0]) || currentYear;
   const yearOptions = [];
-  for (let y = currentYear; y >= startYear; y--) yearOptions.push(y);
+  for (let y = currentYear; y >= Math.min(startYear, currentYear); y--) yearOptions.push(y);
   const [tahun, setTahun] = useState(currentYear);
   const [showMonthlyStatus, setShowMonthlyStatus] = useState(false);
   const [expandedMonths, setExpandedMonths] = useState({});

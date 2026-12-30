@@ -5,7 +5,7 @@ const guideSections = [
     title: 'Mulai dari mana?',
     items: [
       'Isi identitas komunitas di tab Umum.',
-      'Buat dompet dana dan jenis iuran di tab Finansial.',
+      'Buat jenis iuran di menu Iuran bulanan. Kasnya dibuat otomatis.',
       'Tambahkan warga lewat menu Warga atau import CSV.',
       'Isi nominal default di jenis iuran agar warga otomatis punya nominal awal.',
       'Ubah nominal khusus per warga dari menu Warga jika ada pengecualian.',
@@ -27,7 +27,7 @@ const guideSections = [
   {
     title: 'Iuran',
     items: [
-      'Buat dompet dana terlebih dahulu sebelum membuat jenis iuran.',
+      'Kas tiap iuran dibuat otomatis. Tambah kas sendiri hanya untuk uang di luar iuran, misalnya Kas Sosial.',
       'Jenis iuran dibuat di Pengaturan > Finansial > Kelola Jenis Iuran.',
       'Nominal default iuran diisi di jenis iuran agar tidak perlu input satu per satu.',
       'Nominal dan status aktif iuran per warga tetap bisa diubah dari menu Warga, tombol Iuran.',
