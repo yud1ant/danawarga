@@ -47,3 +47,12 @@
 .dt-kartu i { font-style: normal; font-size: 20px; font-weight: 900; color: #1d4ed8; }
 @media (max-width: 480px) { .dt-orang-isi .tm-dua { grid-template-columns: 1fr; gap: 14px; } }
 @media (max-width: 340px) { .dt-pilih { grid-template-columns: 1fr; } }
+.dt-lihat { margin: 0; }
+.dt-lihat > div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid #f1f5f9; font-size: 14px; line-height: 1.45; }
+.dt-lihat > div:first-child { border-top: none; }
+.dt-lihat dt { flex: none; max-width: 45%; color: #64748b; }
+.dt-lihat dd { margin: 0; min-width: 0; text-align: right; font-weight: 700; color: #0f172a; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.dt-lihat .dt-tautan { display: block; margin: -4px 0 -10px auto; font-size: 13px; }
+.dt-kosong { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: #64748b; }
+.dt-orang-baca { padding: 12px 14px; font-size: 15px; font-weight: 800; color: #0f172a; overflow-wrap: anywhere; }
+.dt-orang-baca small { display: block; font-size: 13px; font-weight: 500; color: #64748b; }

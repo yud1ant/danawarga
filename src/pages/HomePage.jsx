@@ -4,7 +4,6 @@ import KartuKasMasjid from '../components/masjid/KartuKasMasjid';
 import TombolInfaq from '../components/masjid/TombolInfaq';
 import KartuKurban from '../components/masjid/KartuKurban';
 import KenalanDataWarga from '../components/datawarga/KenalanDataWarga';
-import KartuDataWarga from '../components/datawarga/KartuDataWarga';
 import KartuLelang from '../components/masjid/KartuLelang';
 import { Suspense, lazy, useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
@@ -227,7 +226,6 @@ export default function HomePage() {
     familyGroups,
     arisans,
     activeCommunityId,
-    cleanupErrorTransactions,
     funds,
     setModal,
   } = useAppStore(useShallow(s => ({
@@ -239,7 +237,6 @@ export default function HomePage() {
     familyGroups: s.familyGroups,
     arisans: s.arisans,
     activeCommunityId: s.activeCommunityId,
-    cleanupErrorTransactions: s.cleanupErrorTransactions,
     funds: s.funds,
     setModal: s.setModal,
   })));
@@ -375,12 +372,6 @@ export default function HomePage() {
     };
   }, [showPaymentQuickAction, settings?.arisan_aktif, arisans, wargaList, currentMonth]);
 
-  useEffect(() => {
-    // Jalankan pembersihan transaksi error satu kali saat masuk dashboard
-    cleanupErrorTransactions();
-  }, [cleanupErrorTransactions]);
-
-  // Terpisah dari pembersihan di atas: pergantian gambar tidak boleh memicu apa pun pada transaksi.
   useEffect(() => {
     if (slides.length <= 1) return undefined;
     const t = setInterval(() => setSlideIdx(i => (i + 1) % slides.length), 3000);
@@ -549,7 +540,6 @@ export default function HomePage() {
           </div>
         )}
         {isMasjid(settings) && <><TombolInfaq settings={settings} /><KartuLelang /><KartuKurban /></>}
-        {modeWarga && settings?.data_warga_aktif === true && <KartuDataWarga />}
         <JalanPintasHome settings={settings} jumlahSurat={jumlahSurat} />
         <KartuTutorial />
         <SapaWargaCard />
@@ -599,7 +589,7 @@ export default function HomePage() {
         </>
       )}
 
-      {modeWarga && !showPaymentQuickAction && <>{isMasjid(settings) && <><TombolInfaq settings={settings} /><KartuLelang /><KartuKurban /></>}{settings?.data_warga_aktif === true && <KartuDataWarga />}<JalanPintasHome settings={settings} jumlahSurat={jumlahSurat} /><KartuTutorial /></>}
+      {modeWarga && !showPaymentQuickAction && <>{isMasjid(settings) && <><TombolInfaq settings={settings} /><KartuLelang /><KartuKurban /></>}<JalanPintasHome settings={settings} jumlahSurat={jumlahSurat} /><KartuTutorial /></>}
 
       {showPaymentInfo && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', backdropFilter: 'blur(4px)', zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onClick={() => setShowPaymentInfo(false)}>

@@ -14,7 +14,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
-import { fmt, fmtMonth, localDateStr } from '../utils';
+import { fmt, fmtDateLong, fmtMonth, localDateStr, todayStr } from '../utils';
+import { batasBuku, cocokkanUang, kasBolehKosong, mulaiSah, pilihanMulai, ringkasKas } from '../lib/pindahBuku';
 import { sync } from '../lib/supabaseSync';
 import { FINANCIAL_BALANCE_ADMIN_ENABLED } from '../config/featureFlags';
 import RupiahInput from './RupiahInput';
@@ -53,6 +54,7 @@ function SheetHeader({ title, onClose }) {
 }
 
 const hintStyle = { fontSize: 13, color: '#64748b', lineHeight: 1.5 };
+const tautanStyle = { display: 'block', width: '100%', textAlign: 'center', minHeight: 40, padding: '8px 0', border: 'none', background: 'none', color: RED, fontSize: 13, fontWeight: 800, cursor: 'pointer' };
 const errorStyle = { fontSize: 13, color: '#dc2626', minHeight: 18, marginTop: 6 };
 
 function FiturOption({ on, onClick, icon, title, desc, locked }) {
@@ -114,21 +116,29 @@ function BulanMulai({ value, onChange }) {
 }
 
 // ── Pop-up 0: mulai dari nol atau lanjut dari catatan lama ────────────────
-function AsalSheet({ onDone, awal, adaSaldoAwal }) {
+function AsalSheet({ onDone, awal, adaSaldoAwal, mulaiAwal }) {
   const { settings, setSettings, txns, closeModal } = useAppStore(useShallow(s => ({
     settings: s.settings, setSettings: s.setSettings, txns: s.txns, closeModal: s.closeModal,
   })));
   const [asal, setAsal] = useState(awal || '');
+  const [mulai, setMulai] = useState(mulaiAwal || '');
   const [bulan, setBulan] = useState(settings?.iuran_mulai || bulanIni());
   const [error, setError] = useState('');
   const tanyaBulan = asal === 'lama' && isIuranAktif(settings) && !adaIuranDibayar(txns);
 
   const save = () => {
     if (!asal) return setError('Pilih salah satu dulu');
+    if (asal === 'lama' && !mulaiSah(mulai)) return setError('Pilih tanggal mulai mencatat di sini');
     if (tanyaBulan && !bulanSah(bulan)) return setError('Pilih bulan mulai iuran');
     if (tanyaBulan && bulan !== settings?.iuran_mulai) setSettings(prev => ({ ...prev, iuran_mulai: bulan }));
-    onDone({ asal });
+    onDone(asal === 'lama' ? { asal, mulaiTanggal: mulai } : { asal });
     closeModal();
+  };
+  // Bulan iuran ikut tanggal mulai, tetap bisa diganti di bawahnya.
+  const pilihMulai = value => {
+    setMulai(value);
+    if (mulaiSah(value) && bulanSah(value.slice(0, 7))) setBulan(value.slice(0, 7));
+    setError('');
   };
 
   return (
@@ -139,6 +149,24 @@ function AsalSheet({ onDone, awal, adaSaldoAwal }) {
       {asal === 'lama' && (
         <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 16, padding: 12, marginBottom: 10, fontSize: 13, lineHeight: 1.5, color: '#78350f' }}>
           <strong>Catatan lama tidak perlu diketik ulang.</strong> Cukup isi saldo akhirnya di langkah berikutnya. Tunggakan lama tetap di buku lama. Kalau nanti dibayar, catat uangnya sebagai pemasukan Lain-lain.
+        </div>
+      )}
+      {asal === 'lama' && (
+        <div style={{ border: '1px solid #e2e8f0', borderRadius: 16, padding: 12, background: '#f8fafc', marginBottom: 10 }}>
+          <label htmlFor="onb-tanggal-mulai" style={{ display: 'block', fontSize: 14, fontWeight: 800, color: '#0f172a' }}>Mulai mencatat di sini tanggal berapa?</label>
+          <div style={{ display: 'flex', gap: 8, margin: '8px 0', flexWrap: 'wrap' }}>
+            {pilihanMulai().map(tanggal => (
+              <button key={tanggal} type="button" aria-pressed={mulai === tanggal} className={`btn-sm ${mulai === tanggal ? 'btn-primary' : 'btn-ghost'}`} onClick={() => pilihMulai(tanggal)}>
+                {tanggal === todayStr() ? 'Hari ini' : fmtDateLong(tanggal)}
+              </button>
+            ))}
+          </div>
+          <input id="onb-tanggal-mulai" type="date" value={mulai} onChange={e => pilihMulai(e.target.value)} style={{ width: '100%' }} />
+          {mulaiSah(mulai) && (
+            <div style={{ fontSize: 13, color: '#334155', lineHeight: 1.5, marginTop: 8 }}>
+              Buku lama sampai <strong>{fmtDateLong(batasBuku(mulai))}</strong>. DANAWARGA mulai <strong>{fmtDateLong(mulai)}</strong>.
+            </div>
+          )}
         </div>
       )}
       {tanyaBulan && <BulanMulai value={bulan} onChange={v => { setBulan(v); setError(''); }} />}
@@ -314,7 +342,7 @@ function IuranSheet() {
 
 // ── Pop-up 3: saldo awal per dompet ───────────────────────────────────────
 // Dompet di luar iuran bulanan (mis. Kas Sosial): dibuat dengan saldo 0, lalu form Saldo Awal dibuka.
-function TambahDompet() {
+function TambahDompet({ tanggal = '' }) {
   const { funds, activeCommunityId, setModal } = useAppStore(useShallow(s => ({
     funds: s.funds, activeCommunityId: s.activeCommunityId, setModal: s.setModal,
   })));
@@ -337,7 +365,7 @@ function TambahDompet() {
     const hasil = await simpanDompet([{ id, nama: bersih }], activeCommunityId).catch(() => null);
     setMenyimpan(false);
     if (!hasil?.success) return setError('Kas belum tersimpan. Periksa sinyal lalu coba lagi.');
-    setModal({ type: 'saldo_awal_admin', data: { fundId: id, kembali: useAppStore.getState().modal } });
+    setModal({ type: 'saldo_awal_admin', data: { fundId: id, tanggal, kembali: useAppStore.getState().modal } });
   };
   return (
     <div data-sibuk={menyimpan} style={{ border: '1px solid #e2e8f0', borderRadius: 16, padding: 12, background: '#f8fafc', marginTop: 4 }}>
@@ -352,74 +380,138 @@ function TambahDompet() {
   );
 }
 
+const daftarKas = ({ settings, funds, txns }) => (isMasjid(settings) ? danaMasjid({ funds, txns, settings }) : kasFunds(funds, settings));
+const saldoAwalPerKas = (txns, tenantId) => new Map(
+  (txns || [])
+    .filter(t => t?.jenis_txn === OPENING && (!t.tenant_id || t.tenant_id === tenantId))
+    .map(t => [t.dana, Number(t.jumlah) || 0])
+);
+
+// Uang tunai + rekening dibanding saldo awal. Hanya menghitung, tidak ada yang disimpan ke catatan kas.
+function HitungUang({ uang, onChange, ringkas, tanggal, spOn }) {
+  const hasil = cocokkanUang(uang, ringkas);
+  const belum = ringkas.belum.map(k => k.nama).join(', ');
+  const warna = { cocok: ['#f0fdf4', '#bbf7d0', '#14532d'], beda: ['#fff1f2', '#fecdd3', '#9f1239'], lebih: ['#fff1f2', '#fecdd3', '#9f1239'], sisa: ['#fffbeb', '#fde68a', '#78350f'] }[hasil?.hasil];
+  const isian = (key, label) => (
+    <div style={{ flex: '1 1 120px', minWidth: 0 }}>
+      <label htmlFor={`onb-uang-${key}`} style={{ display: 'block', fontSize: 12, color: '#475569', marginBottom: 4 }}>{label}</label>
+      <RupiahInput id={`onb-uang-${key}`} value={uang[key] ?? ''} placeholder="0" onChange={e => onChange({ ...uang, [key]: e.target.value })} />
+    </div>
+  );
+  return (
+    <div style={{ border: '1px solid #e2e8f0', borderRadius: 16, padding: 12, background: '#f8fafc', marginTop: 12 }}>
+      <div style={{ fontSize: 14, fontWeight: 800, color: '#0f172a' }}>Cocokkan uangnya</div>
+      <div style={{ ...hintStyle, fontSize: 12, margin: '2px 0 8px' }}>
+        Uang yang ada {tanggal ? `pada ${fmtDateLong(tanggal)}` : 'sekarang'}{spOn ? ', di luar uang simpan pinjam' : ''}. Hanya untuk menghitung, saldo tidak berubah.
+      </div>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        {isian('tunai', 'Uang tunai (Rp)')}
+        {isian('bank', 'Saldo rekening (Rp)')}
+      </div>
+      {hasil && (
+        <div role="status" style={{ marginTop: 10, padding: '10px 12px', borderRadius: 12, background: warna[0], border: `1px solid ${warna[1]}`, color: warna[2], fontSize: 13, lineHeight: 1.5 }}>
+          <strong>
+            {hasil.hasil === 'cocok' ? `✓ Cocok, ${fmt(hasil.uang)}`
+              : hasil.hasil === 'sisa' ? `Uang yang dihitung ${fmt(hasil.uang)}`
+                : `Selisih ${fmt(Math.abs(hasil.selisih))}`}
+          </strong>
+          {hasil.hasil === 'sisa' && <div>Sudah diisi {fmt(ringkas.total)}, sisanya {fmt(hasil.selisih)}. Kas yang belum jelas: {belum || 'belum ada kas'}.</div>}
+          {(hasil.hasil === 'beda' || hasil.hasil === 'lebih') && (
+            <div>Uangnya {fmt(hasil.uang)}, saldo di kas {fmt(ringkas.total)}. Periksa lagi hitungan dan bukunya. Kalau saldo kasnya yang keliru, betulkan lewat Penyesuaian Saldo.</div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function KasSheet({ onDone, lama }) {
   const { settings, funds, txns, activeCommunityId, setModal, closeModal } = useAppStore(useShallow(s => ({
     settings: s.settings, funds: s.funds, txns: s.txns, activeCommunityId: s.activeCommunityId,
     setModal: s.setModal, closeModal: s.closeModal,
   })));
-  const list = isMasjid(settings) ? danaMasjid({ funds, txns, settings }) : kasFunds(funds, settings);
-  const openingByFund = new Map(
-    (txns || [])
-      .filter(t => t?.jenis_txn === OPENING && (!t.tenant_id || t.tenant_id === activeCommunityId))
-      .map(t => [t.dana, Number(t.jumlah) || 0])
-  );
+  // Dibaca ulang tiap lembar ini dibuka lagi sesudah formulir saldo awal.
+  const [catatan, setCatatan] = useState(() => readOnboardingFlags(activeCommunityId));
+  const list = daftarKas({ settings, funds, txns });
+  const openingByFund = saldoAwalPerKas(txns, activeCommunityId);
+  const status = catatan.kasStatus || {};
+  const ringkas = ringkasKas(list, openingByFund, status);
+  const batas = lama ? batasBuku(catatan.mulaiTanggal) : '';
+  const belumTutup = batas > todayStr();
 
-  const totalAwal = list.reduce((jumlah, fund) => jumlah + (openingByFund.get(fund.id) || 0), 0);
-  const adaSp = openingByFund.has('SP');
+  const ingat = patch => { setCatatan(c => ({ ...c, ...patch })); onDone(patch); };
+  const jawab = (id, nilai) => ingat({ kasStatus: { ...status, [id]: nilai } });
+  const isi = id => setModal({ type: 'saldo_awal_admin', data: { fundId: id, tanggal: batas, kembali: useAppStore.getState().modal } });
 
   return (
     <div>
       <SheetHeader title={lama ? 'Isi saldo akhir buku lama' : 'Catat uang kas saat ini'} onClose={closeModal} />
-      <p style={{ ...hintStyle, margin: '0 0 8px' }}>
-        {lama
-          ? 'Hitung dulu uang tunai dan saldo rekening, lalu cocokkan dengan buku. Isi saldo akhirnya di tiap kas. Kas yang tidak diisi mulai dari nol.'
-          : 'Isi uang yang sudah ada di tiap kas. Kas yang tidak diisi mulai dari nol.'}
-      </p>
+      {batas ? (
+        <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 14, padding: '10px 12px', marginBottom: 6, fontSize: 13, lineHeight: 1.5, color: '#78350f' }}>
+          <strong>Pakai saldo buku sampai {fmtDateLong(batas)}.</strong>{' '}
+          {belumTutup
+            ? 'Bukunya belum ditutup. Isi saldonya setelah tanggal itu, atau ubah tanggalnya di langkah "Sudah punya catatan kas?".'
+            : `Transaksi mulai ${fmtDateLong(catatan.mulaiTanggal)} dicatat di sini, sekali saja.`}
+        </div>
+      ) : (
+        <p style={{ ...hintStyle, margin: '0 0 8px' }}>{lama ? 'Isi saldo akhir di buku untuk tiap kas.' : 'Isi uang yang sudah ada di tiap kas.'}</p>
+      )}
       <div>
         {list.map(fund => {
           const opening = openingByFund.get(fund.id);
+          const sp = fund.id === 'SP';
+          const jawaban = status[fund.id];
+          const bolehKosong = kasBolehKosong(fund.id, list);
+          const teks = opening !== undefined ? `✓ Saldo awal ${fmt(opening)}`
+            : sp ? 'Tidak diisi totalnya di sini. Tabungan dan pinjaman dicatat per nama warga.'
+              : jawaban === 'nol' ? '✓ Memang nol' : jawaban === 'tunggu' ? 'Belum tahu, diisi nanti' : bolehKosong ? 'Boleh dikosongkan' : 'Belum diisi';
+          const beres = opening !== undefined || jawaban === 'nol';
           return (
-            <div key={fund.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 0', borderTop: '1px solid #f1f5f9' }}>
-              <span style={{ fontSize: 20 }} aria-hidden="true">👛</span>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 14, fontWeight: 700, color: '#0f172a' }}>{fund.nama || fund.id}</div>
-                <div style={{ fontSize: 12, color: opening !== undefined ? '#16a34a' : '#64748b', fontWeight: opening !== undefined ? 700 : 400 }}>
-                  {opening !== undefined ? `✓ Saldo awal ${fmt(opening)}` : fund.id === 'SP' ? 'Per nama warga' : 'Belum dicatat'}
+            <div key={fund.id} style={{ padding: '12px 0', borderTop: '1px solid #f1f5f9' }}>
+              <div style={{ fontSize: 14, fontWeight: 700, color: '#0f172a' }}>{fund.nama || fund.id}</div>
+              <div style={{ fontSize: 12, lineHeight: 1.45, color: beres ? '#15803d' : sp || jawaban === 'tunggu' ? '#92400e' : '#64748b', fontWeight: beres ? 700 : 400 }}>{teks}</div>
+              {opening === undefined && !sp && !belumTutup && (
+                <div role="group" aria-label={`Saldo ${fund.nama || fund.id}`} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+                  {FINANCIAL_BALANCE_ADMIN_ENABLED && <button type="button" className={`btn-sm ${jawaban || bolehKosong ? 'btn-ghost' : 'btn-primary'}`} onClick={() => isi(fund.id)}>Isi jumlah</button>}
+                  {[['nol', 'Memang nol'], ['tunggu', 'Belum tahu']].map(([nilai, label]) => (
+                    <button key={nilai} type="button" aria-pressed={jawaban === nilai} className={`btn-sm ${jawaban === nilai ? 'btn-primary' : 'btn-ghost'}`} onClick={() => jawab(fund.id, jawaban === nilai ? '' : nilai)}>{label}</button>
+                  ))}
                 </div>
-                {fund.id === 'SP' && opening === undefined && (
-                  <div style={{ fontSize: 12, color: '#92400e', lineHeight: 1.45, marginTop: 2 }}>
-                    Tidak diisi totalnya di sini. Tabungan dan pinjaman dicatat per nama warga.
-                  </div>
-                )}
-              </div>
-              {opening === undefined && fund.id !== 'SP' && FINANCIAL_BALANCE_ADMIN_ENABLED && (
-                <button
-                  type="button"
-                  className="btn-sm btn-ghost"
-                  onClick={() => setModal({ type: 'saldo_awal_admin', data: { fundId: fund.id, kembali: useAppStore.getState().modal } })}
-                >
-                  Isi
-                </button>
               )}
             </div>
           );
         })}
       </div>
-      {FINANCIAL_BALANCE_ADMIN_ENABLED && !isMasjid(settings) && <TambahDompet />}
-      {totalAwal > 0 && (
-        <div style={{ margin: '12px 0 4px', padding: '10px 12px', borderRadius: 12, background: '#f0fdf4', border: '1px solid #bbf7d0' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 14, fontWeight: 800, color: '#14532d' }}>
-            <span>Total saldo awal</span><span>{fmt(totalAwal)}</span>
-          </div>
-          <div style={{ fontSize: 12, color: '#166534', lineHeight: 1.45, marginTop: 2 }}>
-            Harus sama dengan uang tunai ditambah saldo rekening{adaSp ? ', ditambah yang masih dipinjam warga' : settings?.sp_aktif === true ? ', di luar uang simpan pinjam' : ''}.
-          </div>
-        </div>
+      {FINANCIAL_BALANCE_ADMIN_ENABLED && !isMasjid(settings) && !belumTutup && <TambahDompet tanggal={batas} />}
+      {!belumTutup && <HitungUang uang={catatan.uang || {}} onChange={uang => ingat({ uang })} ringkas={ringkas} tanggal={batas} spOn={settings?.sp_aktif === true} />}
+      <p style={{ ...hintStyle, fontSize: 12, margin: '10px 0 12px' }}>🔒 Saldo awal hanya bisa dicatat sekali per kas. Uang tunai dan rekening boleh tetap satu kas.</p>
+      {ringkas.lengkap || !list.some(f => f.id !== 'SP') ? (
+        <button type="button" className="btn-primary btn-block" onClick={() => { onDone({ kas: true }); closeModal(); }}>Selesai</button>
+      ) : (
+        <button type="button" className="btn-ghost btn-block" onClick={closeModal}>Lanjutkan nanti</button>
       )}
-      <p style={{ ...hintStyle, fontSize: 12, margin: '8px 0 12px' }}>🔒 Saldo awal hanya bisa dicatat sekali per kas.</p>
-      <button type="button" className="btn-primary btn-block" onClick={() => { onDone({ kas: true }); closeModal(); }}>
-        Selesai, sisanya mulai dari nol
-      </button>
+    </div>
+  );
+}
+
+// ── Sebelum membuat grup arisan: putaran yang sedang berjalan tidak dipindah ke sini ──
+function ArisanSheet({ onDone }) {
+  const { closeModal, navigateTo } = useAppStore(useShallow(s => ({ closeModal: s.closeModal, navigateTo: s.modal?.data?.navigate })));
+  const [jalan, setJalan] = useState(false);
+  const buat = () => { onDone({ arisanLama: false }); closeModal(); navigateTo?.('/arisan'); };
+  return (
+    <div>
+      <SheetHeader title="Putaran arisan sudah berjalan?" onClose={closeModal} />
+      <FiturOption on={false} onClick={buat} icon="🌱" title="Belum, mulai putaran baru" desc="Buat grupnya sekarang" />
+      <FiturOption on={jalan} onClick={() => setJalan(true)} icon="🔄" title="Sudah berjalan" desc="Sebagian anggota sudah pernah menang" />
+      {jalan && (
+        <>
+          <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 16, padding: 12, marginBottom: 10, fontSize: 13, lineHeight: 1.5, color: '#78350f' }}>
+            <strong>Tuntaskan dulu putaran ini di catatan lama.</strong> Grup baru dimulai dari awal, jadi pemenang yang lama tidak ikut tercatat. Buat grupnya saat putaran berikutnya dimulai.
+          </div>
+          <button type="button" className="btn-primary btn-block" onClick={() => { onDone({ arisanLama: true }); closeModal(); }}>Mengerti</button>
+        </>
+      )}
     </div>
   );
 }
@@ -488,6 +580,7 @@ function IsiKartuMulai({ kartuRef }) {
     activeCommunityId: s.activeCommunityId, setModal: s.setModal,
   })));
   const [flags, setFlags] = useState(() => readOnboardingFlags(activeCommunityId));
+  const [semua, setSemua] = useState(false);
   const [flagTenant, setFlagTenant] = useState(activeCommunityId);
   if (flagTenant !== activeCommunityId) {
     setFlagTenant(activeCommunityId);
@@ -517,15 +610,21 @@ function IsiKartuMulai({ kartuRef }) {
   const asal = openingCount > 0 ? 'lama' : flags.asal;
   const asalDone = !!asal || !!flags.kas || tenantTxns.length > 0;
   // Melanjutkan buku lama: transaksi baru saja belum berarti saldo akhirnya sudah diisi.
-  const kasDone = asal === 'nol' || !!flags.kas || (asal === 'lama' ? openingCount > 0 : tenantTxns.length > 0);
+  const kasDulu = asal === 'nol' || !!flags.kas || (asal === 'lama' ? openingCount > 0 : tenantTxns.length > 0);
+  // Yang sudah memilih tanggal atau menandai kas: selesai hanya bila semua kas jelas. Yang lain tetap aturan lama.
+  const ketat = asal !== 'nol' && !flags.kas && !!(flags.mulaiTanggal || flags.kasStatus);
+  const kasRinci = ringkasKas(daftarKas({ settings, funds, txns: tenantTxns }), saldoAwalPerKas(tenantTxns, activeCommunityId), flags.kasStatus);
+  const bukuBelumTutup = ketat && asal === 'lama' && batasBuku(flags.mulaiTanggal) > todayStr();
+  const kasDone = ketat ? kasRinci.lengkap : kasDulu;
+  const kasDitunda = ketat && !kasDone && (bukuBelumTutup || kasRinci.ditunda);
   const pinjamanDone = !!flags.pinjaman || (loans || []).length > 0;
-  const arisanDone = liveArisans.length > 0;
+  const arisanDone = liveArisans.length > 0 || !!flags.arisanLama;
   const ajakDone = !!flags.ajak || activeWarga.length > 1;
   const catatDone = tenantTxns.some(t => t?.jenis_txn !== OPENING);
 
   // Komunitas lama yang sudah berjalan tidak perlu kartu ini.
   const established = !flags.touched && (
-    (iuranDone && kasDone && activeWarga.length > 1) || (tenantTxns.length >= 10 && ajakDone)
+    (iuranDone && kasDulu && activeWarga.length > 1) || (tenantTxns.length >= 10 && ajakDone)
   );
   if (flags.hidden || established) return null;
 
@@ -561,9 +660,9 @@ function IsiKartuMulai({ kartuRef }) {
   const steps = [
     {
       key: 'asal', title: 'Sudah punya catatan kas?', done: asalDone,
-      desc: asal === 'nol' ? 'Mulai dari nol' : asal === 'lama' ? 'Lanjut dari catatan lama' : 'Mulai dari nol atau lanjut dari buku lama',
+      desc: asal === 'nol' ? 'Mulai dari nol' : asal === 'lama' ? (flags.mulaiTanggal ? `Buku lama sampai ${fmtDateLong(batasBuku(flags.mulaiTanggal))}` : 'Lanjut dari catatan lama') : 'Mulai dari nol atau lanjut dari buku lama',
       action: asalDone ? 'Ubah' : 'Pilih',
-      onClick: () => openSheet(AsalSheet, 'onboarding_asal', { awal: asal, adaSaldoAwal: openingCount > 0 }),
+      onClick: () => openSheet(AsalSheet, 'onboarding_asal', { awal: asal, adaSaldoAwal: openingCount > 0, mulaiAwal: flags.mulaiTanggal }),
     },
     {
       key: 'fitur', title: 'Pilih yang mau dicatat', done: fiturDone,
@@ -575,8 +674,10 @@ function IsiKartuMulai({ kartuRef }) {
       action: iuranDone ? 'Ubah' : 'Atur', onClick: () => openSheet(IuranSheet, 'onboarding_iuran'),
     }] : []),
     ...(asal === 'nol' ? [] : [{
-      key: 'kas', title: asal === 'lama' ? 'Isi saldo akhir buku lama' : 'Catat uang kas saat ini', done: kasDone,
-      desc: openingCount > 0 ? `Saldo awal dicatat di ${openingCount} kas${flags.kas ? '' : '. Kas lain masih bisa diisi.'}` : kasDone ? 'Mulai dari nol' : asal === 'lama' ? 'Cukup saldo akhirnya, per kas' : 'Isi uang yang ada sekarang',
+      key: 'kas', title: asal === 'lama' ? 'Isi saldo akhir buku lama' : 'Catat uang kas saat ini', done: kasDone, tunda: kasDitunda,
+      desc: bukuBelumTutup ? `Isi setelah buku ditutup ${fmtDateLong(batasBuku(flags.mulaiTanggal))}`
+        : ketat && !kasDone && kasRinci.belum.length ? `Belum jelas: ${kasRinci.belum.map(k => k.nama).join(', ')}`
+        : openingCount > 0 ? `Saldo awal dicatat di ${openingCount} kas${flags.kas ? '' : '. Kas lain masih bisa diisi.'}` : kasDone ? 'Mulai dari nol' : asal === 'lama' ? 'Cukup saldo akhirnya, per kas' : 'Isi uang yang ada sekarang',
       action: kasDone ? 'Lihat' : asal === 'lama' ? 'Isi' : 'Catat', onClick: () => openSheet(KasSheet, 'onboarding_kas', { lama: asal === 'lama' }),
     }]),
   ];
@@ -587,19 +688,20 @@ function IsiKartuMulai({ kartuRef }) {
   });
   if (arOn) steps.push({
     key: 'arisan', title: 'Buat grup arisan pertama', done: arisanDone,
-    desc: arisanDone ? `${liveArisans.length} grup arisan` : 'Kocok atau giliran',
-    action: arisanDone ? 'Lihat' : 'Buat', onClick: () => { mark({}); navigate('/arisan'); },
+    desc: liveArisans.length ? `${liveArisans.length} grup arisan` : arisanDone ? 'Putaran lama dituntaskan di buku. Buat grup saat putaran baru.' : 'Kocok atau giliran',
+    action: liveArisans.length ? 'Lihat' : 'Buat',
+    onClick: () => (liveArisans.length || asal === 'nol' ? (mark({}), navigate('/arisan')) : openSheet(ArisanSheet, 'onboarding_arisan')),
   });
   steps.push({
-    key: 'ajak', title: 'Masukkan warga', done: ajakDone,
+    key: 'ajak', title: 'Undang warga', done: ajakDone,
     desc: activeWarga.length > 1
       ? `${activeWarga.length - 1} warga sudah masuk`
       : ajakDone
         ? 'Pesan undangan sudah disalin. Tempel di grup WhatsApp warga.'
-        : 'Cukup isi namanya. Warga tidak wajib memasang aplikasi.',
-    action: activeWarga.length > 1 ? 'Tambah' : 'Isi nama', onClick: isiNama,
+        : 'Kirim link undangan ke grup WhatsApp warga. Yang tidak memakai aplikasi cukup diisi namanya.',
+    action: ajakDone ? 'Salin lagi' : 'Salin link', tombol: 'Salin link undangan', onClick: copyInvite,
     lain: [
-      { label: 'Atau salin link undangan', onClick: copyInvite },
+      { label: 'Atau isi namanya sendiri', onClick: isiNama },
       ...(asal === 'lama' ? [{ label: 'Atau impor daftar dari Excel', onClick: () => { mark({}); navigate('/warga?impor=1'); } }] : []),
     ],
   });
@@ -626,7 +728,7 @@ function IsiKartuMulai({ kartuRef }) {
         action: danaAda.length ? 'Tambah' : 'Pilih', onClick: () => openSheet(DanaMasjidSheet, 'dana_masjid'),
       },
       ...(langkahIuran ? [langkahIuran] : []),
-      ...(langkahKas ? [{ ...langkahKas, title: 'Isi saldo awal', ...(danaAda.length ? {} : { onClick: () => openSheet(DanaMasjidSheet, 'dana_masjid') }), desc: openingCount > 0 ? `Saldo awal dicatat di ${openingCount} dana` : kasDone ? 'Mulai dari nol' : 'Sesuai buku kas terakhir' }] : []),
+      ...(langkahKas ? [{ ...langkahKas, title: 'Isi saldo awal', ...(danaAda.length ? {} : { onClick: () => openSheet(DanaMasjidSheet, 'dana_masjid') }), desc: ketat && !kasDone ? langkahKas.desc : openingCount > 0 ? `Saldo awal dicatat di ${openingCount} dana` : kasDone ? 'Mulai dari nol' : 'Sesuai buku kas terakhir' }] : []),
       {
         key: 'infaq', title: 'Catat infaq pertama', done: infaqAda, desc: infaqAda ? 'Sudah ada pemasukan' : 'Infaq Jumat, kotak amal, atau donatur',
         action: 'Catat', onClick: () => setModal({ type: 'lainlain' }),
@@ -642,7 +744,11 @@ function IsiKartuMulai({ kartuRef }) {
 
   const doneCount = steps.filter(step => step.done).length;
   const allDone = doneCount === steps.length;
-  const berikutnya = steps.find(step => !step.done && !step.lewati)?.key;
+  const belumSelesai = steps.filter(step => !step.done);
+  // Yang ditunda atau boleh dilewati tidak menahan langkah sesudahnya.
+  const utama = belumSelesai.find(step => !step.lewati && !step.tunda) || belumSelesai[0];
+  const catatKas = steps.find(step => ['catat', 'infaq'].includes(step.key) && !step.done);
+  const bisaLangsung = asal === 'nol' && catatKas && catatKas !== utama;
 
   if (allDone) {
     return (
@@ -664,7 +770,22 @@ function IsiKartuMulai({ kartuRef }) {
       <div style={{ height: 6, background: '#f1f5f9', borderRadius: 4, margin: '8px 0 4px' }}>
         <div style={{ height: 6, width: `${Math.round((doneCount / steps.length) * 100)}%`, background: RED, borderRadius: 4, transition: 'width .3s' }} />
       </div>
-      {steps.map((step, index) => (
+      {!semua && utama && (
+        <div style={{ paddingTop: 8 }}>
+          <div style={{ fontSize: 16, fontWeight: 800, color: '#0f172a' }}>{utama.title}</div>
+          <div style={{ ...hintStyle, marginTop: 2 }}>{utama.desc}</div>
+          <button type="button" className="btn-primary btn-block" style={{ marginTop: 10 }} onClick={utama.onClick}>{utama.tombol || utama.action}</button>
+          {[
+            ...(utama.lain || []),
+            ...(utama.lewati ? [{ label: 'Lewati langkah ini', onClick: () => mark({ lewatiAjak: true }) }] : []),
+            ...(bisaLangsung ? [{ label: 'Langsung catat uang masuk', onClick: catatKas.onClick }] : []),
+          ].map(item => (
+            <button key={item.label} type="button" onClick={item.onClick} style={tautanStyle}>{item.label}</button>
+          ))}
+          {pendingWarga > 0 && <button type="button" onClick={() => navigate('/warga')} style={tautanStyle}>{pendingWarga} orang menunggu persetujuan → Lihat</button>}
+        </div>
+      )}
+      {semua && steps.map((step, index) => (
         <div key={step.key} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0', borderTop: '1px solid #f1f5f9' }}>
           <span style={{
             width: 26, height: 26, borderRadius: '50%', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -705,9 +826,12 @@ function IsiKartuMulai({ kartuRef }) {
               </button>
             )}
           </div>
-          <button type="button" className={`btn-sm ${step.key === berikutnya ? 'btn-primary' : 'btn-ghost'}`} style={{ flexShrink: 0 }} onClick={step.onClick}>{step.action}</button>
+          <button type="button" className={`btn-sm ${step === utama ? 'btn-primary' : 'btn-ghost'}`} style={{ flexShrink: 0 }} onClick={step.onClick}>{step.action}</button>
         </div>
       ))}
+      <button type="button" className="btn-ghost btn-block" aria-expanded={semua} style={{ marginTop: 8, fontSize: 13 }} onClick={() => setSemua(v => !v)}>
+        {semua ? 'Ringkas lagi' : `Lihat semua langkah (${steps.length})`}
+      </button>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 4 }}>
         <a href={TUTORIAL_PLAYLIST_URL} target="_blank" rel="noopener noreferrer" style={{ padding: '10px 0', color: RED, fontSize: 13, fontWeight: 800, textDecoration: 'none' }}>▶ Tonton video tutorial</a>
         <button

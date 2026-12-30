@@ -21,6 +21,7 @@ export default function BalanceTransactionForm({
   settings = {},
   transactions = [],
   initialFundId = '',
+  initialDate = '',
   onSubmit,
   onClose,
 }) {
@@ -48,7 +49,7 @@ export default function BalanceTransactionForm({
   const [form, setForm] = useState({
     fundId: (initialFundId && fundOptions.some(option => option.id === initialFundId) ? initialFundId : fundOptions[0]?.id) || '',
     amount: '',
-    date: todayStr(),
+    date: initialDate || todayStr(),
     direction: BALANCE_DIRECTIONS.IN,
     reason: isOpening ? 'Migrasi saldo awal' : '',
     submissionId: newSubmissionId(),

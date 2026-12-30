@@ -2,16 +2,21 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import { useShallow } from 'zustand/react/shallow';
 import useAppStore from '../store/appStore';
+import useAuthStore from '../store/authStore';
 import { getBirthdayValue, todayStr } from '../utils';
 import { KotakCari } from '../components/DaftarWargaParts';
 import AturKolom from '../components/datawarga/AturKolom';
 import CariUnduh from '../components/datawarga/CariUnduh';
 import FormKeluarga, { PilihWarga } from '../components/datawarga/FormKeluarga';
+import ConfirmActionModal from '../components/ConfirmActionModal';
+import LihatKeluarga from '../components/datawarga/LihatKeluarga';
 import StatistikWarga from '../components/datawarga/StatistikWarga';
 import { isTampilDiDirektori, nomorWa } from '../lib/daftarWarga';
 import { belumMengisi, daftarOrang, kepala, orangBaru, teksMohonIsi } from '../lib/dataWarga';
 import { aturDataWarga, dataKeluargaSaya, hapusKeluarga, semuaDataWarga, simpanKeluarga } from '../lib/dataWargaRpc';
 import { idBaru } from '../lib/lelang';
+import { sendPushBroadcast } from '../lib/pushNotifications';
+import { hitungPerlu, kolomBaruDiminta, simpanPerlu, teksDiminta, teksHasilHp } from '../lib/perluLengkapi';
 import { linkKirimWa } from '../lib/linkBukti';
 import { labelMasjid } from '../lib/masjid';
 import './DaftarWarga.css';
@@ -43,23 +48,31 @@ function Kepala({ judul, ket, onKembali, children }) {
 const Tunggu = () => <div className="dw-empty" role="status">Memuat data…</div>;
 const Gagal = ({ pesan, onUlang }) => <div className="dw-empty"><strong>Belum bisa dibuka</strong>{pesan}<div className="dw-actions"><button type="button" className="dw-btn ghost" onClick={onUlang}>Coba lagi</button></div></div>;
 
-// ── Warga: keluarganya sendiri ──
+// ── Warga: keluarganya sendiri. Yang sudah tersimpan dibuka untuk dibaca; formulir hanya saat mengisi pertama atau menekan Ubah. ──
 function KeluargaSaya({ tenant, wargaList, setToast }) {
   const [d, setD] = useState({ status: 'muat' });
-  const navigate = useNavigate();
-  const muat = useCallback(() => dataKeluargaSaya(tenant).then(h => setD(h.ok
+  const [ubah, setUbah] = useState(false);
+  const akun = useAuthStore(s => s.user?.account_id || s.user?.id || '');
+  const muat = useCallback(() => dataKeluargaSaya(tenant).then(h => { if (h.ok) simpanPerlu(tenant, akun, hitungPerlu(h)); setD(h.ok
     ? { status: h.aktif ? 'ada' : 'mati', ...h, baruId: idBaru(), awal: h.keluarga ? lengkapi(h.keluarga.isi, h.keluarga.warga_id) : isianAwal(useAppStore.getState().wargaList.find(w => w.id === h.warga_id)) }
-    : { status: 'gagal', pesan: h.pesan })), [tenant]);
+    : { status: 'gagal', pesan: h.pesan }); }), [tenant, akun]);
   useEffect(() => { muat(); }, [muat]);
   if (d.status === 'muat') return <Tunggu />;
   if (d.status === 'gagal') return <Gagal pesan={d.pesan} onUlang={() => { setD({ status: 'muat' }); muat(); }} />;
   if (d.status === 'mati' || !d.warga_id) return <div className="dw-empty"><strong>Data Warga belum dipakai</strong>Admin belum menyalakannya di komunitas ini.</div>;
   const bukanPemilik = d.keluarga && d.keluarga.warga_id !== d.warga_id;
+  const gantiMode = nyala => { setUbah(nyala); window.scrollTo(0, 0); };
+  // Dimuat ulang supaya yang tampil isi terbaru, misalnya bila keluarga lain baru saja mengubahnya.
+  const batal = berubah => {
+    if (berubah && !window.confirm('Batalkan perubahan? Yang baru Anda isi tidak akan tersimpan.')) return;
+    gantiMode(false); muat();
+  };
   const simpan = async isi => {
     const h = await simpanKeluarga(tenant, { id: d.keluarga?.id || d.baruId, versi: d.keluarga?.versi ?? null, isi });
     if (!h.ok) return h.pesan;
     setToast('Data keluarga tersimpan', 'success');
-    navigate('/home');
+    await muat();
+    gantiMode(false);
     return '';
   };
   const lepas = async () => {
@@ -73,7 +86,8 @@ function KeluargaSaya({ tenant, wargaList, setToast }) {
       <Kepala judul="Data keluarga saya" ket="Untuk keperluan administrasi. Hanya bisa dilihat admin dan keluarga Anda." />
       {d.keluarga && d.baru > 0 && <p className="dw-info">Ada {d.baru} data baru yang perlu diisi.</p>}
       <section className="dw-panel">
-        <FormKeluarga key={d.keluarga ? `${d.keluarga.id}-${d.keluarga.versi}` : d.baruId} kolom={d.kolom} awal={d.awal} pemilik={d.keluarga?.warga_id || d.warga_id} calon={wargaList.filter(w => isTampilDiDirektori(w) && w.id !== d.warga_id)} onSimpan={simpan} />
+        {d.keluarga && !ubah ? <LihatKeluarga key={`${d.keluarga.id}-${d.keluarga.versi}`} kolom={d.kolom} isi={d.keluarga.isi} baru={d.baru} onUbah={() => gantiMode(true)} />
+          : <FormKeluarga key={d.keluarga ? `${d.keluarga.id}-${d.keluarga.versi}` : d.baruId} kolom={d.kolom} awal={d.awal} pemilik={d.keluarga?.warga_id || d.warga_id} calon={wargaList.filter(w => isTampilDiDirektori(w) && w.id !== d.warga_id)} onSimpan={simpan} onBatal={d.keluarga ? batal : undefined} />}
       </section>
       {bukanPemilik && <button type="button" className="dt-tautan buang" onClick={lepas}>Ini bukan keluarga saya</button>}
       {d.keluarga && <p className="dw-info">Terakhir diubah {waktuUbah(d.keluarga.diubah_at)} oleh {d.keluarga.diubah_oleh}.</p>}
@@ -91,7 +105,7 @@ function DaftarKeluarga({ data, belum, komunitas, onBuka, onIsi }) {
   return (
     <>
       <div className="dt-dua">
-        <button type="button" className="dw-btn main" onClick={() => onIsi('pilih')}>+ Isi untuk warga</button>
+        <button type="button" className="dw-btn main" onClick={() => onIsi('pilih')}>+ Isi manual</button>
         <a className="dw-btn ghost" href={linkKirimWa('', teksMohonIsi(komunitas))} target="_blank" rel="noopener noreferrer">Ajak isi lewat WA</a>
       </div>
       <KotakCari value={cari} onChange={setCari} placeholder="Cari nama anggota keluarga" />
@@ -145,6 +159,7 @@ function KelolaData({ tenant, settings, wargaList, setToast }) {
   const [saringan, setSaringan] = useState([]);
   const [form, setForm] = useState(null); // 'pilih' | { id, versi, warga, awal, nama }
   const komunitas = settings?.nama_komunitas || '';
+  const [kabar, setKabar] = useState(null);
   const muat = useCallback(async () => {
     const h = await semuaDataWarga(tenant);
     if (useAppStore.getState().activeCommunityId !== tenant) return;
@@ -160,11 +175,20 @@ function KelolaData({ tenant, settings, wargaList, setToast }) {
   if (params.get('atur')) {
     const simpan = async isi => {
       setSibuk(true);
+      const diminta = isi.aktif ? kolomBaruDiminta(d.aktif ? d.kolom : [], isi.kolom) : [];
+      const pertama = !d.aktif;
       const h = await aturDataWarga(tenant, d.aktif ? isi : { ...isi, setuju });
       if (h.ok) {
         await Promise.all([muat(), useAppStore.getState().refreshCommunityFromCloud(tenant).catch(() => {})]);
         setToast(!isi.aktif ? 'Data Warga dimatikan. Isinya tetap tersimpan.' : h.dipindah ? `Data Warga siap dipakai. ${h.dipindah} isian lama sudah dipindah.` : d.aktif ? 'Kolom tersimpan' : 'Data Warga siap dipakai', 'success');
         if (isi.aktif) setParams({}, { replace: true }); else navigate('/settings', { replace: true });
+        if (diminta.length) {
+          const teks = teksDiminta({ pertama, diminta });
+          setKabar({ teks: teks.admin, hp: null });
+          sendPushBroadcast({ tenant_id: tenant, type: 'data_warga', target_mode: 'all_warga', title: teks.judul, body: teks.isi, url: '/data-warga' })
+            .then(r => ({ jumlah: Number(r?.success_count) || 0 }), e => ({ jumlah: 0, kosong: /belum ada perangkat/i.test(e?.message || '') }))
+            .then(hp => setKabar(k => k && { ...k, hp }));
+        }
       } else setToast(h.pesan, 'error');
       setSibuk(false);
     };
@@ -203,6 +227,11 @@ function KelolaData({ tenant, settings, wargaList, setToast }) {
 
   return (
     <>
+      <ConfirmActionModal
+        info open={Boolean(kabar)} title={labelMasjid('Warga sudah diberi tahu', settings)} confirmLabel="Oke"
+        message={kabar && <>{kabar.teks}<span style={{ display: 'block', marginTop: 8 }}>{teksHasilHp(kabar.hp)}</span></>}
+        onConfirm={() => setKabar(null)} onCancel={() => setKabar(null)}
+      />
       <Kepala judul={labelMasjid('Data Warga', settings)} ket={`${daftarOrang(d.keluarga).length} orang di ${d.keluarga.length} keluarga`}><button type="button" className="dw-btn ghost" onClick={() => setParams({ atur: '1' })}>Atur kolom</button></Kepala>
       <div className="dt-tab" role="group" aria-label="Bagian Data Warga">
         {[['keluarga', 'Keluarga'], ['statistik', 'Statistik'], ['cari', 'Cari & Unduh']].map(([k, label]) => <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}>{label}</button>)}

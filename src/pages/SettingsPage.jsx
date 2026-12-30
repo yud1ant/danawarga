@@ -7,7 +7,7 @@ import { useShallow } from 'zustand/react/shallow';
 import JabatanKetua from '../components/masjid/JabatanKetua';
 import SaklarLinkLaporan from '../components/masjid/SaklarLinkLaporan';
 import { opsiJenisKomunitas, SEBUTAN_ANGGOTA_OPTS, SEBUTAN_KOORDINATOR_OPTS } from '../constants';
-import { fmt, resolveImageUrl } from '../utils';
+import { bulanIniStr, fmt, resolveImageUrl } from '../utils';
 import { uploadImage } from '../lib/mediaUpload';
 import CustomSelect from '../components/CustomSelect';
 import PilihKota from '../components/PilihKota';
@@ -389,7 +389,7 @@ function SettingsForm() {
     pinjaman_boleh_aktif_ganda: settings?.pinjaman_boleh_aktif_ganda !== false,
     kunci_pinjaman_telat: settings?.kunci_pinjaman_telat === true,
     kunci_pinjaman_telat_batas: settings?.kunci_pinjaman_telat_batas || 2,
-    iuran_mulai: settings?.iuran_mulai || new Date().toISOString().slice(0, 7),
+    iuran_mulai: settings?.iuran_mulai || bulanIniStr(),
   });
 
   const [pengumuman, setPengumuman] = useState(settings?.pengumuman || []);

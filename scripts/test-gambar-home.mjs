@@ -18,8 +18,9 @@ try {
 } finally { await vite.close(); }
 // Gambar bawaan tidak boleh ikut tersimpan di setelan komunitas.
 assert.doesNotMatch(readFileSync('src/pages/SettingsPage.jsx', 'utf8'), /gambarHome|home-danawarga|home-ubah/);
-// Pergantian gambar tidak boleh menjalankan pembersihan transaksi.
-assert.doesNotMatch(readFileSync('src/pages/HomePage.jsx', 'utf8'), /\[slides\.length, cleanupErrorTransactions\]/);
+// Aplikasi tidak boleh menghapus transaksi sendiri: aturan lama "di atas Rp1 miliar dianggap salah ketik" sudah dibuang.
+for (const f of ['src/pages/HomePage.jsx', 'src/store/appStore.js']) assert.doesNotMatch(readFileSync(f, 'utf8'), /cleanupErrorTransactions|jumlah > 1_?000_?000_?000/, f);
+assert.doesNotMatch(readFileSync('src/pages/HomePage.jsx', 'utf8'), /deleteTxn/);
 // Letaknya tepat di bawah sapaan: di atas kartu Mulai, kas masjid, dan kas saja.
 const home = readFileSync('src/pages/HomePage.jsx', 'utf8');
 const letak = ['Selamat datang,', '{currentSlide.ajakan ?', '<OnboardingCard />', '<KartuKasMasjid ', '>Saldo kas<'].map(x => home.indexOf(x));

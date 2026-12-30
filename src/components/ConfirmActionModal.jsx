@@ -9,6 +9,7 @@ export default function ConfirmActionModal({
   cancelLabel = 'Cek Lagi',
   onConfirm,
   onCancel,
+  info = false, // hanya memberi tahu: satu tombol, tanpa tanda peringatan
 }) {
   useKembaliMenutup(Boolean(open), onCancel);
   if (!open) return null;
@@ -61,12 +62,12 @@ export default function ConfirmActionModal({
               justifyContent: 'center',
               boxShadow: '0 10px 24px rgba(220, 38, 38, 0.18)',
               marginBottom: 14,
-              color: '#dc2626',
+              color: info ? '#15803d' : '#dc2626',
               fontWeight: 900,
               fontSize: 24,
             }}
           >
-            !
+            {info ? '✓' : '!'}
           </div>
           <h2 id="confirm-action-title" style={{ margin: 0, fontSize: 18, fontWeight: 900, color: '#0f172a' }}>
             {title}
@@ -76,22 +77,24 @@ export default function ConfirmActionModal({
           </p>
         </div>
 
-        <div style={{ padding: 18, display: 'grid', gridTemplateColumns: '1fr 1.15fr', gap: 10, background: '#ffffff' }}>
-          <button
-            type="button"
-            onClick={onCancel}
-            style={{
-              border: '1px solid #e2e8f0',
-              background: '#ffffff',
-              color: '#475569',
-              borderRadius: 14,
-              padding: '12px 10px',
-              fontWeight: 900,
-              cursor: 'pointer',
-            }}
-          >
-            {cancelLabel}
-          </button>
+        <div style={{ padding: 18, display: 'grid', gridTemplateColumns: info ? '1fr' : '1fr 1.15fr', gap: 10, background: '#ffffff' }}>
+          {!info && (
+            <button
+              type="button"
+              onClick={onCancel}
+              style={{
+                border: '1px solid #e2e8f0',
+                background: '#ffffff',
+                color: '#475569',
+                borderRadius: 14,
+                padding: '12px 10px',
+                fontWeight: 900,
+                cursor: 'pointer',
+              }}
+            >
+              {cancelLabel}
+            </button>
+          )}
           <button
             type="button"
             onClick={onConfirm}

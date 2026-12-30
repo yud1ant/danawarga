@@ -8,7 +8,7 @@ import useAppStore from '../store/appStore';
 import { changedColumns, mergeObjectChange } from '../lib/changedRows';
 import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
-import { fmt, fmtDate, fmtMonth, genMonths, getIuranStartMonth, resolveImageUrl, getBirthdayValue, resolveIuranNominal, getEffectiveDawis, getUserEffectiveDawis, getArisanParticipantSlots, getArisanWinCount, todayStr } from '../utils';
+import { fmt, fmtDate, fmtDateLong, fmtMonth, genMonths, getIuranStartMonth, resolveImageUrl, getBirthdayValue, resolveIuranNominal, getEffectiveDawis, getUserEffectiveDawis, getArisanParticipantSlots, getArisanWinCount, todayStr } from '../utils';
 import { uploadImage } from '../lib/mediaUpload';
 import {
   cacheAccount,
@@ -966,6 +966,7 @@ export default function Modal() {
             '',
             `Kas: ${selectedFund?.nama || payload.fundId}`,
             `Nominal: ${fmt(payload.amount)}`,
+            `Tanggal: ${fmtDateLong(payload.date)}`,
             '',
             'Saldo awal hanya bisa dicatat sekali untuk kas ini.',
           ].join('\n')
@@ -1258,6 +1259,7 @@ export default function Modal() {
             settings={settings}
             transactions={txns}
             initialFundId={modal.data?.fundId || ''}
+            initialDate={modal.data?.tanggal || ''}
             onSubmit={saveBalanceTransaction}
             onClose={modal.data?.kembali ? () => setModal(modal.data.kembali) : closeModal}
           />

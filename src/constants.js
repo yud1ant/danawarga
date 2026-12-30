@@ -1,3 +1,5 @@
+import { bulanIniStr } from './utils';
+
 // ── Brand (HARDCODE - jangan diubah) ──────────────────────────
 export const BRAND_NAME = 'DANAWARGA';
 export const BRAND_DOMAIN = 'danawarga.id';
@@ -50,7 +52,7 @@ export const INIT_SETTINGS = {
   ll_aktif: false,
   arisan_aktif: false,
   approval_2tahap: false,
-  iuran_mulai: new Date().toISOString().slice(0, 7),
+  iuran_mulai: bulanIniStr(),
   jenis_iuran: DEFAULT_JENIS_IURAN,
   jenis_pengeluaran: [],
   faq: [

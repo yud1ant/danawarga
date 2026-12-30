@@ -1,6 +1,7 @@
 import { useState, useEffect, lazy, Suspense } from 'react';
 import { Outlet, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import useAuthStore from '../../store/authStore';
+import KartuDataWarga from '../datawarga/KartuDataWarga';
 import useAppStore from '../../store/appStore';
 import useTamuStore from '../../store/tamuStore';
 import { perluDicek } from '../../lib/tamu';
@@ -1014,6 +1015,9 @@ export default function AppLayout() {
               <span style={{ flex: 1 }}>Ada {adminTaskCount} tugas admin menunggu</span>
               <span style={{ fontWeight: 900, color: '#b45309' }}>Buka ›</span>
             </button>
+          )}
+          {effectiveMode === 'warga' && currentPath === '/home' && settings?.data_warga_aktif === true && !identityGateVisible && (
+            <KartuDataWarga key={`${activeCommunityId}|${user?.account_id || user?.id}`} tenant={activeCommunityId} akun={user?.account_id || user?.id || ''} />
           )}
 
           {/* Amankan akun: kartu identitas (Fase B Tahap 1, saklar di Edge Function) */}

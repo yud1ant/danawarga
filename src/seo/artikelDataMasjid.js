@@ -113,7 +113,7 @@ export const ARTIKEL_DATA_MASJID = [
           'Centang pernyataan menjaga kerahasiaan, lalu tekan Atur sekarang.',
           'Hilangkan centang pada data yang tidak diperlukan, atau tambah kolom sendiri, lalu tekan Mulai pakai.',
           'Tekan Ajak isi lewat WA untuk mengirim pesan ke grup warga.',
-          'Isikan data warga yang tidak memakai aplikasi lewat tombol Isi untuk warga.',
+          'Isikan data warga yang tidak memakai aplikasi lewat tombol Isi manual.',
           'Buka Statistik untuk melihat hasilnya, atau Cari & Unduh untuk mengambil data tertentu.',
         ],
         gambar: [GAMBAR.statistik],

@@ -92,7 +92,7 @@ export default function FormKeluarga({ kolom, awal, pemilik, calon, onSimpan, on
           <section key={o.id} className="dt-orang">
             <button type="button" aria-expanded={terbuka} onClick={() => { setBuka(terbuka ? '' : o.id); setTaut(''); }}>
               <span>{o.nama.trim() || 'Anggota baru'}<small>{HUBUNGAN[o.hubungan]}{o.status !== 'tetap' ? `, ${STATUS[o.status].toLowerCase()}` : ''}{kolomOrang.length ? `, terisi ${terisi} dari ${kolomOrang.length}` : ''}</small></span>
-              <b>{terbuka ? 'Tutup' : 'Isi'}</b>
+              <b>{terbuka ? 'Tutup' : o.nama.trim() && terisi === kolomOrang.length ? 'Ubah' : 'Isi'}</b>
             </button>
             {terbuka && (
               <div className="dt-orang-isi">
@@ -120,7 +120,7 @@ export default function FormKeluarga({ kolom, awal, pemilik, calon, onSimpan, on
       <button type="button" className="tm-tambah" disabled={isi.orang.length >= 30} onClick={tambah}>+ Tambah anggota keluarga</button>
       {galat && <p className="tm-galat" role="alert">{galat}</p>}
       <div className="tm-aksi">
-        {onBatal && <button type="button" className="tm-tombol tepi" disabled={sibuk} onClick={onBatal}>Batal</button>}
+        {onBatal && <button type="button" className="tm-tombol tepi" disabled={sibuk} onClick={() => onBatal(isi !== awal)}>Batal</button>}
         <button type="button" className="tm-tombol" disabled={sibuk} onClick={simpan}>{sibuk ? 'Menyimpan…' : 'Simpan'}</button>
       </div>
       {onHapus && <button type="button" className="dt-tautan buang" disabled={sibuk} onClick={() => jalankan(onHapus)}>Hapus data keluarga ini</button>}

@@ -314,6 +314,9 @@ export const localDateStr = (date = new Date()) => {
 
 export const todayStr = () => localDateStr(new Date());
 
+// Bulan menurut jam HP. toISOString() memakai jam dunia, jadi tanggal 1 dini hari masih terbaca bulan lalu.
+export const bulanIniStr = () => todayStr().slice(0, 7);
+
 export const getBirthdayValue = (warga = {}) => (
   warga.tanggal_lahir ||
   warga.tgl_lahir ||

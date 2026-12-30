@@ -4,6 +4,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
+import { bulanIniStr } from '../utils';
 import { LOGO_SRC, BRAND_NAME, BRAND_TAGLINE, JENIS_KOMUNITAS_KARTU, SEBUTAN_ANGGOTA_OPTS, SEBUTAN_KOORDINATOR_OPTS, INIT_SETTINGS, DEFAULT_JENIS_IURAN } from '../constants';
 import CustomSelect from '../components/CustomSelect';
 import PilihKota from '../components/PilihKota';
@@ -118,7 +119,7 @@ export default function RegisterPage() {
       jenis_komunitas: form.jenis_komunitas,
       sebutan_anggota: form.sebutan_anggota,
       sebutan_koordinator: form.sebutan_koordinator,
-      iuran_mulai: new Date().toISOString().slice(0, 7),
+      iuran_mulai: bulanIniStr(),
       tabungan_keluarga_aktif: false,
       jenis_iuran: [{ id: 'IURAN1', nama: 'Iuran ' + form.nama_komunitas, fund_id: 'DANA_IURAN1', warna: '#dc2626', nominal_default: 0, masuk_cadangan: true, bisa_dipinjam: true }],
       // Tanpa iuran bulanan: cukup kas masuk, keluar, dan laporan (mis. infaq masjid).

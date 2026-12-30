@@ -123,26 +123,6 @@ const getCurrentInputActor = () => {
   }
 };
 
-// Peran pengguna yang sedang login di komunitas aktif: peran dari sesi + peran terbaru
-// di daftar warga (sesi bisa tertinggal bila peran baru diberikan setelah login).
-const currentUserRoles = (wargaList = [], tenantId = null) => {
-  try {
-    const rawSession = localStorage.getItem('dw_session');
-    const session = rawSession ? JSON.parse(rawSession) : null;
-    const user = session?.user;
-    if (!user) return [];
-    const fromSession = [...(session.roles || []), ...(user.roles || [])];
-    const me = (wargaList || []).find(w => w && (!tenantId || !w.tenant_id || w.tenant_id === tenantId) && (
-      (user.warga_id && w.id === user.warga_id) ||
-      (user.account_id && w.account_id === user.account_id) ||
-      (user.id && w.id === user.id)
-    ));
-    return [...new Set([...fromSession, ...(me?.roles || [])].map(r => String(r || '').toLowerCase()).filter(Boolean))];
-  } catch {
-    return [];
-  }
-};
-
 // ── Muatan komunitas yang sedang/baru saja berjalan ──
 // Login memulai muatan selagi Hub tampil; memilih komunitas yang sama memakai muatan itu.
 const MUATAN_MASIH_BARU_MS = 60 * 1000;
@@ -164,11 +144,6 @@ const tanpaPassword = (list = []) => list.map(w => {
   void _password; void _pin;
   return rest;
 });
-
-const currentUserIs = (state, allowed) => {
-  const roles = currentUserRoles(state.wargaList, state.activeCommunityId);
-  return allowed.some(role => roles.includes(role));
-};
 
 const getReliableTenantId = (fallback = 'default') => {
   try {
@@ -804,17 +779,6 @@ const useAppStore = create((set, get) => ({
     sync.funds(nextFunds, tenantId);
 
     return { success: true, delta: nextSaldo - previousSaldo, currentOpening, targetOpening: amount };
-  },
-
-  cleanupErrorTransactions: () => {
-    // Menghapus transaksi: hanya dari HP pengurus (Fase B Tahap 2.0).
-    if (!currentUserIs(get(), ['admin', 'bendahara'])) return;
-    const { txns } = get();
-    const errors = txns.filter(t => t.jumlah > 1000000000);
-    if (errors.length > 0) {
-      console.log(`[DanaWarga] Cleaning up ${errors.length} error transactions...`);
-      errors.forEach(t => get().deleteTxn(t.id));
-    }
   },
 
   // ── Loans ─────────────────────────────────────────────────────
