@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom';
 import { BRAND_NAME, LOGO_SRC } from '../constants';
 import { useSeoHead } from '../seo/useSeoHead';
-import { SeoUnduhan } from '../seo/SeoBlocks';
-import { getSeoPage } from '../seo/seoCatalog';
+import { SeoFaqSection, SeoGambar, SeoUnduhan } from '../seo/SeoBlocks';
+import { gambarArtikel, getSeoPage } from '../seo/seoCatalog';
 import './SeoArticlePage.css';
 
 const articles = {
@@ -36,14 +36,16 @@ const articles = {
           'Pilih periode untuk melihat setoran arisan bulan yang sedang diperiksa. Nama peserta, jumlah slot, dan status pembayaran membantu pengurus mengetahui siapa yang sudah melunasi kewajibannya dan siapa yang perlu dihubungi.',
           'Pembayaran yang dilaporkan melalui transfer tetap perlu diperiksa pengurus. Bukti transfer dan catatan aplikasi membantu proses pemeriksaan; keduanya tidak menggantikan pengecekan uang yang benar-benar masuk ke rekening komunitas.',
         ],
+        gambar: 0,
       },
       {
         heading: 'Kocok Arisan dan Simpan Hasil yang Disahkan',
         paragraphs: [
-          'DANAWARGA menyediakan animasi kocokan serta pencatatan hasil pemenang. Pengurus dapat mengatur jumlah pemenang per kocokan sesuai aturan kelompok, termasuk jika satu periode memiliki dua pemenang.',
+          'Sebagai aplikasi kocok arisan, DANAWARGA menyediakan animasi botol berputar serta pencatatan hasil pemenang. Pengurus dapat mengatur jumlah pemenang per kocokan sesuai aturan kelompok, termasuk jika satu periode memiliki dua pemenang.',
           'Jika kelompok menerapkan aturan wajib hadir, tersedia tindakan kocok ulang saat calon pemenang tidak hadir. Hasil yang disahkan menjadi riwayat arisan. Mode simulasi dapat digunakan untuk mencoba kocokan tanpa menyimpan hasil sebagai pemenang sebenarnya.',
         ],
-        tautan: ['Belum punya akun dan hanya perlu mengocok nama? Pakai alat', '/aplikasi-kocok-arisan-online/', 'Kocok Arisan Online', 'gratis, langsung di browser dan tanpa login.'],
+        gambar: 1,
+        tautan: ['Belum punya akun, atau ingin spin arisan dengan roda putar? Pakai alat', '/aplikasi-kocok-arisan-online/', 'Kocok Arisan Online', 'gratis, langsung di browser dan tanpa login.'],
       },
       {
         heading: 'Pemenang Sudah Ada, Pencairan Tetap Perlu Dicatat',
@@ -63,11 +65,6 @@ const articles = {
         ],
       },
     ],
-    faqs: [
-      ['Apakah aplikasi arisan DANAWARGA gratis?', 'Ya. Semua fitur DANAWARGA gratis, termasuk fitur pencatatan arisan komunitas. Buka halaman utama untuk mengenal fitur dan mencoba akun demo yang tersedia.'],
-      ['Apakah aplikasi ini menyediakan kelompok arisan untuk diikuti?', 'DANAWARGA merupakan alat bantu untuk mengelola kelompok arisan Anda sendiri. Pengumpulan dana, aturan kelompok, dan penyerahan uang dilakukan oleh pengurus serta peserta komunitas.'],
-      ['Apakah bisa digunakan dari HP?', 'DANAWARGA dapat diakses melalui browser HP. Pengurus dapat membuka catatan arisan tanpa harus menunggu berada di depan komputer.'],
-    ],
     ctaTitle: 'Biar Pengurus Tidak Sibuk Mencari Catatan',
     ctaText: 'Kenali fitur arisan DANAWARGA dan lihat bagaimana pencatatan peserta, setoran, kocokan, serta pencairan dapat dikelola bersama fitur keuangan komunitas lainnya.',
     related: [
@@ -82,6 +79,9 @@ const articles = {
 };
 
 function SeoGuide({ article }) {
+  // FAQ dan gambar diambil dari katalog supaya sama dengan data terstruktur dan sitemap.
+  const halaman = getSeoPage(`/${article.slug}`);
+  const gambar = gambarArtikel(halaman);
   useSeoHead(`/${article.slug}`, {
     title: `${article.title} | DANAWARGA`,
     description: article.description,
@@ -115,25 +115,18 @@ function SeoGuide({ article }) {
         </aside>
         <div className="seo-article-content">
           <p>{article.intro}</p>
-          <SeoUnduhan unduhan={getSeoPage(`/${article.slug}`)?.unduhan} />
+          <SeoUnduhan unduhan={halaman?.unduhan} />
           {article.sections.map(section => (
             <section key={section.heading}>
               <h2>{section.heading}</h2>
               {section.paragraphs?.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
               {section.tautan && <p>{section.tautan[0]} <Link to={section.tautan[1]} className="seo-tautan">{section.tautan[2]}</Link> {section.tautan[3]}</p>}
               {section.bullets && <ul>{section.bullets.map(item => <li key={item}>{item}</li>)}</ul>}
+              {section.gambar !== undefined && <SeoGambar gambar={[gambar[section.gambar]]} />}
               {section.steps && <ol>{section.steps.map(item => <li key={item}>{item}</li>)}</ol>}
             </section>
           ))}
-          <section aria-labelledby={`${article.slug}-faq`}>
-            <h2 id={`${article.slug}-faq`}>Pertanyaan yang Sering Diajukan</h2>
-            {article.faqs.map(([question, answer]) => (
-              <div key={question}>
-                <h3 style={{ fontSize: 18, lineHeight: 1.5 }}>{question}</h3>
-                <p>{answer}</p>
-              </div>
-            ))}
-          </section>
+          <SeoFaqSection faqs={halaman?.faqs} id={`${article.slug}-faq`} />
           <section className="seo-cta-panel">
             <h2>{article.ctaTitle}</h2>
             <p>{article.ctaText}</p>

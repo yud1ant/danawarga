@@ -953,7 +953,7 @@ export const SEO_PAGES = [
     description:
       'Kocok arisan online gratis di HP, tanpa aplikasi dan tanpa login. Tulis nama peserta, pilih botol atau roda spin, lalu kirim hasilnya ke WhatsApp.',
     datePublished: DEFAULT_DATE_MODIFIED,
-    dateModified: '2026-12-29',
+    dateModified: '2026-12-30',
     changefreq: 'weekly',
     priority: '0.85',
     eyebrow: 'Alat gratis dari DANAWARGA',
@@ -972,9 +972,9 @@ export const SEO_PAGES = [
         ],
       },
       {
-        heading: 'Cara Membuat Spin Arisan Sendiri',
+        heading: 'Cara Membuat Spin Arisan Online Sendiri',
         paragraphs: [
-          'Spin arisan adalah kocokan arisan yang memakai roda putar atau lucky wheel. Anda tidak perlu menggambar roda atau memasang aplikasi: setiap nama yang ditulis di kotak peserta otomatis menjadi satu irisan roda.',
+          'Spin arisan online adalah kocokan arisan yang memakai roda putar atau lucky wheel. Anda tidak perlu menggambar roda atau memasang aplikasi: setiap nama yang ditulis di kotak peserta otomatis menjadi satu irisan roda.',
         ],
         bullets: [
           'Pilih Roda putar di bagian atas alat.',
@@ -1029,6 +1029,10 @@ export const SEO_PAGES = [
       [
         'Apakah kocokan arisan digital adil?',
         'Pemenang dipilih acak dan setiap slot punya peluang yang sama. Supaya semua peserta yakin, periksa daftar namanya bersama-sama dan kocok satu kali di depan peserta.',
+      ],
+      [
+        'Apa bedanya spin arisan online dan kocokan botol?',
+        'Hanya tampilannya. Spin arisan online memakai roda yang berisi nama peserta, sedangkan botol berputar lalu menunjuk satu nama. Cara memilih pemenangnya sama: acak, dan setiap slot punya peluang yang sama.',
       ],
       [
         'Apakah nama peserta tersimpan di internet?',
@@ -4181,7 +4185,7 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
     description:
       'Cari aplikasi arisan gratis? Kenali DANAWARGA untuk mencatat setoran, mengelola peserta dan slot, mengocok pemenang, serta mencatat pencairan arisan.',
     datePublished: '2026-10-09',
-    dateModified: '2026-12-29',
+    dateModified: '2026-12-30',
     changefreq: 'monthly',
     priority: '0.7',
     eyebrow: 'Arisan Komunitas',
@@ -4197,16 +4201,42 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
           'Pencatatan pencairan dana pemenang yang langsung masuk ke laporan kas arisan.',
           'Dapat digabung dengan iuran RT, simpan pinjam, dan kas komunitas dalam satu akun (multi-komunitas).',
         ],
+        // Urutannya dipakai SeoArisanKasPages.jsx: [0] setoran, [1] kocokan.
+        gambar: [
+          { path: '/panduan-gambar/aplikasi-arisan-setoran-peserta.webp', lebar: 585, tinggi: 1230, hp: true, alt: 'Aplikasi arisan gratis di HP: daftar peserta arisan PKK dengan status setoran lunas dan belum setor', keterangan: 'Daftar peserta dan status setoran di DANAWARGA. Nama pada gambar hanya contoh.' },
+          { path: '/panduan-gambar/aplikasi-kocok-arisan-pemenang.webp', lebar: 585, tinggi: 1230, hp: true, alt: 'Hasil aplikasi kocok arisan di HP: botol berhenti dan nama pemenang arisan tampil', keterangan: 'Hasil kocokan di mode simulasi. Nama pada gambar hanya contoh.' },
+        ],
       },
     ],
     faqs: [
       [
         'Apakah aplikasi arisan DANAWARGA gratis?',
-        'Ya. Fitur pencatatan peserta, setoran, kocokan pemenang, dan pencairan arisan gratis (Rp 0) tanpa biaya langganan.',
+        'Ya. Pencatatan peserta, setoran, kocokan pemenang, dan pencairan arisan gratis, tanpa biaya langganan. Anda bisa mencobanya dulu lewat akun demo.',
       ],
       [
         'Apakah bisa digunakan untuk arisan PKK, arisan RT, dan arisan keluarga?',
-        'Bisa. Pengurus dapat membuat beberapa grup arisan terpisah dalam satu komunitas maupun antar komunitas.',
+        'Bisa. Pengurus dapat membuat beberapa grup arisan terpisah dalam satu komunitas, masing-masing dengan peserta dan nominal setoran sendiri.',
+      ],
+      [
+        'Apa bedanya aplikasi kocok arisan dan aplikasi arisan?',
+        'Aplikasi kocok arisan hanya memilih nama pemenang. Aplikasi arisan juga mencatat peserta, slot, setoran setiap bulan, dan pencairan ke pemenang. Di DANAWARGA, kocokan dan catatannya ada di satu tempat.',
+      ],
+      [
+        'Apakah bisa spin arisan dengan roda putar?',
+        'Bisa, lewat alat kocok arisan online kami yang gratis dan tanpa login. Kocokan di dalam aplikasi memakai animasi botol, dan hasil yang disahkan langsung tersimpan di riwayat arisan.',
+        { path: '/aplikasi-kocok-arisan-online', label: 'Buka alat spin arisan' },
+      ],
+      [
+        'Bagaimana cara mengetahui siapa yang belum setor arisan?',
+        'Buka grup arisan dan pilih bulannya. Setiap peserta diberi tanda Lunas, Menunggu, atau Belum setor. Pengurus juga bisa menyalin pesan pengingat untuk dikirim ke grup WhatsApp.',
+      ],
+      [
+        'Apakah aplikasi ini menyediakan kelompok arisan untuk diikuti?',
+        'Tidak. DANAWARGA adalah alat bantu untuk mengelola kelompok arisan Anda sendiri. Pengumpulan dana, aturan kelompok, dan penyerahan uang dilakukan oleh pengurus serta peserta komunitas.',
+      ],
+      [
+        'Apakah bisa digunakan dari HP?',
+        'Bisa. DANAWARGA dibuka lewat browser HP dan bisa dipasang di layar utama, jadi catatan arisan dapat dilihat saat pertemuan berlangsung.',
       ],
     ],
     related: [
