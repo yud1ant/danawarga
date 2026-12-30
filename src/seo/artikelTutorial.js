@@ -61,7 +61,7 @@ export const ARTIKEL_TUTORIAL = [
         heading: 'Kas, Pengeluaran, dan Laporan',
         video: [
           { no: 7, id: 'lBkPygE0bHg', judul: 'Mencatat pengeluaran beserta nota', isi: 'Buka Transaksi, Dana Keluar. Pilih sumber dana, isi jumlah dan jenisnya, unggah foto nota, lalu simpan.' },
-          { no: 8, id: 'G5XB02AAPKk', judul: 'Mencatat sumbangan atau dana dari luar warga', isi: 'Buka Transaksi, Dana Masuk, lalu Lain-Lain (Non Warga). Pilih Donasi untuk sumbangan.' },
+          { no: 8, id: 'G5XB02AAPKk', judul: 'Mencatat sumbangan atau dana dari luar warga', isi: 'Buka Transaksi, Dana Masuk, lalu Lain-Lain. Pilih Donasi untuk sumbangan.' },
           { no: 22, id: '0AGekE2fQgM', judul: 'Transfer antar dompet dan salah catat', isi: 'Memindahkan uang antar dompet tidak mengubah total kas. Video ini juga membahas iuran yang tercatat ganda.' },
           { no: 17, id: 'zlz3kM6buv0', judul: 'Laporan kas untuk pengurus dan warga', isi: 'Buka Laporan, Kas bulanan, lalu pilih periodenya. Pengurus bisa membuat PDF dan menerbitkannya ke warga.' },
         ],

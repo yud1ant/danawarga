@@ -4,6 +4,9 @@
 .kb-ket { font-size: 13px; line-height: 1.5; color: #64748b; margin-top: 4px; }
 .kb-bar { display: flex; gap: 3px; height: 10px; border-radius: 9px; overflow: hidden; margin: 14px 0; background: #e2e8f0; }
 .kb-bar i { display: block; min-width: 0; }
+.kb-kepala { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.kb-kelola { min-height: 44px; margin: -10px -10px -10px 0; padding: 0 10px; border: 0; background: none; color: #475569; font-size: 13px; font-weight: 800; cursor: pointer; }
+.kb-panel { margin: 14px 0; }
 .kb-dua { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .kb-tempat { text-align: left; border: 0; border-radius: 16px; padding: 13px; cursor: pointer; min-width: 0; }
 .kb-tempat.bank { background: #eff6ff; color: #1e3a8a; }

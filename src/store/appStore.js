@@ -753,9 +753,6 @@ const useAppStore = create((set, get) => ({
     if (fundId === 'SP' && get().settings?.sp_aktif !== true) {
       return { success: false, msg: 'Aktifkan Modul Simpan Pinjam dulu untuk mengatur saldo awal Dana Simpan Pinjam.' };
     }
-    if (fundId === 'LL' && get().settings?.ll_aktif !== true) {
-      return { success: false, msg: 'Aktifkan Dana Lain-Lain dulu untuk mengatur saldo awal Dana Lain-Lain.' };
-    }
 
     const txns = get().txns || [];
     const tenantId = getReliableTenantId(get().activeCommunityId);

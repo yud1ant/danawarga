@@ -83,7 +83,8 @@ export default function AdminMultiPaymentPage({
   // mode 'dawis' = koordinator: hanya iuran, disimpan ke Kas Dawis (bukan SQL 17, saldo tidak berubah).
   const isDawis = mode === 'dawis';
   const spAktif = !isDawis && settings?.sp_aktif === true;
-  const llAktif = !isDawis && settings?.ll_aktif !== false;
+  // Dompet Lain-Lain selalu ada di setiap komunitas, jadi isiannya juga selalu ada.
+  const llAktif = !isDawis;
   const now = new Date();
   const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   const koordinatorList = settings?.koordinator_list || [];
@@ -397,7 +398,7 @@ export default function AdminMultiPaymentPage({
                   <input className="amp-text" type="text" value={form.other.keterangan} placeholder="Keterangan, misal sumbangan 17an" onChange={e => setNested('other', 'keterangan', e.target.value)} />
                   <MoneyInput value={form.other.nominal} onChange={v => setNested('other', 'nominal', v)} ariaLabel="Nominal lain-lain" />
                 </div>
-                <label className="amp-check"><input type="checkbox" checked={form.other.donasi} onChange={e => setNested('other', 'donasi', e.target.checked)} /> Tandai sebagai donasi</label>
+                <label className="amp-check"><input type="checkbox" checked={form.other.donasi} onChange={e => setNested('other', 'donasi', e.target.checked)} /> Tandai sebagai donasi (uangnya masuk Dana Lain-Lain)</label>
               </Section>
             )}
 

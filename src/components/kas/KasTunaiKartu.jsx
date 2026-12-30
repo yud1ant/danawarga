@@ -19,6 +19,7 @@ function Isi({ fin, tenant }) {
   const [data, setData] = useState({ status: 'muat' });
   const [segar, setSegar] = useState(false);
   const [lembar, setLembar] = useState('');
+  const [kelola, setKelola] = useState(false); // tombol yang jarang dipakai disembunyikan supaya kartunya ringkas
   const [sibuk, setSibuk] = useState(false);
   const urutan = useRef(0);
 
@@ -69,7 +70,10 @@ function Isi({ fin, tenant }) {
   const belum = data.belum || [];
   return (
     <section className="kb-kartu" aria-label="Kas &amp; Bank">
-      <h2>Kas &amp; Bank</h2>
+      <div className="kb-kepala">
+        <h2>Kas &amp; Bank</h2>
+        {data.siap && <button type="button" className="kb-kelola" aria-expanded={kelola} aria-controls="kb-kelola" onClick={() => setKelola(x => !x)}>Kelola <span aria-hidden="true">{kelola ? '▴' : '▾'}</span></button>}
+      </div>
       {!data.siap ? (
         <>
           <p className="kb-ket">Mulai dengan mengisi uang tunai di tangan dan saldo rekening sekarang. Setelah itu angkanya mengikuti setiap transaksi.</p>
@@ -77,6 +81,15 @@ function Isi({ fin, tenant }) {
         </>
       ) : (
         <>
+          {kelola && (
+            <div id="kb-kelola" className="kb-panel">
+              <div className="kb-dua">
+                <button type="button" className="kb-btn garis" onClick={() => setLembar('pindah')}>Pindah uang</button>
+                <button type="button" className="kb-btn garis" onClick={() => setLembar('hitung')}>Cocokkan</button>
+              </div>
+              {belum.length === 0 && segar && r.selisih === 0 && <p className="kb-pesan ok">Cocok dengan catatan. Terakhir dihitung {fmtDate(String(data.hitung?.at || '').slice(0, 10))}.</p>}
+            </div>
+          )}
           <p className="kb-besar">{fmt(r.ada)}</p>
           <p className="kb-ket" style={{ marginTop: 0 }}>Uang yang ada sekarang</p>
           <div className="kb-bar" aria-hidden="true"><i style={{ width: `${persenBank}%`, background: '#2563eb' }} /><i style={{ flex: r.ada > 0 ? 1 : 0, background: '#16a34a' }} /></div>
@@ -86,10 +99,6 @@ function Isi({ fin, tenant }) {
           </div>
           {r.dipinjam > 0 && <div className="kb-baris"><span>Sedang dipinjam</span><b>{fmt(r.dipinjam)}</b></div>}
           <div className="kb-baris"><span>Total kas tercatat</span><b>{fmt(r.tercatat)}</b></div>
-          <div className="kb-dua">
-            <button type="button" className="kb-btn" onClick={() => setLembar('pindah')}>Pindah uang</button>
-            <button type="button" className="kb-btn garis" onClick={() => setLembar('hitung')}>Cocokkan</button>
-          </div>
           {belum.length > 0 && (
             <button type="button" className="kb-pesan" onClick={() => setLembar('belum')}><b>{belum.length} transaksi belum jelas tunai atau bank</b>Ketuk untuk memilih.</button>
           )}
@@ -99,7 +108,6 @@ function Isi({ fin, tenant }) {
               Menurut catatan seharusnya {fmt(r.seharusnya)}. Ketuk untuk mencatat penyebabnya.
             </button>
           )}
-          {belum.length === 0 && segar && r.selisih === 0 && <p className="kb-pesan ok">Cocok dengan catatan. Terakhir dihitung {fmtDate(String(data.hitung?.at || '').slice(0, 10))}.</p>}
         </>
       )}
 

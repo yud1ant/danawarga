@@ -32,8 +32,7 @@ export default function BalanceTransactionForm({
       if (id) byId.set(id, { id, nama: item?.nama || id });
     });
     (funds || []).forEach(fund => {
-      const inactiveSystemFund = (fund.id === 'SP' && settings?.sp_aktif !== true)
-        || (fund.id === 'LL' && settings?.ll_aktif !== true);
+      const inactiveSystemFund = fund.id === 'SP' && settings?.sp_aktif !== true;
       const archived = String(fund?.nama || '').trim().toLowerCase().startsWith('arsip -');
       if (!fund?.id || inactiveSystemFund || archived) return;
       const existing = byId.get(fund.id);
@@ -44,7 +43,7 @@ export default function BalanceTransactionForm({
       });
     });
     return Array.from(byId.values()).sort((a, b) => String(a.nama).localeCompare(String(b.nama)));
-  }, [funds, settings?.jenis_iuran, settings?.ll_aktif, settings?.sp_aktif]);
+  }, [funds, settings?.jenis_iuran, settings?.sp_aktif]);
 
   const [form, setForm] = useState({
     fundId: (initialFundId && fundOptions.some(option => option.id === initialFundId) ? initialFundId : fundOptions[0]?.id) || '',

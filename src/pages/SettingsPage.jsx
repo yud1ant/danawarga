@@ -1094,8 +1094,6 @@ function SettingsForm() {
               {myFunds.map((fd, i) => {
                 const isArisan = fd.id.startsWith('FUND-');
                 const isSpInactiveFund = fd.id === 'SP' && !f.sp_aktif;
-                const isLlInactiveFund = fd.id === 'LL' && !f.ll_aktif;
-                const isInactiveSystemFund = isSpInactiveFund || isLlInactiveFund;
                 return (
                   <div key={fd.id} style={{ background: '#f8fafc', padding: 20, borderRadius: 20, border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: 16 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -1148,9 +1146,9 @@ function SettingsForm() {
                         </div>
                       )}
 
-                      {isInactiveSystemFund && (
+                      {isSpInactiveFund && (
                         <div style={{ flexBasis: '100%', fontSize: 11, color: '#94a3b8', fontWeight: 600 }}>
-                          {isSpInactiveFund ? 'Aktifkan Modul Simpan Pinjam untuk mengatur saldo awal Dana Simpan Pinjam.' : 'Aktifkan Dana Lain-Lain untuk mengatur saldo awal Dana Lain-Lain.'}
+                          Aktifkan Modul Simpan Pinjam untuk mengatur saldo awal Dana Simpan Pinjam.
                         </div>
                       )}
 
@@ -1325,12 +1323,6 @@ function SettingsForm() {
                 <label className="lbl">Bulan Mulai Penagihan Iuran</label>
                 <input type="month" value={f.iuran_mulai} onChange={e => setF({...f, iuran_mulai: e.target.value})} />
                 <div style={{ fontSize: 11, color: '#64748b', marginTop: 4, lineHeight: 1.5 }}>Digunakan sebagai awal perhitungan tagihan dan tunggakan iuran warga.</div>
-              </div>
-            </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '20px 24px', marginTop: 12 }}>
-              <div>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700, fontSize: 13, cursor: 'pointer' }}><input type="checkbox" checked={f.ll_aktif} onChange={e => setF({...f, ll_aktif: e.target.checked})} /> Aktifkan Dana Lain-Lain</label>
-                <div style={{ fontSize: 11, color: '#64748b', marginTop: 6, lineHeight: 1.5 }}>Untuk mencatat transaksi di luar iuran utama, misalnya donasi, bantuan, koreksi kas, atau transaksi khusus lainnya.</div>
               </div>
             </div>
           </div>

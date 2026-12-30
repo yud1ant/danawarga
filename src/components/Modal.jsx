@@ -576,12 +576,10 @@ function MasukPilihForm({ setModal, closeModal, isKolektor, isAdmin, isBendahara
   const spOn = settings?.sp_aktif !== false;
   // Daftar isi kartu mengikuti fitur komunitas, sama persis dengan bagian yang muncul di halaman Multi Payment.
   const mpSpOn = settings?.sp_aktif === true;
-  // Kas saja: pemasukan (infaq, sumbangan) dicatat lewat form Lain-lain.
-  const llOn = settings?.ll_aktif !== false || !iuranOn;
   const multiPoints = [
     ['🏘', 'Iuran & arisan', 'Pilih bulan per triwulan, bulan lunas terkunci'],
     ...(mpSpOn ? [['💰', 'Tabungan', 'Pribadi, kas keluarga, kantong impian'], ['💳', 'Angsuran', 'Muncul bila warga punya pinjaman aktif']] : []),
-    ...(llOn ? [['📋', 'Lain-lain / donasi warga', 'Sumbangan dari warga yang dipilih']] : []),
+    ['📋', 'Lain-lain / donasi warga', 'Sumbangan dari warga yang dipilih'],
   ];
 
   return (
@@ -619,14 +617,14 @@ function MasukPilihForm({ setModal, closeModal, isKolektor, isAdmin, isBendahara
         {!useMultiPayment && spOn && !isKolektor && (
           <button style={{ background: '#2563eb', color: '#fff', padding: '10px 16px', display: 'block', width: '100%', borderRadius: 8, fontWeight: 700, border: 'none', cursor: 'pointer' }} onClick={() => setModal({ type: 'angsuran_pilih' })}>💳 Pembayaran Angsuran</button>
         )}
-        {useMultiPayment && llOn && (
+        {useMultiPayment && (
           <div style={{ fontSize: 11, fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: 0.4, marginTop: 6 }}>Penerimaan lain</div>
         )}
         {/* Sumbangan/hibah hanya dicatat admin/bendahara; koordinator cukup iuran. */}
-        {llOn && !(isKolektor && !canManageBalances) && (
+        {!(isKolektor && !canManageBalances) && (
           <button style={{ background: '#7c3aed', color: '#fff', padding: '10px 16px', display: 'block', width: '100%', borderRadius: 8, fontWeight: 500, border: 'none', cursor: 'pointer', textAlign: useMultiPayment ? 'left' : 'center' }} onClick={() => setModal({ type: 'lainlain' })}>
-            📋 {isMasjid(settings) ? 'Infaq, donatur, dan pemasukan lain' : !iuranOn ? 'Pemasukan kas (infaq, sumbangan, hibah)' : useMultiPayment ? 'Lain-Lain (Non Warga)' : 'Lain-Lain (Sumbangan, Hibah, dll)'}
-            {useMultiPayment && <span style={{ display: 'block', fontSize: 11, opacity: 0.85, marginTop: 2 }}>Sumbangan, hibah, atau penerimaan dari luar warga</span>}
+            📋 {isMasjid(settings) ? 'Infaq, donatur, dan pemasukan lain' : !iuranOn ? 'Pemasukan kas (infaq, sumbangan, hibah)' : useMultiPayment ? 'Lain-Lain' : 'Lain-Lain (Sumbangan, Hibah, dll)'}
+            {useMultiPayment && <span style={{ display: 'block', fontSize: 11, opacity: 0.85, marginTop: 2 }}>Sumbangan, hibah, atau pemasukan lain. Nama pemberi boleh kosong</span>}
           </button>
         )}
         {canManageBalances && (

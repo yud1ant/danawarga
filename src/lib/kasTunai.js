@@ -52,8 +52,8 @@ export const pesanKasKurang = (data, metode, jumlah) => {
   const ada = Number(tunai ? data.tunai : data.bank) || 0;
   if (Number(jumlah) <= ada) return '';
   return `${tunai ? 'Uang tunai' : 'Uang di bank'} tercatat hanya ${fmt(ada)}, kurang ${fmt(Number(jumlah) - ada)}. ${tunai
-    ? 'Catat dulu tarik uang dari bank lewat Pindah uang di Dashboard, atau pilih Transfer.'
-    : 'Catat dulu setor ke bank lewat Pindah uang di Dashboard, atau pilih Tunai.'}`;
+    ? 'Catat dulu tarik uang dari bank di Dashboard, Kas & Bank, Kelola, Pindah uang, atau pilih Transfer.'
+    : 'Catat dulu setor ke bank di Dashboard, Kas & Bank, Kelola, Pindah uang, atau pilih Tunai.'}`;
 };
 export const cekKasCukup = async (settings, tenant, metode, jumlah) => {
   if (!isKasTunaiAktif(settings)) return '';
