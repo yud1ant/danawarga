@@ -1,8 +1,11 @@
-import { useState, useEffect } from 'react';
+import { lazy, Suspense, useState, useEffect } from 'react';
 import useAppStore from '../../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import SaklarPendaftaran from './SaklarPendaftaran';
 import { fmt, fmtDate, compressImage, ls } from '../../utils';
+
+// Setelan AI pembaca surat.
+const AiPembacaSurat = lazy(() => import('./AiPembacaSurat'));
 
 export default function SuperSettingsPage() {
   const { superSettings, setSuperSettings, platformDonations, setPlatformDonations } = useAppStore(useShallow(s => ({ superSettings: s.superSettings, setSuperSettings: s.setSuperSettings, platformDonations: s.platformDonations, setPlatformDonations: s.setPlatformDonations })));
@@ -50,6 +53,7 @@ export default function SuperSettingsPage() {
       <div style={{ padding: '0 16px', display: 'flex', flexDirection: 'column', gap: 28 }}>
         
         <SaklarPendaftaran />
+        <Suspense fallback={null}><AiPembacaSurat /></Suspense>
 
         {/* Config Section */}
         <div style={{ background: '#ffffff', borderRadius: 24, padding: 28, boxShadow: '0 4px 20px rgba(0,0,0,.05)', border: '1px solid rgba(0,0,0,.05)' }}>

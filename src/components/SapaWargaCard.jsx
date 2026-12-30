@@ -11,7 +11,7 @@ const SAPA_AVATAR_COLORS = [
   { bg: '#fce7f3', fg: '#db2777' },
 ];
 
-export default function SapaWargaCard({ style }) {
+export default function SapaWargaCard() {
   const navigate = useNavigate();
   const { isAdmin, isKoordinator } = useOutletContext() || {};
   // Mode yang punya menu kelola warga (/warga): Admin & Koordinator.
@@ -38,7 +38,6 @@ export default function SapaWargaCard({ style }) {
         textAlign: 'left',
         cursor: 'pointer',
         boxShadow: '0 10px 24px rgba(37,99,235,0.06)',
-        ...style,
       }}
     >
       <div style={{ flex: 1, minWidth: 0 }}>

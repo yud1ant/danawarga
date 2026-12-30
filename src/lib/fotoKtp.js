@@ -13,7 +13,7 @@ export const ukuranFoto = (lebar, tinggi, sisi = SISI) => {
   return [Math.round(lebar * skala), Math.round(tinggi * skala)];
 };
 
-const bukaGambar = (file) => new Promise((ok, gagal) => {
+export const bukaGambar = (file) => new Promise((ok, gagal) => {
   const url = URL.createObjectURL(file);
   const img = new Image();
   img.onload = () => { URL.revokeObjectURL(url); ok(img); };
@@ -63,7 +63,7 @@ export const siapkanFotoKtp = async (file, teks) => {
   return hasil;
 };
 
-const keBase64 = (blob) => new Promise((ok, gagal) => {
+export const keBase64 = (blob) => new Promise((ok, gagal) => {
   const baca = new FileReader();
   baca.onload = () => ok(String(baca.result).split(',')[1]);
   baca.onerror = gagal;

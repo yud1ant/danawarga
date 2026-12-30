@@ -637,6 +637,90 @@ export function SeoDataWargaExcelPage() {
   );
 }
 
+export function SeoSuratPage() {
+  return (
+    <SeoPillarArticle
+      path="/surat"
+      topic="Pengajuan, template, nomor, dan buku surat RT/RW"
+      audience="Warga, ketua RT/RW, dan sekretaris"
+      primaryCta={{ to: '/login', label: 'Mulai Gratis' }}
+      secondaryCta={{ to: '/contoh-surat-pengantar-rt/', label: 'Unduh Contoh Surat' }}
+    />
+  );
+}
+
+export function SeoSuratPengantarPage() {
+  return (
+    <SeoPillarArticle
+      path="/contoh-surat-pengantar-rt"
+      topic="Contoh surat pengantar umum, nikah, dan tidak mampu"
+      audience="Warga dan pengurus RT/RW"
+      primaryCta={{ unduh: '/unduhan/contoh-surat-pengantar-rt.docx', label: 'Unduh Word Gratis' }}
+      secondaryCta={{ to: '/surat/', label: 'Buat Lewat Aplikasi' }}
+    />
+  );
+}
+
+export function SeoSuratDomisiliPage() {
+  return (
+    <SeoPillarArticle
+      path="/contoh-surat-keterangan-domisili-rt"
+      topic="Contoh surat domisili untuk warga, kos, dan kontrakan"
+      audience="Warga, penghuni kos, dan pengurus RT/RW"
+      primaryCta={{ unduh: '/unduhan/contoh-surat-keterangan-domisili-rt.docx', label: 'Unduh Word Gratis' }}
+      secondaryCta={{ to: '/surat/', label: 'Buat Lewat Aplikasi' }}
+    />
+  );
+}
+
+export function SeoSuratIzinKerjaPage() {
+  return (
+    <SeoPillarArticle
+      path="/contoh-surat-keterangan-rt-tidak-masuk-kerja"
+      topic="Surat keterangan RT untuk izin kerja"
+      audience="Karyawan dan pengurus RT"
+      primaryCta={{ unduh: '/unduhan/contoh-surat-rt-tidak-masuk-kerja.docx', label: 'Unduh Word Gratis' }}
+      secondaryCta={{ to: '/surat/', label: 'Buat Lewat Aplikasi' }}
+    />
+  );
+}
+
+export function SeoNomorSuratPage() {
+  return (
+    <SeoPillarArticle
+      path="/contoh-nomor-surat-rt"
+      topic="Nomor, kop, stempel, dan buku surat keluar RT"
+      audience="Sekretaris dan ketua RT/RW"
+      primaryCta={{ unduh: '/unduhan/buku-surat-rt.xlsx', label: 'Unduh Buku Surat Gratis' }}
+      secondaryCta={{ to: '/surat/', label: 'Nomor Otomatis' }}
+    />
+  );
+}
+
+export function SeoSuratMasihWajibPage() {
+  return (
+    <SeoPillarArticle
+      path="/surat-pengantar-rt-masih-wajib"
+      topic="Kapan surat pengantar RT/RW masih diperlukan"
+      audience="Warga dan pengurus RT/RW"
+      primaryCta={{ to: '/contoh-surat-pengantar-rt/', label: 'Lihat Contoh Surat' }}
+      secondaryCta={{ to: '/surat/', label: 'Ajukan dari HP' }}
+    />
+  );
+}
+
+export function SeoAdministrasiRtPage() {
+  return (
+    <SeoPillarArticle
+      path="/administrasi-rt"
+      topic="Buku administrasi RT, pembagian tugas, dan contohnya"
+      audience="Ketua, sekretaris, dan bendahara RT"
+      primaryCta={{ unduh: '/unduhan/buku-administrasi-rt.xlsx', label: 'Unduh Buku Gratis' }}
+      secondaryCta={{ to: '/surat/', label: 'Aplikasi Surat RT' }}
+    />
+  );
+}
+
 export function SeoManajemenMasjidPage() {
   return (
     <SeoPillarArticle

@@ -17,7 +17,7 @@ export default function FiturBelumAktif({ tab, onTutup }) {
             </li>
           ))}
         </ul>
-        <p style={{ margin: '0 0 16px', padding: '10px 12px', borderRadius: 14, background: '#fefce8', fontSize: 13.5, lineHeight: 1.5, color: '#713f12' }}>Belum aktif di komunitas Anda. Silakan hubungi admin.</p>
+        <p style={{ margin: '0 0 16px', padding: '10px 12px', borderRadius: 14, background: '#fefce8', fontSize: 13.5, lineHeight: 1.5, color: '#713f12' }}>{tab.belumAktif.pesan || 'Belum aktif di komunitas Anda. Silakan hubungi admin.'}</p>
         <button type="button" className="btn-primary btn-block" onClick={onTutup}>Mengerti</button>
       </div>
     </div>,

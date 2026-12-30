@@ -129,6 +129,8 @@ const LELANG_TAB = { id: 'lelang', icon: ICONS.lelang, label: 'Lelang', path: '/
 const KURBAN_TAB = { id: 'kurban', icon: ICONS.kurban, label: 'Kurban', path: '/kurban' };
 // Di RT/RW langsung tampil untuk admin; yang lain sesudah diatur (SQL 58, lihat tampilDataWarga).
 const DATA_WARGA_TAB = { id: 'data_warga', icon: ICONS.dataWarga, label: 'Data Warga', path: '/data-warga' };
+// Menu fitur Surat Warga.
+const SURAT_TAB = { id: 'surat', icon: ICONS.syarat, label: 'Surat', path: '/surat' };
 
 const ADMIN_TABS = [
   { id: 'home', icon: ICONS.home, label: 'Home', path: '/home' },
@@ -140,6 +142,7 @@ const ADMIN_TABS = [
   { id: 'arisan', icon: ICONS.arisan, label: 'Arisan', path: '/arisan' },
   { id: 'warga', icon: ICONS.warga, label: 'Warga', path: '/warga' },
   DATA_WARGA_TAB,
+  SURAT_TAB,
   { id: 'tamu', icon: ICONS.tamu, label: 'Tamu', path: '/tamu' },
   { id: 'tunggakan', icon: ICONS.tunggakan, label: 'Tunggakan', path: '/tunggakan' },
   { id: 'broadcast', icon: ICONS.broadcast, label: 'Broadcast', path: '/broadcast' },
@@ -174,6 +177,7 @@ const BENDAHARA_TABS = [
   LELANG_TAB,
   KURBAN_TAB,
   DATA_WARGA_TAB,
+  SURAT_TAB,
   { id: 'backup', icon: ICONS.backup, label: 'Backup', path: '/backup' },
   { id: 'shu', icon: ICONS.shu, label: 'Bagi Hasil', path: '/shu' },
   { id: 'tunggakan', icon: ICONS.tunggakan, label: 'Tunggakan', path: '/tunggakan' },
@@ -207,6 +211,7 @@ const KOORDINATOR_TABS = [
   LELANG_TAB,
   KURBAN_TAB,
   DATA_WARGA_TAB,
+  SURAT_TAB,
   { id: 'donasi_warga', icon: ICONS.donasi, label: 'Donasi', path: '/donasi-warga' },
   { id: 'inventaris', icon: ICONS.inventaris, label: 'Inventaris', path: '/inventaris' },
   { id: 'nomor_penting', icon: ICONS.nomorPenting, label: 'No Penting', path: '/nomor-penting' },
@@ -236,6 +241,7 @@ const WARGA_TABS = [
   LELANG_TAB,
   KURBAN_TAB,
   DATA_WARGA_TAB,
+  SURAT_TAB,
   { id: 'donasi_warga', icon: ICONS.donasi, label: 'Donasi', path: '/donasi-warga' },
   { id: 'direktori', icon: ICONS.warga, label: 'Warga', path: '/direktori' },
   { id: 'tamu', icon: ICONS.tamu, label: 'Tamu', path: '/tamu' },
@@ -260,6 +266,7 @@ const PENABUNG_TABS = [
   LELANG_TAB,
   KURBAN_TAB,
   DATA_WARGA_TAB,
+  SURAT_TAB,
   { id: 'donasi_warga', icon: ICONS.donasi, label: 'Donasi', path: '/donasi-warga' },
   { id: 'inventaris', icon: ICONS.inventaris, label: 'Inventaris', path: '/inventaris' },
   { id: 'direktori', icon: ICONS.warga, label: 'Warga', path: '/direktori' },
@@ -488,6 +495,31 @@ export default function AppLayout() {
     document.addEventListener('visibilitychange', muat);
     return () => document.removeEventListener('visibilitychange', muat);
   }, [pantauTamu, activeCommunityId, akunTamu]);
+  // Lencana angka Surat Warga.
+  const [suratLencana, setSuratLencana] = useState(null);
+  const pantauSurat = settings?.surat_aktif != null && settings?.tenant_id === activeCommunityId;
+  useEffect(() => {
+    if (!pantauSurat) return undefined;
+    let batal = false, terakhir = 0;
+    const muat = async paksa => {
+      if (document.visibilityState !== 'visible' || (!paksa && Date.now() - terakhir < 60000)) return;
+      terakhir = Date.now();
+      const [{ lencanaSurat }, { hitungLencana }] = await Promise.all([import('../../lib/surat/suratRpc'), import('../../lib/surat/lencana')]);
+      const h = await lencanaSurat(activeCommunityId);
+      if (!batal) setSuratLencana(h.ok ? { ...hitungLencana(activeCommunityId, h), kunci: `${activeCommunityId}|${akunTamu}` } : null);
+    };
+    const diam = () => muat(false), segar = () => muat(true);
+    segar();
+    document.addEventListener('visibilitychange', diam);
+    window.addEventListener('dw-surat-lencana', segar);
+    return () => { batal = true; document.removeEventListener('visibilitychange', diam); window.removeEventListener('dw-surat-lencana', segar); };
+  }, [pantauSurat, activeCommunityId, akunTamu]);
+  const hitungSurat = mode => {
+    if (!pantauSurat || suratLencana?.kunci !== `${activeCommunityId}|${akunTamu}`) return 0;
+    if (mode === 'admin') return suratLencana.periksa;
+    return suratLencana.saya + (isAdmin ? 0 : suratLencana.periksa); // sekretaris surat bukan admin
+  };
+
   const tamuPerluDicek = pantauTamu ? (tamuDaftar || []).filter(t => t.hak !== 'tuan' && perluDicek(t, tamuHariIni)).length : 0;
 
   const sebutan = settings?.sebutan_anggota || 'Warga';
@@ -713,6 +745,7 @@ export default function AppLayout() {
     if (tabId === 'transaksi' && effectiveMode === 'koordinator' && unreadRejectedDawisCollections > 0) return unreadRejectedDawisCollections;
     if (tabId === 'transaksi' && (effectiveMode === 'warga' || effectiveMode === 'penabung') && unreadReports > 0) return unreadReports;
     if (tabId === 'tamu') return effectiveMode === 'admin' || effectiveMode === 'koordinator' ? tamuPerluDicek : 0;
+    if (tabId === 'surat') return hitungSurat(effectiveMode);
     if (tabId === 'arisan' && pendingInvites > 0) return pendingInvites;
     if (tabId === 'warga' && effectiveMode === 'admin' && (pendingWarga + pendingPenabung) > 0) return pendingWarga + pendingPenabung;
     if (tabId === 'kata_warga' && (unreadKataWarga + unreadKataSaya) > 0) return unreadKataWarga + unreadKataSaya;
@@ -725,7 +758,7 @@ export default function AppLayout() {
   const modeTaskCount = (m) => {
     if (!m || m.id === effectiveMode) return 0;
     return (m.tabs || [])
-      .filter(t => t.id !== 'arisan' && t.id !== 'kata_warga')
+      .filter(t => t.id !== 'arisan' && t.id !== 'kata_warga' && (t.id !== 'surat' || m.id === 'admin'))
       .reduce((sum, t) => sum + setBadge(t.id, m.id), 0);
   };
   const adminModeObj = availableModes.find(m => m.id === 'admin');
@@ -1044,6 +1077,7 @@ export default function AppLayout() {
               isBendahara: effectiveMode === 'bendahara',
               isWarga: effectiveMode === 'warga',
               isPenabung: effectiveMode === 'penabung',
+              jumlahSurat: hitungSurat(effectiveMode),
               isExternalPenabung,
               pushStatus,
               pushBusy,
@@ -1076,6 +1110,9 @@ export default function AppLayout() {
           const naik = rawMoreTabs.filter(t => t === TERMS_TAB || t === TUTORIAL_TAB);
           const otherMoreTabs = rawMoreTabs.filter(t => !naik.includes(t));
           const moreTabs = [...otherMoreTabs.slice(0, 3), ...naik, ...otherMoreTabs.slice(3)];
+          // Baru Surat yang memakai angka di sini.
+          const angkaSurat = moreTabs.some(t => t.id === 'surat') ? setBadge('surat') : 0;
+          const gayaAngka = { position: 'absolute', top: -4, right: -8, background: '#dc2626', color: '#fff', fontSize: 10, fontWeight: 800, borderRadius: 10, padding: '1px 5px', lineHeight: 1.3 };
           const inMore = moreTabs.some(t => currentPath === t.path);
           return (
             <>
@@ -1106,7 +1143,7 @@ export default function AppLayout() {
               {moreTabs.length > 0 && (
                 <div style={{ position: 'relative', flex: 1 }}>
                   <button className={`nav-tab${inMore ? ' active' : ''}`} style={{ width: '100%' }} onClick={() => setShowMore(p => !p)}>
-                    <span style={{ fontSize: 17 }}>...</span>
+                    <span style={{ fontSize: 17, position: 'relative' }}>...{angkaSurat > 0 && <span style={gayaAngka}>{angkaSurat}</span>}</span>
                     {inMore ? moreTabs.find(t => currentPath === t.path)?.label || 'Lainnya' : 'Lainnya'}
                   </button>
                   {showMore && (
@@ -1164,8 +1201,9 @@ export default function AppLayout() {
                                 border: 'none',
                                 boxShadow: 'none',
                                 borderRadius: 16,
-                                marginBottom: 2
-                              }}>{t.icon}</div>
+                                marginBottom: 2,
+                                position: 'relative'
+                              }}>{t.icon}{t.id === 'surat' && angkaSurat > 0 && <span style={gayaAngka}>{angkaSurat}</span>}</div>
                             <span style={{ textAlign: 'center', lineHeight: 1.2 }}>{t.label}</span>
                             {t.belumAktif && <span style={{ marginTop: -4, fontSize: 10, fontWeight: 700, color: '#64748b', lineHeight: 1.1 }}>Belum aktif</span>}
                             {isDisabled && <span style={{ fontSize: 8, fontWeight: 900, color: '#94a3b8', lineHeight: 1 }}>DESAIN</span>}

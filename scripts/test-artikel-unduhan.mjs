@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { SEO_PAGES, buildArticleGraph, gambarArtikel, getSeoPage } from '../src/seo/seoCatalog.js';
 import { ARTIKEL_UNDUHAN } from '../src/seo/artikelUnduhan.js';
+import { ARTIKEL_SURAT } from '../src/seo/artikelSurat.js';
 import { HALAMAN_LAMA, ambilIsiHalamanLama } from './isi-halaman-lama.mjs';
 
 const app = readFileSync('src/App.jsx', 'utf8');
@@ -25,7 +26,8 @@ for (const p of SEO_PAGES) {
     assert.ok(g.alt && g.keterangan && g.lebar && g.tinggi, g.path);
   }
   if (p.type !== 'article') continue;
-  assert.ok(app.includes(`path="${p.path}"`), `rute ${p.path}`);
+  // /surat dipakai bersama menu Surat: pengunjung yang belum login mendapat artikelnya lewat `publik`.
+  assert.ok(app.includes(`path="${p.path}"`) || app.includes(`'${p.path}': <Seo`), `rute ${p.path}`);
   // Setiap artikel berasal dari katalog (SeoPillarPages) atau terdaftar sebagai halaman lama.
   assert.ok(pilar.includes(`path="${p.path}"`) !== (p.path in HALAMAN_LAMA), `sumber isi ${p.path}`);
 }
@@ -125,6 +127,13 @@ const kluster = ['/aplikasi-pendataan-warga-gratis', '/aplikasi-data-warga-rt-di
 assert.deepEqual(kluster.map(p => /gratis/i.test(p.title) && /aplikasi data warga rt gratis/i.test(p.title)), [true, false, false]);
 assert.deepEqual(kluster.map(p => Boolean(p.unduhan)), [false, false, true]);
 for (const p of kluster) assert.ok(p.title.length <= 60 && p.description.length <= 160, `${p.path} ${p.title.length}/${p.description.length}`);
+// Klaster surat: judul pas di hasil pencarian, contoh nomor mengikuti bulan romawi, dan jumlah template cocok dengan aplikasi.
+assert.equal(ARTIKEL_SURAT.length, 7);
+for (const p of ARTIKEL_SURAT) assert.ok(p.title.length <= 60 && p.description.length <= 160, `${p.path} ${p.title.length}/${p.description.length}`);
+assert.equal(getSeoPage('/surat').sections.find(s => s.tabel).tabel.rows.length, (readFileSync('src/lib/surat/siapPakai.js', 'utf8').match(/\basal: '/g) || []).length);
+assert.equal(new Set(ARTIKEL_SURAT.map(p => p.title)).size, 7);
+getSeoPage('/contoh-nomor-surat-rt').sections.filter(s => s.tabel)[1].tabel.rows.forEach(([, kode, nomor], i) => assert.match(nomor, new RegExp(`^00${i + 1}/${kode}/RT\\.05-RW\\.02/(I|II)/2027$`)));
+assert.match(app, /'\/surat': <SeoSuratPage \/>/);
 assert.ok(pkk.sections.some(s => s.tautan?.[1] === '/aplikasi-kocok-arisan-online'));
 
 console.log(`OK: ${ARTIKEL_UNDUHAN.length} artikel baru, ${berkas} tautan unduhan, ${isi.size} halaman lama terbaca penuh`);

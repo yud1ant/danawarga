@@ -23,6 +23,7 @@ const LelangPage = lazy(() => import('./pages/LelangPage'));
 const KurbanPublikPage = lazy(() => import('./pages/KurbanPublikPage'));
 const KurbanPage = lazy(() => import('./pages/KurbanPage'));
 const DataWargaPage = lazy(() => import('./pages/DataWargaPage'));
+const SuratPage = lazy(() => import('./pages/SuratPage'));
 const TamuIsiPage = lazy(() => import('./pages/TamuIsiPage'));
 const SeoArticlePage = lazy(() => import('./pages/SeoArticlePage'));
 const SeoRtPintarPage = lazy(() => import('./pages/SeoRtPintarPage'));
@@ -51,6 +52,13 @@ const SeoIuranLingkunganPage = lazy(() => import('./pages/SeoKeywordArticlePages
 const SeoManajemenIuranPage = lazy(() => import('./pages/SeoKeywordArticlePages').then(m => ({ default: m.SeoManajemenIuranPage })));
 const SeoDataWargaPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoDataWargaPage })));
 const SeoDataWargaExcelPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoDataWargaExcelPage })));
+const SeoSuratPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoSuratPage })));
+const SeoSuratPengantarPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoSuratPengantarPage })));
+const SeoSuratDomisiliPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoSuratDomisiliPage })));
+const SeoSuratIzinKerjaPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoSuratIzinKerjaPage })));
+const SeoNomorSuratPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoNomorSuratPage })));
+const SeoSuratMasihWajibPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoSuratMasihWajibPage })));
+const SeoAdministrasiRtPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoAdministrasiRtPage })));
 const SeoSistemInformasiRtPage = lazy(() => import('./pages/SeoKeywordArticlePages').then(m => ({ default: m.SeoSistemInformasiRtPage })));
 const SeoIuranBulananPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoIuranBulananPage })));
 const SeoDownloadAplikasiRtPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoDownloadAplikasiRtPage })));
@@ -136,13 +144,14 @@ const SuperAdminLanding = lazy(() => import('./pages/superadmin/SuperAdminLandin
 
 // ── Protected Route ────────────────────────────────────────────
 // `publik`: halaman pengganti untuk pengunjung yang belum login, per alamat.
+// Alamat dari notifikasi memakai ?buka=1 supaya pemiliknya diarahkan login, bukan ke halaman publik.
 function ProtectedRoute({ children, publik }) {
   const isLoggedIn = useAuthStore(s => s.isLoggedIn);
   const location = useLocation();
   // Tujuan hanya diingat bila halaman DIBUKA saat belum login, bukan saat pengguna menekan Keluar.
   const [dibukaSaatLogin] = React.useState(isLoggedIn);
   if (!isLoggedIn) {
-    const umum = !dibukaSaatLogin && publik?.[location.pathname.replace(/\/+$/, '')];
+    const umum = !dibukaSaatLogin && !new URLSearchParams(location.search).has('buka') && publik?.[location.pathname.replace(/\/+$/, '')];
     if (umum) return umum;
     const tujuan = dibukaSaatLogin ? '' : tujuanDariLokasi(location);
     return <Navigate to="/login" replace state={stateTujuan(tujuan)} />;
@@ -330,6 +339,12 @@ export default function App() {
         <Route path="/kebijakan-privasi" element={<KebijakanPrivasiPage />} />
         <Route path="/panduan" element={<PanduanPage />} />
         <Route path="/panduan/data-warga-rt-excel" element={<SeoDataWargaExcelPage />} />
+        <Route path="/contoh-surat-pengantar-rt" element={<SeoSuratPengantarPage />} />
+        <Route path="/contoh-surat-keterangan-domisili-rt" element={<SeoSuratDomisiliPage />} />
+        <Route path="/contoh-surat-keterangan-rt-tidak-masuk-kerja" element={<SeoSuratIzinKerjaPage />} />
+        <Route path="/contoh-nomor-surat-rt" element={<SeoNomorSuratPage />} />
+        <Route path="/surat-pengantar-rt-masih-wajib" element={<SeoSuratMasihWajibPage />} />
+        <Route path="/administrasi-rt" element={<SeoAdministrasiRtPage />} />
         <Route path="/panduan/arisan-pkk" element={<SeoArisanPkkPage />} />
         <Route path="/panduan/ipl-perumahan" element={<SeoPanduanIplPage />} />
         <Route path="/cara-pindah-catatan-manual-ke-digital" element={<SeoPindahDigitalPage />} />
@@ -370,7 +385,7 @@ export default function App() {
         <Route path="/hub" element={<ProtectedRoute><HubPage /></ProtectedRoute>} />
 
         {/* Protected — pakai AppLayout */}
-        <Route path="/" element={<ProtectedRoute publik={{ '/syarat-ketentuan': <SyaratKetentuanPage publik /> }}><GerbangKomunitas><AppLayout /></GerbangKomunitas></ProtectedRoute>}>
+        <Route path="/" element={<ProtectedRoute publik={{ '/syarat-ketentuan': <SyaratKetentuanPage publik />, '/surat': <SeoSuratPage /> }}><GerbangKomunitas><AppLayout /></GerbangKomunitas></ProtectedRoute>}>
           <Route path="home" element={<HomePage />} />
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="transaksi" element={<TransaksiPage />} />
@@ -385,6 +400,8 @@ export default function App() {
           <Route path="lelang" element={<LelangPage />} />
           <Route path="kurban" element={<KurbanPage />} />
           <Route path="data-warga" element={<DataWargaPage />} />
+          {/* Fitur Surat Warga. */}
+          <Route path="surat" element={<SuratPage />} />
           <Route path="backup" element={<BackupPage />} />
           <Route path="shu" element={<SHUPage />} />
           <Route path="laporan-rt" element={<LaporanRTPage />} />

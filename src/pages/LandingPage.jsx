@@ -26,6 +26,17 @@ const FITUR_BARU = [
     ajak: 'Lihat aplikasi data warga RT gratis',
   },
   {
+    untuk: 'Untuk RT/RW',
+    judul: 'Surat RT',
+    isi: 'Warga mengajukan surat dari HP. Pengurus memeriksa, menyetujui, lalu mencetak.',
+    poin: ['Sembilan template siap pakai dan bisa diubah', 'Nomor dan buku surat keluar terisi otomatis', 'Warga tahu kapan suratnya bisa diambil'],
+    gambar: '/panduan-gambar/ajukan-surat-rt-dari-hp.webp',
+    alt: 'Menu Surat di DANAWARGA berisi status permohonan dan pilihan jenis surat RT',
+    tinggi: 1065,
+    href: '/surat/',
+    ajak: 'Lihat aplikasi surat RT',
+  },
+  {
     untuk: 'Untuk masjid dan mushola',
     judul: 'Kas, Infaq, Kurban, dan Lelang Amal',
     isi: 'Jamaah melihat laporan, sisa slot kurban, dan kebutuhan masjid cukup lewat link di WhatsApp.',
@@ -38,7 +49,7 @@ const FITUR_BARU = [
   },
 ];
 
-const HERO_FITUR = ['Iuran', 'Kas', 'Cash/QRIS/transfer', 'Tunggakan', 'Arisan', 'Simpan pinjam', 'Keuangan pribadi', 'Data warga', 'Infaq masjid', 'Patungan kurban', 'Buku tamu', 'Inventaris', 'Laporan PDF', 'Android & iPhone'];
+const HERO_FITUR = ['Iuran', 'Kas', 'Cash/QRIS/transfer', 'Tunggakan', 'Arisan', 'Simpan pinjam', 'Keuangan pribadi', 'Data warga', 'Surat RT', 'Infaq masjid', 'Patungan kurban', 'Buku tamu', 'Inventaris', 'Laporan PDF', 'Android & iPhone'];
 
 function IconWrap({ children, size = 28, tone = 'red' }) {
   const background = tone === 'blue' ? '#eff6ff' : '#fef2f2';

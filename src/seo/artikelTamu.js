@@ -166,6 +166,8 @@ Plat kendaraan: [boleh kosong]`,
       isi: 'Masuk dengan akun demo untuk melihat DANAWARGA lebih dulu. Setelah komunitas Anda terdaftar, admin bisa menyalakan fitur Tamu menginap kapan saja.',
     },
     related: [
+      '/administrasi-rt',
+      '/surat',
       '/aplikasi-data-warga-rt-digital',
       '/kebijakan-privasi',
       '/aplikasi-kas-rt-tanpa-warga-pakai-aplikasi',

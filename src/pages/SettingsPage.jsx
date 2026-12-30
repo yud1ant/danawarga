@@ -710,6 +710,9 @@ function SettingsForm() {
             {f.gunakan_koordinator && (
               <SettingsMenuRow icon="📍" tint="green" title={f.sebutan_koordinator || 'Koordinator'} desc="Petugas pengumpul iuran" status={`${koord.length}`} onClick={() => openSection('koordinator')} />
             )}
+            {(settings?.surat_aktif != null || settings?.jenis_komunitas === 'RT/RW') && (
+              <SettingsMenuRow icon="✉️" tint="green" title="Surat Warga" desc="Kop, jenis surat, dan permohonan warga" status={settings?.surat_aktif === true ? 'Aktif' : settings?.surat_aktif === false ? 'Ditutup' : 'Belum diatur'} onClick={() => navigate('/surat')} />
+            )}
           </SettingsMenuGroup>
 
           <SettingsMenuGroup title={f.sebutan_anggota || 'Anggota'}>

@@ -226,7 +226,7 @@
   </url>
   <url>
     <loc>https://danawarga.id/aplikasi-rt-online-gratis/</loc>
-    <lastmod>2026-12-23</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
@@ -513,6 +513,75 @@
     </image:image>
     <image:image>
       <image:loc>https://danawarga.id/panduan-gambar/lengkapi-data-keluarga-di-home.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://danawarga.id/surat/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://danawarga.id/panduan-gambar/ajukan-surat-rt-dari-hp.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://danawarga.id/panduan-gambar/permohonan-surat-rt-masuk.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://danawarga.id/panduan-gambar/buku-surat-keluar-rt-aplikasi.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://danawarga.id/panduan-gambar/surat-rt-siap-diambil.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://danawarga.id/contoh-surat-pengantar-rt/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://danawarga.id/panduan-gambar/contoh-surat-pengantar-rt.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://danawarga.id/contoh-surat-keterangan-domisili-rt/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://danawarga.id/panduan-gambar/contoh-surat-keterangan-domisili-rt.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://danawarga.id/contoh-surat-keterangan-rt-tidak-masuk-kerja/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://danawarga.id/panduan-gambar/contoh-surat-rt-tidak-masuk-kerja.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://danawarga.id/contoh-nomor-surat-rt/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://danawarga.id/panduan-gambar/buku-surat-keluar-rt-excel.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://danawarga.id/surat-pengantar-rt-masih-wajib/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://danawarga.id/administrasi-rt/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://danawarga.id/panduan-gambar/buku-administrasi-rt-excel.webp</image:loc>
     </image:image>
   </url>
   <url>

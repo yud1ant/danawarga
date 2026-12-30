@@ -4,8 +4,8 @@ import { isIuranAktif, isKasSaja, hiddenTabIds, KAS_SAJA_SETTINGS } from '../src
 
 let passed = 0;
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); passed++; };
-// Menu 'tamu' (SQL 50), 'data_warga' (SQL 58), dan 'rencana' serta 'lelang' dan 'kurban' (khusus masjid) tersembunyi secara bawaan, diuji di tes masing-masing.
-const ids = s => [...hiddenTabIds(s)].filter(id => !['tamu', 'rencana', 'lelang', 'kurban', 'data_warga'].includes(id)).sort();
+// Menu 'tamu' (SQL 50), 'data_warga' (SQL 58), 'surat' (SQL 65), dan 'rencana' serta 'lelang' dan 'kurban' (khusus masjid) tersembunyi secara bawaan, diuji di tes masing-masing.
+const ids = s => [...hiddenTabIds(s)].filter(id => !['tamu', 'rencana', 'lelang', 'kurban', 'data_warga', 'surat'].includes(id)).sort();
 
 eq(isIuranAktif({}), true, 'komunitas lama (kolom kosong) = iuran aktif');
 eq(isIuranAktif(null), true, 'settings belum terbaca = iuran aktif');

@@ -143,6 +143,8 @@ export const ARTIKEL_DATA_WARGA = [
       isi: 'Masuk dengan akun demo, pilih RT 05 Griya Melati, lalu buka menu Warga dan Data Warga. Semua nama dan nomornya karangan.',
     },
     related: [
+      '/administrasi-rt',
+      '/surat',
       '/aplikasi-pendataan-warga-gratis',
       '/panduan/data-warga-rt-excel',
       '/aplikasi-lapor-tamu-rt',
@@ -282,6 +284,7 @@ export const ARTIKEL_DATA_WARGA = [
       [
         'Apa saja buku yang harus ada di RT?',
         'Aturannya bisa berbeda di setiap daerah, jadi tanyakan ke kelurahan atau desa. Yang umum dipakai adalah buku data warga, buku kas, buku tamu, buku inventaris, buku surat pengantar, dan buku notulen rapat.',
+        { path: '/administrasi-rt', label: 'Buku administrasi RT dan pembagian tugasnya' },
       ],
       [
         'Apakah berkas ini bisa dibuka di Google Sheets atau HP?',
@@ -300,6 +303,8 @@ export const ARTIKEL_DATA_WARGA = [
       isi: 'Di DANAWARGA, warga bisa mengisi data keluarganya sendiri dari HP dan rekapnya terhitung otomatis. Coba dulu dengan akun demo.',
     },
     related: [
+      '/administrasi-rt',
+      '/surat',
       '/aplikasi-pendataan-warga-gratis',
       '/aplikasi-data-warga-rt-digital',
       '/buku-kas-rt-excel',

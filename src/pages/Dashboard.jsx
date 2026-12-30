@@ -5,7 +5,6 @@ import { useShallow } from 'zustand/react/shallow';
 import { fmt, fmtNum, todayStr } from '../utils';
 import { getTalanganOutstanding } from '../lib/withdrawalLiquidity';
 import { getRingkasanTunggakan } from '../lib/tunggakanPinjaman';
-import SapaWargaCard from '../components/SapaWargaCard';
 import TombolDataWarga from '../components/datawarga/TombolDataWarga';
 import KembaliTutup from '../components/KembaliTutup';
 import KasTunaiKartu from '../components/kas/KasTunaiKartu';
@@ -419,7 +418,6 @@ export default function Dashboard() {
             {funds.length === 0 && <div className="empty">Belum ada dana terdaftar</div>}
           </div>
 
-          {canSeeCommunityStats && <SapaWargaCard style={{ marginTop: 18 }} />}
           {isAdmin && <TombolDataWarga />}
 
           {canSeeCommunityStats && (

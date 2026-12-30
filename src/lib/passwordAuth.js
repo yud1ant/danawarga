@@ -98,6 +98,10 @@ export const komunitasDitutup = (ids) => callRpc('dw_komunitas_ditutup', { p_ids
 export const superadminPendaftaran = (token, dibuka = null, pesan = null) =>
   callRpc('dw_superadmin_pendaftaran', { p_token: token, p_dibuka: dibuka, p_pesan: pesan });
 
+// AI Pembaca Surat (SQL 66). data kosong = hanya melihat; kunci API tidak pernah dikirim balik.
+export const superadminAiSurat = (token, data = null) =>
+  callRpc('dw_superadmin_ai_surat', { p_token: token, p_data: data });
+
 // ── Info platform (saklar pengingat + pengumuman global), lihat file SQL 14 ──
 export const platformInfo = () => callRpc('dw_platform_info', {});
 

@@ -88,8 +88,15 @@ const KELOMPOK = [
   },
   {
     id: 'administrasi',
-    judul: 'Data dan Administrasi Warga',
+    judul: 'Data, Surat, dan Administrasi Warga',
     isi: [
+      '/administrasi-rt',
+      '/surat',
+      '/contoh-surat-pengantar-rt',
+      '/contoh-surat-keterangan-domisili-rt',
+      '/contoh-surat-keterangan-rt-tidak-masuk-kerja',
+      '/contoh-nomor-surat-rt',
+      '/surat-pengantar-rt-masih-wajib',
       '/aplikasi-pendataan-warga-gratis',
       '/aplikasi-data-warga-rt-digital',
       '/panduan/data-warga-rt-excel',

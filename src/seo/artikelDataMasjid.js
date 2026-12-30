@@ -191,7 +191,7 @@ Pengurus RT [05]`,
       judul: 'Mau Melihat Data Warga yang Sudah Terisi?',
       isi: 'Masuk dengan akun demo, pilih RT 05 Griya Melati, lalu buka Data Warga dari Dashboard. Semua isinya karangan.',
     },
-    related: ['/panduan/data-warga-rt-excel', '/aplikasi-data-warga-rt-digital', '/aplikasi-lapor-tamu-rt', '/sistem-informasi-manajemen-rt', '/kebijakan-privasi', '/aplikasi-kas-rt-tanpa-warga-pakai-aplikasi', '/aplikasi-iuran-bulanan-warga'],
+    related: ['/administrasi-rt', '/surat', '/panduan/data-warga-rt-excel', '/aplikasi-data-warga-rt-digital', '/aplikasi-lapor-tamu-rt', '/sistem-informasi-manajemen-rt', '/kebijakan-privasi', '/aplikasi-kas-rt-tanpa-warga-pakai-aplikasi', '/aplikasi-iuran-bulanan-warga'],
   },
   {
     path: '/aplikasi-manajemen-masjid-gratis',

@@ -341,6 +341,8 @@ Pengurus RT [05]`,
       isi: 'Masuk dengan akun demo untuk melihat laporan kas yang bisa dibagikan ke warga sebelum musyawarah iuran.',
     },
     related: [
+      '/administrasi-rt',
+      '/surat',
       '/iuran-rt-wajib-atau-pungli',
       '/contoh-kartu-iuran-rt',
       '/contoh-pesan-tagih-iuran-rt-wa',

@@ -2,6 +2,7 @@ import { CONTACT_EMAIL } from '../lib/kontak.js';
 import { ARTIKEL_TAMU } from './artikelTamu.js';
 import { ARTIKEL_DATA_MASJID } from './artikelDataMasjid.js';
 import { ARTIKEL_DATA_WARGA } from './artikelDataWarga.js';
+import { ARTIKEL_SURAT } from './artikelSurat.js';
 import { ARTIKEL_VERIFIKASI } from './artikelVerifikasi.js';
 import { ARTIKEL_IPL } from './artikelIpl.js';
 import { ARTIKEL_ARISAN_PKK } from './artikelArisanPkk.js';
@@ -1896,6 +1897,8 @@ export const SEO_PAGES = [
       isi: 'Masuk dengan akun demo, lalu buka menu Inventaris untuk melihat tampilannya. Bisa dicoba dari HP Android, iPhone, maupun laptop.',
     },
     related: [
+      '/administrasi-rt',
+      '/surat',
       '/contoh-berita-acara-serah-terima-bendahara-rt',
       '/aplikasi-bendahara-rt-rw-terlengkap',
       '/contoh-laporan-kas-rt-bulanan',
@@ -2485,6 +2488,8 @@ Terima kasih.
       isi: 'Coba dulu dengan akun demo. Datanya hanya contoh, jadi bebas dipakai belajar mencatat iuran dan pengeluaran.',
     },
     related: [
+      '/administrasi-rt',
+      '/surat',
       '/cara-mencocokkan-kas-tunai-dan-bank',
       '/mengelola-simpan-pinjam-warga-rt',
       '/contoh-kartu-iuran-rt',
@@ -3606,7 +3611,7 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
     description:
       'Aplikasi RT online gratis berbasis web/PWA untuk Android, iPhone & laptop. Kelola data warga, iuran, kas tanpa batas, laporan PDF TTD QR, notifikasi push, dan pengumuman Rp 0.',
     datePublished: DEFAULT_DATE_MODIFIED,
-    dateModified: DEFAULT_DATE_MODIFIED,
+    dateModified: '2026-12-30',
     changefreq: 'weekly',
     priority: '0.9',
     eyebrow: 'Aplikasi RT Online Berbasis Web (PWA)',
@@ -3628,7 +3633,7 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
         heading: 'Akses Mudah dari HP & Laptop (Tanpa Biaya Langganan)',
         paragraphs: [
           'Berbeda dari aplikasi RT online berbayar atau freemium yang membatasi jumlah KK dan mengunci laporan PDF di paket premium, DANAWARGA berjalan sebagai aplikasi web/PWA gratis di danawarga.id. Pengurus dan warga cukup masuk dari browser Chrome/Safari lalu memasang ikonnya ke layar utama HP.',
-          'Catatan jujur: saat ini DANAWARGA berfokus pada pengelolaan keuangan, iuran, data warga, komunikasi, dan arsip RT/RW (belum menyediakan modul scan KTP/surat pengantar kelurahan otomatis).',
+          'Catatan jujur: saat ini DANAWARGA berfokus pada pengelolaan keuangan, iuran, data warga, surat RT, komunikasi, dan arsip RT/RW. Belum ada pemindai KTP dan belum terhubung ke sistem kelurahan.',
         ],
       },
     ],
@@ -4492,6 +4497,8 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
     tldr:
       'DANAWARGA dapat dipakai sebagai sistem informasi manajemen RT bertahap: mulai dari data warga, iuran bulanan, dan kas RT, lalu aktifkan simpan pinjam, arisan, polling, dan arsip digital saat dibutuhkan.',
     related: [
+      '/administrasi-rt',
+      '/surat',
       '/aplikasi-pendataan-warga-gratis',
       '/aplikasi-lapor-tamu-rt',
       '/pencatatan-inventaris-barang-rt',
@@ -4991,6 +4998,7 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
   ...ARTIKEL_VERIFIKASI,
   ...ARTIKEL_DATA_MASJID,
   ...ARTIKEL_DATA_WARGA,
+  ...ARTIKEL_SURAT,
   ...ARTIKEL_TUTORIAL,
   ...ARTIKEL_IPL,
   ...ARTIKEL_ARISAN_PKK,

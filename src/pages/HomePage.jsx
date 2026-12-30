@@ -253,7 +253,7 @@ export default function HomePage() {
   const showLegacyPengumuman = settings?.show_legacy_home_pengumuman === true;
   const namaKomunitas = settings?.nama_komunitas || BRAND_NAME;
   const roles = user?.roles || [];
-  const outletMode = useOutletContext()?.effectiveMode;
+  const { effectiveMode: outletMode, jumlahSurat } = useOutletContext() || {};
   const isAdminMode = useAdminMode(roles);
   // Ikut mode aktif: pengurus yang juga warga (SQL 31) dapat tombol bayar saat di mode warga.
   const kasSaja = isKasSaja(settings);
@@ -450,10 +450,12 @@ export default function HomePage() {
         </div>
       )}
 
+      {!modeWarga && outletMode && outletMode !== 'warga' && <JalanPintasHome settings={settings} mode={outletMode} jumlahSurat={jumlahSurat} />}
       {isAdminMode && !modeWarga && perluKota && <Suspense fallback={null}><KartuKota key={activeCommunityId} komunitas={activeCommunityId} /></Suspense>}
       {isAdminMode && !modeWarga && perluRekening && <Suspense fallback={null}><KartuRekening key={activeCommunityId} komunitas={activeCommunityId} /></Suspense>}
       <AjakanPasangIos />
       {isAdminMode && !modeWarga && <KenalanDataWarga />}
+      {!modeWarga && (isAdminMode || outletMode === 'bendahara') && <SapaWargaCard />}
       {!modeWarga && <KartuTutorial />}
 
       {showPaymentQuickAction && (
@@ -538,7 +540,7 @@ export default function HomePage() {
         )}
         {isMasjid(settings) && <><TombolInfaq settings={settings} /><KartuLelang /><KartuKurban /></>}
         {modeWarga && settings?.data_warga_aktif === true && <KartuDataWarga />}
-        <JalanPintasHome settings={settings} />
+        <JalanPintasHome settings={settings} jumlahSurat={jumlahSurat} />
         <KartuTutorial />
         <SapaWargaCard />
 
@@ -587,7 +589,7 @@ export default function HomePage() {
         </>
       )}
 
-      {modeWarga && !showPaymentQuickAction && <>{isMasjid(settings) && <><TombolInfaq settings={settings} /><KartuLelang /><KartuKurban /></>}{settings?.data_warga_aktif === true && <KartuDataWarga />}<JalanPintasHome settings={settings} /><KartuTutorial /></>}
+      {modeWarga && !showPaymentQuickAction && <>{isMasjid(settings) && <><TombolInfaq settings={settings} /><KartuLelang /><KartuKurban /></>}{settings?.data_warga_aktif === true && <KartuDataWarga />}<JalanPintasHome settings={settings} jumlahSurat={jumlahSurat} /><KartuTutorial /></>}
 
       {showPaymentInfo && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', backdropFilter: 'blur(4px)', zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onClick={() => setShowPaymentInfo(false)}>
