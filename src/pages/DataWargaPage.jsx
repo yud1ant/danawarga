@@ -117,10 +117,10 @@ function DaftarKeluarga({ data, belum, komunitas, onBuka, onIsi }) {
   );
 }
 
-// Pertama kali dibuka admin: belum ada isinya, jadi diberi petunjuk dan jalan ke pengaturan.
-const Petunjuk = ({ onAtur }) => (
+// Selama belum menyala, admin melihat petunjuk dan pernyataan menjaga kerahasiaan dulu, baru ke pengaturan.
+const Petunjuk = ({ pernah, setuju, setSetuju, onAtur }) => (
   <section className="dw-panel">
-    <h2 className="dw-sec" style={{ marginTop: 0 }}>Masih kosong, atur dulu sebentar</h2>
+    <h2 className="dw-sec" style={{ marginTop: 0 }}>{pernah ? 'Sedang dimatikan' : 'Masih kosong, atur dulu sebentar'}</h2>
     <p style={{ marginTop: 4 }}>Tempat menyimpan data keluarga untuk administrasi: KK, NIK, anggota keluarga, tanggal lahir, dan kolom lain yang Anda perlukan.</p>
     <ol className="dt-langkah">
       <li><b>Atur datanya.</b> Pilih data yang diperlukan, atau tambah kolom sendiri.</li>
@@ -128,7 +128,8 @@ const Petunjuk = ({ onAtur }) => (
       <li><b>Lihat hasilnya.</b> Ada statistik, pencarian, dan unduhan Excel.</li>
     </ol>
     <p>Warga belum melihat apa pun sampai pengaturannya selesai.</p>
-    <button type="button" className="dw-btn main" style={{ width: '100%', marginTop: 12 }} onClick={onAtur}>Atur sekarang</button>
+    <label className="dt-setuju" style={{ marginTop: 12 }}><input type="checkbox" checked={setuju} onChange={e => setSetuju(e.target.checked)} /><span>Data ini milik warga. Saya menjaga kerahasiaannya dan tidak membagikannya ke grup.</span></label>
+    <button type="button" className="dw-btn main" style={{ width: '100%', marginTop: 12 }} disabled={!setuju} onClick={onAtur}>Atur sekarang</button>
     <p className="dw-info" style={{ marginTop: 10 }}>Nanti bisa diubah lagi lewat Pengaturan, bagian Data Warga.</p>
   </section>
 );
@@ -138,6 +139,8 @@ function KelolaData({ tenant, settings, wargaList, setToast }) {
   const navigate = useNavigate();
   const [d, setD] = useState({ status: 'muat' });
   const [sibuk, setSibuk] = useState(false);
+  const [lanjut, setLanjut] = useState(false); // sudah menekan Atur sekarang
+  const [setuju, setSetuju] = useState(false); // dicentang di halaman petunjuk, dicatat server saat fitur dinyalakan
   const [tab, setTab] = useState('keluarga');
   const [saringan, setSaringan] = useState([]);
   const [form, setForm] = useState(null); // 'pilih' | { id, versi, warga, awal, nama }
@@ -153,11 +156,11 @@ function KelolaData({ tenant, settings, wargaList, setToast }) {
   if (d.status === 'muat') return <Tunggu />;
   if (d.status === 'gagal') return <Gagal pesan={d.pesan} onUlang={() => { setD({ status: 'muat' }); muat(); }} />;
 
-  if (!d.aktif && !params.get('atur')) return <><Kepala judul={labelMasjid('Data Warga', settings)} /><Petunjuk onAtur={() => { setParams({ atur: '1' }); window.scrollTo(0, 0); }} /></>;
+  if (!d.aktif && !(params.get('atur') && lanjut)) return <><Kepala judul={labelMasjid('Data Warga', settings)} /><Petunjuk pernah={d.pernah} setuju={setuju} setSetuju={setSetuju} onAtur={() => { setLanjut(true); setParams({ atur: '1' }); window.scrollTo(0, 0); }} /></>;
   if (params.get('atur')) {
     const simpan = async isi => {
       setSibuk(true);
-      const h = await aturDataWarga(tenant, isi);
+      const h = await aturDataWarga(tenant, d.aktif ? isi : { ...isi, setuju });
       if (h.ok) {
         await Promise.all([muat(), useAppStore.getState().refreshCommunityFromCloud(tenant).catch(() => {})]);
         setToast(!isi.aktif ? 'Data Warga dimatikan. Isinya tetap tersimpan.' : h.dipindah ? `Data Warga siap dipakai. ${h.dipindah} isian lama sudah dipindah.` : d.aktif ? 'Kolom tersimpan' : 'Data Warga siap dipakai', 'success');

@@ -33,7 +33,6 @@ function IsianKolom({ awal, lama, onSimpan, onBatal }) {
 export default function AturKolom({ data, sibuk, onSimpan, onBatal }) {
   const [kolom, setKolom] = useState(() => gabungKolom(data.kolom));
   const [hapus, setHapus] = useState([]);
-  const [setuju, setSetuju] = useState(false);
   const [ubah, setUbah] = useState(''); // id kolom yang sedang diubah, atau 'baru'
   const nyala = data.aktif;
   const ganti = (id, isi) => setKolom(s => s.map(k => (k.id === id ? { ...k, ...isi } : k)));
@@ -48,7 +47,7 @@ export default function AturKolom({ data, sibuk, onSimpan, onBatal }) {
     if (ubah) return alert('Selesaikan dulu kolom yang sedang diisi.');
     if (aktif && !kolom.some(k => k.aktif)) return alert('Pilih minimal satu kolom.');
     if (!aktif && !window.confirm('Matikan Data Warga? Menunya hilang dari semua warga. Data yang sudah diisi tetap tersimpan dan muncul lagi saat dinyalakan.')) return undefined;
-    return onSimpan({ aktif, kolom, hapus, setuju });
+    return onSimpan({ aktif, kolom, hapus });
   };
   const kelompok = (untuk, judul) => {
     const isi = kolom.filter(k => k.untuk === untuk);
@@ -89,10 +88,9 @@ export default function AturKolom({ data, sibuk, onSimpan, onBatal }) {
           ? <IsianKolom awal={KOSONG} onBatal={() => setUbah('')} onSimpan={b => { setKolom(s => [...s, { ...b, id: `x_${idBaru().replace(/-/g, '').slice(0, 16)}`, aktif: true, bawaan: false }]); setUbah(''); }} />
           : <button type="button" className="tm-tambah" style={{ width: '100%' }} onClick={() => setUbah('baru')}>+ Tambah kolom sendiri</button>}
       </section>
-      {!nyala && <label className="dt-setuju"><input type="checkbox" checked={setuju} onChange={e => setSetuju(e.target.checked)} /><span>Data ini milik warga. Saya menjaga kerahasiaannya dan tidak membagikannya ke grup.</span></label>}
       <div className="tm-aksi tm-form" style={{ flexDirection: 'row' }}>
         <button type="button" className="tm-tombol tepi" disabled={sibuk} onClick={onBatal}>Batal</button>
-        <button type="button" className="tm-tombol" disabled={sibuk || (!nyala && !setuju)} onClick={() => simpan(true)}>{sibuk ? 'Menyimpan…' : nyala ? 'Simpan' : 'Mulai pakai'}</button>
+        <button type="button" className="tm-tombol" disabled={sibuk} onClick={() => simpan(true)}>{sibuk ? 'Menyimpan…' : nyala ? 'Simpan' : 'Mulai pakai'}</button>
       </div>
       {nyala && <button type="button" className="dt-tautan buang" disabled={sibuk} onClick={() => simpan(false)}>Matikan Data Warga</button>}
     </>

@@ -3,6 +3,7 @@ import { isMasjid } from '../lib/masjid';
 import KartuKasMasjid from '../components/masjid/KartuKasMasjid';
 import TombolInfaq from '../components/masjid/TombolInfaq';
 import KartuKurban from '../components/masjid/KartuKurban';
+import KenalanDataWarga from '../components/datawarga/KenalanDataWarga';
 import KartuDataWarga from '../components/datawarga/KartuDataWarga';
 import KartuLelang from '../components/masjid/KartuLelang';
 import { Suspense, lazy, useState, useEffect, useMemo } from 'react';
@@ -452,6 +453,7 @@ export default function HomePage() {
       {isAdminMode && !modeWarga && perluKota && <Suspense fallback={null}><KartuKota key={activeCommunityId} komunitas={activeCommunityId} /></Suspense>}
       {isAdminMode && !modeWarga && perluRekening && <Suspense fallback={null}><KartuRekening key={activeCommunityId} komunitas={activeCommunityId} /></Suspense>}
       <AjakanPasangIos />
+      {isAdminMode && !modeWarga && <KenalanDataWarga />}
       {!modeWarga && <KartuTutorial />}
 
       {showPaymentQuickAction && (

@@ -110,8 +110,8 @@ export const ARTIKEL_DATA_MASJID = [
         heading: 'Cara Mendata Warga dengan Aplikasi',
         steps: [
           'Masuk sebagai admin, buka Dashboard, lalu tekan Data Warga.',
-          'Tekan Atur sekarang. Hilangkan centang pada data yang tidak diperlukan, atau tambah kolom sendiri.',
-          'Centang pernyataan menjaga kerahasiaan, lalu tekan Mulai pakai.',
+          'Centang pernyataan menjaga kerahasiaan, lalu tekan Atur sekarang.',
+          'Hilangkan centang pada data yang tidak diperlukan, atau tambah kolom sendiri, lalu tekan Mulai pakai.',
           'Tekan Ajak isi lewat WA untuk mengirim pesan ke grup warga.',
           'Isikan data warga yang tidak memakai aplikasi lewat tombol Isi untuk warga.',
           'Buka Statistik untuk melihat hasilnya, atau Cari & Unduh untuk mengambil data tertentu.',
