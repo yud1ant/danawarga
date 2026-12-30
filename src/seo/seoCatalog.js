@@ -163,25 +163,25 @@ export const ORGANIZATION_SCHEMA = {
 
 export const APP_SCREENSHOTS = [
   {
-    path: '/screenshots/dashboard-admin-kas-rt.png',
+    path: '/screenshots/dashboard-admin-kas-rt.webp',
     title: 'Dashboard Admin DANAWARGA — Ringkasan Kas RT & Statistik Warga',
     caption: 'Pantau saldo tercatat, tersedia, piutang, cadangan, dan statistik warga.',
     alt: 'Tampilan Dashboard Admin DANAWARGA untuk ringkasan kas RT dan statistik warga',
   },
   {
-    path: '/screenshots/beranda-iuran-warga.png',
+    path: '/screenshots/beranda-iuran-warga.webp',
     title: 'Beranda Warga DANAWARGA — Status Iuran Bulanan & Bayar/Setor',
     caption: 'Cek status iuran lunas, Bayar/Setor QRIS, pemenang arisan, dan info RT.',
     alt: 'Tampilan Beranda Warga DANAWARGA menampilkan status iuran bulanan lunas dan menu Bayar/Setor',
   },
   {
-    path: '/screenshots/kocokan-arisan-online-hp.png',
+    path: '/screenshots/kocokan-arisan-online-hp.webp',
     title: 'Kocokan Arisan Online PKK di HP — Multi-Tiket & Mode Simulasi',
     caption: 'Animasi botol transparan, multi-tiket peserta, dan mode simulasi.',
     alt: 'Tampilan kocokan arisan online PKK di HP memakai aplikasi DANAWARGA',
   },
   {
-    path: '/screenshots/simpanan-tabungan-keluarga.png',
+    path: '/screenshots/simpanan-tabungan-keluarga.webp',
     title: 'Simpanan & Tabungan Keluarga — Saldo Pribadi & Aset Bersama',
     caption: 'Pisah saldo pribadi dan kontribusi keluarga lengkap dengan mutasi.',
     alt: 'Tampilan Buku Tabungan dan Simpanan Warga dengan saldo pribadi serta kontribusi keluarga',
@@ -1217,50 +1217,126 @@ export const SEO_PAGES = [
     title: 'Panduan Migrasi Buku Kas RT dari Excel ke DANAWARGA (Langkah Mudah)',
     shortTitle: 'Migrasi Excel ke DANAWARGA',
     description:
-      'Langkah praktis memindahkan data warga, saldo awal kas, dan pencatatan iuran dari Excel ke aplikasi iuran RT gratis DANAWARGA tanpa harus mengetik ulang histori lama.',
+      'Cara memindahkan daftar warga dan saldo kas dari Excel ke DANAWARGA: contoh isi CSV, rumus menghitung saldo tiap kas, dan solusi kalau impor gagal.',
     datePublished: DEFAULT_DATE_MODIFIED,
-    dateModified: DEFAULT_DATE_MODIFIED,
+    dateModified: '2026-12-30',
     changefreq: 'monthly',
     priority: '0.8',
-    eyebrow: 'Panduan Pindah Sistem',
+    eyebrow: 'Panduan dari Excel',
     tldr:
-      'Anda tidak perlu memasukkan ulang seluruh histori transaksi tahun lalu saat pindah dari Excel ke DANAWARGA. Cukup mulai dengan tanggal potong (cut-off), masukkan data warga, atur jenis iuran dan bulan mulai ditagih, lalu catat saldo akhir Excel sebagai Saldo Awal tiap kas di DANAWARGA.',
+      'Yang dipindahkan dari Excel hanya dua: daftar warga lewat file CSV, dan saldo akhir tiap kas sebagai Saldo Awal. Rapikan kolom Excel sesuai template, simpan sebagai CSV, unggah, lalu cocokkan total saldonya. Transaksi lama cukup disimpan di file Excel sebagai arsip.',
     sections: [
       {
-        heading: '5 Langkah Pindah dari Excel ke DANAWARGA',
+        heading: 'Langkah Pindah dari Excel ke DANAWARGA',
         steps: [
-          'Tentukan tanggal mulai (cut-off), misalnya tanggal 1 bulan berikutnya, dan tutup buku Excel sebagai arsip.',
-          'Siapkan daftar warga aktif (nama, nomor WA/username, wilayah/Dawis) lalu masukkan ke DANAWARGA — bisa pakai fitur impor CSV bila datanya banyak.',
-          'Buat jenis iuran sesuai aturan lingkungan dan atur bulan mulai ditagih per warga bila ada warga baru.',
-          'Catat saldo akhir masing-masing kas dari Excel sebagai transaksi Saldo Awal pada kas terkait.',
-          'Bagikan tautan undangan kepada warga atau koordinator agar pembayaran bulan berjalan mulai tercatat rapi.',
+          'Tentukan tanggal tutup buku, misalnya 31 Desember. Buat salinan file Excel dan jangan diubah lagi.',
+          'Daftarkan komunitas, lalu buat jenis iuran dan kas yang dipakai. Atur bulan mulai ditagih supaya bulan lama tidak muncul sebagai tunggakan.',
+          'Unduh template dari menu Warga, titik tiga, lalu Import / Export.',
+          'Salin kolom dari Excel ke template, simpan sebagai CSV, lalu unggah. Periksa daftar yang tampil sebelum menekan Simpan warga.',
+          'Hitung saldo akhir tiap kas di Excel, lalu catat sebagai Saldo Awal di aplikasi.',
+          'Cocokkan total saldo di aplikasi dengan uang tunai dan rekening. Kalau sama, mulai catat transaksi baru.',
         ],
       },
       {
-        heading: 'Tips agar Transisi Berjalan Mulus',
-        bullets: [
-          'Simpan file Excel lama sebagai arsip PDF/CSV agar histori periode sebelumnya tetap bisa dibuka kapan saja.',
-          'Mulai dari fitur inti dulu (data warga, iuran, dan kas), baru aktifkan arisan atau simpan pinjam bila dibutuhkan.',
-          'Coba alurnya di akun demo bersama bendahara dan ketua RT sebelum dibagikan ke seluruh warga.',
+        heading: 'Menyesuaikan Kolom Excel dengan Template',
+        paragraphs: [
+          'Setiap RT punya susunan kolom sendiri di Excel. Yang penting, baris pertama file CSV memakai nama kolom di bawah ini. Hanya nama dan username yang wajib diisi.',
         ],
+        tabel: {
+          caption: 'Kolom Template Impor Warga',
+          polos: true,
+          headers: ['Kolom', 'Diambil dari Excel', 'Contoh'],
+          rows: [
+            ['nama (wajib)', 'Nama warga', 'Budi Sudarsono'],
+            ['username (wajib)', 'Dibuat sendiri, tidak boleh sama', 'budi_sudarsono'],
+            ['no_hp', 'Nomor HP atau WhatsApp', '081234567890'],
+            ['alamat', 'Blok, nomor rumah, atau jalan', 'Jl. Mawar No. 1'],
+            ['tanggal_lahir', 'Tahun-bulan-tanggal', '1980-05-07'],
+            ['koordinator', 'Nama koordinator atau dasawisma', 'Dawis Melati'],
+            ['password_default', 'Boleh dikosongkan', '(kosong)'],
+          ],
+        },
+        catatan:
+          'Kalau username sudah ada di aplikasi, data warganya diperbarui, bukan ditambah dua kali. Jadi file yang sudah dibetulkan aman diunggah ulang.',
+      },
+      {
+        heading: 'Menghitung Saldo Tiap Kas dengan Rumus Excel',
+        paragraphs: [
+          'Banyak buku kas Excel hanya punya satu saldo, padahal uangnya untuk beberapa keperluan. Kalau ada kolom pos atau kategori, saldo tiap kas bisa dihitung tanpa menjumlah satu per satu.',
+          'Misalnya nama pos di kolom C, uang masuk di kolom D, dan uang keluar di kolom E. Saldo pos Keamanan dihitung dengan rumus di kotak bawah.',
+        ],
+        quoteBoxes: [
+          {
+            title: 'Rumus Saldo per Pos',
+            tombol: 'Salin Rumus',
+            text: '=SUMIF(C:C;"Keamanan";D:D)-SUMIF(C:C;"Keamanan";E:E)',
+          },
+        ],
+        catatan:
+          'Kalau Excel menolak rumusnya, ganti titik koma dengan koma. Ulangi untuk setiap pos, lalu pastikan jumlah semuanya sama dengan saldo akhir di buku kas. Kalau berbeda, biasanya ada nama pos yang salah ketik.',
+      },
+      {
+        heading: 'Contoh: Dari Satu Saldo Menjadi Tiga Kas',
+        paragraphs: [
+          'RT dengan 40 rumah punya saldo akhir Rp6.300.000 di Excel. Sesudah dihitung per pos, hasilnya seperti tabel di bawah. Angka di kolom terakhir itulah yang diisi sebagai Saldo Awal, satu kali untuk setiap kas.',
+        ],
+        tabel: {
+          caption: 'Contoh Hitungan Saldo per Pos (Ilustrasi)',
+          polos: true,
+          headers: ['Pos', 'Total Masuk', 'Total Keluar', 'Saldo Awal'],
+          rows: [
+            ['Kas RT', 'Rp9.600.000', 'Rp6.500.000', 'Rp3.100.000'],
+            ['Keamanan', 'Rp14.400.000', 'Rp12.000.000', 'Rp2.400.000'],
+            ['Dana Sosial', 'Rp2.400.000', 'Rp1.600.000', 'Rp800.000'],
+            ['Jumlah', 'Rp26.400.000', 'Rp20.100.000', 'Rp6.300.000'],
+          ],
+        },
+        gambar: [GAMBAR.appLaporan],
+      },
+      {
+        heading: 'Kalau Impor Tidak Berjalan',
+        daftarFitur: true,
+        bullets: [
+          'File tidak bisa dipilih: formatnya masih XLSX. Pilih Save As, lalu CSV UTF-8.',
+          'Muncul pesan tidak ada baris valid: judul kolom berubah atau kolom username kosong. Samakan baris pertama dengan template.',
+          'Angka nol di depan nomor HP hilang: Excel menganggapnya angka. Ketik tanda petik satu di depan nomor, misalnya \'0812, seperti di template.',
+          'Tanggal lahir berubah bentuk: atur format selnya menjadi teks, lalu tulis tahun-bulan-tanggal.',
+          'Ada baris yang dilewati: username atau nomor HP-nya sama dengan warga lain. Ubah salah satunya, lalu unggah lagi.',
+          'Koneksi putus di tengah jalan: warga yang sudah tersimpan tetap aman. Tekan Coba lagi untuk sisanya.',
+        ],
+      },
+      {
+        heading: 'Yang Tidak Perlu Dipindahkan',
+        paragraphs: [
+          'Transaksi lama, daftar lunas bulan-bulan sebelumnya, dan rumus rekap tidak perlu dibawa. Uangnya sudah terwakili oleh Saldo Awal. Kalau iuran lama diketik ulang, uangnya terhitung dua kali.',
+        ],
+        tautan: ['Catatan Anda masih di buku tulis, bukan Excel? Ikuti', '/cara-pindah-catatan-manual-ke-digital', 'cara pindah dari catatan manual', 'yang lebih cocok.'],
       },
     ],
     faqs: [
       [
-        'Apakah data warga dari Excel harus diketik satu per satu?',
-        'Tidak selalu. Anda dapat menyiapkan file CSV sesuai template yang tersedia di dalam aplikasi untuk mempercepat pengisian daftar warga.',
+        'Apakah file XLSX bisa langsung diunggah?',
+        'Belum bisa. Simpan dulu sebagai CSV dari Excel atau Google Sheets. Pemisah koma maupun titik koma sama-sama terbaca.',
       ],
       [
-        'Bagaimana dengan saldo kas lama di Excel?',
-        'Cukup masukkan saldo akhir buku Excel sebagai Saldo Awal di masing-masing kas (Kas RT, Keamanan, Kebersihan, atau Simpan Pinjam).',
+        'Apakah transaksi kas di Excel ikut terimpor?',
+        'Tidak. Impor hanya untuk daftar warga. Uang kas dicatat lewat Saldo Awal di setiap kas.',
+      ],
+      [
+        'Bagaimana kalau warga tidak punya nomor HP?',
+        'Kosongkan kolom no_hp. Warga itu tetap masuk daftar, dan iurannya dicatat oleh pengurus.',
+      ],
+      [
+        'Apakah data bisa dikeluarkan lagi ke Excel?',
+        'Bisa. Di menu yang sama ada Export semua data warga. Hasilnya file CSV yang bisa dibuka di Excel.',
       ],
     ],
     related: [
       '/cara-pindah-catatan-manual-ke-digital',
       '/aplikasi-kas-rt-vs-excel',
       '/buku-kas-rt-excel',
+      '/panduan/data-warga-rt-excel',
       '/contoh-laporan-kas-rt-bulanan',
-      '/download-aplikasi-rt',
     ],
   },
   {
@@ -1337,74 +1413,134 @@ export const SEO_PAGES = [
     path: '/aplikasi-kas-paguyuban-gratis',
     group: 'Komunitas',
     type: 'article',
-    title: 'Aplikasi Kas Paguyuban Gratis untuk Grup, PKK, Karang Taruna & Alumni',
+    title: 'Aplikasi Kas Paguyuban Gratis: Iuran, Dana Sosial & Laporan',
     shortTitle: 'Aplikasi Kas Paguyuban Gratis',
     description:
-      'Aplikasi kas paguyuban gratis untuk PKK, karang taruna, alumni & grup keluarga. Kelola iuran, kas, donasi, arisan, polling, dan laporan PDF.',
+      'Aplikasi kas paguyuban gratis untuk perantau, trah keluarga, dan alumni. Catat iuran anggota, dana sosial, kas acara, dan bagikan laporannya dari HP.',
     datePublished: DEFAULT_DATE_MODIFIED,
-    dateModified: DEFAULT_DATE_MODIFIED,
+    dateModified: '2026-12-30',
     changefreq: 'weekly',
     priority: '0.85',
-    eyebrow: 'Group, Paguyuban & Organisasi Kecil',
+    eyebrow: 'Paguyuban & Perkumpulan',
     tldr:
-      'DANAWARGA dapat digunakan sebagai aplikasi kas paguyuban gratis untuk perkumpulan keluarga, alumni, ibu-ibu PKK, karang taruna, klub hobi, maupun kelompok relawan. Semua iuran anggota, kas kegiatan, pengeluaran dengan bukti nota, arisan, polling, pengumuman, dan laporan PDF tersimpan rapi dalam satu aplikasi lintas perangkat.',
+      'Paguyuban biasanya punya tiga jenis uang: iuran rutin, dana sosial, dan kas acara. DANAWARGA mencatat ketiganya terpisah, menunjukkan siapa yang sudah membayar, dan membuat laporan yang bisa dibuka anggota di kota mana pun. Semuanya gratis, dan pengurus boleh memakainya sendiri tanpa menunggu semua anggota memasang aplikasi.',
     sections: [
       {
-        heading: 'Cocok untuk Berbagai Jenis Grup & Paguyuban',
+        heading: 'Masalah Kas Paguyuban yang Paling Sering Terjadi',
+        paragraphs: [
+          'Anggota paguyuban jarang bertemu. Ada yang tinggal beda kota, ada yang hanya datang saat halalbihalal. Karena itu masalahnya berbeda dari kas RT, yang warganya bertetangga.',
+        ],
+        daftarFitur: true,
         bullets: [
-          'Paguyuban perantau, trah keluarga, atau ikatan alumni yang mengelola iuran rutin dan dana sosial.',
-          'Kelompok PKK dan dasawisma yang menggabungkan iuran, arisan, dan tabungan warga.',
-          'Karang taruna, organisasi pemuda, klub olahraga, atau komunitas hobi dengan kas acara.',
-          'Kelompok relawan dan kegiatan sosial yang membutuhkan pencatatan donasi dan nota pengeluaran transparan.',
+          'Iuran lewat transfer: bukti bayar masuk ke grup, lalu tenggelam oleh obrolan.',
+          'Uang tercampur: dana untuk anggota yang sakit terpakai dulu untuk konsumsi acara.',
+          'Pengurus berganti: catatan ada di HP bendahara lama, dan saldo awalnya diperdebatkan.',
+          'Anggota jauh merasa tidak tahu: iuran jalan terus, tetapi laporannya hanya dibacakan saat kumpul.',
         ],
       },
       {
-        heading: 'Fitur Praktis untuk Pengurus Paguyuban',
+        heading: 'Pisahkan Uangnya Menjadi Tiga Kas',
+        paragraphs: [
+          'Cara termudah menjaga kepercayaan anggota adalah memisahkan uang sejak diterima. Contohnya paguyuban dengan 60 anggota dan iuran Rp25.000 per bulan. Dari Rp1.500.000 yang terkumpul, pembagiannya bisa seperti tabel di bawah.',
+        ],
+        tabel: {
+          caption: 'Contoh Pembagian Kas Paguyuban per Bulan (Ilustrasi)',
+          polos: true,
+          headers: ['Kas', 'Per Anggota', 'Terkumpul', 'Dipakai untuk'],
+          rows: [
+            ['Kas rutin', 'Rp10.000', 'Rp600.000', 'Administrasi, sewa tempat kumpul, konsumsi rutin'],
+            ['Dana sosial', 'Rp10.000', 'Rp600.000', 'Anggota sakit, melahirkan, atau berduka'],
+            ['Kas acara', 'Rp5.000', 'Rp300.000', 'Halalbihalal, reuni, atau temu keluarga'],
+            ['Jumlah', 'Rp25.000', 'Rp1.500.000', ''],
+          ],
+        },
+        catatan:
+          'Di DANAWARGA, setiap jenis iuran bisa dihubungkan ke kasnya masing-masing. Saat dana sosial dipakai, hanya saldo dana sosial yang berkurang.',
+      },
+      {
+        heading: 'Cara Memulai Kas Paguyuban di Aplikasi',
+        steps: [
+          'Daftarkan paguyuban, lalu ganti sebutan Warga menjadi Anggota di pengaturan. Sebutan koordinator juga bisa disesuaikan, misalnya Koordinator Wilayah.',
+          'Buat kas dan jenis iuran sesuai kesepakatan.',
+          'Catat uang yang ada sekarang sebagai Saldo Awal di setiap kas.',
+          'Masukkan nama anggota sendiri, atau bagikan tautan undangan di grup WhatsApp. Pendaftar baru tetap dicek pengurus.',
+          'Catat iuran yang masuk, baik tunai, transfer, maupun QRIS. Anggota yang memakai aplikasi bisa mengirim bukti bayarnya sendiri.',
+          'Bagikan laporan PDF setiap bulan, atau sebelum acara kumpul.',
+        ],
+        gambar: [GAMBAR.appPaguyuban],
+      },
+      {
+        heading: 'Contoh Aturan Kas yang Sebaiknya Disepakati',
+        paragraphs: ['Aturan pendek lebih mudah diingat. Salin contoh ini, lalu sesuaikan angka dan istilahnya bersama anggota.'],
+        quoteBoxes: [
+          {
+            title: 'Aturan Kas Paguyuban',
+            tombol: 'Salin Aturan',
+            text: `ATURAN KAS PAGUYUBAN [NAMA]
+
+1. Iuran anggota Rp[25.000] per bulan, dibayar paling lambat tanggal [10].
+2. Iuran dibagi untuk kas rutin Rp[10.000], dana sosial Rp[10.000], dan kas acara Rp[5.000].
+3. Santunan dari dana sosial: sakit rawat inap Rp[300.000], melahirkan Rp[300.000], keluarga inti meninggal Rp[500.000].
+4. Pengeluaran di atas Rp[500.000] disetujui ketua dan bendahara.
+5. Setiap pengeluaran disertai nota atau foto bukti.
+6. Laporan kas dibagikan ke anggota setiap [bulan].
+7. Saat pengurus berganti, saldo dihitung bersama dan dicatat dalam berita acara.`,
+          },
+        ],
+      },
+      {
+        heading: 'Fitur Lain yang Berguna untuk Paguyuban',
+        daftarFitur: true,
         bullets: [
-          'Multi-komunitas: satu akun bisa mengelola atau ikut beberapa paguyuban, arisan, dan RT sekaligus.',
-          'Undangan anggota lewat tautan WhatsApp sehingga anggota baru bisa mendaftar dan dicek admin.',
-          'Pengaturan sebutan anggota & koordinator yang dapat disesuaikan (misalnya Anggota, Jamaah, atau Pengurus).',
-          'Multi Payment (tunai, transfer, QRIS + bukti foto) agar bendahara tidak bingung mencari bukti di chat grup.',
-          'Pengumuman (broadcast), polling keputusan bersama, inventaris, dan arsip dokumen.',
+          'Polling: tentukan tanggal kumpul atau tempat acara tanpa menghitung jawaban di chat. Batas waktunya bisa diatur.',
+          'Arisan: catat peserta, setoran, dan pemenang di aplikasi yang sama.',
+          'Inventaris: catat tenda, kursi, atau alat musik milik bersama.',
+          'Beberapa komunitas: satu akun bisa ikut paguyuban, RT, dan arisan sekaligus, dan kasnya tetap terpisah.',
         ],
       },
     ],
     comparisonTable: {
-      caption: 'Perbandingan Kelola Kas Paguyuban di Grup WA vs DANAWARGA',
-      headers: ['Kebutuhan Paguyuban', 'Catatan di Grup WA', 'DANAWARGA (Gratis)'],
+      caption: 'Kas Paguyuban di Grup WhatsApp dan di DANAWARGA',
+      headers: ['Kebutuhan', 'Catatan di Grup WA', 'DANAWARGA (Gratis)'],
       rows: [
-        ['Daftar iuran anggota lunas/belum', 'Tenggelam oleh obrolan baru', 'Tersusun rapi per anggota & periode'],
-        ['Bukti transfer & nota acara', 'Hilang saat ganti HP', 'Tersimpan rapi per transaksi'],
-        ['Pemisahan kas rutin & kas acara', 'Sering tercampur', 'Kas terpisah'],
-        ['Keputusan bersama / voting', 'Hitung chat manual', 'Ada fitur Polling terpusat'],
-        ['Laporan keuangan ke anggota', 'Ketik ulang tiap bulan', 'Laporan PDF siap bagikan'],
+        ['Siapa yang sudah bayar', 'Cari pesan satu per satu', 'Terlihat per anggota dan per bulan'],
+        ['Bukti transfer dan nota', 'Hilang saat ganti HP', 'Tersimpan bersama transaksinya'],
+        ['Dana sosial dan kas acara', 'Sering tercampur', 'Saldo tiap kas terpisah'],
+        ['Pergantian bendahara', 'Pindah file dan buku', 'Ganti peran, catatan tetap di tempat'],
+        ['Laporan untuk anggota jauh', 'Diketik ulang', 'Laporan PDF siap dibagikan'],
       ],
     },
     faqs: [
       [
-        'Apakah aplikasi kas paguyuban DANAWARGA gratis?',
-        'Ya. Pencatatan anggota, iuran, kas kegiatan, arisan, donasi, polling, dan laporan PDF dapat dipakai gratis.',
+        'Apakah aplikasi kas paguyuban ini benar gratis?',
+        'Ya. Iuran, kas, arisan, polling, dan laporan PDF bisa dipakai tanpa biaya langganan.',
       ],
       [
-        'Bisakah istilah "Warga" diganti sesuai jenis paguyuban?',
-        'Bisa. Di pengaturan komunitas, pengurus dapat menyesuaikan nama komunitas, jenis komunitas, serta sebutan anggota dan koordinator.',
+        'Bisakah sebutan "Warga" diganti menjadi "Anggota"?',
+        'Bisa. Sebutan anggota dan koordinator diatur di pengaturan komunitas, termasuk nama dan jenis komunitasnya.',
         { path: '/aplikasi-iuran-anggota', label: 'Lihat aplikasi iuran anggota' },
       ],
       [
-        'Apakah anggota bisa bergabung dari berbagai kota?',
-        'Bisa. Karena DANAWARGA berbasis web (PWA), seluruh anggota di kota mana pun dapat mengakses catatan kas dan pengumuman dari HP Android, iPhone, atau laptop.',
+        'Bagaimana kalau anggota tinggal di kota yang berbeda?',
+        'Tidak masalah. Aplikasinya dibuka lewat internet, jadi anggota di kota mana pun melihat catatan yang sama dari HP Android, iPhone, atau laptop.',
+      ],
+      [
+        'Apakah semua anggota harus memakai aplikasi?',
+        'Tidak. Bendahara bisa mencatat semuanya sendiri, lalu membagikan laporan dan bukti setoran lewat WhatsApp.',
+      ],
+      [
+        'Berapa iuran paguyuban yang wajar?',
+        'Tidak ada patokan. Hitung dulu kebutuhan setahun, misalnya santunan dan satu acara besar, lalu bagi dengan jumlah anggota dan 12 bulan.',
       ],
     ],
     related: [
-      '/buku-kas-karang-taruna',
-      '/buku-kas-kelas',
-      '/aplikasi-iuran-kas-kelas-gratis',
-      '/aplikasi-kas-pkk-dasawisma',
       '/aplikasi-iuran-anggota',
       '/aplikasi-arisan-gratis',
-      '/aplikasi-kocok-arisan-online',
+      '/contoh-berita-acara-serah-terima-bendahara-rt',
+      '/aplikasi-kas-pkk-dasawisma',
+      '/buku-kas-karang-taruna',
+      '/buku-kas-kelas',
       '/aplikasi-koperasi-simpan-pinjam-gratis',
-      '/aplikasi-iuran-kas-rt-rw',
     ],
   },
   {
@@ -3658,6 +3794,7 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
       ],
     ],
     related: [
+      '/aplikasi-sapa-warga-rt-digital',
       '/aplikasi-rt-gratis-proyek-sosial',
       '/aplikasi-iuran-kas-rt-rw',
       '/aplikasi-iuran-online',
@@ -4790,20 +4927,107 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
     path: '/aplikasi-sapa-warga-rt-digital',
     group: 'Edukasi',
     type: 'article',
-    title: 'Aplikasi Sapa Warga dan Pentingnya Komunikasi RT Digital',
+    title: 'Aplikasi Sapa Warga untuk RT: Pengumuman, Polling & Aspirasi',
     shortTitle: 'Sapa Warga & Komunikasi RT',
     description:
-      'Pentingnya komunikasi RT digital agar pengumuman, jadwal kegiatan, polling, dan informasi iuran warga tersampaikan lebih rapi.',
+      'Cara menyapa warga RT lewat aplikasi: pengumuman ke HP, polling, dan kotak aspirasi. Lengkap dengan contoh pesan siap salin untuk pengurus.',
     datePublished: '2026-05-24',
-    dateModified: DEFAULT_DATE_MODIFIED,
+    dateModified: '2026-12-30',
     changefreq: 'monthly',
     priority: '0.6',
     eyebrow: 'Komunikasi Warga',
     tldr:
-      'DANAWARGA melengkapi komunikasi RT digital melalui fitur pengumuman (broadcast), notifikasi push, polling warga, nomor penting, dan ruang aspirasi Kata Warga dalam satu aplikasi bersama iuran dan kas.',
+      'Grup WhatsApp cocok untuk obrolan cepat, tetapi pengumuman penting mudah tenggelam. Di DANAWARGA, pengurus bisa memasang pengumuman di halaman depan, mengirim notifikasi ke HP warga, membuat polling, dan menerima pesan pribadi dari warga. DANAWARGA bukan aplikasi Sapawarga milik pemerintah daerah.',
+    sections: [
+      {
+        heading: 'Sapawarga Pemerintah atau Aplikasi RT?',
+        paragraphs: [
+          'Nama Sapawarga dikenal sebagai layanan digital pemerintah, terutama di Jawa Barat. Kalau yang Anda cari layanan itu, gunakan aplikasi resmi pemerintah daerah.',
+          'DANAWARGA berbeda. Aplikasi ini dibuat secara independen untuk urusan di dalam RT, RW, atau komunitas: mengabari warga, mencatat iuran, dan membagikan laporan kas.',
+        ],
+      },
+      {
+        heading: 'Empat Cara Menyapa Warga dari Aplikasi',
+        daftarFitur: true,
+        bullets: [
+          'Pengumuman di halaman depan: terlihat setiap kali warga membuka aplikasi, jadi tidak tenggelam oleh obrolan.',
+          'Broadcast: notifikasi singkat ke HP warga yang sudah masuk dan mengizinkan notifikasi. Isinya sampai 220 huruf.',
+          'Polling: warga memilih jawaban, hasilnya terhitung sendiri, dan batas waktunya bisa diatur.',
+          'Kata Warga: ada obrolan bersama, dan ada Kata Saya untuk saran atau keluhan yang hanya dibaca pengirim dan pengurus.',
+        ],
+        gambar: [GAMBAR.appPengumuman],
+      },
+      {
+        heading: 'Kapan Memakai WhatsApp, Kapan Memakai Aplikasi?',
+        paragraphs: [
+          'Keduanya tidak perlu dipertentangkan. Grup WhatsApp tetap dipakai, sedangkan aplikasi menyimpan hal yang harus mudah dicari lagi.',
+        ],
+        tabel: {
+          caption: 'Pilihan Saluran untuk Setiap Kabar',
+          polos: true,
+          headers: ['Kabar', 'Saluran yang Cocok', 'Alasannya'],
+          rows: [
+            ['Air mati, ronda, kejadian mendadak', 'Grup WhatsApp atau telepon', 'Perlu sampai saat itu juga'],
+            ['Jadwal kerja bakti atau rapat', 'Pengumuman, lalu ingatkan dengan broadcast', 'Warga bisa mengecek lagi tanggalnya'],
+            ['Memilih tanggal atau besaran iuran', 'Polling', 'Jawaban terhitung, tidak perlu merekap chat'],
+            ['Keluhan tentang tetangga', 'Kata Saya', 'Tidak dibaca seluruh warga'],
+            ['Laporan kas bulanan', 'Laporan di aplikasi, tautan dibagikan ke grup', 'Angkanya sama untuk semua warga'],
+          ],
+        },
+      },
+      {
+        heading: 'Contoh Pesan Siap Salin',
+        paragraphs: ['Pesan yang baik menjawab empat hal: apa, kapan, di mana, dan warga harus berbuat apa. Ganti bagian dalam kurung siku.'],
+        quoteBoxes: [
+          {
+            title: 'Kerja Bakti',
+            text: 'Kerja bakti RT [05], Minggu [10 Januari] pukul [07.00]. Kumpul di [balai warga]. Mohon membawa [sapu dan cangkul]. Yang berhalangan boleh mengabari [nama pengurus].',
+          },
+          {
+            title: 'Pengingat Iuran',
+            text: 'Iuran bulan [Januari] sudah bisa dibayar, tunai lewat [koordinator] atau transfer. Status pembayaran bisa dicek di menu Iuran. Terima kasih untuk yang sudah membayar.',
+          },
+          {
+            title: 'Menyambut Warga Baru',
+            text: 'Selamat datang di RT [05], Bapak/Ibu [nama]. Iuran bulanan Rp[50.000], ronda setiap [Sabtu]. Kalau perlu surat pengantar atau bantuan, hubungi [nama pengurus] di [nomor].',
+          },
+        ],
+      },
+      {
+        heading: 'Kebiasaan Kecil yang Membuat Warga Membaca',
+        bullets: [
+          'Satu pesan untuk satu urusan. Pengumuman yang panjang jarang dibaca sampai habis.',
+          'Kirim notifikasi seperlunya, misalnya satu atau dua kali seminggu, supaya warga tidak mematikannya.',
+          'Tulis hasil keputusan sesudah polling selesai. Warga perlu tahu suaranya dipakai.',
+          'Jangan menulis nama penunggak di pengumuman atau grup. Ingatkan orangnya secara pribadi.',
+          'Warga lanjut usia yang tidak memakai HP tetap perlu didatangi atau dititipi kabar lewat tetangga.',
+        ],
+        tautan: ['Untuk menagih tanpa menyinggung, pakai', '/contoh-pesan-tagih-iuran-rt-wa', 'contoh pesan tagih iuran lewat WhatsApp', 'yang sudah disiapkan.'],
+      },
+    ],
+    faqs: [
+      [
+        'Apakah DANAWARGA sama dengan Sapawarga Jawa Barat?',
+        'Tidak. Sapawarga adalah layanan pemerintah, sedangkan DANAWARGA aplikasi independen untuk pengurus dan warga di satu komunitas.',
+      ],
+      [
+        'Apakah broadcast terkirim ke WhatsApp warga?',
+        'Tidak. Broadcast muncul sebagai notifikasi aplikasi. Warga perlu masuk ke akunnya dan mengizinkan notifikasi lebih dulu.',
+      ],
+      [
+        'Siapa yang bisa membaca keluhan warga di Kata Saya?',
+        'Hanya warga yang menulis dan pengurus. Pengurus bisa membalasnya langsung di aplikasi.',
+      ],
+      [
+        'Apakah pengurus harus membayar untuk mengirim pengumuman?',
+        'Tidak. Pengumuman, broadcast, polling, dan Kata Warga gratis.',
+      ],
+    ],
     related: [
       '/aplikasi-sayang-warga-rt-digital',
-      '/aplikasi-data-warga-rt-digital',
+      '/contoh-pesan-tagih-iuran-rt-wa',
+      '/aplikasi-pendataan-warga-gratis',
+      '/aplikasi-lapor-tamu-rt',
       '/aplikasi-iuran-kas-rt-rw',
     ],
   },

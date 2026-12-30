@@ -349,12 +349,24 @@ export function SeoKoperasiPage() {
   );
 }
 
+export function SeoSapaWargaPage() {
+  return (
+    <SeoPillarArticle
+      path="/aplikasi-sapa-warga-rt-digital"
+      topic="Pengumuman, broadcast, polling & aspirasi warga"
+      audience="Ketua, sekretaris, dan pengurus RT/RW"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/apa-itu-danawarga/', label: 'Apa Itu DANAWARGA?' }}
+    />
+  );
+}
+
 export function SeoPaguyubanPage() {
   return (
     <SeoPillarArticle
       path="/aplikasi-kas-paguyuban-gratis"
-      topic="Kas paguyuban, PKK, karang taruna, alumni & grup keluarga"
-      audience="Pengurus paguyuban, organisasi kecil, PKK & komunitas"
+      topic="Kas paguyuban: iuran anggota, dana sosial & kas acara"
+      audience="Pengurus paguyuban perantau, trah keluarga & alumni"
       primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
       secondaryCta={{ to: '/download-aplikasi-rt/', label: 'Pasang di HP' }}
     />

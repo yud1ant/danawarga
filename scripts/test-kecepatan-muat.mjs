@@ -182,6 +182,23 @@ try {
   assert.deepEqual(baca('dw_communities'), [{ id: 'TA', nama: 'A', role: 'admin' }, { id: 'TB', nama: 'B' }]);
   assert.equal(s().communities.length, 2);
 
+  // ── Setelan & pengumuman tersimpan di HP: Home langsung tersusun benar saat dibuka lagi ──
+  server.rows.settings[0].surat_aktif = true;
+  server.rows.broadcasts = [{ id: 'bc1', tenant_id: 'TA', judul: 'Rapat' }];
+  await mulai('TA', {});
+  assert.equal(baca('dw_TA_settings').surat_aktif, true); assert.deepEqual(baca('dw_TA_broadcasts').map(b => b.id), ['bc1']);
+  await mulai('TB', {});
+  assert.equal(baca('dw_TB_settings').nama_komunitas, 'B'); assert.ok(baca('dw_TB_settings').surat_aktif !== true, 'setelan tidak tertukar');
+  s().setActiveCommunityId('TA');                                   // sebelum server menjawab
+  assert.equal(s().settings.surat_aktif, true); assert.equal(s().broadcasts.length, 1);
+  await tunggu(60);
+  // Server putus: salinan tetap dipakai. Pengumuman dihapus di server: hilang juga di HP.
+  server.putus = t => t === 'broadcasts' || t === 'settings'; await mulai('TA', {}); server.putus = () => false;
+  assert.equal(s().broadcasts.length, 1); assert.equal(s().settings.surat_aktif, true);
+  server.rows.broadcasts = []; server.rows.settings[0].surat_aktif = false; await mulai('TA', {});
+  assert.deepEqual(s().broadcasts, []); assert.deepEqual(baca('dw_TA_broadcasts'), []); assert.equal(s().settings.surat_aktif, false);
+  assert.deepEqual(server.tulis, [], 'menyimpan di HP tidak mengirim apa pun ke server');
+
   // ── Daftar warga gagal dimuat: impor menolak, tidak menulis ──
   server.putus = t => t === 'warga';
   localStorage.setItem('dw_TA_warga', JSON.stringify([{ id: 'a1', nama: 'Saya', hp: 'saya', tenant_id: 'TA' }]));

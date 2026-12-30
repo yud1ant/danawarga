@@ -50,7 +50,7 @@ export default function HeroPakai() {
       <div className="dw-hero-dual-stage">
         <div className="dw-hero-dual-phone dw-hero-dual-back">
           <img
-            src="/screenshots/dashboard-admin-kas-rt.png"
+            src="/screenshots/dashboard-admin-kas-rt.webp"
             alt="Tampilan Dashboard Admin DANAWARGA"
             width="390"
             height="820"
@@ -59,7 +59,7 @@ export default function HeroPakai() {
         </div>
         <div className="dw-hero-dual-phone dw-hero-dual-front" aria-hidden={pengurusSaja}>
           <img
-            src="/screenshots/beranda-iuran-warga.png"
+            src="/screenshots/beranda-iuran-warga.webp"
             alt="Tampilan Beranda Warga DANAWARGA"
             width="390"
             height="820"

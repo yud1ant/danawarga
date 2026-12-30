@@ -74,6 +74,16 @@ export const GAMBAR = {
     alt: 'Laporan kas bulanan RT di aplikasi DANAWARGA: saldo awal, saldo akhir, uang masuk, dan uang keluar',
     keterangan: 'Laporan kas bulanan di DANAWARGA, memakai data demo.',
   },
+  appPaguyuban: {
+    path: '/panduan-gambar/aplikasi-kas-paguyuban.webp', lebar: 585, tinggi: 1230, hp: true,
+    alt: 'Dashboard kas paguyuban di aplikasi DANAWARGA dengan kas rutin, dana sosial, dan kas acara yang terpisah',
+    keterangan: 'Kas paguyuban yang dipisah per keperluan, memakai data contoh.',
+  },
+  appPengumuman: {
+    path: '/panduan-gambar/pengumuman-warga-di-aplikasi.webp', lebar: 585, tinggi: 1230, hp: true,
+    alt: 'Pengumuman RT di halaman depan aplikasi warga DANAWARGA',
+    keterangan: 'Pengumuman di halaman depan warga, memakai data contoh.',
+  },
   appTunggakan: {
     path: '/panduan-gambar/aplikasi-daftar-tunggakan-iuran.webp', lebar: 585, tinggi: 1230, hp: true,
     alt: 'Daftar tunggakan iuran warga per bulan di aplikasi DANAWARGA',

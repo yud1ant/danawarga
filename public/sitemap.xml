@@ -6,22 +6,22 @@
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
-      <image:loc>https://danawarga.id/screenshots/dashboard-admin-kas-rt.png</image:loc>
+      <image:loc>https://danawarga.id/screenshots/dashboard-admin-kas-rt.webp</image:loc>
       <image:title>Dashboard Admin DANAWARGA — Ringkasan Kas RT &amp; Statistik Warga</image:title>
       <image:caption>Pantau saldo tercatat, tersedia, piutang, cadangan, dan statistik warga.</image:caption>
     </image:image>
     <image:image>
-      <image:loc>https://danawarga.id/screenshots/beranda-iuran-warga.png</image:loc>
+      <image:loc>https://danawarga.id/screenshots/beranda-iuran-warga.webp</image:loc>
       <image:title>Beranda Warga DANAWARGA — Status Iuran Bulanan &amp; Bayar/Setor</image:title>
       <image:caption>Cek status iuran lunas, Bayar/Setor QRIS, pemenang arisan, dan info RT.</image:caption>
     </image:image>
     <image:image>
-      <image:loc>https://danawarga.id/screenshots/kocokan-arisan-online-hp.png</image:loc>
+      <image:loc>https://danawarga.id/screenshots/kocokan-arisan-online-hp.webp</image:loc>
       <image:title>Kocokan Arisan Online PKK di HP — Multi-Tiket &amp; Mode Simulasi</image:title>
       <image:caption>Animasi botol transparan, multi-tiket peserta, dan mode simulasi.</image:caption>
     </image:image>
     <image:image>
-      <image:loc>https://danawarga.id/screenshots/simpanan-tabungan-keluarga.png</image:loc>
+      <image:loc>https://danawarga.id/screenshots/simpanan-tabungan-keluarga.webp</image:loc>
       <image:title>Simpanan &amp; Tabungan Keluarga — Saldo Pribadi &amp; Aset Bersama</image:title>
       <image:caption>Pisah saldo pribadi dan kontribusi keluarga lengkap dengan mutasi.</image:caption>
     </image:image>
@@ -94,9 +94,12 @@
   </url>
   <url>
     <loc>https://danawarga.id/panduan-migrasi-excel-ke-danawarga/</loc>
-    <lastmod>2026-12-23</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://danawarga.id/panduan-gambar/aplikasi-laporan-kas-bulanan.webp</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://danawarga.id/aplikasi-koperasi-simpan-pinjam-gratis/</loc>
@@ -106,9 +109,12 @@
   </url>
   <url>
     <loc>https://danawarga.id/aplikasi-kas-paguyuban-gratis/</loc>
-    <lastmod>2026-12-23</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://danawarga.id/panduan-gambar/aplikasi-kas-paguyuban.webp</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://danawarga.id/aplikasi-bendahara-rt-rw-terlengkap/</loc>
@@ -334,9 +340,12 @@
   </url>
   <url>
     <loc>https://danawarga.id/aplikasi-sapa-warga-rt-digital/</loc>
-    <lastmod>2026-12-23</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
+    <image:image>
+      <image:loc>https://danawarga.id/panduan-gambar/pengumuman-warga-di-aplikasi.webp</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://danawarga.id/aplikasi-sayang-warga-rt-digital/</loc>

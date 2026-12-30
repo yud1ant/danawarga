@@ -15,7 +15,6 @@ export const HALAMAN_LAMA = {
   '/aplikasi-android-pencatatan-kas-iuran-laporan-rt': ['SeoAndroidKasRtPage', 'default'],
   '/aplikasi-simpan-pinjam-warga': ['SeoSimpanPinjamPage', 'default'],
   '/iuran-jimpitan-rt-digital': ['SeoJimpitanRtPage', 'default'],
-  '/aplikasi-sapa-warga-rt-digital': ['SeoSapaWargaPage', 'default'],
   '/aplikasi-sayang-warga-rt-digital': ['SeoSayangWargaPage', 'default'],
   '/aplikasi-arisan-gratis': ['SeoArisanKasPages', 'SeoArisanGratisPage'],
   '/aplikasi-iuran-lingkungan-digital': ['SeoKeywordArticlePages', 'SeoIuranLingkunganPage'],

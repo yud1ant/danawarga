@@ -241,7 +241,8 @@ export async function loadFromSupabase(tenant_id) {
       db.select('kata_warga', { tenant_id }).catch(() => []),
       db.select('kata_saya', { tenant_id }).catch(() => []),
       db.select('nomor_penting', { tenant_id }).catch(() => []),
-      db.select('broadcasts', { tenant_id }).catch(() => []),
+      // null (bukan []) kalau gagal: daftar kosong berarti pengumumannya memang sudah dihapus.
+      db.select('broadcasts', { tenant_id }).catch(() => null),
       db.select('broadcast_dismissals', { tenant_id }).catch(() => []),
       db.select('polling', { tenant_id }).catch(() => []),
       db.select('family_groups', { tenant_id }).catch(() => []),

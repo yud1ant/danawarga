@@ -2939,7 +2939,7 @@ const useAppStore = create((set, get) => ({
       if (data.kataWarga?.length) updates.kataWarga = data.kataWarga;
       if (data.kataSaya?.length) updates.kataSaya = data.kataSaya;
       if (data.nomorPenting?.length) updates.nomorPenting = data.nomorPenting;
-      if (data.broadcasts?.length) updates.broadcasts = data.broadcasts;
+      if (Array.isArray(data.broadcasts)) updates.broadcasts = data.broadcasts;
       if (data.pollingList?.length) updates.pollingList = data.pollingList;
       if (data.familyGroups?.length) updates.familyGroups = data.familyGroups;
       if (data.galleryAlbums?.length) updates.galleryAlbums = data.galleryAlbums;
@@ -2964,6 +2964,10 @@ const useAppStore = create((set, get) => ({
       if (updates.broadcastDismissals) ls.s('broadcast_dismissals', updates.broadcastDismissals);
       if (updates.loanUnlocks) ls.s('loan_unlocks', updates.loanUnlocks);
       if (updates.transferReports) ls.s('transfer_reports', laporanUntukCache(updates.transferReports));
+      // Supaya Home langsung tersusun benar saat dibuka lagi, tidak bergeser dari setelan bawaan.
+      // Ditulis paling akhir: bila ruang HP penuh, salinan transaksi tetap didahulukan.
+      if (updates.settings) ls.s('settings', updates.settings);
+      if (updates.broadcasts) ls.s('broadcasts', updates.broadcasts);
       console.log('[Supabase] Data loaded for community:', id);
       // Audit pembanding saldo hanya bermakna kalau data keuangan cloud sudah terpasang.
       if (initialFinancialApplied) scheduleFinancialSnapshotComparison(id, get);

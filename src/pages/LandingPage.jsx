@@ -479,25 +479,25 @@ export default function LandingPage() {
 
   const appScreenshots = [
     {
-      src: '/screenshots/dashboard-admin-kas-rt.png',
+      src: '/screenshots/dashboard-admin-kas-rt.webp',
       title: 'Dashboard Admin',
       desc: 'Pantau saldo tercatat, tersedia, piutang, cadangan, dan statistik warga.',
       alt: 'Tampilan Dashboard Admin DANAWARGA untuk ringkasan kas RT dan statistik warga',
     },
     {
-      src: '/screenshots/beranda-iuran-warga.png',
+      src: '/screenshots/beranda-iuran-warga.webp',
       title: 'Beranda Warga',
       desc: 'Cek status iuran lunas, Bayar/Setor QRIS, pemenang arisan, dan info RT.',
       alt: 'Tampilan Beranda Warga DANAWARGA menampilkan status iuran bulanan lunas dan menu Bayar/Setor',
     },
     {
-      src: '/screenshots/kocokan-arisan-online-hp.png',
+      src: '/screenshots/kocokan-arisan-online-hp.webp',
       title: 'Kocokan Arisan Online',
       desc: 'Animasi botol transparan, multi-tiket peserta, dan mode simulasi.',
       alt: 'Tampilan kocokan arisan online PKK di HP memakai aplikasi DANAWARGA',
     },
     {
-      src: '/screenshots/simpanan-tabungan-keluarga.png',
+      src: '/screenshots/simpanan-tabungan-keluarga.webp',
       title: 'Simpanan & Tabungan',
       desc: 'Pisah saldo pribadi dan kontribusi keluarga lengkap dengan mutasi.',
       alt: 'Tampilan Buku Tabungan dan Simpanan Warga dengan saldo pribadi serta kontribusi keluarga',
@@ -541,7 +541,7 @@ export default function LandingPage() {
   };
 
   return (
-    <div id="top" className="dw-landing-page" style={{ fontFamily: "'Inter', sans-serif", color: '#1e293b', background: '#fff' }}>
+    <div id="top" className="dw-landing-page" style={{ fontFamily: "'Inter', 'Inter Pengganti', sans-serif", color: '#1e293b', background: '#fff' }}>
       <nav className="dw-nav-enter dw-topbar" aria-label="Navigasi halaman">
         <div className="dw-topbar-inner">
           <a

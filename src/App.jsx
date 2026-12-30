@@ -46,7 +46,7 @@ const SeoBukanPinjolPage = lazy(() => import('./pages/SeoBukanPinjolPage'));
 const SeoAndroidKasRtPage = lazy(() => import('./pages/SeoAndroidKasRtPage'));
 const SeoSimpanPinjamPage = lazy(() => import('./pages/SeoSimpanPinjamPage'));
 const SeoJimpitanRtPage = lazy(() => import('./pages/SeoJimpitanRtPage'));
-const SeoSapaWargaPage = lazy(() => import('./pages/SeoSapaWargaPage'));
+const SeoSapaWargaPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoSapaWargaPage })));
 const SeoSayangWargaPage = lazy(() => import('./pages/SeoSayangWargaPage'));
 const SeoIuranLingkunganPage = lazy(() => import('./pages/SeoKeywordArticlePages').then(m => ({ default: m.SeoIuranLingkunganPage })));
 const SeoManajemenIuranPage = lazy(() => import('./pages/SeoKeywordArticlePages').then(m => ({ default: m.SeoManajemenIuranPage })));

@@ -10,7 +10,7 @@
 import { isIuranAktif } from '../lib/fiturKomunitas';
 import { danaMasjid, isMasjid } from '../lib/masjid';
 import DanaMasjidSheet from './masjid/DanaMasjidSheet';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
@@ -18,7 +18,7 @@ import { fmt, fmtMonth, localDateStr } from '../utils';
 import { sync } from '../lib/supabaseSync';
 import { FINANCIAL_BALANCE_ADMIN_ENABLED } from '../config/featureFlags';
 import RupiahInput from './RupiahInput';
-import { readOnboardingFlags, writeOnboardingFlags } from '../lib/onboardingFlags';
+import { readOnboardingFlags, simpanTinggiKartu, tinggiKartu, writeOnboardingFlags } from '../lib/onboardingFlags';
 import { simpanDompet } from '../lib/dompetBaru';
 import { buatIdKas, kasIuranBaru, namaDompetAda } from '../lib/kasIuran';
 import KasIuran from './KasIuran';
@@ -457,7 +457,26 @@ function PinjamanSheet({ onDone }) {
 }
 
 // ── Kartu utama ───────────────────────────────────────────────────────────
+// Tempatnya disiapkan sejak awal memakai tinggi terakhir di HP ini, supaya isi Home
+// tidak terdorong turun saat kartunya muncul sesudah data selesai dimuat.
 export default function OnboardingCard() {
+  const tenantId = useAppStore(s => s.activeCommunityId);
+  const siap = useAppStore(s => s.communityLoadedId === s.activeCommunityId);
+  const kartu = useRef(null);
+  useEffect(() => {
+    if (siap) simpanTinggiKartu(tenantId, kartu.current?.offsetHeight || 0);
+  }, [siap, tenantId]);
+
+  if (!siap) {
+    const tinggi = tinggiKartu(tenantId);
+    return tinggi > 0
+      ? <div className="kartu-mulai" aria-hidden="true" style={{ height: tinggi, flexShrink: 0, background: '#fff', border: '1px solid #fecdd3', borderRadius: 16 }} />
+      : null;
+  }
+  return <IsiKartuMulai kartuRef={kartu} />;
+}
+
+function IsiKartuMulai({ kartuRef }) {
   const navigate = useNavigate();
   const user = useAuthStore(s => s.user);
   const {
@@ -637,7 +656,7 @@ export default function OnboardingCard() {
   }
 
   return (
-    <div className="kartu-mulai" style={{ background: '#fff', border: '1px solid #fecdd3', borderRadius: 16, padding: '12px 14px', boxShadow: '0 6px 18px -12px rgba(225,29,72,0.35)' }}>
+    <div ref={kartuRef} className="kartu-mulai" style={{ background: '#fff', border: '1px solid #fecdd3', borderRadius: 16, padding: '12px 14px', boxShadow: '0 6px 18px -12px rgba(225,29,72,0.35)' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
         <div style={{ fontSize: 15, fontWeight: 800, color: '#0f172a' }}>🚀 Mulai di sini</div>
         <span style={{ fontSize: 12, color: '#64748b', fontWeight: 700 }}>{doneCount} dari {steps.length} selesai</span>

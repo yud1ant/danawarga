@@ -97,7 +97,7 @@ function renderSemanticBody(page, isiLama) {
 
   if (isHome) {
     parts.push(
-      `<div data-prerender="true" style="font-family:Inter,system-ui,-apple-system,sans-serif;color:#0f172a;line-height:1.7;background:#fff">` +
+      `<div data-prerender="true" style="font-family:Inter,'Inter Pengganti',system-ui,-apple-system,sans-serif;color:#0f172a;line-height:1.7;background:#fff">` +
         `<header style="background:linear-gradient(135deg,#dc2626 0%,#b91c1c 55%,#7f1d1d 100%);color:#fff;min-height:82vh;padding:20px 24px 56px;box-sizing:border-box">` +
           `<div style="max-width:1120px;margin:0 auto">` +
             `<nav aria-label="Navigasi utama" style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:56px;font-size:14px">` +
@@ -126,7 +126,7 @@ function renderSemanticBody(page, isiLama) {
     );
   } else {
     parts.push(
-      `<main data-prerender="true" style="max-width:860px;margin:0 auto;padding:32px 20px;font-family:Inter,system-ui,-apple-system,sans-serif;color:#0f172a;line-height:1.7">`,
+      `<main data-prerender="true" style="max-width:860px;margin:0 auto;padding:32px 20px;font-family:Inter,'Inter Pengganti',system-ui,-apple-system,sans-serif;color:#0f172a;line-height:1.7">`,
     );
     parts.push(`<header>`);
     parts.push(
@@ -570,7 +570,7 @@ async function main() {
   );
   loginHtml = loginHtml.replace(
     /<div id="root"><\/div>/i,
-    `<div id="root"><main style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#dc2626 0%,#991b1b 100%);font-family:Inter,system-ui,-apple-system,sans-serif;padding:24px;text-align:center;color:#fff">` +
+    `<div id="root"><main style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#dc2626 0%,#991b1b 100%);font-family:Inter,'Inter Pengganti',system-ui,-apple-system,sans-serif;padding:24px;text-align:center;color:#fff">` +
       `<div style="max-width:400px;width:100%">` +
         `<div style="background:#fff;color:#0f172a;border-radius:20px;padding:28px;box-shadow:0 20px 60px rgba(0,0,0,.2)">` +
           `<img src="/logo-danawarga-192.png" alt="Logo DANAWARGA" width="64" height="64" style="border-radius:12px;margin:0 auto 12px;display:block" />` +
