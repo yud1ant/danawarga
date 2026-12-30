@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import useAppStore from '../../store/appStore';
+import useAuthStore from '../../store/authStore';
 import { fmt, fmtDate } from '../../utils';
 import { batalPindah, isKasTunaiAktif, lihatKas, ringkasKas, tandaiKas } from '../../lib/kasTunai';
+import { bacaKas, simpanKas } from '../../lib/kasTersimpan';
 import { LembarBelum, LembarHitung, LembarPindah, LembarRiwayat, LembarSelisih } from './KasTunaiLembar';
 import './KasTunai.css';
 
@@ -16,27 +18,47 @@ function Isi({ fin, tenant }) {
   const txns = useAppStore(s => s.txns);
   const loans = useAppStore(s => s.loans);
   const setToast = useAppStore(s => s.setToast);
-  const [data, setData] = useState({ status: 'muat' });
+  const akun = useAuthStore(s => s.user?.account_id || s.user?.id || '');
+  // lama: angka tersimpan di HP dari pembukaan sebelumnya, tampil sampai server menjawab.
+  const [data, setData] = useState(() => bacaKas(tenant, akun) || { status: 'muat' });
   const [segar, setSegar] = useState(false);
   const [lembar, setLembar] = useState('');
   const [kelola, setKelola] = useState(false); // tombol yang jarang dipakai disembunyikan supaya kartunya ringkas
   const [sibuk, setSibuk] = useState(false);
-  const urutan = useRef(0);
+  const urutan = useRef(0);   // nomor permintaan terakhir
+  const terpakai = useRef(0); // nomor jawaban terbaru yang sudah dipakai
+  const versi = useRef(0);    // naik setiap transaksi/pinjaman di HP berubah
+  const terbuka = useRef(false);
 
-  const muat = useCallback(async () => {
+  // pasti = jawabannya sudah pasti memuat catatan terbaru, jadi selisihnya boleh ditampilkan.
+  const muat = useCallback(async (pasti = true) => {
     const giliran = ++urutan.current;
+    const versiMinta = versi.current;
     const h = await lihatKas(tenant);
-    if (giliran !== urutan.current) return null;
-    setData(lama => (h.ok ? { ...h, status: 'ada' } : lama.status === 'ada' ? lama : { status: 'gagal', pesan: h.pesan }));
-    setSegar(h.ok);
+    if (!terbuka.current || giliran < terpakai.current) return null;
+    terpakai.current = giliran;
+    if (h.ok || h.alasan !== 'gagal') simpanKas(tenant, akun, h.ok ? h : null);
+    setData(d => {
+      if (h.ok) return { ...h, status: 'ada' };
+      if (d.status === 'ada' && !d.lama) return d;
+      return d.lama && h.alasan === 'gagal' ? { ...d, putus: true } : { status: 'gagal', pesan: h.pesan };
+    });
+    setSegar(h.ok && pasti && versiMinta === versi.current);
     return h.ok ? h : null;
-  }, [tenant]);
+  }, [tenant, akun]);
+
+  // Saat dibuka: langsung bertanya ke server, tidak menunggu data lain selesai dimuat.
+  useEffect(() => {
+    terbuka.current = true;
+    muat(false);
+    return () => { terbuka.current = false; };
+  }, [muat]);
 
   // Transaksi baru dikirim ke server sesaat setelah tampil di HP, jadi dibaca sedikit belakangan,
   // lalu sekali lagi supaya kiriman yang lambat tidak tampil sebagai selisih.
   useEffect(() => {
     const jam = [setTimeout(muat, 900), setTimeout(muat, 6000)];
-    return () => { jam.forEach(clearTimeout); urutan.current += 1; setSegar(false); };
+    return () => { jam.forEach(clearTimeout); versi.current += 1; setSegar(false); };
   }, [muat, txns, loans]);
 
   const r = useMemo(() => ringkasKas(fin, data), [fin, data]);
@@ -61,18 +83,19 @@ function Isi({ fin, tenant }) {
       <section className="kb-kartu">
         <h2>Kas &amp; Bank</h2>
         <p className="kb-ket">{data.pesan}</p>
-        <button type="button" className="kb-btn garis penuh" style={{ marginTop: 12 }} onClick={muat}>Coba lagi</button>
+        <button type="button" className="kb-btn garis penuh" style={{ marginTop: 12 }} onClick={() => muat()}>Coba lagi</button>
       </section>
     );
   }
 
   const persenBank = r.ada > 0 ? Math.min(100, Math.max(0, (r.bank / r.ada) * 100)) : 0;
   const belum = data.belum || [];
+  const jumlahBelum = data.lama ? data.jumlahBelum : belum.length;
   return (
     <section className="kb-kartu" aria-label="Kas &amp; Bank">
       <div className="kb-kepala">
         <h2>Kas &amp; Bank</h2>
-        {data.siap && <button type="button" className="kb-kelola" aria-expanded={kelola} aria-controls="kb-kelola" onClick={() => setKelola(x => !x)}>Kelola <span aria-hidden="true">{kelola ? '▴' : '▾'}</span></button>}
+        {data.siap && <button type="button" className="kb-kelola" disabled={data.lama} aria-expanded={kelola} aria-controls="kb-kelola" onClick={() => setKelola(x => !x)}>Kelola <span aria-hidden="true">{kelola ? '▴' : '▾'}</span></button>}
       </div>
       {!data.siap ? (
         <>
@@ -91,16 +114,17 @@ function Isi({ fin, tenant }) {
             </div>
           )}
           <p className="kb-besar">{fmt(r.ada)}</p>
-          <p className="kb-ket" style={{ marginTop: 0 }}>Uang yang ada sekarang</p>
+          <p className="kb-ket" style={{ marginTop: 0 }} aria-live="polite">{!data.lama ? 'Uang yang ada sekarang' : data.putus ? 'Angka terakhir, server belum terhubung' : 'Angka terakhir, memperbarui…'}</p>
           <div className="kb-bar" aria-hidden="true"><i style={{ width: `${persenBank}%`, background: '#2563eb' }} /><i style={{ flex: r.ada > 0 ? 1 : 0, background: '#16a34a' }} /></div>
           <div className="kb-dua">
-            <button type="button" className="kb-tempat bank" onClick={() => setLembar('bank')}><small>🏦 Di bank</small><b>{fmt(r.bank)}</b><em>Riwayat</em></button>
-            <button type="button" className="kb-tempat tunai" onClick={() => setLembar('tunai')}><small>💵 Tunai</small><b>{fmt(r.tunai)}</b><em>Riwayat</em></button>
+            <button type="button" className="kb-tempat bank" disabled={data.lama} onClick={() => setLembar('bank')}><small>🏦 Di bank</small><b>{fmt(r.bank)}</b><em>Riwayat</em></button>
+            <button type="button" className="kb-tempat tunai" disabled={data.lama} onClick={() => setLembar('tunai')}><small>💵 Tunai</small><b>{fmt(r.tunai)}</b><em>Riwayat</em></button>
           </div>
           {r.dipinjam > 0 && <div className="kb-baris"><span>Sedang dipinjam</span><b>{fmt(r.dipinjam)}</b></div>}
           <div className="kb-baris"><span>Total kas tercatat</span><b>{fmt(r.tercatat)}</b></div>
-          {belum.length > 0 && (
-            <button type="button" className="kb-pesan" onClick={() => setLembar('belum')}><b>{belum.length} transaksi belum jelas tunai atau bank</b>Ketuk untuk memilih.</button>
+          {data.putus && <button type="button" className="kb-btn garis penuh" style={{ marginTop: 12 }} onClick={() => muat()}>Coba lagi</button>}
+          {jumlahBelum > 0 && (
+            <button type="button" className="kb-pesan" disabled={data.lama} onClick={() => setLembar('belum')}><b>{jumlahBelum} transaksi belum jelas tunai atau bank</b>Ketuk untuk memilih.</button>
           )}
           {belum.length === 0 && segar && r.selisih !== 0 && (
             <button type="button" className="kb-pesan" onClick={() => setLembar('selisih')}>

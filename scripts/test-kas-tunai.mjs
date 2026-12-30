@@ -79,6 +79,21 @@ try {
   const { default: Page } = await vite.ssrLoadModule('/src/components/AdminPengeluaranPage.jsx');
   const halaman = settings => renderToStaticMarkup(createElement(Page, { funds: [{ id: 'KAS', nama: 'Kas', aktif: true }], fin: { funds: [{ id: 'KAS', nama: 'Kas', efektif: 1000 }] }, settings, onSave() {}, onClose() {} }));
   assert.ok(halaman({}) !== halaman({ kas_tunai_aktif: true }), 'pilihan awal metode berbeda saat fitur nyala'); passed++;
+
+  // Angka terakhir di HP: hanya angka, per komunitas dan akun, dibuang saat keluar.
+  const isi = new Map();
+  globalThis.localStorage = new Proxy({ getItem: x => isi.get(x) ?? null, setItem: (x, v) => isi.set(x, String(v)), removeItem: x => isi.delete(x) },
+    { ownKeys: () => [...isi.keys()], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) });
+  const t2 = await vite.ssrLoadModule('/src/lib/kasTersimpan.js');
+  t2.simpanKas('T', 'A', { siap: true, tunai: 5, bank: 7, belum: [{ ket: 'rahasia' }], riwayat: [{ ket: 'rahasia' }] });
+  eq(t2.bacaKas('T', 'A'), { status: 'ada', siap: true, lama: true, tunai: 5, bank: 7, jumlahBelum: 1 }, 'angka terakhir terbaca');
+  assert.doesNotMatch([...isi.values()].join(), /rahasia/, 'riwayat tidak disimpan di HP'); passed++;
+  eq([t2.bacaKas('T', 'B'), t2.bacaKas('U', 'A'), t2.bacaKas('T', '')], [null, null, null], 'akun atau komunitas lain tidak melihatnya');
+  t2.simpanKas('U', 'A', { siap: true, tunai: 1, bank: 1 }); t2.simpanKas('U', 'A', { siap: false });
+  eq(t2.bacaKas('U', 'A'), null, 'belum isi awal: tidak ada yang disimpan');
+  isi.set('dw_kas_tempat_X_A', '{rusak'); eq(t2.bacaKas('X', 'A'), null, 'simpanan rusak diabaikan');
+  isi.set('dw_T_warga', '[]'); t2.buangKas(); eq([...isi.keys()], ['dw_T_warga'], 'keluar akun: hanya simpanan kas yang dibuang');
+  assert.match(readFileSync('src/store/authStore.js', 'utf8'), /logout: \(\) => \{\s*ls\.r\('session'\);\s*buangKas\(\);/); passed++;
 } finally { await vite.close(); }
 // Nama gaya Kas & Bank tidak boleh dipakai berkas CSS lain (pernah bentrok dengan kartu Tutorial, 29 Des).
 {

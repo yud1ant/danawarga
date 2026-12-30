@@ -1753,7 +1753,7 @@ function SettingsForm() {
               <button className="btn-sm btn-ghost" onClick={() => addItem(setSlides, { url: '', caption: '' })}>+ Tambah Banner</button>
             </div>
             <div style={{ fontSize: 12, color: '#64748b', marginBottom: 16 }}>
-              Banner ini akan muncul di halaman utama warga. Gunakan gambar dengan rasio memanjang (landscape).
+              Banner ini akan muncul di halaman utama warga. Gunakan gambar dengan rasio memanjang (landscape). Gambar DANAWARGA selalu ikut tampil sesudah foto Anda.
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               {slides.map((slide, i) => {

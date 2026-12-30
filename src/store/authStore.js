@@ -1,3 +1,4 @@
+import { buangKas } from '../lib/kasTersimpan';
 import { create } from 'zustand';
 import { ls, uid } from '../utils';
 import { INIT_SETTINGS, DEFAULT_JENIS_IURAN } from '../constants';
@@ -451,6 +452,7 @@ const useAuthStore = create((set, get) => ({
   // ── Logout ────────────────────────────────────────────────────
   logout: () => {
     ls.r('session');
+    buangKas();
     set({ user: null, tenant_id: null, roles: [], isLoggedIn: false, security: null });
     // Buang kartu identitas di HP ini (Fase B Tahap 1).
     import('../lib/identitySession')

@@ -24,6 +24,7 @@ import KartuTutorial from '../components/KartuTutorial';
 import { findUserWarga, fmt, fmtMonth, getArisanHistoryMonth, getIuranStartMonth, resolveImageUrl, resolveIuranNominal } from '../utils';
 import KembaliTutup from '../components/KembaliTutup';
 import { adaTujuanBayar } from '../lib/tujuanBayar';
+import { susunGambarHome } from '../lib/gambarHome';
 
 // Daftar kota baru diunduh bila ajakannya memang perlu tampil.
 const KartuKota = lazy(() => import('../components/KartuKota'));
@@ -247,14 +248,16 @@ export default function HomePage() {
   const [slideIdx, setSlideIdx] = useState(0);
   const [showPaymentInfo, setShowPaymentInfo] = useState(false);
   const [showQrisPreview, setShowQrisPreview] = useState(false);
-  const slides = (settings?.slideshow_images || []).map(normalizeSlide).filter(s => s.url);
-  const currentSlide = slides[slideIdx] || slides[0];
+  const fotoKomunitas = (settings?.slideshow_images || []).map(normalizeSlide).filter(s => s.url);
   const pengumuman = settings?.pengumuman || [];
   const showLegacyPengumuman = settings?.show_legacy_home_pengumuman === true;
   const namaKomunitas = settings?.nama_komunitas || BRAND_NAME;
   const roles = user?.roles || [];
   const { effectiveMode: outletMode, jumlahSurat } = useOutletContext() || {};
   const isAdminMode = useAdminMode(roles);
+  const slides = susunGambarHome({ foto: fotoKomunitas, admin: isAdminMode, setelanSiap: settings?.tenant_id === activeCommunityId });
+  const slideTampil = slides[slideIdx] ? slideIdx : 0;
+  const currentSlide = slides[slideTampil];
   // Ikut mode aktif: pengurus yang juga warga (SQL 31) dapat tombol bayar saat di mode warga.
   const kasSaja = isKasSaja(settings);
   // tenant_id hanya ada setelah pengaturan dari server termuat, jadi ajakan tidak muncul sekejap saat memuat.
@@ -375,11 +378,14 @@ export default function HomePage() {
   useEffect(() => {
     // Jalankan pembersihan transaksi error satu kali saat masuk dashboard
     cleanupErrorTransactions();
+  }, [cleanupErrorTransactions]);
 
-    if (slides.length <= 1) return;
+  // Terpisah dari pembersihan di atas: pergantian gambar tidak boleh memicu apa pun pada transaksi.
+  useEffect(() => {
+    if (slides.length <= 1) return undefined;
     const t = setInterval(() => setSlideIdx(i => (i + 1) % slides.length), 3000);
     return () => clearInterval(t);
-  }, [slides.length, cleanupErrorTransactions]);
+  }, [slides.length]);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -411,6 +417,29 @@ export default function HomePage() {
         </div>
       </div>
 
+      {/* Gambar: selalu tepat di bawah sapaan, di semua jenis komunitas. */}
+      <div style={{ position: 'relative', borderRadius: 12, overflow: 'hidden', aspectRatio: '16/7' }}>
+        {currentSlide.ajakan ? (
+          <button type="button" onClick={() => navigate('/settings?tab=slideshow')} style={{ display: 'block', width: '100%', height: '100%', padding: 0, border: 'none', background: 'none', cursor: 'pointer' }}>
+            <img src={currentSlide.url} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} alt={currentSlide.alt} />
+          </button>
+        ) : (
+          <img src={currentSlide.bawaan ? currentSlide.url : resolveImageUrl(currentSlide.media || currentSlide.url)} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} alt={currentSlide.alt || currentSlide.caption || 'Slideshow'} />
+        )}
+        {currentSlide.caption && (
+          <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: `34px 14px ${slides.length > 1 ? 28 : 14}px`, background: 'linear-gradient(180deg, rgba(15,23,42,0) 0%, rgba(15,23,42,.72) 100%)', color: '#fff' }}>
+            <div style={{ fontSize: 13, fontWeight: 800, lineHeight: 1.4, textShadow: '0 1px 8px rgba(0,0,0,.45)' }}>
+              {currentSlide.caption}
+            </div>
+          </div>
+        )}
+        {slides.length > 1 && (
+          <div style={{ position: 'absolute', bottom: 8, left: '50%', transform: 'translateX(-50%)', display: 'flex', gap: 4, pointerEvents: 'none' }}>
+            {slides.map((_, i) => <div key={i} style={{ width: i === slideTampil ? 16 : 6, height: 6, borderRadius: 3, background: currentSlide.ajakan ? '#be123c' : '#fff', opacity: i === slideTampil ? 1 : 0.5, transition: 'all .3s' }} />)}
+          </div>
+        )}
+      </div>
+
       {isAdminMode && <OnboardingCard />}
 
       {/* Kas saja (mis. infaq masjid): catat masuk/keluar langsung dari beranda. */}
@@ -428,25 +457,6 @@ export default function HomePage() {
           <button type="button" onClick={() => navigate('/laporan')} style={{ marginTop: 10, width: '100%', padding: 10, borderRadius: 12, border: '1px solid #e2e8f0', background: '#f8fafc', color: '#334155', fontSize: 13, fontWeight: 800, cursor: 'pointer' }}>
             Lihat laporan kas ›
           </button>
-        </div>
-      )}
-
-      {/* Slideshow */}
-      {slides.length > 0 && (
-        <div style={{ position: 'relative', borderRadius: 12, overflow: 'hidden', aspectRatio: '16/7' }}>
-          <img src={resolveImageUrl(currentSlide.media || currentSlide.url)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt={currentSlide.caption || 'Slideshow'} />
-          {currentSlide.caption && (
-            <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: `34px 14px ${slides.length > 1 ? 28 : 14}px`, background: 'linear-gradient(180deg, rgba(15,23,42,0) 0%, rgba(15,23,42,.72) 100%)', color: '#fff' }}>
-              <div style={{ fontSize: 13, fontWeight: 800, lineHeight: 1.4, textShadow: '0 1px 8px rgba(0,0,0,.45)' }}>
-                {currentSlide.caption}
-              </div>
-            </div>
-          )}
-          {slides.length > 1 && (
-            <div style={{ position: 'absolute', bottom: 8, left: '50%', transform: 'translateX(-50%)', display: 'flex', gap: 4 }}>
-              {slides.map((_, i) => <div key={i} style={{ width: i === slideIdx ? 16 : 6, height: 6, borderRadius: 3, background: '#fff', opacity: i === slideIdx ? 1 : 0.5, transition: 'all .3s' }} />)}
-            </div>
-          )}
         </div>
       )}
 
@@ -739,7 +749,7 @@ export default function HomePage() {
       )}
 
       {/* Quick info */}
-      {slides.length === 0 && pengumuman.length === 0 && (
+      {fotoKomunitas.length === 0 && pengumuman.length === 0 && (
         <div className="card" style={{ padding: 20, textAlign: 'center' }}>
           <div style={{ fontSize: 32, fontWeight: 900, color: '#dc2626', marginBottom: 8 }}>DW</div>
           <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 6 }}>Selamat Datang di {namaKomunitas}</div>
