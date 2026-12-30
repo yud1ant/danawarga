@@ -116,7 +116,15 @@ const [setor, pot, terima, lama] = arisan.map(r => r.slice(1).map(x => rp(x)));
 const jam = acara.map(r => r[0].split(' - ').map(x => Number(x.slice(0, 2)) * 60 + Number(x.slice(3))));
 jam.slice(1).forEach((j, i) => assert.equal(j[0], jam[i][1], acara[i + 1][1]));
 assert.equal(jam.at(-1)[1] - jam[0][0], 90);
-for (const s of pkk.sections.filter(s => s.tautan)) assert.ok(getSeoPage(s.tautan[1]), s.tautan[1]);
+for (const p of SEO_PAGES) {
+  for (const s of (p.sections || []).filter(s => s.tautan)) assert.ok(getSeoPage(s.tautan[1]), `${p.path}: ${s.tautan[1]}`);
+  for (const r of p.related || []) assert.ok(getSeoPage(r), `${p.path}: ${r}`);
+}
+// Klaster data warga: tiap halaman punya judul sendiri, dan format Excel hanya diunduh dari panduannya.
+const kluster = ['/aplikasi-pendataan-warga-gratis', '/aplikasi-data-warga-rt-digital', '/panduan/data-warga-rt-excel'].map(getSeoPage);
+assert.deepEqual(kluster.map(p => /gratis/i.test(p.title) && /aplikasi data warga rt gratis/i.test(p.title)), [true, false, false]);
+assert.deepEqual(kluster.map(p => Boolean(p.unduhan)), [false, false, true]);
+for (const p of kluster) assert.ok(p.title.length <= 60 && p.description.length <= 160, `${p.path} ${p.title.length}/${p.description.length}`);
 assert.ok(pkk.sections.some(s => s.tautan?.[1] === '/aplikasi-kocok-arisan-online'));
 
 console.log(`OK: ${ARTIKEL_UNDUHAN.length} artikel baru, ${berkas} tautan unduhan, ${isi.size} halaman lama terbaca penuh`);

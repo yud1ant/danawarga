@@ -303,12 +303,6 @@
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://danawarga.id/aplikasi-data-warga-rt-digital/</loc>
-    <lastmod>2026-12-28</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://danawarga.id/sistem-informasi-manajemen-rt/</loc>
     <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
@@ -454,20 +448,23 @@
   </url>
   <url>
     <loc>https://danawarga.id/aplikasi-pendataan-warga-gratis/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
     <image:image>
-      <image:loc>https://danawarga.id/panduan-gambar/contoh-format-data-warga-rt.webp</image:loc>
-    </image:image>
-    <image:image>
-      <image:loc>https://danawarga.id/panduan-gambar/contoh-rekap-data-warga-rt.webp</image:loc>
+      <image:loc>https://danawarga.id/panduan-gambar/pilih-kolom-data-warga-rt.webp</image:loc>
     </image:image>
     <image:image>
       <image:loc>https://danawarga.id/panduan-gambar/aplikasi-pendataan-warga-rt.webp</image:loc>
     </image:image>
     <image:image>
+      <image:loc>https://danawarga.id/panduan-gambar/tambah-kolom-data-warga.webp</image:loc>
+    </image:image>
+    <image:image>
       <image:loc>https://danawarga.id/panduan-gambar/statistik-data-warga-rt.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://danawarga.id/panduan-gambar/warga-isi-data-keluarga-dari-hp.webp</image:loc>
     </image:image>
   </url>
   <url>
@@ -480,6 +477,42 @@
     </image:image>
     <image:image>
       <image:loc>https://danawarga.id/panduan-gambar/lelang-amal-masjid.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://danawarga.id/aplikasi-data-warga-rt-digital/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://danawarga.id/panduan-gambar/aplikasi-pendataan-warga-rt.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://danawarga.id/panduan-gambar/data-anggota-keluarga-satu-kk.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://danawarga.id/panduan-gambar/warga-belum-mengisi-data.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://danawarga.id/panduan-gambar/cari-data-lansia-unduh-excel.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://danawarga.id/panduan/data-warga-rt-excel/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://danawarga.id/panduan-gambar/contoh-format-data-warga-rt.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://danawarga.id/panduan-gambar/contoh-rekap-data-warga-rt.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://danawarga.id/panduan-gambar/contoh-formulir-pendataan-warga-rt.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://danawarga.id/panduan-gambar/lengkapi-data-keluarga-di-home.webp</image:loc>
     </image:image>
   </url>
   <url>

@@ -15,16 +15,6 @@ const GAMBAR = {
     alt: 'Statistik data warga RT di HP berisi jumlah KK, jumlah jiwa, kelompok umur, dan jenis kelamin',
     keterangan: 'Statistik terhitung sendiri dari isian warga, memakai data demo.',
   },
-  format: {
-    path: '/panduan-gambar/contoh-format-data-warga-rt.webp', lebar: 1000, tinggi: 283,
-    alt: 'Contoh format data warga RT di Excel dengan kolom nomor KK, alamat, nama, hubungan keluarga, NIK, dan umur',
-    keterangan: 'Lembar Data Warga. Kolom umur terisi sendiri dari tanggal lahir.',
-  },
-  rekap: {
-    path: '/panduan-gambar/contoh-rekap-data-warga-rt.webp', lebar: 1000, tinggi: 370,
-    alt: 'Contoh rekap data warga RT di Excel: jumlah KK, jiwa, kelompok umur, pekerjaan, dan pendidikan',
-    keterangan: 'Lembar Rekap. Semua angkanya dihitung dari lembar Data Warga.',
-  },
   kurban: {
     path: '/panduan-gambar/patungan-kurban-masjid.webp', lebar: 585, tinggi: 1540, hp: true,
     alt: 'Halaman patungan kurban masjid dengan pilihan slot sapi dan kambing beserta biaya per slot',
@@ -42,22 +32,18 @@ export const ARTIKEL_DATA_MASJID = [
     path: '/aplikasi-pendataan-warga-gratis',
     group: 'Fitur',
     type: 'article',
-    title: 'Aplikasi Pendataan Warga Gratis untuk RT + Format Excel',
+    title: 'Aplikasi Data Warga RT Gratis untuk Pendataan Warga',
+    h1: 'Aplikasi Data Warga RT Gratis: Pendataan KK dan Keluarga',
     shortTitle: 'Aplikasi Pendataan Warga Gratis',
     description:
-      'Aplikasi pendataan warga gratis untuk RT: KK, NIK, anggota keluarga, statistik umur, dan unduh Excel. Tersedia juga contoh format data warga RT.',
+      'Aplikasi data warga RT gratis: warga mengisi KK dan anggota keluarga dari HP, rekap terhitung otomatis, dan hasil pendataan bisa diunduh ke Excel.',
     datePublished: TGL,
-    dateModified: TGL,
+    dateModified: '2026-12-30',
     changefreq: 'weekly',
     priority: '0.9',
     eyebrow: 'Administrasi Warga RT',
     tldr:
-      'DANAWARGA adalah aplikasi pendataan warga gratis untuk RT. Warga mengisi data keluarganya sendiri dari HP, atau pengurus yang mengisikan. Jumlah KK, jumlah jiwa, dan kelompok umur terhitung otomatis, lalu datanya bisa disaring dan diunduh ke Excel. RT yang masih memakai Excel bisa mengunduh contoh format data warga di halaman ini.',
-    unduhan: {
-      judul: 'Unduh Format Data Warga RT (Excel)',
-      isi: 'Satu berkas berisi lembar Data Warga untuk 200 orang dan lembar Rekap. Umur, jumlah KK, dan jumlah jiwa terisi sendiri.',
-      berkas: [{ path: '/unduhan/format-data-warga-rt.xlsx', label: 'Unduh Excel (.xlsx)' }],
-    },
+      'DANAWARGA adalah aplikasi data warga RT gratis. Warga mengisi data keluarganya sendiri dari HP, atau pengurus yang mengisikan. Jumlah KK, jumlah jiwa, dan kelompok umur terhitung otomatis, lalu datanya bisa disaring dan diunduh ke Excel.',
     sections: [
       {
         heading: 'Kenapa RT Perlu Mendata Warga?',
@@ -90,21 +76,16 @@ export const ARTIKEL_DATA_MASJID = [
           ],
         },
         catatan: 'Minta data seperlunya. Makin sedikit yang diminta, makin mudah warga mengisi dan makin sedikit yang harus dijaga.',
+        gambar: [{
+          path: '/panduan-gambar/pilih-kolom-data-warga-rt.webp', lebar: 585, tinggi: 840, hp: true,
+          alt: 'Pilihan data yang diisi di aplikasi data warga RT: NIK, jenis kelamin, tanggal lahir, agama, dan pekerjaan',
+          keterangan: 'Admin mencentang data yang diperlukan saja. Contoh dengan data karangan.',
+        }],
       },
       {
-        heading: 'Contoh Format Data Warga RT di Excel',
-        paragraphs: [
-          'Format ini memakai satu baris untuk satu orang. Anggota satu keluarga ditulis berurutan dengan nomor KK yang sama. Kolom NIK dan nomor KK sudah dibuat sebagai teks supaya 16 angkanya tidak berubah saat disimpan.',
-        ],
-        gambar: [GAMBAR.format, GAMBAR.rekap],
-        steps: [
-          'Unduh berkasnya, lalu ganti nama RT di bagian atas.',
-          'Hapus delapan baris contoh. Biarkan kolom No dan Umur karena berisi rumus.',
-          'Isi kolom kuning. Beberapa kolom punya pilihan, misalnya hubungan keluarga dan status tinggal.',
-          'Periksa sel yang berubah merah. Artinya NIK atau nomor KK belum 16 angka.',
-          'Buka lembar Rekap untuk melihat jumlah KK, jiwa, kelompok umur, pekerjaan, dan pendidikan.',
-        ],
-        catatan: 'Berkas Excel tidak terkunci. Simpan di tempat yang aman dan jangan mengirimnya ke grup warga.',
+        heading: 'Masih Memakai Excel?',
+        paragraphs: ['Tidak masalah. Data bisa dirapikan dulu di Excel, lalu dipindahkan ke aplikasi saat pengurus sudah siap.'],
+        tautan: ['Unduh', '/panduan/data-warga-rt-excel', 'format data warga RT Excel dan formulirnya', 'gratis, tanpa login.'],
       },
       {
         heading: 'Fitur Pendataan Warga di DANAWARGA',
@@ -119,7 +100,11 @@ export const ARTIKEL_DATA_MASJID = [
           'Cari dan saring: gabungkan beberapa syarat, misalnya lansia di rumah berdaya 450 VA.',
           'Unduh Excel: pilih kolom yang diperlukan. NIK dan nomor KK hanya ikut kalau dicentang.',
         ],
-        gambar: [GAMBAR.keluarga],
+        gambar: [GAMBAR.keluarga, {
+          path: '/panduan-gambar/tambah-kolom-data-warga.webp', lebar: 585, tinggi: 642, hp: true,
+          alt: 'Menambah kolom golongan darah dengan pilihan A, B, AB, dan O di aplikasi pendataan warga',
+          keterangan: 'Kolom sendiri cukup ditulis namanya, misalnya golongan darah.',
+        }],
       },
       {
         heading: 'Cara Mendata Warga dengan Aplikasi',
@@ -145,6 +130,11 @@ export const ARTIKEL_DATA_MASJID = [
           'Hapus berkas dari HP dan laptop setelah selesai dipakai.',
           'Cabut peran admin dari pengurus lama setelah serah terima.',
         ],
+        gambar: [{
+          path: '/panduan-gambar/warga-isi-data-keluarga-dari-hp.webp', lebar: 585, tinggi: 993, hp: true,
+          alt: 'Formulir data keluarga di HP warga berisi nomor KK, alamat rumah, nama, dan hubungan keluarga',
+          keterangan: 'Halaman yang diisi warga. Nama dan alamatnya sudah terisi dari profil.',
+        }],
       },
       {
         heading: 'Contoh Pesan Mengajak Warga Mengisi Data',
@@ -186,7 +176,7 @@ Pengurus RT [05]`,
       ],
     },
     faqs: [
-      ['Apakah ada aplikasi pendataan warga gratis?', 'Ada. DANAWARGA bisa dipakai RT untuk mendata KK, NIK, dan anggota keluarga tanpa biaya langganan. Aplikasi ini dibuat sebagai proyek sosial dan berjalan di browser HP maupun laptop.'],
+      ['Apakah ada aplikasi data warga RT gratis?', 'Ada. DANAWARGA bisa dipakai RT untuk mendata KK, NIK, dan anggota keluarga tanpa biaya langganan. Aplikasi ini dibuat sebagai proyek sosial dan berjalan di browser HP maupun laptop.'],
       ['Apakah semua warga harus memasang aplikasi?', 'Tidak. Admin bisa mengisikan data warga yang tidak memakai aplikasi, termasuk keluarga yang belum terdaftar di komunitas.'],
       ['Bisakah menambah data lain, misalnya daya listrik atau golongan darah?', 'Bisa. Admin membuat kolom sendiri dan memilih apakah diisi per keluarga atau per orang. Kolom baru ikut di saringan dan unduhan Excel. Kolom pilihan, angka, dan ya/tidak juga dihitung di statistik.'],
       ['Bagaimana cara mengambil daftar tertentu saja, misalnya lansia?', 'Buka Cari & Unduh, pilih saringan Kelompok umur, lalu pilih Lansia. Hasilnya bisa dilihat di layar atau diunduh ke Excel.'],
@@ -201,7 +191,7 @@ Pengurus RT [05]`,
       judul: 'Mau Melihat Data Warga yang Sudah Terisi?',
       isi: 'Masuk dengan akun demo, pilih RT 05 Griya Melati, lalu buka Data Warga dari Dashboard. Semua isinya karangan.',
     },
-    related: ['/aplikasi-data-warga-rt-digital', '/aplikasi-lapor-tamu-rt', '/sistem-informasi-manajemen-rt', '/kebijakan-privasi', '/aplikasi-kas-rt-tanpa-warga-pakai-aplikasi', '/aplikasi-iuran-bulanan-warga'],
+    related: ['/panduan/data-warga-rt-excel', '/aplikasi-data-warga-rt-digital', '/aplikasi-lapor-tamu-rt', '/sistem-informasi-manajemen-rt', '/kebijakan-privasi', '/aplikasi-kas-rt-tanpa-warga-pakai-aplikasi', '/aplikasi-iuran-bulanan-warga'],
   },
   {
     path: '/aplikasi-manajemen-masjid-gratis',

@@ -20,7 +20,6 @@ export const HALAMAN_LAMA = {
   '/aplikasi-arisan-gratis': ['SeoArisanKasPages', 'SeoArisanGratisPage'],
   '/aplikasi-iuran-lingkungan-digital': ['SeoKeywordArticlePages', 'SeoIuranLingkunganPage'],
   '/aplikasi-manajemen-iuran-warga': ['SeoKeywordArticlePages', 'SeoManajemenIuranPage'],
-  '/aplikasi-data-warga-rt-digital': ['SeoKeywordArticlePages', 'SeoDataWargaPage'],
   '/sistem-informasi-manajemen-rt': ['SeoKeywordArticlePages', 'SeoSistemInformasiRtPage'],
 };
 

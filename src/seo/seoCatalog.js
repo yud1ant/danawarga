@@ -1,6 +1,7 @@
 import { CONTACT_EMAIL } from '../lib/kontak.js';
 import { ARTIKEL_TAMU } from './artikelTamu.js';
 import { ARTIKEL_DATA_MASJID } from './artikelDataMasjid.js';
+import { ARTIKEL_DATA_WARGA } from './artikelDataWarga.js';
 import { ARTIKEL_VERIFIKASI } from './artikelVerifikasi.js';
 import { ARTIKEL_IPL } from './artikelIpl.js';
 import { ARTIKEL_ARISAN_PKK } from './artikelArisanPkk.js';
@@ -102,7 +103,7 @@ export const LANDING_FAQS = [
   [
     'Apakah DANAWARGA bisa dipakai untuk mendata warga RT?',
     'Bisa. Fitur Data Warga mencatat KK dan anggota keluarga, menghitung jumlah jiwa serta kelompok umur, dan bisa diunduh ke Excel. Di aplikasi, admin bisa melihat semua data, sedangkan warga hanya melihat keluarganya sendiri.',
-    { path: '/aplikasi-pendataan-warga-gratis', label: 'Lihat caranya' },
+    { path: '/aplikasi-pendataan-warga-gratis', label: 'Lihat aplikasi pendataan warga gratis' },
   ],
   [
     'Apakah DANAWARGA bisa dipakai untuk masjid?',
@@ -4476,30 +4477,6 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
     ],
   },
   {
-    path: '/aplikasi-data-warga-rt-digital',
-    group: 'Fitur',
-    type: 'article',
-    title: 'Aplikasi Data Warga untuk RT RW dan Komunitas Lingkungan',
-    shortTitle: 'Aplikasi Data Warga RT',
-    description:
-      'Aplikasi data warga membantu RT/RW mengelola data anggota, keluarga, kontak, status iuran, direktori, arsip, dan laporan komunitas.',
-    datePublished: '2026-05-24',
-    dateModified: '2026-12-28',
-    changefreq: 'monthly',
-    priority: '0.7',
-    eyebrow: 'Data Warga Digital',
-    tldr:
-      'DANAWARGA menghubungkan data warga dan keluarga langsung dengan status iuran, direktori, pengumuman, dan arsip komunitas sehingga serah terima pengurus lebih mudah.',
-    related: [
-      '/aplikasi-pendataan-warga-gratis',
-      '/aplikasi-lapor-tamu-rt',
-      '/pencatatan-inventaris-barang-rt',
-      '/sistem-informasi-manajemen-rt',
-      '/aplikasi-iuran-kas-rt-rw',
-      '/aplikasi-rt-pintar',
-    ],
-  },
-  {
     path: '/sistem-informasi-manajemen-rt',
     group: 'Panduan',
     type: 'article',
@@ -5013,6 +4990,7 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
   ...ARTIKEL_TAMU,
   ...ARTIKEL_VERIFIKASI,
   ...ARTIKEL_DATA_MASJID,
+  ...ARTIKEL_DATA_WARGA,
   ...ARTIKEL_TUTORIAL,
   ...ARTIKEL_IPL,
   ...ARTIKEL_ARISAN_PKK,

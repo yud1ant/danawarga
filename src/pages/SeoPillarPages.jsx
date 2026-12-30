@@ -605,10 +605,34 @@ export function SeoPendataanWargaPage() {
   return (
     <SeoPillarArticle
       path="/aplikasi-pendataan-warga-gratis"
-      topic="Pendataan warga RT: KK, NIK, anggota keluarga, statistik & format Excel"
+      topic="Pendataan warga RT: KK, NIK, anggota keluarga, dan statistik"
       audience="Ketua RT/RW, sekretaris, dan pengurus lingkungan"
       primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
       secondaryCta={{ to: '/aplikasi-lapor-tamu-rt/', label: 'Lapor Tamu Menginap' }}
+    />
+  );
+}
+
+export function SeoDataWargaPage() {
+  return (
+    <SeoPillarArticle
+      path="/aplikasi-data-warga-rt-digital"
+      topic="Database warga RT/RW dan hubungannya dengan iuran"
+      audience="Ketua RT/RW, sekretaris, bendahara, dan pengurus lingkungan"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/aplikasi-pendataan-warga-gratis/', label: 'Cara Mendata Warga' }}
+    />
+  );
+}
+
+export function SeoDataWargaExcelPage() {
+  return (
+    <SeoPillarArticle
+      path="/panduan/data-warga-rt-excel"
+      topic="Format, buku, dan formulir data warga RT di Excel"
+      audience="Sekretaris dan ketua RT/RW"
+      primaryCta={{ unduh: '/unduhan/format-data-warga-rt.xlsx', label: 'Unduh Format Gratis' }}
+      secondaryCta={{ to: '/aplikasi-pendataan-warga-gratis/', label: 'Lihat Versi Aplikasi' }}
     />
   );
 }

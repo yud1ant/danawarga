@@ -49,7 +49,8 @@ const SeoSapaWargaPage = lazy(() => import('./pages/SeoSapaWargaPage'));
 const SeoSayangWargaPage = lazy(() => import('./pages/SeoSayangWargaPage'));
 const SeoIuranLingkunganPage = lazy(() => import('./pages/SeoKeywordArticlePages').then(m => ({ default: m.SeoIuranLingkunganPage })));
 const SeoManajemenIuranPage = lazy(() => import('./pages/SeoKeywordArticlePages').then(m => ({ default: m.SeoManajemenIuranPage })));
-const SeoDataWargaPage = lazy(() => import('./pages/SeoKeywordArticlePages').then(m => ({ default: m.SeoDataWargaPage })));
+const SeoDataWargaPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoDataWargaPage })));
+const SeoDataWargaExcelPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoDataWargaExcelPage })));
 const SeoSistemInformasiRtPage = lazy(() => import('./pages/SeoKeywordArticlePages').then(m => ({ default: m.SeoSistemInformasiRtPage })));
 const SeoIuranBulananPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoIuranBulananPage })));
 const SeoDownloadAplikasiRtPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoDownloadAplikasiRtPage })));
@@ -328,6 +329,7 @@ export default function App() {
         <Route path="/aplikasi-rt-gratis-proyek-sosial" element={<SeoProyekSosialPage />} />
         <Route path="/kebijakan-privasi" element={<KebijakanPrivasiPage />} />
         <Route path="/panduan" element={<PanduanPage />} />
+        <Route path="/panduan/data-warga-rt-excel" element={<SeoDataWargaExcelPage />} />
         <Route path="/panduan/arisan-pkk" element={<SeoArisanPkkPage />} />
         <Route path="/panduan/ipl-perumahan" element={<SeoPanduanIplPage />} />
         <Route path="/cara-pindah-catatan-manual-ke-digital" element={<SeoPindahDigitalPage />} />

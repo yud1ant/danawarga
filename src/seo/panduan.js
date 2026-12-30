@@ -92,6 +92,7 @@ const KELOMPOK = [
     isi: [
       '/aplikasi-pendataan-warga-gratis',
       '/aplikasi-data-warga-rt-digital',
+      '/panduan/data-warga-rt-excel',
       '/aplikasi-lapor-tamu-rt',
       '/pencatatan-inventaris-barang-rt',
       '/sistem-informasi-manajemen-rt',

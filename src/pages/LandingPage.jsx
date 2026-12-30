@@ -23,7 +23,7 @@ const FITUR_BARU = [
     alt: 'Statistik Data Warga di DANAWARGA berisi jumlah KK, jumlah jiwa, dan kelompok umur',
     tinggi: 1110,
     href: '/aplikasi-pendataan-warga-gratis/',
-    ajak: 'Lihat cara mendata warga',
+    ajak: 'Lihat aplikasi data warga RT gratis',
   },
   {
     untuk: 'Untuk masjid dan mushola',

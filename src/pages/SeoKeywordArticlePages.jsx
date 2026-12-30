@@ -100,53 +100,6 @@ const articles = {
       ['/apa-itu-danawarga/', 'Apa Itu DANAWARGA?'],
     ],
   },
-  dataWarga: {
-    title: 'Aplikasi Data Warga untuk RT RW dan Komunitas Lingkungan',
-    description: 'Aplikasi data warga membantu RT/RW mengelola data anggota, keluarga, kontak, status iuran, direktori, arsip, dan laporan komunitas.',
-    url: 'https://danawarga.id/aplikasi-data-warga-rt-digital',
-    eyebrow: 'Data Warga Digital',
-    lead: 'Data warga yang rapi membuat pengurus lebih mudah mengelola iuran, pengumuman, laporan, dan administrasi lingkungan.',
-    topic: 'Aplikasi data warga RT/RW',
-    audience: 'Ketua RT/RW, sekretaris, bendahara, dan pengurus komunitas',
-    sections: [
-      {
-        heading: 'Data Warga Bukan Sekadar Nama dan Alamat',
-        paragraphs: [
-          'Dalam kegiatan RT/RW, data warga sering dipakai untuk banyak kebutuhan: iuran, keluarga, kontak darurat, pengumuman, arsip, dan laporan. Karena itu, data warga sebaiknya tidak hanya disimpan di catatan yang sulit dicari.',
-          'Aplikasi data warga membantu pengurus menyimpan informasi penting dalam format yang lebih mudah dirapikan dan diperbarui.',
-        ],
-      },
-      {
-        heading: 'Masalah Data Warga Jika Tersebar',
-        paragraphs: [
-          'Data yang tersebar di buku, spreadsheet, dan chat membuat pengurus kesulitan saat mencari informasi. Ketika ada pergantian pengurus, data lama juga sering tidak lengkap atau sulit diteruskan.',
-          'Dengan sistem digital, data komunitas dapat menjadi aset bersama yang tetap bisa dilanjutkan oleh pengurus berikutnya.',
-        ],
-        chips: ['Data anggota', 'Data keluarga', 'Kontak warga', 'Direktori', 'Status iuran', 'Arsip komunitas'],
-      },
-      {
-        heading: 'DANAWARGA untuk Mengelola Data Warga',
-        paragraphs: [
-          'DANAWARGA menyediakan pengelolaan data warga yang terhubung dengan fitur komunitas lain seperti iuran, kas, laporan, direktori, keluarga, dan pengumuman.',
-          'Dengan hubungan data seperti ini, pengurus tidak perlu mencatat hal yang sama berulang kali di banyak tempat.',
-        ],
-      },
-      {
-        heading: 'Lebih Mudah untuk Warga dan Pengurus',
-        paragraphs: [
-          'Pengurus bisa merapikan data, sementara warga dapat melihat informasi yang relevan dengan komunitasnya. Data yang jelas membantu komunikasi menjadi lebih tertib.',
-          'Untuk komunitas yang baru mulai digital, data warga adalah fondasi penting sebelum fitur lain seperti iuran, laporan, arsip, atau broadcast digunakan lebih luas.',
-        ],
-      },
-    ],
-    related: [
-      ['/aplikasi-sapa-warga-rt-digital/', 'Aplikasi Sapa Warga dan Komunikasi RT Digital'],
-      ['/aplikasi-sayang-warga-rt-digital/', 'Aplikasi Sayang Warga dan Pendataan RT Digital'],
-      ['/sistem-informasi-manajemen-rt/', 'Sistem Informasi Manajemen RT'],
-      ['/aplikasi-rt-pintar/', 'Aplikasi RT Pintar Terlengkap yang Gratis'],
-      ['/apa-itu-danawarga/', 'Apa Itu DANAWARGA?'],
-    ],
-  },
   simRt: {
     title: 'Sistem Informasi Manajemen RT untuk Administrasi dan Keuangan Warga',
     description: 'Sistem informasi manajemen RT membantu pengurus mengelola data warga, iuran, kas, laporan, arsip, pengumuman, dan administrasi komunitas.',
@@ -295,10 +248,6 @@ export function SeoIuranLingkunganPage() {
 
 export function SeoManajemenIuranPage() {
   return <SeoKeywordArticle article={articles.manajemenIuran} />;
-}
-
-export function SeoDataWargaPage() {
-  return <SeoKeywordArticle article={articles.dataWarga} />;
 }
 
 export function SeoSistemInformasiRtPage() {
