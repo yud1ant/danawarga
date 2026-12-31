@@ -15,11 +15,9 @@ export const batasBuku = mulai => {
   return localDateStr(new Date(y, m - 1, d - 1));
 };
 
-export const pilihanMulai = (kini = new Date()) => {
-  const hariIni = localDateStr(kini);
-  const awalBulan = n => localDateStr(new Date(kini.getFullYear(), kini.getMonth() + n, 1));
-  return [...new Set([hariIni, awalBulan(0), awalBulan(1)])];
-};
+// Bulan yang ditawarkan untuk beralih dari buku lama: 12 bulan ke belakang, bulan ini, dan 6 bulan ke depan.
+export const bulanPindahBuku = (kini = new Date()) => Array.from({ length: 19 }, (_, i) => (
+  localDateStr(new Date(kini.getFullYear(), kini.getMonth() + i - 12, 1)).slice(0, 7)));
 
 // Paling jauh setahun ke depan, supaya salah ketik tahun ketahuan.
 export const mulaiSah = (mulai, kini = new Date()) => tanggalSah(mulai) && mulai >= '2000-01-01'

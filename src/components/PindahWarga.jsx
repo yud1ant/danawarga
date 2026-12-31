@@ -179,7 +179,7 @@ export function LunasSampaiSheet({ awal = {}, perlu = [], hanya = null, onDone }
   const diBuku = daftar.filter(w => lunasOf(w.id) && lunasOf(w.id) < umum && !tunggakOf(w.id)).length;
   const balik = kunci => setLepas(p => { const n = new Set(p); kunci.forEach(k => (p.has(kunci[0]) ? n.delete(k) : n.add(k))); return n; });
   const akhir = [geser(bulanIni, 12), geser(lantai, 12)].sort()[1];
-  const pilihan = rentang(lantai, akhir);
+  const pilihanUmum = rentang(geser(lantai, -12), akhir);
   const pilihanOrang = rentang(geser(lantai, -BATAS_MUNDUR), akhir);
   const kata = cari.trim().toLowerCase();
 
@@ -229,7 +229,7 @@ export function LunasSampaiSheet({ awal = {}, perlu = [], hanya = null, onDone }
       <p style={ket}>Lihat buku lama. Pilih bulan yang paling banyak, lalu ubah yang menunggak atau bayar di muka saja.</p>
       <label className="lbl" htmlFor="ls-umum">Kebanyakan warga lunas sampai</label>
       <select id="ls-umum" value={umum} disabled={sibuk} onChange={e => setUmum(e.target.value)} style={{ width: '100%', minHeight: 48, fontSize: 16 }}>
-        {pilihan.map(b => <option key={b} value={b}>{fmtMonth(b)}</option>)}
+        {pilihanUmum.map(b => <option key={b} value={b}>{fmtMonth(b)}</option>)}
       </select>
       <p style={{ ...ket, marginTop: 6 }}>Mulai ditagih di sini <b>{fmtMonth(geser(umum, 1))}</b>.</p>
       {daftar.length > 10 && <input type="search" aria-label="Cari nama" placeholder="Cari nama" value={cari} onChange={e => setCari(e.target.value)} style={{ marginBottom: 6 }} />}

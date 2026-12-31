@@ -15,7 +15,7 @@ import { useNavigate } from 'react-router-dom';
 import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import { fmt, fmtDateLong, fmtMonth, localDateStr, todayStr } from '../utils';
-import { batasBuku, kasBolehKosong, kasTanpaIuran, mulaiSah, pilihanMulai, ringkasKas, tempatSah } from '../lib/pindahBuku';
+import { batasBuku, kasBolehKosong, kasTanpaIuran, bulanPindahBuku, mulaiSah, ringkasKas, tempatSah } from '../lib/pindahBuku';
 import { isKasTunaiAktif, lihatKas, ringkasKas as ringkasUang } from '../lib/kasTunai';
 import { simpanTempatUang } from '../lib/tempatUangAwal';
 import { belumAdaTabungan, daftarPeriksaSp, jumlahCatatanLama, selisihSpLama, statusSpLama } from '../lib/pinjamanLama';
@@ -103,12 +103,12 @@ const batasBulan = () => `${new Date().getFullYear() + 1}-12`;
 const bulanSah = value => /^\d{4}-(0[1-9]|1[0-2])$/.test(String(value || '')) && value <= batasBulan();
 const adaIuranDibayar = txns => (txns || []).some(t => t?.jenis_txn === 'IURAN');
 
-function BulanMulai({ value, onChange, saran = '' }) {
+function BulanMulai({ value, onChange }) {
   return (
     <div style={{ border: '1px solid #e2e8f0', borderRadius: 16, padding: 12, background: '#f8fafc' }}>
       <label htmlFor="onb-bulan-mulai" style={{ display: 'block', fontSize: 14, fontWeight: 800, color: '#0f172a' }}>Iuran ditagih mulai bulan apa?</label>
       <div style={{ display: 'flex', gap: 8, margin: '8px 0', flexWrap: 'wrap' }}>
-        {[...new Set([...(saran ? [saran] : []), bulanIni(), bulanDepan()])].sort().map(bulan => (
+        {[bulanIni(), bulanDepan()].map(bulan => (
           <button
             key={bulan} type="button" aria-pressed={value === bulan}
             className={`btn-sm ${value === bulan ? 'btn-primary' : 'btn-ghost'}`}
@@ -119,7 +119,7 @@ function BulanMulai({ value, onChange, saran = '' }) {
         ))}
       </div>
       <input id="onb-bulan-mulai" type="month" value={value} max={batasBulan()} onChange={e => onChange(e.target.value)} style={{ width: '100%' }} />
-      <div style={{ fontSize: 12, color: '#64748b', marginTop: 6 }}>{saran && `Kami sarankan ${fmtMonth(saran)}, sesuai tanggal mulai mencatat. Kalau iuran bulan itu masih ditagih di buku lama, pilih bulan berikutnya. `}Bulan sebelumnya tidak dihitung sebagai tunggakan.</div>
+      <div style={{ fontSize: 12, color: '#64748b', marginTop: 6 }}>Bulan sebelumnya tidak dihitung sebagai tunggakan.</div>
     </div>
   );
 }
@@ -132,17 +132,18 @@ function AsalSheet({ onDone, awal, adaSaldoAwal, mulaiAwal }) {
   const [asal, setAsal] = useState(awal || '');
   const [mulai, setMulai] = useState(mulaiAwal || '');
   const [error, setError] = useState('');
-  // Bulan tagihan baru ditanyakan saat mengatur iuran. Di sini hanya disiapkan sarannya, selama iurannya belum diatur.
   const iuranBelumDiatur = !(settings?.jenis_iuran || []).some(j => Number(j?.nominal_default) > 0) && !adaIuranDibayar(txns);
 
   const save = () => {
     if (!asal) return setError('Pilih salah satu dulu');
-    if (asal === 'lama' && !mulaiSah(mulai)) return setError('Pilih tanggal mulai mencatat di sini');
+    if (asal === 'lama' && !mulaiSah(mulai)) return setError('Pilih mulai bulan apa');
     const bulan = asal === 'lama' ? mulai.slice(0, 7) : '';
-    if (iuranBelumDiatur && bulanSah(bulan) && bulan !== settings?.iuran_mulai) setSettings(prev => ({ ...prev, iuran_mulai: bulan }));
+    // Bulan iuran mengikuti jawaban ini. Dibuka lagi tanpa mengganti bulan: yang sudah diatur per warga tidak diubah.
+    if (!adaIuranDibayar(txns) && (iuranBelumDiatur || mulai !== mulaiAwal) && bulanSah(bulan) && bulan !== settings?.iuran_mulai) setSettings(prev => ({ ...prev, iuran_mulai: bulan }));
     onDone(asal === 'lama' ? { asal, mulaiTanggal: mulai } : { asal });
     closeModal();
   };
+  const bulanPindah = bulanPindahBuku();
   const pilihMulai = value => { setMulai(value); setError(''); };
 
   return (
@@ -157,18 +158,20 @@ function AsalSheet({ onDone, awal, adaSaldoAwal, mulaiAwal }) {
       )}
       {asal === 'lama' && (
         <div style={{ border: '1px solid #e2e8f0', borderRadius: 16, padding: 12, background: '#f8fafc', marginBottom: 10 }}>
-          <label htmlFor="onb-tanggal-mulai" style={{ display: 'block', fontSize: 14, fontWeight: 800, color: '#0f172a' }}>Mulai mencatat di sini tanggal berapa?</label>
+          <label htmlFor="onb-bulan-pindah" style={{ display: 'block', fontSize: 14, fontWeight: 800, color: '#0f172a' }}>Mau beralih dicatat di DANAWARGA mulai bulan apa?</label>
           <div style={{ display: 'flex', gap: 8, margin: '8px 0', flexWrap: 'wrap' }}>
-            {pilihanMulai().map(tanggal => (
-              <button key={tanggal} type="button" aria-pressed={mulai === tanggal} className={`btn-sm ${mulai === tanggal ? 'btn-primary' : 'btn-ghost'}`} onClick={() => pilihMulai(tanggal)}>
-                {tanggal === todayStr() ? 'Hari ini' : fmtDateLong(tanggal)}
-              </button>
+            {[['Bulan ini', bulanPindah[12]], ['Bulan depan', bulanPindah[13]]].map(([label, b]) => (
+              <button key={b} type="button" aria-pressed={mulai.slice(0, 7) === b} className={`btn-sm ${mulai.slice(0, 7) === b ? 'btn-primary' : 'btn-ghost'}`} style={{ minHeight: 44 }} onClick={() => pilihMulai(`${b}-01`)}>{label}, {fmtMonth(b)}</button>
             ))}
           </div>
-          <input id="onb-tanggal-mulai" type="date" value={mulai} onChange={e => pilihMulai(e.target.value)} style={{ width: '100%' }} />
+          <select id="onb-bulan-pindah" value={mulai.slice(0, 7)} onChange={e => pilihMulai(e.target.value ? `${e.target.value}-01` : '')} style={{ width: '100%', minHeight: 46, fontSize: 16 }}>
+            <option value="">Pilih bulan</option>
+            {mulai && !bulanPindah.includes(mulai.slice(0, 7)) && <option value={mulai.slice(0, 7)}>{fmtMonth(mulai.slice(0, 7))}</option>}
+            {bulanPindah.map(b => <option key={b} value={b}>{fmtMonth(b)}</option>)}
+          </select>
           {mulaiSah(mulai) && (
             <div style={{ fontSize: 13, color: '#334155', lineHeight: 1.5, marginTop: 8 }}>
-              Buku lama sampai <strong>{fmtDateLong(batasBuku(mulai))}</strong>. DANAWARGA mulai <strong>{fmtDateLong(mulai)}</strong>.
+              Buku lama ditutup <strong>{fmtDateLong(batasBuku(mulai))}</strong>. Uang masuk, uang keluar, dan iuran sejak <strong>{fmtDateLong(mulai)}</strong> dicatat di sini.
             </div>
           )}
         </div>
@@ -192,12 +195,13 @@ function IuranSheet() {
   });
   const [error, setError] = useState('');
   const [bulan, setBulan] = useState(settings?.iuran_mulai || bulanIni());
-  const tanyaBulan = !adaIuranDibayar(txns);
   const [saranBulan] = useState(() => {
     const { asal, mulaiTanggal } = readOnboardingFlags(activeCommunityId);
     const saran = asal === 'lama' ? String(mulaiTanggal || '').slice(0, 7) : '';
     return bulanSah(saran) ? saran : '';
   });
+  // Yang pindah dari buku lama sudah menjawab bulannya di langkah pertama.
+  const tanyaBulan = !adaIuranDibayar(txns) && !saranBulan;
 
   const update = (index, key, value) => {
     setError('');
@@ -291,7 +295,8 @@ function IuranSheet() {
         <span style={{ color: '#64748b' }}>Total per warga per bulan</span>
         <strong>{fmt(total)}</strong>
       </div>
-      {tanyaBulan && <div style={{ marginTop: 12 }}><BulanMulai value={bulan} saran={saranBulan} onChange={v => { setBulan(v); setError(''); }} /></div>}
+      {tanyaBulan && <div style={{ marginTop: 12 }}><BulanMulai value={bulan} onChange={v => { setBulan(v); setError(''); }} /></div>}
+      {saranBulan && !adaIuranDibayar(txns) && <p style={{ ...hintStyle, margin: '12px 0 0' }}>Ditagih mulai {fmtMonth(settings?.iuran_mulai || saranBulan)}. Yang menunggak atau bayar di muka diatur setelah nama warganya masuk.</p>}
       <div style={errorStyle}>{error}</div>
       <button type="button" className="btn-primary btn-block" onClick={save}>Simpan</button>
       <button
@@ -450,7 +455,7 @@ function KasSheet({ onDone, lama }) {
         <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 14, padding: '10px 12px', marginBottom: 6, fontSize: 13, lineHeight: 1.5, color: '#78350f' }}>
           <strong>Pakai saldo buku sampai {fmtDateLong(batas)}.</strong>{' '}
           {belumTutup
-            ? 'Bukunya belum ditutup. Isi saldonya setelah tanggal itu, atau ubah tanggalnya di langkah "Sudah punya catatan kas?".'
+            ? 'Bukunya belum ditutup. Isi saldonya setelah tanggal itu, atau ubah bulannya di langkah "Sudah punya catatan kas?".'
             : `Transaksi mulai ${fmtDateLong(catatan.mulaiTanggal)} dicatat di sini, sekali saja.`}
         </div>
       ) : (
