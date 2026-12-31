@@ -152,7 +152,7 @@ function AsalSheet({ onDone, awal, adaSaldoAwal, mulaiAwal }) {
       <FiturOption on={asal === 'lama'} onClick={() => { setAsal('lama'); setError(''); }} icon="📒" title="Lanjut dari catatan lama" desc="Sudah ada uang kas, buku, Excel, atau aplikasi lain" />
       {asal === 'lama' && (
         <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 16, padding: 12, marginBottom: 10, fontSize: 13, lineHeight: 1.5, color: '#78350f' }}>
-          <strong>Catatan lama tidak perlu diketik ulang.</strong> Cukup isi saldo akhirnya di langkah berikutnya. Tunggakan lama tetap di buku lama. Kalau nanti dibayar, catat uangnya sebagai pemasukan Lain-lain.
+          <strong>Catatan lama tidak perlu diketik ulang.</strong> Cukup isi saldo akhirnya di langkah berikutnya. Warga yang masih menunggak iuran ditandai belakangan, setelah namanya masuk.
         </div>
       )}
       {asal === 'lama' && (
@@ -482,28 +482,6 @@ function KasSheet({ onDone, lama }) {
       ) : (
         <button type="button" className="btn-ghost btn-block" onClick={closeModal}>Lanjutkan nanti</button>
       )}
-    </div>
-  );
-}
-
-// ── Petunjuk tunggakan dari buku lama, muncul setelah dijawab "Ada" ──
-const PETUNJUK_LAMA = {
-  tunggakan: {
-    judul: 'Warga yang masih menunggak',
-    isi: [
-      'Tunggakannya tetap dicatat di buku lama. Tagihan di sini dihitung mulai bulan yang Anda pilih.',
-      'Saat dibayar, catat uangnya di sini sebagai pemasukan Lain-Lain. Tulis nama dan bulannya.',
-    ],
-  },
-};
-function PetunjukLama({ jenis, onDone }) {
-  const closeModal = useAppStore(s => s.closeModal);
-  const p = PETUNJUK_LAMA[jenis];
-  return (
-    <div>
-      <SheetHeader title={p.judul} onClose={closeModal} />
-      {p.isi.map(teks => <p key={teks} style={{ fontSize: 14, lineHeight: 1.55, color: '#334155', margin: '0 0 10px' }}>{teks}</p>)}
-      <button type="button" className="btn-primary btn-block" style={{ marginTop: 6 }} onClick={() => { onDone({ [jenis]: 'ada' }); closeModal(); }}>Paham</button>
     </div>
   );
 }
@@ -924,17 +902,7 @@ function IsiKartuMulai({ kartuRef }) {
       action: kasDone ? 'Lihat' : asal === 'lama' ? 'Isi' : 'Catat', onClick: () => openSheet(KasSheet, 'onboarding_kas', { lama: asal === 'lama' }),
     }]),
   ];
-  // Pindah buku: jawaban "Ada" hanya membuka petunjuk, tidak menyimpan apa pun selain penanda.
   const pindahIuran = asal === 'lama' && iuranOn && !!flags.mulaiTanggal;
-  if (pindahIuran) {
-    const buka = () => openSheet(PetunjukLama, 'onboarding_petunjuk', { jenis: 'tunggakan' });
-    steps.push({
-      key: 'tunggakan', title: 'Ada warga yang masih menunggak?', done: !!flags.tunggakan,
-      desc: flags.tunggakan === 'ada' ? 'Ada, tetap di buku lama' : flags.tunggakan ? 'Tidak ada' : 'Iuran bulan lama yang belum dibayar',
-      action: flags.tunggakan ? 'Lihat' : 'Ada', onClick: buka,
-      tidak: flags.tunggakan ? null : () => mark({ tunggakan: 'tidak' }),
-    });
-  }
   steps.push({
     key: 'ajak', title: 'Undang warga', done: ajakDone,
     desc: activeWarga.length > 1
@@ -952,7 +920,7 @@ function IsiKartuMulai({ kartuRef }) {
   if (pindahIuran) {
     steps.push({
       key: 'dimuka', title: 'Iurannya sudah lunas sampai bulan apa?', done: !!flags.dimuka, tunda: activeWarga.length < 2 || !iuranDone,
-      desc: flags.dimuka === 'ada' ? 'Sudah diisi per warga' : flags.dimuka ? 'Semua ikut bulan mulai iuran' : 'Lihat buku lama. Isi sekali untuk semua, lalu ubah yang bayar di muka.',
+      desc: flags.dimuka === 'ada' ? 'Sudah diisi per warga' : flags.dimuka ? 'Semua ikut bulan mulai iuran' : 'Lihat buku lama. Isi sekali untuk semua, lalu ubah yang menunggak atau bayar di muka.',
       action: flags.dimuka ? 'Ubah' : 'Isi', labelAda: 'Isi', labelTidak: 'Lewati',
       onClick: () => openSheet(LunasSampaiSheet, 'lunas_sampai'),
       tidak: flags.dimuka ? null : () => mark({ dimuka: 'tidak' }),
@@ -1018,7 +986,7 @@ function IsiKartuMulai({ kartuRef }) {
     const [langkahIuran, langkahKas] = [steps.find(s => s.key === 'iuran'), steps.find(s => s.key === 'kas')];
     const langkahAjak = steps.find(s => s.key === 'ajak');
     const langkahAsal = steps.find(s => s.key === 'asal');
-    const pertanyaan = steps.filter(s => ['tunggakan', 'dimuka'].includes(s.key));
+    const pertanyaan = steps.filter(s => s.key === 'dimuka');
     steps.splice(0, steps.length,
       langkahAsal,
       {

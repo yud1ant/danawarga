@@ -34,6 +34,10 @@ const getJenisIuranMulai = (warga = {}, jenis = null) => {
 	const value = warga?.iuran?.[jenis.id]?.mulai;
 	return isMonthStr(value) ? value : "";
 };
+const getTunggakanLama = (warga = {}, jenis = null) => {
+	const value = jenis?.id ? warga?.iuran?.[jenis.id]?.lama : null;
+	return Array.isArray(value) ? value.filter(isMonthStr) : [];
+};
 const getIuranStartMonth = (warga = {}, settings = {}, jenis = null) => {
 	const komunitas = isMonthStr(settings?.iuran_mulai) ? settings.iuran_mulai : "2025-01";
 	return [getWargaIuranMulai(warga), getJenisIuranMulai(warga, jenis)].filter(Boolean).reduce((latest, month) => month > latest ? month : latest, komunitas);
@@ -61,7 +65,8 @@ const computeTunggakanIuran = ({ warga = [], txns = [], settings = {}, jenisIura
 			const paid = new Set((txns || []).filter((t) => t.jenis_txn === "IURAN" && t.dana === j.fund_id && t.warga_id === w.id && t.bulan).map((t) => t.bulan));
 			const nom = resolveIuranNominal(w, j);
 			const startMonth = arisanBillingStart || getIuranStartMonth(w, settings, j);
-			const tunggakan = (months || []).filter((m) => m >= startMonth).filter((m) => !paid.has(m));
+			const lama = linkedArisan ? [] : getTunggakanLama(w, j);
+			const tunggakan = (months || []).filter((m) => m >= startMonth || lama.includes(m)).filter((m) => !paid.has(m));
 			return {
 				...j,
 				tunggakan,

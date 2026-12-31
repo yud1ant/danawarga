@@ -5,9 +5,9 @@ import { useShallow } from 'zustand/react/shallow';
 import useAppStore from '../store/appStore';
 import { BATAS_NAMA, kunciNama, namaMirip } from '../lib/namaPeserta';
 import { passwordAcak, usernameOtomatis } from '../lib/wargaTanpaAplikasi';
-import { geser, lunasTersimpan, mulaiKomunitas, pecahTempel, rencanaLunas, wargaDitagih } from '../lib/lunasSampai';
+import { BATAS_MUNDUR, geser, isianTersimpan, kunciLepas, mulaiKomunitas, pecahTempel, rencanaLunas, rentang, totalTunggak, wargaDitagih } from '../lib/lunasSampai';
 import { isIuranAktif } from '../lib/fiturKomunitas';
-import { fmtMonth, todayStr, uid } from '../utils';
+import { fmt, fmtMonth, todayStr, uid } from '../utils';
 import '../pages/DaftarWarga.css';
 
 const Judul = ({ children, onClose }) => (
@@ -119,6 +119,37 @@ export function TempelWargaSheet({ data = [], tanyaLunas = false, hanyaBaru = fa
   );
 }
 
+// Bulan yang menunggak satu orang. Ditekan = tidak dimasukkan, misalnya sudah dibayar atau nominalnya dulu berbeda.
+function RincianTunggak({ id, jenis = [], total, dibayar, balik, sibuk, terpotong }) {
+  const ada = jenis.filter(j => j.bulan.length);
+  const semua = ada.flatMap(j => j.bulan.map(b => kunciLepas(id, j.id, b.m)));
+  const kosong = ada.length > 0 && ada.every(j => j.bulan.every(b => b.lepas));
+  const biasa = [...new Set(jenis.flatMap(j => j.biasa))];
+  return (
+    <div style={{ fontSize: 13, lineHeight: 1.5, color: '#92400e', padding: '4px 0' }}>
+      <b>{total > 0 ? `Menunggak ${fmt(total)}` : 'Tidak dimasukkan ke aplikasi'}</b>{ada.length > 0 && total > 0 && '. Tekan bulan yang ternyata sudah dibayar.'}
+      {ada.map(j => (
+        <div key={j.id} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 6 }}>
+          {jenis.length > 1 && <span style={{ width: '100%', color: '#64748b' }}>{j.nama}</span>}
+          {j.bulan.map(b => {
+            const lunas = dibayar.has(`${id}|${j.dana}|${b.m}`);
+            return (
+              <button key={b.m} type="button" aria-pressed={!b.lepas} disabled={sibuk || lunas} onClick={() => balik([kunciLepas(id, j.id, b.m)])}
+                style={{ minHeight: 40, padding: '0 12px', borderRadius: 999, fontSize: 13, fontWeight: 700, border: `1px solid ${b.lepas || lunas ? '#cbd5e1' : '#fca5a5'}`, background: b.lepas || lunas ? '#fff' : '#fee2e2', color: b.lepas || lunas ? '#64748b' : '#b91c1c', textDecoration: b.lepas ? 'line-through' : 'none' }}>
+                {fmtMonth(b.m)}{lunas && ' ✓'}
+              </button>
+            );
+          })}
+        </div>
+      ))}
+      {biasa.length > 0 && <div style={{ marginTop: 4 }}>Termasuk {biasa.map(m => fmtMonth(m)).join(', ')}, yang memang sudah ditagih di sini.</div>}
+      {terpotong && <div style={{ marginTop: 4 }}>Hanya {BATAS_MUNDUR} bulan terakhir yang bisa dimasukkan. Sisanya tetap di buku lama.</div>}
+      {ada.length > 0 && !kosong && <button type="button" className="dw-link" style={{ minHeight: 44, display: 'block', padding: 0 }} disabled={sibuk} onClick={() => balik(semua.filter(k => !ada.some(j => j.bulan.some(b => b.lepas && kunciLepas(id, j.id, b.m) === k))))}>Biarkan di buku lama saja</button>}
+      {kosong && <button type="button" className="dw-link" style={{ minHeight: 44, display: 'block', padding: 0 }} disabled={sibuk} onClick={() => balik(semua)}>Masukkan ke aplikasi</button>}
+    </div>
+  );
+}
+
 // awal: { id: 'YYYY-MM' } dari tempelan. perlu: id yang bulannya tidak terbaca, wajib dipilih. hanya: batasi ke id ini.
 export function LunasSampaiSheet({ awal = {}, perlu = [], hanya = null, onDone }) {
   const { settings, wargaList, familyGroups, txns, tenantId, setSettings, setWargaListLocal, closeModal, setToast } = useAppStore(useShallow(s => ({
@@ -131,7 +162,9 @@ export function LunasSampaiSheet({ awal = {}, perlu = [], hanya = null, onDone }
   const bulanIni = todayStr().slice(0, 7);
   // Hanya nama baru: sarannya bulan lalu, supaya tidak ditagih sejak komunitas dibuat. Semua warga: tidak mengubah apa pun sebelum dipilih.
   const [umum, setUmum] = useState(() => (hanya && geser(bulanIni, -1) > lantai ? geser(bulanIni, -1) : lantai));
-  const [beda, setBeda] = useState(() => ({ ...lunasTersimpan(daftar, settings), ...awal, ...Object.fromEntries(perlu.map(id => [id, ''])) }));
+  const [tersimpan] = useState(() => isianTersimpan({ daftar, settings, familyGroups }));
+  const [beda, setBeda] = useState(() => ({ ...tersimpan.lunas, ...awal, ...Object.fromEntries(perlu.map(id => [id, ''])) }));
+  const [lepas, setLepas] = useState(() => new Set(tersimpan.lepas.filter(k => !awal[k.split('|')[0]])));
   const [cari, setCari] = useState('');
   const [sibuk, setSibuk] = useState(false);
   const [error, setError] = useState('');
@@ -139,10 +172,15 @@ export function LunasSampaiSheet({ awal = {}, perlu = [], hanya = null, onDone }
   const lunasOf = id => beda[id] ?? umum;
   const kosong = daftar.filter(w => !lunasOf(w.id));
   const bolehGeser = !hanya && !(txns || []).some(t => t?.jenis_txn === 'IURAN');
-  const r = rencanaLunas({ daftar: daftar.filter(w => lunasOf(w.id)), settings, umum, lunasOf, bolehGeser });
+  const r = rencanaLunas({ daftar: daftar.filter(w => lunasOf(w.id)), settings, familyGroups, umum, lunasOf, lepas, bolehGeser, utuh: id => !!tersimpan.lunas[id] && beda[id] === tersimpan.lunas[id] });
+  const dibayar = new Set((txns || []).filter(t => t?.jenis_txn === 'IURAN' && t.bulan).map(t => `${t.warga_id}|${t.dana}|${t.bulan}`));
+  const tunggakOf = id => totalTunggak(r.rincian.get(id), (dana, m) => dibayar.has(`${id}|${dana}|${m}`));
+  const tunggak = daftar.map(w => tunggakOf(w.id)).filter(n => n > 0);
+  const diBuku = daftar.filter(w => lunasOf(w.id) && lunasOf(w.id) < umum && !tunggakOf(w.id)).length;
+  const balik = kunci => setLepas(p => { const n = new Set(p); kunci.forEach(k => (p.has(kunci[0]) ? n.delete(k) : n.add(k))); return n; });
   const akhir = [geser(bulanIni, 12), geser(lantai, 12)].sort()[1];
-  const pilihan = [];
-  for (let b = lantai; b <= akhir && pilihan.length < 60; b = geser(b, 1)) pilihan.push(b);
+  const pilihan = rentang(lantai, akhir);
+  const pilihanOrang = rentang(geser(lantai, -BATAS_MUNDUR), akhir);
   const kata = cari.trim().toLowerCase();
 
   const simpan = async () => {
@@ -169,7 +207,7 @@ export function LunasSampaiSheet({ awal = {}, perlu = [], hanya = null, onDone }
     setSibuk(false);
     if (gagal) { setError(`${gagal} orang belum tersimpan karena sinyal. Tekan Simpan lagi.`); return; }
     if (useAppStore.getState().activeCommunityId !== tenantId) { closeModal(); return; }
-    // Paling akhir: bulan mulai komunitas hanya bisa maju, jadi tidak pernah menambah tagihan siapa pun.
+    // Paling akhir, sesudah semua tunggakan tersimpan: bulan mulai komunitas hanya bisa maju, tidak pernah menambah tagihan.
     if (r.komunitas) setSettings(prev => ({ ...prev, iuran_mulai: r.komunitas }));
     if (!hanya) onDone?.({ dimuka: 'ada' });
     setToast('Tersimpan. Saldo kas tidak berubah.', 'success');
@@ -188,7 +226,7 @@ export function LunasSampaiSheet({ awal = {}, perlu = [], hanya = null, onDone }
   return (
     <div data-sibuk={sibuk}>
       <Judul onClose={() => { if (!sibuk) closeModal(); }}>Lunas sampai bulan apa?</Judul>
-      <p style={ket}>Lihat buku lama. Pilih bulan yang paling banyak, lalu ubah yang berbeda saja.</p>
+      <p style={ket}>Lihat buku lama. Pilih bulan yang paling banyak, lalu ubah yang menunggak atau bayar di muka saja.</p>
       <label className="lbl" htmlFor="ls-umum">Kebanyakan warga lunas sampai</label>
       <select id="ls-umum" value={umum} disabled={sibuk} onChange={e => setUmum(e.target.value)} style={{ width: '100%', minHeight: 48, fontSize: 16 }}>
         {pilihan.map(b => <option key={b} value={b}>{fmtMonth(b)}</option>)}
@@ -206,22 +244,22 @@ export function LunasSampaiSheet({ awal = {}, perlu = [], hanya = null, onDone }
                 <select aria-label={`${w.nama} lunas sampai`} value={v} disabled={sibuk} style={{ flex: '0 0 152px', minHeight: 44, fontSize: 15, fontWeight: lain ? 700 : 400 }}
                   onChange={e => { const b = e.target.value; setBeda(p => { const n = { ...p }; if (b === umum) delete n[w.id]; else n[w.id] = b; return n; }); }}>
                   {!v && <option value="">Pilih bulan</option>}
-                  {v && !pilihan.includes(v) && <option value={v}>{fmtMonth(v)}</option>}
-                  {pilihan.map(b => <option key={b} value={b}>{fmtMonth(b)}</option>)}
+                  {v && !pilihanOrang.includes(v) && <option value={v}>{fmtMonth(v)}</option>}
+                  {pilihanOrang.map(b => <option key={b} value={b}>{fmtMonth(b)}</option>)}
                 </select>
               </div>
-              {v && v < lantai && <p style={{ fontSize: 12, color: '#92400e', margin: '2px 0 0' }}>Tunggakan sampai {fmtMonth(lantai)} tetap di buku lama.</p>}
+              {v && v < umum && <RincianTunggak id={w.id} jenis={r.rincian.get(w.id)} total={tunggakOf(w.id)} dibayar={dibayar} balik={balik} sibuk={sibuk} terpotong={v < geser(r.komunitas || mulaiKomunitas(settings), -BATAS_MUNDUR - 1)} />}
             </div>
           );
         })}
       </div>
       <div style={hijau}>
         <b>{daftar.length} warga.</b> {[
-          `${r.sama} lunas sampai ${fmtMonth(umum)}`,
-          r.dimuka && `${r.dimuka} bayar di muka`,
-          r.belum && `${r.belum} ditagih lebih awal`,
-          r.bukuLama && `${r.bukuLama} menunggak di buku lama`,
-        ].filter(Boolean).join(', ')}. Saldo kas tidak berubah.
+          `${daftar.filter(w => lunasOf(w.id) === umum).length} lunas sampai ${fmtMonth(umum)}`,
+          daftar.some(w => lunasOf(w.id) > umum) && `${daftar.filter(w => lunasOf(w.id) > umum).length} bayar di muka`,
+          tunggak.length && `${tunggak.length} menunggak ${fmt(tunggak.reduce((a, b) => a + b, 0))}`,
+          diBuku && `${diBuku} tidak dimasukkan`,
+        ]            .filter(Boolean).join(', ')}. Cocokkan dengan buku lama. Saldo kas tidak berubah.
       </div>
       <p style={salah} role="alert">{kosong.length ? `${kosong.length} orang belum dipilih bulannya: ${kosong.slice(0, 5).map(w => w.nama).join(', ')}` : error}</p>
       <button type="button" className="btn-primary btn-block" disabled={sibuk || kosong.length > 0} style={{ opacity: sibuk || kosong.length ? 0.5 : 1 }} onClick={simpan}>{sibuk ? 'Menyimpan…' : 'Simpan'}</button>

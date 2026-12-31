@@ -1,6 +1,6 @@
 import { PESAN_METODE, metodeAwal, metodeSah } from '../lib/kasTunai';
 import { useState, useRef, useEffect, useMemo } from 'react';
-import { fmt, fmtMonth, genMonthsForYear, todayStr, resolveIuranNominal, isIuranActiveForWarga, getIuranStartMonth, getEffectiveDawis, getArisanParticipantDue, getArisanParticipantSlots, getSinomanFamilyAllocations } from '../utils';
+import { fmt, fmtMonth, genMonthsForYear, todayStr, resolveIuranNominal, isIuranActiveForWarga, getIuranStartMonth, getEffectiveDawis, getArisanParticipantDue, getArisanParticipantSlots, getSinomanFamilyAllocations, getBulanAwalTagihan, getTunggakanLama } from '../utils';
 import CustomSelect from './CustomSelect';
 import TransactionProofUpload from './TransactionProofUpload';
 import RupiahInput from './RupiahInput';
@@ -22,11 +22,11 @@ export default function IuranForm({ onSubmit, onSubmitMany, onClose, settings, w
   }, [arisans]);
   const thisYear = now.getFullYear();
   const [paymentYear, setPaymentYear] = useState(() => (Number(String(settings?.iuran_mulai || '').slice(0, 4)) > thisYear ? thisYear + 1 : thisYear));
-  const months = useMemo(
-    () => genMonthsForYear(settings?.iuran_mulai || '2025-01', paymentYear),
-    [settings?.iuran_mulai, paymentYear]
-  );
   const [f, setF] = useState({ dawis: '', warga_id: '', tgl: todayStr(), metode: metodeAwal(settings) });
+  const months = useMemo(
+    () => genMonthsForYear(getBulanAwalTagihan(settings, [wargaList.find(w => w.id === f.warga_id)]), paymentYear),
+    [settings, wargaList, f.warga_id, paymentYear]
+  );
   const [bukti, setBukti] = useState('');
   const [uploadingProof, setUploadingProof] = useState(false);
   const [wargaFilter, setWargaFilter] = useState('kepala');
@@ -139,8 +139,10 @@ export default function IuranForm({ onSubmit, onSubmitMany, onClose, settings, w
 
   const payableMonths = useMemo(() => {
     if (!f.warga_id) return months;
-    return months.filter(m => activeIuranTypes.some(it => !paidMonthsByFund.get(it.id)?.has(m)));
-  }, [f.warga_id, months, activeIuranTypes, paidMonthsByFund]);
+    // Bulan sebelum mulai komunitas hanya yang memang tunggakan buku lama.
+    const lama = new Set(activeIuranTypes.flatMap(it => (it.arisan ? [] : getTunggakanLama(selectedWarga, { id: it.jenis_id }))));
+    return months.filter(m => (m >= (settings?.iuran_mulai || '2025-01') || lama.has(m)) && activeIuranTypes.some(it => !paidMonthsByFund.get(it.id)?.has(m)));
+  }, [f.warga_id, selectedWarga, settings, months, activeIuranTypes, paidMonthsByFund]);
 
   const selectedMonths = useMemo(
     () => selectedMonthValues.filter(m => payableMonths.includes(m)),
@@ -166,7 +168,7 @@ export default function IuranForm({ onSubmit, onSubmitMany, onClose, settings, w
       const paid = paidMonthsByFund.get(it.id) || new Set();
       // Arisan mengikuti putaran; iuran biasa mulai dari bulan mulai warga.
       const startMonth = it.arisan?.billing_start_month || getIuranStartMonth(selectedWarga, settings, { id: it.jenis_id });
-      const unpaidMonths = selectedMonths.filter(m => !paid.has(m) && (!startMonth || m >= startMonth));
+      const unpaidMonths = selectedMonths.filter(m => !paid.has(m) && (!startMonth || m >= startMonth || (!it.arisan && getTunggakanLama(selectedWarga, { id: it.jenis_id }).includes(m))));
       return { ...it, paid, unpaidMonths };
     }).filter(it => it.unpaidMonths.length > 0);
   }, [selectedWarga, activeIuranTypes, paidMonthsByFund, selectedMonths, settings]);
@@ -317,14 +319,14 @@ export default function IuranForm({ onSubmit, onSubmitMany, onClose, settings, w
         dropdownMaxHeight="min(440px, 54vh)"
         options={filteredWarga}
         value={f.warga_id}
-        onChange={val => { setF(p => ({ ...p, warga_id: val })); setSelectedMonths([]); setCheckedIuran({}); }}
+        onChange={val => { setF(p => ({ ...p, warga_id: val })); if (paymentYear < thisYear) setPaymentYear(thisYear); setSelectedMonths([]); setCheckedIuran({}); }}
       />
 
       {f.warga_id && (
         <div className="field">
           <CustomSelect
             label="Tahun Iuran"
-            options={[thisYear, thisYear + 1].map(year => ({ id: year, nama: String(year) }))}
+            options={[...new Set([...activeIuranTypes.flatMap(it => (it.arisan ? [] : getTunggakanLama(selectedWarga, { id: it.jenis_id }))).map(m => Number(m.slice(0, 4))), thisYear, thisYear + 1])].sort().map(year => ({ id: year, nama: String(year) }))}
             value={paymentYear}
             onChange={value => {
               setPaymentYear(Number(value));

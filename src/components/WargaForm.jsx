@@ -34,6 +34,8 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
       aktif: data?.iuran?.[j.id]?.aktif !== false,
       nominal: data?.iuran?.[j.id]?.nominal || '',
       mulai: getJenisIuranMulai(data || {}, j),
+      // Tunggakan buku lama tidak diubah di sini, hanya dipertahankan (diisi dari halaman Tunggakan).
+      ...(data?.iuran?.[j.id]?.lama ? { lama: data.iuran[j.id].lama } : {}),
     };
   });
 
@@ -439,6 +441,9 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
                     </div>
                   )}
                 </div>
+                {f.iuran[j.id]?.aktif !== false && f.iuran[j.id]?.lama?.length > 0 && (
+                  <div style={{ fontSize: 12, color: '#92400e', marginTop: 6, paddingLeft: 34 }}>Tunggakan buku lama: {f.iuran[j.id].lama.map(m => fmtMonth(m)).join(', ')}</div>
+                )}
                 {f.iuran[j.id]?.aktif !== false && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, paddingLeft: 34, flexWrap: 'wrap' }}>
                     <label htmlFor={`mulai-${j.id}`} style={{ fontSize: 12, color: '#64748b', fontWeight: 600 }}>Mulai bulan</label>

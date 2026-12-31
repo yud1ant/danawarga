@@ -1,6 +1,6 @@
 // Dampak mengganti "Nominal Default / Bulan" pada jenis iuran, untuk peringatan di Setting.
 // Hanya membaca data: rumus tagihan, transaksi, dan saldo tidak diubah di sini.
-import { genMonths, isIuranActiveForWarga } from '../utils.js';
+import { genMonths, isIuranActiveForWarga, getBulanAwalTagihan } from '../utils.js';
 import { computeTunggakanIuran } from './tunggakanIuran.js';
 
 const angka = v => Math.max(0, Number(v) || 0);
@@ -31,7 +31,7 @@ export const hitungDampakNominal = ({
   const rekap = computeTunggakanIuran({
     warga: ikutDefault, txns, settings, arisans, familyGroups,
     jenisIuran: [{ ...tersimpan, nominal_default: 1 }],
-    months: genMonths(settings?.iuran_mulai || '2025-01').filter(m => m <= batas),
+    months: genMonths(getBulanAwalTagihan(settings, ikutDefault)).filter(m => m <= batas),
   });
   const bulanTunggakan = rekap.reduce((n, w) => n + w.total, 0);
   return {

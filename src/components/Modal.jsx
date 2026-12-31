@@ -9,7 +9,7 @@ import useAppStore from '../store/appStore';
 import { changedColumns, mergeObjectChange } from '../lib/changedRows';
 import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
-import { fmt, fmtDate, fmtDateLong, fmtMonth, genMonths, getIuranStartMonth, resolveImageUrl, getBirthdayValue, resolveIuranNominal, getEffectiveDawis, getUserEffectiveDawis, getArisanParticipantSlots, getArisanWinCount, todayStr } from '../utils';
+import { fmt, fmtDate, fmtDateLong, fmtMonth, genMonths, resolveImageUrl, getBirthdayValue, resolveIuranNominal, getEffectiveDawis, getUserEffectiveDawis, getArisanParticipantSlots, getArisanWinCount, todayStr, getBulanAwalTagihan, isIuranMonthBilled } from '../utils';
 import { uploadImage } from '../lib/mediaUpload';
 import {
   cacheAccount,
@@ -68,16 +68,16 @@ import KembaliTutupForm from './KembaliTutupForm';
 
 // IuranWargaModal — admin view iuran satu warga
 function IuranWargaModal({ warga, txns, settings, onClose }) {
-  const months = genMonths(settings?.iuran_mulai || '2025-01');
+  const months = genMonths(getBulanAwalTagihan(settings, [warga]));
   const ji = settings?.jenis_iuran || DEFAULT_JENIS_IURAN;
   const myIuran = txns.filter(t => t.jenis_txn === 'IURAN' && t.warga_id === warga.id);
   const iuranStats = ji.map(j => {
     const aktif = warga.iuran?.[j.id]?.aktif !== false;
     const myT = myIuran.filter(t => t.dana === j.fund_id);
     const paid = new Set(myT.map(t => t.bulan).filter(Boolean));
-    const mulai = getIuranStartMonth(warga, settings, j);
-    const belum = aktif ? months.filter(m => m >= mulai && !paid.has(m)).length : 0;
-    return { ...j, aktif, myT, paid, belum, total: myT.reduce((s, t) => s + t.jumlah, 0) };
+    const ditagih = m => isIuranMonthBilled(warga, settings, m, j);
+    const belum = aktif ? months.filter(m => ditagih(m) && !paid.has(m)).length : 0;
+    return { ...j, aktif, myT, paid, belum, ditagih, total: myT.reduce((s, t) => s + t.jumlah, 0) };
   }).filter(s => s.aktif);
 
   return (
@@ -98,7 +98,7 @@ function IuranWargaModal({ warga, txns, settings, onClose }) {
       <div className="card" style={{ marginBottom: 12 }}>
         <div className="sec-title" style={{ marginBottom: 6 }}>Riwayat Status Iuran Bulanan</div>
         <div style={{ fontSize: 11, color: '#64748b', lineHeight: 1.5, marginBottom: 10 }}>
-          Menampilkan status pembayaran iuran warga setiap bulan. Tanda centang berarti sudah dibayar, tanda silang berarti belum dibayar.
+          Menampilkan status pembayaran iuran warga setiap bulan. Tanda centang berarti sudah dibayar, tanda silang berarti belum dibayar, dan garis berarti tidak ditagih.
         </div>
         {months.map(m => (
           <div key={m} className="list-item">
@@ -110,7 +110,8 @@ function IuranWargaModal({ warga, txns, settings, onClose }) {
                     <span style={{ fontSize: 9, color: '#64748b', fontWeight: 600 }}>{s.nama.replace('Iuran ', '')}</span>
                     {s.paid.has(m)
                       ? <span style={{ fontSize: 14, color: '#16a34a' }}>✓</span>
-                      : <span style={{ fontSize: 14, color: '#dc2626' }}>✗</span>}
+                      : s.ditagih(m) ? <span style={{ fontSize: 14, color: '#dc2626' }}>✗</span>
+                        : <span style={{ fontSize: 14, color: '#94a3b8' }} aria-label="Tidak ditagih">–</span>}
                   </div>
                 ))}
               </div>

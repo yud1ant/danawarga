@@ -1,7 +1,7 @@
 import { PESAN_METODE, metodeAwal, metodeSah } from '../lib/kasTunai';
 import { useEffect, useMemo, useState } from 'react';
 import { bungaJatuhTempo, ringkasBunga } from '../lib/bungaPinjaman';
-import { fmt, fmtDate, fmtMonth, getEffectiveDawis, todayStr } from '../utils';
+import { fmt, fmtDate, fmtMonth, getEffectiveDawis, todayStr, getBulanAwalTagihan } from '../utils';
 import IuranMonthPicker from './IuranMonthPicker';
 import TransactionProofUpload from './TransactionProofUpload';
 import {
@@ -133,7 +133,7 @@ export default function AdminMultiPaymentPage({
     url: linkSiap ? linkBukti.url : '',
   }) : '';
 
-  const months = useMemo(() => adminIuranMonths(settings?.iuran_mulai, now), [settings?.iuran_mulai]); // eslint-disable-line react-hooks/exhaustive-deps
+  const months = useMemo(() => adminIuranMonths(getBulanAwalTagihan(settings, wargaList), now), [settings, wargaList]); // eslint-disable-line react-hooks/exhaustive-deps
   const paidIndex = useMemo(() => buildIuranPaidIndex(txns), [txns]);
   const pendingIndex = useMemo(() => pendingIuranMonths({ transferReports, dawisCollections }), [transferReports, dawisCollections]);
   const iuranArgs = { settings, wargaList, familyGroups, arisans, months, paidIndex, pendingIndex };

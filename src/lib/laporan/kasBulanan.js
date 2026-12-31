@@ -4,7 +4,7 @@
 // scripts/test-laporan-kas.mjs. Bedanya: Kas bulanan tidak memuat dana Simpan Pinjam dan
 // dana arisan (keputusan bos 21 Des), keduanya punya laporan sendiri.
 import { isFundTransferTransaction } from '../fundTransfer.js';
-import { fmtMonth, getIuranStartMonth, isIuranActiveForWarga } from '../../utils.js';
+import { fmtMonth, isIuranActiveForWarga, isIuranMonthBilled } from '../../utils.js';
 
 export const txnMonth = (t) => (t?.tanggal || t?._date || t?.created_at || '').slice(0, 7);
 export const txnDate = (t) => (t?.tanggal || t?._date || t?.created_at || '').slice(0, 10);
@@ -246,8 +246,7 @@ export const computeKasBulanan = ({
     let lunas = 0;
     terdaftar.forEach(w => {
       if (!isIuranActiveForWarga(w, j, familyGroups)) return;
-      const mulai = getIuranStartMonth(w, settings, j);
-      const billable = months.filter(m => m >= mulai);
+      const billable = months.filter(m => isIuranMonthBilled(w, settings, m, j));
       if (billable.length === 0) return;
       wajib += 1;
       const paid = paidMonths.get(`${j.fund_id}|${w.id}`);

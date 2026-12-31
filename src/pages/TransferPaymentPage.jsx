@@ -4,7 +4,7 @@ import { useOutletContext, useLocation } from 'react-router-dom';
 import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
-import { fmt, fmtDate, genMonths, genMonthsForYear, getIuranStartMonth, uid, compressImage, resolveImageUrl, resolveIuranNominal, getArisanParticipantDue, getArisanParticipantSlots, isLoanAdminFeePaid } from '../utils';
+import { fmt, fmtDate, genMonths, genMonthsForYear, getIuranStartMonth, uid, compressImage, resolveImageUrl, resolveIuranNominal, getArisanParticipantDue, getArisanParticipantSlots, isLoanAdminFeePaid, getBulanAwalTagihan, getTunggakanLama } from '../utils';
 import useUnggahBukti from '../lib/useUnggahBukti';
 import { setoranDariItem } from '../lib/laporanTransfer';
 import ConfirmActionModal from '../components/ConfirmActionModal';
@@ -127,9 +127,9 @@ export default function TransferPaymentPage() {
   const wargaData = wargaList.find(w => w.id === (user?.warga_id || user?.id));
   const months = useMemo(() => (
     paymentYear === currentYear
-      ? genMonths(settings?.iuran_mulai || '2025-01')
+      ? genMonths(getBulanAwalTagihan(settings, wargaList))
       : genMonthsForYear(settings?.iuran_mulai || '2025-01', paymentYear)
-  ), [settings?.iuran_mulai, paymentYear, currentYear]);
+  ), [settings, wargaList, paymentYear, currentYear]);
 
   const realWargaId = user?.warga_id || user?.id;
   const currentTenantId = authTenantId && authTenantId !== 'default' && authTenantId !== 'local' ? authTenantId : activeCommunityId;
@@ -394,7 +394,8 @@ export default function TransferPaymentPage() {
       const arisanBillingStart = linkedArisan?.round_started_at ? String(linkedArisan.round_started_at).slice(0, 7) : '';
       // Iuran biasa mulai dari bulan mulai warga; arisan mengikuti putaran.
       const wargaStart = linkedArisan ? '' : getIuranStartMonth(warga, settings, j);
-      const billingMonths = months.filter(m => (!arisanBillingStart || m >= arisanBillingStart) && (!wargaStart || m >= wargaStart || paid.has(m)));
+      const lama = linkedArisan ? [] : getTunggakanLama(warga, j);
+      const billingMonths = months.filter(m => (!arisanBillingStart || m >= arisanBillingStart) && (!wargaStart || m >= wargaStart || paid.has(m) || lama.includes(m)));
       const unpaid = billingMonths.filter(m => !unavailable.has(m));
       return {
         ...j,

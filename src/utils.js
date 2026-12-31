@@ -177,6 +177,13 @@ export const getJenisIuranMulai = (warga = {}, jenis = null) => {
   return isMonthStr(value) ? value : '';
 };
 
+// Tunggakan dari buku lama, per jenis iuran: bulan sebelum mulai ditagih yang belum dibayar.
+// Disimpan di warga.iuran[idJenis].lama (['YYYY-MM']); kosong = tidak ada.
+export const getTunggakanLama = (warga = {}, jenis = null) => {
+  const value = jenis?.id ? warga?.iuran?.[jenis.id]?.lama : null;
+  return Array.isArray(value) ? value.filter(isMonthStr) : [];
+};
+
 // Bulan pertama warga ditagih: yang paling akhir antara mulai komunitas, mulai warga,
 // dan (bila jenis iuran diberikan) mulai jenis iuran itu. Hanya bisa memundurkan awal tagih.
 export const getIuranStartMonth = (warga = {}, settings = {}, jenis = null) => {
@@ -187,8 +194,13 @@ export const getIuranStartMonth = (warga = {}, settings = {}, jenis = null) => {
 };
 
 export const isIuranMonthBilled = (warga = {}, settings = {}, month = '', jenis = null) => (
-  !month || String(month) >= getIuranStartMonth(warga, settings, jenis)
+  !month || String(month) >= getIuranStartMonth(warga, settings, jenis) || getTunggakanLama(warga, jenis).includes(String(month))
 );
+
+// Bulan paling awal yang mungkin ditagih: mulai komunitas, atau tunggakan buku lama yang lebih tua.
+export const getBulanAwalTagihan = (settings = {}, wargaList = []) => (wargaList || []).reduce((awal, warga) => (
+  Object.keys(warga?.iuran || {}).reduce((min, id) => getTunggakanLama(warga, { id }).reduce((a, m) => (m < a ? m : a), min), awal)
+), isMonthStr(settings?.iuran_mulai) ? settings.iuran_mulai : '2025-01');
 
 // ── SINOMAN integration ──
 export const findSinomanCustomField = (settings = {}) => {

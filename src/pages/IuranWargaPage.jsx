@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
-import { fmt, fmtDate, fmtMonth, genMonths, getIuranStartMonth, resolveIuranNominal, stripBatchMarker } from '../utils';
+import { fmt, fmtDate, fmtMonth, genMonths, getBulanAwalTagihan, isIuranMonthBilled, resolveIuranNominal, stripBatchMarker } from '../utils';
 import { DEFAULT_JENIS_IURAN } from '../constants';
 import CustomSelect from '../components/CustomSelect';
 
@@ -28,14 +28,15 @@ export default function IuranWargaPage() {
   ), [myFamily, wargaList]);
 
   const currentYear = new Date().getFullYear();
-  const startYear = parseInt((settings?.iuran_mulai || '2025-01').split('-')[0]) || currentYear;
+  const bulanAwal = getBulanAwalTagihan(settings, [wargaData, ...familyMembers]);
+  const startYear = parseInt(bulanAwal.split('-')[0]) || currentYear;
   const yearOptions = [];
   for (let y = currentYear; y >= Math.min(startYear, currentYear); y--) yearOptions.push(y);
   const [tahun, setTahun] = useState(currentYear);
   const [showMonthlyStatus, setShowMonthlyStatus] = useState(false);
   const [expandedMonths, setExpandedMonths] = useState({});
 
-  const allMonths = genMonths(settings?.iuran_mulai || '2025-01');
+  const allMonths = genMonths(bulanAwal);
   const monthsInYear = useMemo(() => {
     return allMonths.filter(m => m.startsWith(String(tahun)));
   }, [allMonths, tahun]);
@@ -65,8 +66,8 @@ export default function IuranWargaPage() {
         const myTxnsYear = myTxns.filter(t => t.bulan?.startsWith(String(tahun)));
         const paid = new Set(myTxns.map(t => t.bulan).filter(Boolean));
         // Bulan sebelum warga mulai ditagih tidak dihitung belum bayar.
-        const mulai = getIuranStartMonth(warga, settings, j);
-        const belum = aktif ? monthsInYear.filter(m => m >= mulai && !paid.has(m)).length : 0;
+        const ditagih = m => isIuranMonthBilled(warga, settings, m, j);
+        const belum = aktif ? monthsInYear.filter(m => ditagih(m) && !paid.has(m)).length : 0;
 
         return {
           ...j,
@@ -79,7 +80,7 @@ export default function IuranWargaPage() {
           myTxns,
           myTxnsYear,
           paid,
-          mulai,
+          ditagih,
           totalBayar: myTxnsYear.reduce((s, t) => s + t.jumlah, 0),
           belum
         };
@@ -288,10 +289,10 @@ export default function IuranWargaPage() {
           ) : (
             monthsInYear.map(m => {
               const applicableStats = iuranStats.filter(s => (
-                (s.aktif && s.nominal > 0 && m >= s.mulai) || s.paid.has(m)
+                (s.aktif && s.nominal > 0 && s.ditagih(m)) || s.paid.has(m)
               ));
               const paidStats = applicableStats.filter(s => s.paid.has(m));
-              const unpaidStats = aktifStats.filter(s => m >= s.mulai && !s.paid.has(m));
+              const unpaidStats = aktifStats.filter(s => s.ditagih(m) && !s.paid.has(m));
               const hasApplicableStats = applicableStats.length > 0;
               const isComplete = hasApplicableStats && unpaidStats.length === 0;
               const isExpanded = !!expandedMonths[m];

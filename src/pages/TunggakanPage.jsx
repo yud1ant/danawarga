@@ -4,11 +4,12 @@ import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { computeTunggakanIuran } from '../lib/tunggakanIuran';
-import { fmt, fmtMonth, genMonths, IURAN_MULAI_KEY, getEffectiveDawis, getUserEffectiveDawis } from '../utils';
+import { fmt, fmtMonth, genMonths, IURAN_MULAI_KEY, getEffectiveDawis, getUserEffectiveDawis, getBulanAwalTagihan } from '../utils';
 import { DEFAULT_JENIS_IURAN } from '../constants';
 import { sendPushBroadcast } from '../lib/pushNotifications';
 import PengingatOtomatisCard from '../components/PengingatOtomatis';
 import KembaliTutupForm from '../components/KembaliTutupForm';
+import { LunasSampaiSheet } from '../components/PindahWarga';
 
 function ReminderConfirmModal({ count, message, onMessageChange, onClose, onConfirm, loading }) {
   return (
@@ -57,7 +58,7 @@ function ReminderConfirmModal({ count, message, onMessageChange, onClose, onConf
 }
 
 export default function TunggakanPage() {
-  const { txns, settings, wargaList, familyGroups, arisans, activeCommunityId, setToast, setWargaListLocal } = useAppStore(useShallow(s => ({ txns: s.txns, settings: s.settings, wargaList: s.wargaList, familyGroups: s.familyGroups, arisans: s.arisans, activeCommunityId: s.activeCommunityId, setToast: s.setToast, setWargaListLocal: s.setWargaListLocal })));
+  const { txns, settings, wargaList, familyGroups, arisans, activeCommunityId, setToast, setWargaListLocal, setModal } = useAppStore(useShallow(s => ({ txns: s.txns, settings: s.settings, wargaList: s.wargaList, familyGroups: s.familyGroups, arisans: s.arisans, activeCommunityId: s.activeCommunityId, setToast: s.setToast, setWargaListLocal: s.setWargaListLocal, setModal: s.setModal })));
   const { user } = useAuthStore();
   const { effectiveMode, isAdmin, isBendahara, isKoordinator } = useOutletContext() || {};
   const [sending, setSending] = useState(false);
@@ -65,7 +66,7 @@ export default function TunggakanPage() {
   const [savingMulai, setSavingMulai] = useState('');
   const [reminderMessage, setReminderMessage] = useState('Masih terdapat kewajiban iuran yang belum tercatat. Silakan lihat daftar iuran untuk detailnya.');
 
-  const months = genMonths(settings?.iuran_mulai || '2025-01');
+  const months = genMonths(getBulanAwalTagihan(settings, wargaList));
   const ji = settings?.jenis_iuran || DEFAULT_JENIS_IURAN;
   const now = new Date();
   const curMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
@@ -175,6 +176,8 @@ export default function TunggakanPage() {
       <div className="alert-i" style={{ fontSize: 11 }}>{scopeLabel} · {rekap.length} warga masih punya tunggakan</div>
 
       {(isAdmin || isBendahara) && <PengingatOtomatisCard />}
+
+      {isAdmin && <button type="button" className="btn-ghost btn-block" style={{ minHeight: 44 }} onClick={() => setModal({ type: 'lunas_sampai', content: <LunasSampaiSheet /> })}>Isi tunggakan dari buku lama</button>}
 
       {rekap.length > 0 && (
         <div className="stat-card" style={{ borderLeft: '3px solid #dc2626' }}>

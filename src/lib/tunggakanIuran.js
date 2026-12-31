@@ -1,7 +1,7 @@
 // Rumus tunggakan iuran warga, satu sumber untuk TunggakanPage dan laporan Tunggakan.
 // Dipindah apa adanya dari TunggakanPage (21 Des 2026); tes: scripts/test-tunggakan-iuran.mjs.
 // Hanya membaca data.
-import { getIuranStartMonth, getWargaIuranMulai, isIuranActiveForWarga, resolveIuranNominal } from '../utils.js';
+import { getIuranStartMonth, getWargaIuranMulai, isIuranActiveForWarga, resolveIuranNominal, getTunggakanLama } from '../utils.js';
 
 export const computeTunggakanIuran = ({
   warga = [],
@@ -39,7 +39,8 @@ export const computeTunggakanIuran = ({
         const nom = resolveIuranNominal(w, j);
         // Arisan mengikuti putaran; iuran biasa mulai dari bulan mulai warga.
         const startMonth = arisanBillingStart || getIuranStartMonth(w, settings, j);
-        const billingMonths = (months || []).filter(m => m >= startMonth);
+        const lama = linkedArisan ? [] : getTunggakanLama(w, j);
+        const billingMonths = (months || []).filter(m => m >= startMonth || lama.includes(m));
         const tunggakan = billingMonths.filter(m => !paid.has(m));
         return { ...j, tunggakan, total: tunggakan.length * nom };
       });

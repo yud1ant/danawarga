@@ -3,7 +3,7 @@ import { useOutletContext } from 'react-router-dom';
 import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
-import { fmtMonth, genMonths, getEffectiveDawis, getUserEffectiveDawis } from '../utils';
+import { fmtMonth, genMonths, getEffectiveDawis, getUserEffectiveDawis, getBulanAwalTagihan } from '../utils';
 import { DEFAULT_JENIS_IURAN } from '../constants';
 import CustomSelect from '../components/CustomSelect';
 import { uploadArchiveFile } from '../lib/mediaUpload';
@@ -126,7 +126,7 @@ export default function LaporanPage() {
     const scoped = isPengurus
       ? (wargaList || []).filter(w => w.aktif !== false && (w.roles || ['warga']).includes('warga'))
       : (wargaList || []).filter(w => getEffectiveDawis(w, familyGroups, wargaList) === coordinatorDawis && w.aktif !== false);
-    const months = genMonths(settings?.iuran_mulai || '2025-01').filter(m => m <= endMonth);
+    const months = genMonths(getBulanAwalTagihan(settings, scoped)).filter(m => m <= endMonth);
     return computeTunggakanIuran({ warga: scoped, txns, settings, jenisIuran, arisans, familyGroups, months });
   }, [active, isPengurus, wargaList, familyGroups, coordinatorDawis, settings, endMonth, txns, jenisIuran, arisans]);
 
