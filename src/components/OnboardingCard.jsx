@@ -28,6 +28,7 @@ import { readOnboardingFlags, simpanTinggiKartu, tinggiKartu, writeOnboardingFla
 import { simpanDompet } from '../lib/dompetBaru';
 import { buatIdKas, kasIuranBaru, namaDompetAda } from '../lib/kasIuran';
 import KasIuran from './KasIuran';
+import { LunasSampaiSheet, TempelWargaSheet } from './PindahWarga';
 import { bagikanWa, buildInvite, copyText, undanganArisan } from '../lib/inviteLink';
 import { arisanSudahDikocok } from '../lib/arisanLama';
 import { fundIdArisan, jumlahOrang } from '../lib/arisanView';
@@ -485,21 +486,13 @@ function KasSheet({ onDone, lama }) {
   );
 }
 
-// ── Petunjuk tunggakan dan bayar di muka dari buku lama, muncul setelah dijawab "Ada" ──
+// ── Petunjuk tunggakan dari buku lama, muncul setelah dijawab "Ada" ──
 const PETUNJUK_LAMA = {
   tunggakan: {
     judul: 'Warga yang masih menunggak',
     isi: [
       'Tunggakannya tetap dicatat di buku lama. Tagihan di sini dihitung mulai bulan yang Anda pilih.',
       'Saat dibayar, catat uangnya di sini sebagai pemasukan Lain-Lain. Tulis nama dan bulannya.',
-    ],
-  },
-  dimuka: {
-    judul: 'Warga yang sudah bayar di muka',
-    isi: [
-      'Setelah namanya masuk, buka menu Warga, ketuk namanya, lalu Edit.',
-      'Isi "Mulai ditagih iuran" dengan bulan pertama yang belum dibayar. Contoh: sudah lunas sampai Maret, pilih April.',
-      'Uangnya jangan dicatat lagi, karena sudah ikut di saldo buku lama.',
     ],
   },
 };
@@ -893,7 +886,7 @@ function IsiKartuMulai({ kartuRef }) {
   };
 
   // Admin cukup mengetik nama: warga tidak perlu memasang aplikasi dan tidak perlu diundang dulu.
-  const isiNama = () => { mark({}); setModal({ type: 'warga_form', data: null, tanpaAplikasi: true }); };
+  const isiNama = () => { mark({}); openSheet(TempelWargaSheet, 'tempel_warga', { tanyaLunas: asal === 'lama' }); };
 
   const modalData = { navigate };
   const openSheet = (Component, type, props) => setModal({
@@ -931,20 +924,16 @@ function IsiKartuMulai({ kartuRef }) {
       action: kasDone ? 'Lihat' : asal === 'lama' ? 'Isi' : 'Catat', onClick: () => openSheet(KasSheet, 'onboarding_kas', { lama: asal === 'lama' }),
     }]),
   ];
-  // Dua pertanyaan untuk yang pindah buku. Jawaban "Ada" hanya membuka petunjuk, tidak menyimpan apa pun selain penanda.
-  if (asal === 'lama' && iuranOn && flags.mulaiTanggal) {
-    for (const [jenis, title, ada] of [
-      ['tunggakan', 'Ada warga yang masih menunggak?', 'Ada, tetap di buku lama'],
-      ['dimuka', 'Ada warga yang sudah bayar di muka?', 'Ada, atur bulan mulainya di Edit warga'],
-    ]) {
-      const buka = () => openSheet(PetunjukLama, 'onboarding_petunjuk', { jenis });
-      steps.push({
-        key: jenis, title, done: !!flags[jenis],
-        desc: flags[jenis] === 'ada' ? ada : flags[jenis] ? 'Tidak ada' : jenis === 'dimuka' ? 'Misalnya sudah lunas sampai Maret' : 'Iuran bulan lama yang belum dibayar',
-        action: flags[jenis] ? 'Lihat' : 'Ada', onClick: buka,
-        tidak: flags[jenis] ? null : () => mark({ [jenis]: 'tidak' }),
-      });
-    }
+  // Pindah buku: jawaban "Ada" hanya membuka petunjuk, tidak menyimpan apa pun selain penanda.
+  const pindahIuran = asal === 'lama' && iuranOn && !!flags.mulaiTanggal;
+  if (pindahIuran) {
+    const buka = () => openSheet(PetunjukLama, 'onboarding_petunjuk', { jenis: 'tunggakan' });
+    steps.push({
+      key: 'tunggakan', title: 'Ada warga yang masih menunggak?', done: !!flags.tunggakan,
+      desc: flags.tunggakan === 'ada' ? 'Ada, tetap di buku lama' : flags.tunggakan ? 'Tidak ada' : 'Iuran bulan lama yang belum dibayar',
+      action: flags.tunggakan ? 'Lihat' : 'Ada', onClick: buka,
+      tidak: flags.tunggakan ? null : () => mark({ tunggakan: 'tidak' }),
+    });
   }
   steps.push({
     key: 'ajak', title: 'Undang warga', done: ajakDone,
@@ -955,10 +944,20 @@ function IsiKartuMulai({ kartuRef }) {
         : 'Kirim link undangan ke grup WhatsApp warga. Yang tidak memakai aplikasi cukup diisi namanya.',
     action: ajakDone ? 'Salin lagi' : 'Salin link', tombol: 'Salin link undangan', onClick: copyInvite,
     lain: [
-      { label: 'Atau isi namanya sendiri', onClick: isiNama },
+      { label: 'Atau tempel daftar nama', onClick: isiNama },
       ...(asal === 'lama' ? [{ label: 'Atau impor daftar dari Excel', onClick: () => { mark({}); navigate('/warga?impor=1'); } }] : []),
     ],
   });
+  // Ditanya sesudah nama warganya ada. Penandanya tetap 'dimuka', supaya yang dulu sudah menjawab tidak ditanya lagi.
+  if (pindahIuran) {
+    steps.push({
+      key: 'dimuka', title: 'Iurannya sudah lunas sampai bulan apa?', done: !!flags.dimuka, tunda: activeWarga.length < 2 || !iuranDone,
+      desc: flags.dimuka === 'ada' ? 'Sudah diisi per warga' : flags.dimuka ? 'Semua ikut bulan mulai iuran' : 'Lihat buku lama. Isi sekali untuk semua, lalu ubah yang bayar di muka.',
+      action: flags.dimuka ? 'Ubah' : 'Isi', labelAda: 'Isi', labelTidak: 'Lewati',
+      onClick: () => openSheet(LunasSampaiSheet, 'lunas_sampai'),
+      tidak: flags.dimuka ? null : () => mark({ dimuka: 'tidak' }),
+    });
+  }
   steps.push({
     key: 'catat', title: 'Mulai catat kas', done: catatDone,
     desc: catatDone ? 'Transaksi pertama sudah tercatat' : 'Catat uang masuk pertama, misalnya iuran atau sumbangan',
@@ -1019,7 +1018,7 @@ function IsiKartuMulai({ kartuRef }) {
     const [langkahIuran, langkahKas] = [steps.find(s => s.key === 'iuran'), steps.find(s => s.key === 'kas')];
     const langkahAjak = steps.find(s => s.key === 'ajak');
     const langkahAsal = steps.find(s => s.key === 'asal');
-    const pertanyaan = steps.filter(s => s.key in PETUNJUK_LAMA);
+    const pertanyaan = steps.filter(s => ['tunggakan', 'dimuka'].includes(s.key));
     steps.splice(0, steps.length,
       langkahAsal,
       {
@@ -1035,7 +1034,7 @@ function IsiKartuMulai({ kartuRef }) {
         action: 'Catat', onClick: () => setModal({ type: 'lainlain' }),
       },
       {
-        ...langkahAjak, action: ajakDone ? 'Salin lagi' : 'Salin link', onClick: copyInvite, lain: [{ label: 'Atau isi namanya sendiri', onClick: isiNama }], title: `Ajak ${sebutan} (opsional)`, done: ajakDone || !!flags.lewatiAjak, lewati: !ajakDone && !flags.lewatiAjak,
+        ...langkahAjak, action: ajakDone ? 'Salin lagi' : 'Salin link', onClick: copyInvite, lain: [{ label: 'Atau tempel daftar nama', onClick: isiNama }], title: `Ajak ${sebutan} (opsional)`, done: ajakDone || !!flags.lewatiAjak, lewati: !ajakDone && !flags.lewatiAjak,
         desc: activeWarga.length > 1 ? `${activeWarga.length - 1} ${sebutan} sudah bergabung`
           : flags.ajak ? 'Pesan undangan sudah disalin. Tempel di grup WhatsApp.'
             : flags.lewatiAjak ? `Dilewati. ${settings?.sebutan_anggota || 'Jamaah'} bisa diajak kapan saja.`

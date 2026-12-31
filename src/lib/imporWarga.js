@@ -16,6 +16,7 @@ const KOLOM = {
   tanggal_lahir: ['tanggal_lahir', 'tgl_lahir'],
   dawis: ['koordinator', 'dawis'],
   password_default: ['password_default', 'password_awal'],
+  lunas: ['lunas_sampai', 'iuran_lunas_sampai', 'lunas_sampai_bulan'],
 };
 
 const bersih = v => String(v ?? '').replace(/^\uFEFF/, '').trim().replace(/^['"]|['"]$/g, '').trim();
@@ -59,7 +60,7 @@ const cariJudul = baris => {
   return null;
 };
 
-// → { warga, dilewati } atau { galat }
+// → { warga, dilewati } atau { galat }. tanpaUsername: file hanya berisi nama, akunnya dibuat belakangan.
 export const bacaBerkasWarga = (buffer) => {
   const b = new Uint8Array(buffer);
   if (!b.length) return { galat: 'File kosong.' };
@@ -78,16 +79,16 @@ export const bacaBerkasWarga = (buffer) => {
 
   const calon = lembar.map(l => ({ ...l, kepala: cariJudul(l.baris) })).filter(l => l.kepala);
   if (!calon.length) return { galat: 'Kolom Nama tidak ditemukan. Samakan judul kolomnya dengan template, lalu unggah lagi.' };
-  const pakai = calon.find(l => l.kepala.letak.username.length);
-  if (!pakai) return { galat: 'Kolom Username tidak ditemukan. Tambahkan kolom Username, isi berbeda untuk setiap orang, lalu unggah lagi.' };
+  const pakai = calon.find(l => l.kepala.letak.username.length) || calon[0];
 
   const { baris, kepala: { i, letak } } = pakai;
+  const tanpaUsername = !letak.username.length;
   const warga = []; let dilewati = 0;
   baris.slice(i + 1).forEach((kolom) => {
     if (!kolom.some(v => bersih(v))) return;
     const ambil = (k, ubah = bersih) => { for (const x of letak[k]) { const v = ubah(kolom[x]); if (v) return v; } return ''; };
     const nama = ambil('nama'); const username = ambil('username', nomor);
-    if (!nama || !username) { dilewati += 1; return; }
+    if (!nama || (!username && !tanpaUsername)) { dilewati += 1; return; }
     warga.push({
       nama,
       username,
@@ -96,10 +97,11 @@ export const bacaBerkasWarga = (buffer) => {
       tanggal_lahir: ambil('tanggal_lahir', v => (excel ? (v === '' || v == null ? '' : tanggal(v, sejak1904)) : bersih(v))),
       dawis: ambil('dawis'),
       password_default: ambil('password_default'),
+      ...(tanpaUsername && ambil('lunas') ? { lunas: ambil('lunas', v => (excel ? tanggal(v, sejak1904) : bersih(v))) } : {}),
     });
   });
-  if (!warga.length) return { galat: 'Belum ada warga yang bisa dibaca. Pastikan kolom Nama dan Username sudah terisi.' };
-  return { warga, dilewati };
+  if (!warga.length) return { galat: `Belum ada warga yang bisa dibaca. Pastikan kolom Nama${tanpaUsername ? '' : ' dan Username'} sudah terisi.` };
+  return { warga, dilewati, ...(tanpaUsername ? { tanpaUsername } : {}) };
 };
 
 // Isi berkas unduhan; judulnya sama dengan template supaya bisa langsung diimpor lagi.

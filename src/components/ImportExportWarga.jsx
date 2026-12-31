@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import useAppStore from '../store/appStore';
 import { unduhExcel } from '../lib/excelSederhana';
+import { TempelWargaSheet } from './PindahWarga';
 import { BARIS_CONTOH, JUDUL_KOLOM, bacaBerkasWarga, barisUnduhWarga } from '../lib/imporWarga';
 
 const JENIS_BERKAS = '.xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv';
@@ -9,6 +10,7 @@ const tanggalHariIni = () => new Date().toLocaleDateString('sv-SE');
 export default function ImportExportWarga({ onClose }) {
   const wargaList = useAppStore(s => s.wargaList);
   const importWarga = useAppStore(s => s.importWarga);
+  const setModal = useAppStore(s => s.setModal);
   const [wargaPreview, setWargaPreview] = useState(null);
   const [proses, setProses] = useState(null); // { selesai, total } saat menyimpan
   const [dilewati, setDilewati] = useState(0); // baris tanpa nama atau username
@@ -23,6 +25,12 @@ export default function ImportExportWarga({ onClose }) {
       if (file.size > 10 * 1024 * 1024) { alert('File terlalu besar, paling banyak 10 MB. Sisakan daftar warganya saja, lalu unggah lagi.'); return; }
       const hasil = bacaBerkasWarga(await file.arrayBuffer());
       if (hasil.galat) { alert(hasil.galat); return; }
+      // File tanpa Username: nama yang mirip ditanya dulu di layar tempel nama, akunnya menyusul lewat undangan.
+      if (hasil.tanpaUsername) {
+        setModal({ type: 'tempel_warga', content: <TempelWargaSheet data={hasil.warga} tanyaLunas hanyaBaru /> });
+        onClose();
+        return;
+      }
       setGagalSimpan(false);
       setDilewati(hasil.dilewati);
       setWargaPreview(hasil.warga);
@@ -93,7 +101,8 @@ export default function ImportExportWarga({ onClose }) {
         </>
       ) : (
         <>
-          <p>Isi template Excel, hapus baris contohnya, lalu unggah. Kolom wajib: <b>Nama</b> dan <b>Username</b>. No HP boleh dikosongkan.</p>
+          <p>Isi template Excel, hapus baris contohnya, lalu unggah. Kolom wajib: <b>Nama</b>. No HP boleh dikosongkan.</p>
+          <p><b>Belum punya Username?</b> Hapus kolom Username-nya. Namanya tetap masuk, dan orangnya bisa diundang belakangan.</p>
           <div className="dw-actions">
             <button type="button" className="dw-btn ghost" onClick={() => unduhExcel([JUDUL_KOLOM, ...BARIS_CONTOH], 'template-warga.xlsx', 'Warga')}>Unduh template Excel</button>
             <button type="button" className="dw-btn" onClick={() => fileRef.current.click()}>Unggah file Excel</button>

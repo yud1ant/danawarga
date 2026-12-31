@@ -85,7 +85,7 @@ assert.match(galat(new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0])), /\.xlsx/);
 assert.match(galat(new Uint8Array([0xff, 0xd8, 0, 1])), /bukan Excel/);
 assert.match(galat(contoh().slice(0, 300)), /tidak terbaca/);
 assert.match(galat(teks('alamat,kota\nA,B')), /Kolom Nama/);
-assert.match(galat(teks('nama,alamat\nA,B')), /Kolom Username/);
+assert.deepEqual(bacaBerkasWarga(teks('nama,alamat,lunas sampai\nA,B,Des 2026').buffer), { warga: [{ nama: 'A', username: '', no_hp: '', alamat: 'B', tanggal_lahir: '', dawis: '', password_default: '', lunas: 'Des 2026' }], dilewati: 0, tanpaUsername: true });
 assert.match(galat(teks('nama,username\nA,')), /Belum ada warga/);
 
 // Berkas Excel sungguhan yang ada di situs.

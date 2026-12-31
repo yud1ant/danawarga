@@ -11,6 +11,7 @@ import { cocokCari, jabatanOf, labelKeluarga, lencanaOf, namaKoordinator, nomorW
 import { AksiGabung } from '../components/PermintaanGabung';
 import useMinatArisan from '../lib/useMinatArisan';
 import ImportExportWarga from '../components/ImportExportWarga';
+import { TempelWargaSheet } from '../components/PindahWarga';
 import { AvatarWarga, FotoPenuh, KotakCari, PilihKoordinator, TagWarga } from '../components/DaftarWargaParts';
 import { bisaDiundang, kontakWarga, tanpaAplikasi } from '../lib/wargaTanpaAplikasi';
 import { bagikanWa, buildInvite } from '../lib/inviteLink';
@@ -179,6 +180,7 @@ export default function WargaPage() {
                   <KembaliTutup onTutup={() => setMenu(false)} />
                   <button type="button" className="dw-menu-bg" aria-label="Tutup menu" tabIndex={-1} onClick={() => setMenu(false)} />
                   <div className="dw-menu">
+                    <button type="button" onClick={() => { setMenu(false); setModal({ type: 'tempel_warga', content: <TempelWargaSheet tanyaLunas hanyaBaru /> }); }}>Tempel daftar nama</button>
                     <button type="button" onClick={() => { setPanel('import'); setMenu(false); }}>Import / Export</button>
                     <button type="button" onClick={() => { setPanel('panduan'); setMenu(false); }}>Panduan</button>
                   </div>
