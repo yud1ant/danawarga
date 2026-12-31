@@ -4,11 +4,12 @@ import { Link } from 'react-router-dom';
 import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
-import { getEffectiveDawis, getUserEffectiveDawis, uid } from '../utils';
-import { cacheMemberships, isApprovedActiveMembership, isRevokedMembership, membershipCache, updateCachedMembershipByAccountTenant } from '../lib/accountMembership';
+import { getEffectiveDawis, getUserEffectiveDawis } from '../utils';
+import { cacheMemberships, isApprovedActiveMembership, isRevokedMembership } from '../lib/accountMembership';
 import useAdminMode from '../lib/useAdminMode';
 import { cocokCari, jabatanOf, labelKeluarga, lencanaOf, namaKoordinator, nomorWa, rolesOf, statusWarga, urutKelola } from '../lib/daftarWarga';
-import ConfirmActionModal from '../components/ConfirmActionModal';
+import { AksiGabung } from '../components/PermintaanGabung';
+import useMinatArisan from '../lib/useMinatArisan';
 import ImportExportWarga from '../components/ImportExportWarga';
 import { AvatarWarga, FotoPenuh, KotakCari, PilihKoordinator, TagWarga } from '../components/DaftarWargaParts';
 import { kontakWarga, tanpaAplikasi } from '../lib/wargaTanpaAplikasi';
@@ -51,57 +52,6 @@ async function perbaikiKeanggotaan(rows, tenantId, tautkanAkun) {
   }
 }
 
-// Simpan persetujuan/penolakan ke server. Melempar error bila gagal.
-async function simpanStatusWarga(warga, status, aktif, tenantId) {
-  const { isSupabaseConfigured, membershipsDb, wargaDb, supabase } = await import('../lib/supabase');
-  const online = isSupabaseConfigured();
-  const now = new Date().toISOString();
-  let accountId = warga.account_id;
-  let existing = accountId
-    ? membershipCache.findByAccountAndTenant(accountId, tenantId)
-    : membershipCache.getAll().find(item => item.tenant_id === tenantId && item.warga_id === warga.id);
-  if (!accountId) accountId = existing?.account_id;
-
-  if (online && !accountId) {
-    const { data, error } = await supabase.from('memberships').select('*')
-      .eq('tenant_id', tenantId).eq('warga_id', warga.id).maybeSingle();
-    if (error) throw error;
-    if (data) {
-      existing = data;
-      accountId = data.account_id;
-    }
-  }
-
-  if (!accountId) {
-    console.warn('[Warga] Approval membership skipped: account_id not found for warga', warga.id);
-    if (online) await wargaDb.update(warga.id, { status, aktif });
-    return null;
-  }
-
-  const membership = {
-    ...(existing || {}),
-    id: existing?.id || `mem_${uid()}`,
-    account_id: accountId,
-    tenant_id: tenantId,
-    warga_id: existing?.warga_id || warga.id,
-    roles: existing?.roles || warga.roles || [warga.role || 'warga'],
-    status,
-    aktif,
-    joined_at: existing?.joined_at || warga.created_at || now,
-    created_at: existing?.created_at || warga.created_at || now,
-    updated_at: now,
-  };
-  let saved = membership;
-  if (online) {
-    saved = await membershipsDb.updateStatusByAccountTenant(accountId, tenantId, { status, aktif })
-      || await membershipsDb.upsert(membership) || membership;
-    await wargaDb.update(warga.id, { status, aktif, account_id: accountId });
-  }
-  cacheMemberships([saved]);
-  updateCachedMembershipByAccountTenant(accountId, tenantId, { status, aktif });
-  return accountId;
-}
-
 const IconWa = () => (
   <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M4 20l1.3-3.9A8 8 0 1 1 8.2 19z" /><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8a5 5 0 0 1-1.8-1.8l.8-1-1-2z" />
@@ -109,8 +59,8 @@ const IconWa = () => (
 );
 
 export default function WargaPage() {
-  const { wargaList, setWargaListLocal, setModal, setToast, settings, familyGroups, activeCommunityId } = useAppStore(useShallow(s => ({
-    wargaList: s.wargaList, setWargaListLocal: s.setWargaListLocal, setModal: s.setModal, setToast: s.setToast,
+  const { wargaList, setWargaListLocal, setModal, settings, familyGroups, activeCommunityId } = useAppStore(useShallow(s => ({
+    wargaList: s.wargaList, setWargaListLocal: s.setWargaListLocal, setModal: s.setModal,
     settings: s.settings, familyGroups: s.familyGroups, activeCommunityId: s.activeCommunityId,
   })));
   const { user, roles } = useAuthStore();
@@ -131,8 +81,6 @@ export default function WargaPage() {
   const [foto, setFoto] = useState(null);
   const [menu, setMenu] = useState(false);
   const [panel, setPanel] = useState(() => (new URLSearchParams(window.location.search).get('impor') === '1' ? 'import' : null)); // 'import' | 'panduan'
-  const [tolak, setTolak] = useState(null);
-  const [busyId, setBusyId] = useState(null);
 
   const ubah = (setter) => (v) => { setter(v); setLimit(PER_LOAD); setTerbuka(null); };
 
@@ -198,24 +146,7 @@ export default function WargaPage() {
       .map(w => ({ w, koor: koorOf.get(w.id) }));
   }, [cocok, status, settings]);
 
-  const putuskan = async (w, statusBaru, aktif) => {
-    if (busyId) return;
-    setBusyId(w.id);
-    setTolak(null);
-    try {
-      const accountId = await simpanStatusWarga(w, statusBaru, aktif, activeCommunityId);
-      if (useAppStore.getState().activeCommunityId === activeCommunityId) {
-        setWargaListLocal(prev => prev.map(item => (item.id === w.id ? { ...item, status: statusBaru, aktif, ...(accountId ? { account_id: accountId } : {}) } : item)));
-      }
-      setToast(aktif ? `${w.nama} disetujui.` : `${w.nama} ditolak.`, 'success');
-    } catch (err) {
-      console.warn('[Warga] Status belum tersimpan:', err);
-      setToast(`Belum tersimpan untuk ${w.nama}. Periksa koneksi, lalu coba lagi.`, 'error');
-    } finally {
-      setBusyId(null);
-    }
-  };
-
+  const minatArisan = useMinatArisan(isAdmin && dasar.some(x => x.w.status === 'pending_join'));
   const adaSaringan = !!(search.trim() || koor || jabatan);
 
   return (
@@ -302,6 +233,7 @@ export default function WargaPage() {
             const isi = (
               <>
                 <span className="dw-name">{w.nama}</span>
+                {pending && minatArisan.minat.filter(m => m.warga_id === w.id).map(m => <span key={m.arisan_id} className="dw-sub">Ingin ikut arisan {m.arisan}</span>)}
                 <span className="dw-sub">{[pakaiKoor && k ? namaKoordinator(k, settings) : '', kontakWarga(w)].filter(Boolean).join(' · ')}</span>
                 {w.alamat && <span className="dw-sub">{w.alamat}</span>}
                 <TagWarga
@@ -325,10 +257,7 @@ export default function WargaPage() {
                   {wa && <a className="dw-wa" href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${w.nama}`}><IconWa /></a>}
                 </div>
                 {isAdmin && pending && (
-                  <div className="dw-row-actions">
-                    <button type="button" className="dw-btn no" disabled={!!busyId} onClick={() => setTolak(w)}>Tolak</button>
-                    <button type="button" className="dw-btn ok" disabled={!!busyId} onClick={() => putuskan(w, 'approved', true)}>{busyId === w.id ? 'Menyimpan…' : 'Setujui'}</button>
-                  </div>
+                  <AksiGabung orang={{ id: w.id, nama: w.nama, pending: true, akun: w.account_id }} minat={minatArisan.minat.filter(m => m.warga_id === w.id)} siap={minatArisan.siap} onSelesai={minatArisan.muat} />
                 )}
                 {isAdmin && buka && (tanpaAplikasi(w)
                   ? <p className="dw-user">Tidak memakai aplikasi</p>
@@ -350,15 +279,6 @@ export default function WargaPage() {
         <button type="button" className="dw-btn ghost" onClick={() => setLimit(limit + PER_LOAD)}>Muat lebih banyak ({tampil.length - limit} lagi)</button>
       )}
 
-      <ConfirmActionModal
-        open={!!tolak}
-        title={`Tolak ${tolak?.nama || ''}?`}
-        message="Pendaftarannya ditolak dan orang ini tidak bisa masuk ke komunitas."
-        confirmLabel="Ya, tolak"
-        cancelLabel="Batal"
-        onCancel={() => setTolak(null)}
-        onConfirm={() => putuskan(tolak, 'rejected', false)}
-      />
       <FotoPenuh foto={foto} onClose={() => setFoto(null)} />
     </div>
   );

@@ -51,6 +51,7 @@ export default function RegisterPage() {
 
   const set = (k, v) => setForm(p => ({ ...p, [k]: v }));
   const masjid = form.jenis_komunitas === 'Masjid';
+  const arisan = form.jenis_komunitas === 'Arisan';
   const pilihJenis = val => {
     setError('');
     setForm(p => ({
@@ -58,7 +59,9 @@ export default function RegisterPage() {
       jenis_komunitas: val,
       // Masjid biasanya hanya mencatat kas (infaq), anggotanya disebut jamaah.
       ...(val === 'Masjid' ? { pakai_iuran: false, sebutan_anggota: 'Jamaah' } : {}),
-      ...(p.jenis_komunitas === 'Masjid' && val !== 'Masjid' ? { pakai_iuran: true, sebutan_anggota: 'Warga' } : {}),
+      // Arisan cukup nama dan kotanya. Iuran dan kas bisa dinyalakan nanti dari kartu "Mulai di sini".
+      ...(val === 'Arisan' ? { pakai_iuran: false, sebutan_anggota: 'Anggota', sebutan_koordinator: 'Koordinator', nama_rt: '' } : {}),
+      ...(['Masjid', 'Arisan'].includes(p.jenis_komunitas) && !['Masjid', 'Arisan'].includes(val) ? { pakai_iuran: true, sebutan_anggota: 'Warga' } : {}),
     }));
   };
   // Petunjuk kecil di bawah isian, supaya jelas kenapa tombol Daftar belum bisa ditekan.
@@ -74,7 +77,7 @@ export default function RegisterPage() {
 
   const nextStep = () => {
     if (!form.jenis_komunitas) { setError('Pilih jenis komunitas dulu'); return; }
-    if (!form.nama_komunitas.trim()) { setError('Nama komunitas wajib diisi'); return; }
+    if (!form.nama_komunitas.trim()) { setError(arisan ? 'Isi nama arisannya dulu' : 'Nama komunitas wajib diisi'); return; }
     if (!form.kota_komunitas) { setError('Pilih kabupaten/kota dulu'); return; }
     setError(''); setStep(2);
   };
@@ -368,19 +371,19 @@ export default function RegisterPage() {
             </div>
             {form.jenis_komunitas && (<>
             <div className="field">
-              <label className="lbl">{masjid ? 'Nama Masjid / Mushola *' : 'Nama Komunitas *'}</label>
-              <input placeholder={masjid ? 'cth: Masjid Al-Ikhlas' : form.jenis_komunitas === 'Lainnya' ? 'cth: Komunitas, Kelas, Paguyuban dll' : 'cth: Komunitas Melati Indah'} value={form.nama_komunitas} onChange={e => set('nama_komunitas', e.target.value)} />
+              <label className="lbl">{masjid ? 'Nama Masjid / Mushola *' : arisan ? 'Nama arisan *' : 'Nama Komunitas *'}</label>
+              <input placeholder={masjid ? 'cth: Masjid Al-Ikhlas' : arisan ? 'cth: Arisan PKK Melati' : form.jenis_komunitas === 'Lainnya' ? 'cth: Komunitas, Kelas, Paguyuban dll' : 'cth: Komunitas Melati Indah'} value={form.nama_komunitas} onChange={e => set('nama_komunitas', e.target.value)} />
             </div>
-            <div className="field">
+            {!arisan && <div className="field">
               <label className="lbl">{masjid ? 'Alamat singkat (opsional)' : 'Identitas (opsional)'}</label>
               <input placeholder={masjid ? 'cth: Jl. Melati No. 5, Sukamaju' : 'cth: RT 08 RW 04 / Arisan Ibu PKK Blok B'} value={form.nama_rt} onChange={e => set('nama_rt', e.target.value)} />
-            </div>
+            </div>}
             <PilihKota label="Kabupaten/Kota *" value={form.kota_komunitas} onChange={v => { setError(''); set('kota_komunitas', v); }} />
             {masjid ? (
               <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 12, padding: '11px 13px', fontSize: 12.5, color: '#166534', lineHeight: 1.6 }}>
                 <b>Sudah disiapkan untuk masjid:</b> catat infaq dan pengeluaran, saldo per dana, laporan Jumat, dan rencana keuangan. Anggotanya disebut Jamaah.
               </div>
-            ) : (<>
+            ) : !arisan && (<>
             <div className="field">
               <label className="lbl">Pakai iuran bulanan?</label>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
@@ -453,7 +456,7 @@ export default function RegisterPage() {
                 }}
                 disabled={!form.jenis_komunitas || !form.nama_komunitas.trim() || !form.kota_komunitas || loading}
               >
-                {reuseLoggedInAccount ? (loading ? 'Mendaftar...' : 'Daftarkan Komunitas') : 'Lanjut ->'}
+                {reuseLoggedInAccount ? (loading ? 'Mendaftar...' : arisan ? 'Daftarkan Arisan' : 'Daftarkan Komunitas') : 'Lanjut ->'}
               </button>
             </div>
           </div>

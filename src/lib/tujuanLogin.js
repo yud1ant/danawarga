@@ -7,6 +7,8 @@ const HALAMAN_TUJUAN = [
 
 export const tujuanDariLokasi = ({ pathname = '', search = '' } = {}) => {
   const path = String(pathname).replace(/\/+$/, '');
+  // Link undangan: sesudah masuk kembali ke undangannya, tidak mengisi ulang.
+  if (path === '/join') return search ? `/join${search}` : '';
   return HALAMAN_TUJUAN.includes(path) ? `${path}${search}` : '';
 };
 
@@ -17,3 +19,9 @@ export const bacaTujuan = (state) => {
 };
 
 export const stateTujuan = (tujuan) => (tujuan ? { tujuan } : undefined);
+
+// Undangan tidak perlu memilih komunitas dulu, jadi langsung dibuka tanpa lewat /hub.
+export const arahSesudahLogin = (state) => {
+  const tujuan = bacaTujuan(state);
+  return tujuan.startsWith('/join?') ? { to: tujuan } : { to: '/hub', state: stateTujuan(tujuan) };
+};

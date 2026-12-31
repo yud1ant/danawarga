@@ -11,6 +11,9 @@ import ArisanCairkan from '../components/arisan/ArisanCairkan';
 import ArisanKocokan from '../components/arisan/ArisanKocokan';
 import ArisanLive from '../components/arisan/ArisanLive';
 import { FormGrup, PilihBulan } from '../components/arisan/ArisanParts';
+import { PesertaSheet } from '../components/arisan/MulaiArisan';
+import { ADMIN_MULTI_PAYMENT_ENABLED } from '../config/featureFlags';
+import { bagikanWa, undanganArisan } from '../lib/inviteLink';
 import ArisanWarga from '../components/arisan/ArisanWarga';
 import './DaftarWarga.css';
 import './ArisanPage.css';
@@ -171,6 +174,11 @@ export default function ArisanPage() {
           onGrupBaru={() => setForm('baru')}
           onEdit={() => setForm('edit')}
           onPeserta={() => s.setModal({ type: 'arisan_participants', arisan: dibuka })}
+          onTempelNama={() => s.setModal({ type: 'mulai_arisan', content: <PesertaSheet arisanId={dibuka.id} /> })}
+          onUndangWa={async () => {
+            if (await bagikanWa(undanganArisan({ user, tenantId: s.activeCommunityId, arisan: dibuka }).pesan)) s.setToast('Pilih grup WhatsApp-nya. Pesannya juga sudah disalin.');
+          }}
+          onCatat={() => s.setModal({ type: ADMIN_MULTI_PAYMENT_ENABLED ? 'multi_admin' : 'masuk_pilih' })}
           onUndangSemua={(ids) => { s.inviteToArisan(dibuka.id, ids); s.setToast(`${ids.length} warga diundang.`); }}
           onHapus={() => { setBukaId(null); s.deleteArisan(dibuka.id); }}
           onKocok={() => setKocok('asli')}

@@ -8,6 +8,19 @@ export const buildInvite = ({ user, settings, tenantId }) => {
   return { joinUrl, whatsappText, communityName };
 };
 
+// Undangan milik satu arisan (SQL 69). Pesannya sengaja hanya undangan: tanpa nominal dan jadwal.
+export const undanganArisan = ({ user, tenantId, arisan }) => {
+  const url = `${window.location.origin}/join?tenant=${tenantId}&ref=${user?.warga_id || user?.id}&arisan=${encodeURIComponent(arisan.id)}`;
+  return { url, pesan: `Anda diundang oleh *${user?.nama || 'Pengurus'}* untuk bergabung dalam grup arisan *${arisan.nama}*.\n${url}` };
+};
+
+// Membuka WhatsApp dengan pesan siap kirim. Pesannya juga disalin, untuk HP yang tidak membuka WhatsApp.
+export const bagikanWa = async pesan => {
+  const salin = copyText(pesan); // dimulai sebelum layar berpindah ke WhatsApp
+  window.open(`https://wa.me/?text=${encodeURIComponent(pesan)}`, '_blank', 'noopener');
+  return salin;
+};
+
 export const copyText = async text => {
   try {
     await navigator.clipboard.writeText(text);

@@ -1,7 +1,7 @@
 ﻿import { useState } from 'react';
 import KembaliTutup from '../components/KembaliTutup';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
-import { bacaTujuan, stateTujuan } from '../lib/tujuanLogin';
+import { arahSesudahLogin } from '../lib/tujuanLogin';
 import useAuthStore from '../store/authStore';
 import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
@@ -50,7 +50,8 @@ export default function LoginPage() {
       
       // Redirect ke Hub agar user bisa memilih komunitas;
       // jika hanya ada 1 komunitas, HubPage akan langsung auto-select
-      navigate('/hub', { state: stateTujuan(bacaTujuan(location.state)) });
+      const arah = arahSesudahLogin(location.state);
+      navigate(arah.to, { state: arah.state });
     }
   };
 

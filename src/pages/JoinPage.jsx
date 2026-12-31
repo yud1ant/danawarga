@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useSearchParams, Link } from 'react-router-dom';
+import { useLocation, useSearchParams, Link } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
 import { LOGO_SRC } from '../constants';
 import CustomSelect from '../components/CustomSelect';
@@ -9,9 +9,19 @@ import { identityAccountId } from '../lib/identitySession';
 import { bacaPilihan } from '../lib/lelang';
 import { catatNiatKurban } from '../lib/kurbanRpc';
 import { catatNiat } from '../lib/lelangRpc';
+import { stateTujuan, tujuanDariLokasi } from '../lib/tujuanLogin';
+import UndanganArisan from '../components/arisan/UndanganArisan';
 import { joinInfo, joinAsNewUser, joinWithExistingAccount } from '../lib/registrationRpc';
 
+// Link milik satu arisan memakai halamannya sendiri. Selama SQL 69 belum terpasang, link itu tetap jadi undangan biasa.
 export default function JoinPage() {
+  const [searchParams] = useSearchParams();
+  const [biasa, setBiasa] = useState(false);
+  return searchParams.get('arisan') && !biasa ? <UndanganArisan onBelumSiap={() => setBiasa(true)} /> : <JoinBiasa />;
+}
+
+function JoinBiasa() {
+  const lokasi = useLocation();
   const [searchParams] = useSearchParams();
   const currentUser = useAuthStore(s => s.user);
 
@@ -358,7 +368,7 @@ export default function JoinPage() {
             </p>
 
             <div style={{ textAlign: 'center', marginTop: 20, fontSize: 13, color: '#64748b' }}>
-              Sudah punya akun? <Link to="/login" style={{ color: '#2563eb', fontWeight: 700, textDecoration: 'none' }}>Masuk di sini</Link>
+              Sudah punya akun? <Link to="/login" state={stateTujuan(tujuanDariLokasi(lokasi))} style={{ color: '#2563eb', fontWeight: 700, textDecoration: 'none' }}>Masuk di sini</Link>
             </div>
           </form>
         )}

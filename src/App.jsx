@@ -6,7 +6,7 @@ import { initSupabase } from './lib/supabaseInit';
 import PwaUpdatePrompt from './components/PwaUpdatePrompt';
 import ForceUpdateGate from './components/ForceUpdateGate';
 import GerbangKomunitas from './components/GerbangKomunitas';
-import { bacaTujuan, stateTujuan, tujuanDariLokasi } from './lib/tujuanLogin';
+import { arahSesudahLogin, stateTujuan, tujuanDariLokasi } from './lib/tujuanLogin';
 
 // Layouts
 const AppLayout = lazy(() => import('./components/layout/AppLayout'));
@@ -163,7 +163,7 @@ function ProtectedRoute({ children, publik }) {
 function PublicRoute({ children }) {
   const isLoggedIn = useAuthStore(s => s.isLoggedIn);
   const location = useLocation();
-  if (isLoggedIn) return <Navigate to="/hub" replace state={stateTujuan(bacaTujuan(location.state))} />;
+  if (isLoggedIn) return <Navigate replace {...arahSesudahLogin(location.state)} />;
   return children;
 }
 

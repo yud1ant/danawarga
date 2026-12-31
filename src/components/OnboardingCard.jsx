@@ -22,13 +22,16 @@ import { belumAdaTabungan, daftarPeriksaSp, jumlahCatatanLama, selisihSpLama, st
 import { cocokkanSpLama, lihatSpLama } from '../lib/simpanSpLama';
 import TempatUang from './kas/TempatUang';
 import { sync } from '../lib/supabaseSync';
-import { FINANCIAL_BALANCE_ADMIN_ENABLED } from '../config/featureFlags';
+import { ADMIN_MULTI_PAYMENT_ENABLED, FINANCIAL_BALANCE_ADMIN_ENABLED } from '../config/featureFlags';
 import RupiahInput from './RupiahInput';
 import { readOnboardingFlags, simpanTinggiKartu, tinggiKartu, writeOnboardingFlags } from '../lib/onboardingFlags';
 import { simpanDompet } from '../lib/dompetBaru';
 import { buatIdKas, kasIuranBaru, namaDompetAda } from '../lib/kasIuran';
 import KasIuran from './KasIuran';
-import { buildInvite, copyText } from '../lib/inviteLink';
+import { bagikanWa, buildInvite, copyText, undanganArisan } from '../lib/inviteLink';
+import { arisanSudahDikocok } from '../lib/arisanLama';
+import { fundIdArisan } from '../lib/arisanView';
+import PermintaanArisan from './PermintaanGabung';
 import useAuthStore from '../store/authStore';
 import { TUTORIAL_PLAYLIST_URL } from '../lib/tutorial';
 
@@ -747,6 +750,14 @@ function ArisanSheet({ onDone }) {
   );
 }
 
+const layarMulaiArisan = nama => {
+  const Isi = lazy(() => import('./arisan/MulaiArisan').then(m => ({ default: m[nama] })));
+  return function LayarMulaiArisan(props) { return <Suspense fallback={<p style={hintStyle}>Memuat…</p>}><Isi {...props} /></Suspense>; };
+};
+const ArisanBaruSheet = layarMulaiArisan('ArisanBaruSheet');
+const PesertaSheet = layarMulaiArisan('PesertaSheet');
+const SudahDapatSheet = layarMulaiArisan('SudahDapatSheet');
+
 const ArisanLama = lazy(() => import('./arisan/ArisanLama'));
 const ArisanLamaSheet = props => <Suspense fallback={<p style={hintStyle}>Memuat…</p>}><ArisanLama {...props} /></Suspense>;
 
@@ -1027,6 +1038,47 @@ function IsiKartuMulai({ kartuRef }) {
       });
   }
 
+  // Jenis Arisan tanpa iuran: hanya soal arisannya. Yang memakai iuran, atau memilih "juga punya iuran atau kas", memakai langkah biasa.
+  const khususArisan = settings?.jenis_komunitas === 'Arisan' && arOn && !iuranOn && !flags.arisanLengkap;
+  if (khususArisan) {
+    const grup = liveArisans[0] || null;
+    const ikut = (grup?.participants || []).filter(p => p.status === 'ACCEPTED');
+    const cukup = ikut.length > 1;
+    const dapat = (grup?.history || []).length;
+    const sudahSetor = !!grup && tenantTxns.some(t => t?.jenis_txn === 'IURAN' && t.dana === fundIdArisan(grup));
+    const undang = async () => {
+      const { pesan } = undanganArisan({ user, tenantId: activeCommunityId, arisan: grup });
+      mark({ arisanUndang: true });
+      if (await bagikanWa(pesan)) setToast('Pilih grup WhatsApp-nya. Pesannya juga sudah disalin.');
+    };
+    const dikunci = !grup || arisanSudahDikocok(grup);
+    steps.splice(0, steps.length,
+      {
+        key: 'arisan', title: 'Arisannya apa?', done: !!grup,
+        desc: grup ? `${grup.nama}, setor ${fmt(grup.nominal)}, dikocok tanggal ${grup.tgl_kocok}` : 'Namanya, setorannya berapa, dan dikocok tanggal berapa',
+        action: grup ? 'Lihat' : 'Isi', tombol: 'Isi arisannya', onClick: () => (grup ? navigate('/arisan') : openSheet(ArisanBaruSheet, 'mulai_arisan')),
+      },
+      {
+        key: 'ikut', title: 'Siapa saja yang ikut?', done: cukup,
+        desc: cukup ? `${ikut.length} orang ikut` : flags.arisanUndang ? 'Undangan sudah dibagikan. Yang menekan Ikut Arisan akan muncul di sini untuk Anda setujui.' : 'Ketik namanya sendiri, atau kirim undangan ke grup WhatsApp.',
+        action: cukup ? 'Tambah' : 'Isi', tombol: 'Ketik atau tempel nama', tunda: !grup,
+        onClick: () => (grup ? openSheet(PesertaSheet, 'mulai_arisan', { arisanId: grup.id }) : openSheet(ArisanBaruSheet, 'mulai_arisan')),
+        kedua: dikunci ? null : { label: 'Undang lewat WA', onClick: undang },
+      },
+      {
+        key: 'dapat', title: 'Sudah ada yang pernah dapat?', done: dapat > 0 || !!flags.arisanDapat, tunda: !cukup,
+        desc: dapat > 0 ? `${dapat} sudah dapat` : flags.arisanDapat ? 'Belum ada' : 'Kalau arisannya sudah jalan, tandai yang sudah dapat supaya tidak ikut dikocok lagi.',
+        action: dapat > 0 || flags.arisanDapat ? 'Lihat' : 'Ada', labelTidak: 'Belum ada',
+        onClick: () => (cukup ? openSheet(SudahDapatSheet, 'mulai_arisan', { arisanId: grup.id }) : setToast('Isi dulu siapa saja yang ikut.', 'info')),
+        tidak: cukup && !dapat && !flags.arisanDapat ? () => mark({ arisanDapat: 'tidak' }) : null,
+      },
+      {
+        key: 'setor', title: 'Catat setoran pertama', done: sudahSetor, tunda: !cukup,
+        desc: sudahSetor ? 'Setoran pertama sudah tercatat' : 'Pilih namanya, lalu simpan setorannya.', action: 'Catat', tombol: 'Catat setoran',
+        onClick: () => (cukup ? (mark({}), setModal({ type: ADMIN_MULTI_PAYMENT_ENABLED ? 'multi_admin' : 'masuk_pilih' })) : setToast('Isi dulu siapa saja yang ikut.', 'info')),
+      });
+  }
+
   const doneCount = steps.filter(step => step.done).length;
   const allDone = doneCount === steps.length;
   const belumSelesai = steps.filter(step => !step.done);
@@ -1035,6 +1087,18 @@ function IsiKartuMulai({ kartuRef }) {
   const catatKas = steps.find(step => ['catat', 'infaq'].includes(step.key) && !step.done);
   const bisaLangsung = asal === 'nol' && catatKas && catatKas !== utama;
 
+  if (allDone && khususArisan) {
+    return (
+      <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 16, padding: 16, textAlign: 'center', color: '#166534' }}>
+        <div style={{ fontSize: 28 }} aria-hidden="true">🎉</div>
+        <div style={{ fontSize: 16, fontWeight: 800, marginTop: 4 }}>Arisan siap dipakai</div>
+        <div style={{ fontSize: 13, marginTop: 4 }}>Setoran, kocokan, dan yang sudah dapat ada di halaman Arisan.</div>
+        <button type="button" className="btn-primary btn-block" style={{ marginTop: 12 }} onClick={() => navigate('/arisan')}>Buka Arisan</button>
+        <button type="button" onClick={() => mark({ arisanLengkap: true })} style={{ ...tautanStyle, minHeight: 44 }}>Arisan ini juga punya iuran atau kas?</button>
+        <button type="button" className="btn-sm btn-ghost" onClick={() => mark({ hidden: true })}>Tutup</button>
+      </div>
+    );
+  }
   if (allDone) {
     return (
       <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 16, padding: 16, textAlign: 'center', color: '#166534' }}>
@@ -1061,12 +1125,13 @@ function IsiKartuMulai({ kartuRef }) {
           <div style={{ ...hintStyle, marginTop: 2 }}>{utama.desc}</div>
           {utama.tidak ? (
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 10 }}>
-              <button type="button" className="btn-ghost" onClick={utama.tidak}>Tidak ada</button>
+              <button type="button" className="btn-ghost" onClick={utama.tidak}>{utama.labelTidak || 'Tidak ada'}</button>
               <button type="button" className="btn-primary" onClick={utama.onClick}>Ada</button>
             </div>
           ) : (
             <button type="button" className="btn-primary btn-block" style={{ marginTop: 10 }} onClick={utama.onClick}>{utama.tombol || utama.action}</button>
           )}
+          {utama.kedua && <button type="button" className="btn-ghost btn-block" style={{ marginTop: 8 }} onClick={utama.kedua.onClick}>{utama.kedua.label}</button>}
           {[
             ...(utama.lain || []),
             ...(utama.lewati ? [{ label: 'Lewati langkah ini', onClick: () => mark({ lewatiAjak: true }) }] : []),
@@ -1074,7 +1139,8 @@ function IsiKartuMulai({ kartuRef }) {
           ].map(item => (
             <button key={item.label} type="button" onClick={item.onClick} style={tautanStyle}>{item.label}</button>
           ))}
-          {pendingWarga > 0 && <button type="button" onClick={() => navigate('/warga')} style={tautanStyle}>{pendingWarga} orang menunggu persetujuan → Lihat</button>}
+          {khususArisan && <PermintaanArisan isAdmin gaya={{ marginTop: 10 }} />}
+          {pendingWarga > 0 && !khususArisan && <button type="button" onClick={() => navigate('/warga')} style={tautanStyle}>{pendingWarga} orang menunggu persetujuan → Lihat</button>}
         </div>
       )}
       {semua && steps.map((step, index) => (
@@ -1098,8 +1164,8 @@ function IsiKartuMulai({ kartuRef }) {
                 Lewati langkah ini
               </button>
             )}
-            {step.tidak && <button type="button" onClick={step.tidak} style={{ minHeight: 32, padding: '4px 0', border: 'none', background: 'none', color: RED, fontSize: 12, fontWeight: 800, cursor: 'pointer' }}>Tidak ada</button>}
-            {(step.lain || []).map(item => (
+            {step.tidak && <button type="button" onClick={step.tidak} style={{ minHeight: 32, padding: '4px 0', border: 'none', background: 'none', color: RED, fontSize: 12, fontWeight: 800, cursor: 'pointer' }}>{step.labelTidak || 'Tidak ada'}</button>}
+            {[...(step.kedua ? [step.kedua] : []), ...(step.lain || [])].map(item => (
               <button
                 key={item.label}
                 type="button"
@@ -1122,6 +1188,7 @@ function IsiKartuMulai({ kartuRef }) {
           <button type="button" className={`btn-sm ${step === utama ? 'btn-primary' : 'btn-ghost'}`} style={{ flexShrink: 0 }} onClick={step.onClick}>{step.action}</button>
         </div>
       ))}
+      {khususArisan && <button type="button" onClick={() => mark({ arisanLengkap: true })} style={{ ...tautanStyle, marginTop: 4, color: '#64748b', fontWeight: 700 }}>Arisan ini juga punya iuran atau kas?</button>}
       <button type="button" className="btn-ghost btn-block" aria-expanded={semua} style={{ marginTop: 8, fontSize: 13 }} onClick={() => setSemua(v => !v)}>
         {semua ? 'Ringkas lagi' : `Lihat semua langkah (${steps.length})`}
       </button>

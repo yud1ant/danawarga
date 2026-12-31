@@ -23,6 +23,11 @@ export const ringkasArisanLama = (pilihan = {}, arisan = {}) => {
 export const arisanSudahJalan = (arisan) => getArisanRoundNo(arisan) > 1
   || (arisan?.history || []).some(h => h && (!h.source || h.source === 'draw' || Number(h.payout_paid) > 0));
 
+// Putaran yang sekarang sudah dikocok, dicairkan, atau ditutup: link undangan tidak menambah peserta lagi.
+// Sama dengan danawarga_private.arisan_sudah_dikocok (SQL 69).
+export const arisanSudahDikocok = (arisan) => arisan?.status === 'CLOSED'
+  || getArisanRoundHistory(arisan).some(h => h && (!h.source || h.source === 'draw' || Number(h.payout_paid) > 0));
+
 export const susunArisanLama = (arisan, pilihan = {}) => {
   if (arisanSudahJalan(arisan)) return { error: 'Grup ini sudah dikocok di aplikasi. Ubah pesertanya lewat halaman Arisan, Kelola.' };
   const r = ringkasArisanLama(pilihan, arisan);

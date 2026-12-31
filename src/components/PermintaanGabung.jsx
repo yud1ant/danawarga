@@ -1,0 +1,130 @@
+// Menyetujui orang yang mendaftar lewat link: anggota baru, permintaan ikut arisan (SQL 69), atau keduanya sekaligus.
+// Nama yang mirip dengan yang sudah diketik admin selalu ditanyakan, tidak pernah digabung sendiri.
+import { useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
+import useAppStore from '../store/appStore';
+import { updateCachedMembershipByAccountTenant } from '../lib/accountMembership';
+import { putusMinat, sambungWarga } from '../lib/gabungArisan';
+import { namaMirip } from '../lib/namaPeserta';
+import { simpanStatusWarga } from '../lib/simpanStatusWarga';
+import useMinatArisan from '../lib/useMinatArisan';
+import { tanpaAplikasi } from '../lib/wargaTanpaAplikasi';
+import ConfirmActionModal from './ConfirmActionModal';
+import '../pages/DaftarWarga.css';
+
+// orang: { id, nama, pending, akun }. minat: daftar arisan yang ingin diikutinya.
+export function AksiGabung({ orang, minat = [], siap = false, onSelesai }) {
+  const { tenantId, wargaList, setWargaListLocal, patchArisan, setToast } = useAppStore(useShallow(s => ({
+    tenantId: s.activeCommunityId, wargaList: s.wargaList, setWargaListLocal: s.setWargaListLocal, patchArisan: s.patchArisanFromServer, setToast: s.setToast,
+  })));
+  const [layar, setLayar] = useState(''); // '' | 'mirip' | 'pilih'
+  const [cari, setCari] = useState('');
+  const [tolak, setTolak] = useState(false);
+  const [sibuk, setSibuk] = useState(false);
+
+  const bisaDisamakan = orang.pending && siap
+    ? (wargaList || []).filter(w => w?.id !== orang.id && tanpaAplikasi(w) && w.aktif !== false && !w.is_sub_account).sort((a, b) => a.nama.localeCompare(b.nama, 'id-ID'))
+    : [];
+  const kandidat = namaMirip(orang.nama, bisaDisamakan).slice(0, 5);
+  const namaArisan = minat.map(m => m.arisan).join(' dan ');
+
+  const jalankan = async (setuju, lamaId = '') => {
+    if (sibuk) return;
+    setSibuk(true);
+    setTolak(false);
+    try {
+      let nama = orang.nama;
+      const masihDisini = () => useAppStore.getState().activeCommunityId === tenantId;
+      if (lamaId) {
+        const h = await sambungWarga(tenantId, orang.id, lamaId);
+        if (!h.ok) { setToast(h.pesan, 'error'); return; }
+        nama = h.warga.nama;
+        updateCachedMembershipByAccountTenant(h.warga.account_id, tenantId, { status: 'approved', aktif: true, warga_id: lamaId });
+        if (masihDisini()) setWargaListLocal(p => p.filter(w => w.id !== orang.id).map(w => (w.id === lamaId ? { ...w, ...h.warga } : w)));
+      } else if (orang.pending) {
+        const w = (wargaList || []).find(x => x.id === orang.id) || { id: orang.id, nama: orang.nama, account_id: orang.akun, roles: ['warga'] };
+        const status = setuju ? 'approved' : 'rejected';
+        const akun = await simpanStatusWarga(w, status, setuju, tenantId);
+        if (masihDisini()) setWargaListLocal(p => p.map(x => (x.id === orang.id ? { ...x, status, aktif: setuju, ...(akun ? { account_id: akun } : {}) } : x)));
+      }
+      let kabar = '';
+      for (const m of minat) {
+        const h = await putusMinat(tenantId, m.arisan_id, m.akun, setuju);
+        if (h.ok && setuju && masihDisini()) patchArisan(m.arisan_id, { participants: h.participants, updated_at: h.updated_at });
+        // "hilang": nama lamanya memang sudah peserta, jadi permintaannya selesai.
+        if (!h.ok && setuju && h.alasan !== 'hilang') kabar = h.alasan === 'dikocok' ? `${nama} disetujui. ${h.pesan}` : `${nama} belum masuk arisan. ${h.pesan}`;
+      }
+      setToast(kabar || (!setuju ? `${nama} ditolak.` : namaArisan ? `${nama} ikut arisan ${namaArisan}.` : `${nama} disetujui.`), kabar ? 'info' : 'success');
+      setLayar('');
+    } catch (err) {
+      console.warn('[Gabung] Belum tersimpan:', err);
+      setToast(err?.hint === 'kunci_uang' ? err.message : `Belum tersimpan untuk ${orang.nama}. Periksa koneksi, lalu coba lagi.`, 'error');
+    } finally {
+      setSibuk(false);
+      onSelesai?.();
+    }
+  };
+
+  if (layar) {
+    const kata = cari.trim().toLowerCase();
+    const daftar = layar === 'mirip' ? kandidat : bisaDisamakan.filter(w => !kata || w.nama.toLowerCase().includes(kata));
+    return (
+      <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 14, padding: 12, margin: '0 14px 14px' }}>
+        <div style={{ fontSize: 15, fontWeight: 800, color: '#0f172a' }}>{layar === 'mirip' ? 'Orangnya sama?' : 'Pilih namanya di daftar'}</div>
+        <p style={{ fontSize: 13, lineHeight: 1.5, color: '#475569', margin: '2px 0 10px' }}>
+          {layar === 'mirip'
+            ? <><b>{orang.nama}</b> baru mendaftar. Di daftar sudah ada {kandidat.length > 1 ? 'nama yang mirip' : <b>{kandidat[0]?.nama}</b>}.</>
+            : 'Setoran dan gilirannya tetap. Akunnya disambungkan ke nama itu.'}
+        </p>
+        {layar === 'pilih' && bisaDisamakan.length > 6 && <input type="search" aria-label="Cari nama" placeholder="Cari nama" value={cari} onChange={e => setCari(e.target.value)} style={{ marginBottom: 8 }} />}
+        <div style={{ display: 'grid', gap: 8, maxHeight: 280, overflowY: 'auto' }}>
+          {daftar.map(w => (
+            <button key={w.id} type="button" className="dw-btn ok" style={{ whiteSpace: 'normal' }} disabled={sibuk} onClick={() => jalankan(true, w.id)}>
+              {sibuk ? 'Menyimpan…' : layar === 'pilih' ? w.nama : kandidat.length > 1 ? `Ya, ini ${w.nama}` : 'Ya, orang yang sama'}
+            </button>
+          ))}
+          {daftar.length === 0 && <p style={{ fontSize: 13, color: '#64748b' }}>Nama tidak ditemukan.</p>}
+        </div>
+        {layar === 'mirip' && <button type="button" className="dw-btn ghost" style={{ width: '100%', marginTop: 8 }} disabled={sibuk} onClick={() => jalankan(true)}>Bukan, orang baru</button>}
+        <button type="button" className="dw-link" style={{ minHeight: 44, width: '100%' }} disabled={sibuk} onClick={() => setLayar('')}>Batal</button>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div className="dw-row-actions">
+        <button type="button" className="dw-btn no" disabled={sibuk} onClick={() => setTolak(true)}>Tolak</button>
+        <button type="button" className="dw-btn ok" disabled={sibuk} onClick={() => (kandidat.length ? setLayar('mirip') : jalankan(true))}>{sibuk ? 'Menyimpan…' : 'Setujui'}</button>
+      </div>
+      {bisaDisamakan.length > 0 && <button type="button" className="dw-link" style={{ display: 'block', minHeight: 44, margin: '-10px 14px 4px', padding: 0 }} disabled={sibuk} onClick={() => { setCari(''); setLayar('pilih'); }}>Sudah ada di daftar? Pilih namanya</button>}
+      <ConfirmActionModal
+        open={tolak}
+        title={`Tolak ${orang.nama}?`}
+        message={orang.pending ? 'Pendaftarannya ditolak dan orang ini tidak bisa masuk.' : `Tidak ikut arisan ${namaArisan}. Orang ini tetap menjadi anggota.`}
+        confirmLabel="Ya, tolak"
+        cancelLabel="Batal"
+        onCancel={() => setTolak(false)}
+        onConfirm={() => jalankan(false)}
+      />
+    </>
+  );
+}
+
+// Daftar "ingin ikut arisan" untuk halaman Arisan dan kartu Mulai. isAdmin: hanya admin yang menerima anggota baru.
+export default function PermintaanArisan({ arisanId = '', isAdmin, gaya }) {
+  const { siap, minat, muat } = useMinatArisan(true);
+  const perOrang = new Map();
+  minat.filter(m => !arisanId || m.arisan_id === arisanId).forEach(m => perOrang.set(m.akun, [...(perOrang.get(m.akun) || []), m]));
+  return [...perOrang.values()].map(daftar => {
+    const [m] = daftar;
+    return (
+      <section key={m.akun} style={{ background: '#fff', border: '1px solid #fde68a', borderRadius: 16, paddingTop: 12, ...gaya }}>
+        <p style={{ fontSize: 15, padding: '0 14px 10px', lineHeight: 1.45, color: '#0f172a', overflowWrap: 'anywhere' }}><b>{m.nama}</b> ingin ikut arisan{arisanId ? '' : ` ${daftar.map(x => x.arisan).join(' dan ')}`}.</p>
+        {isAdmin || m.anggota
+          ? <AksiGabung orang={{ id: m.warga_id, nama: m.nama, pending: !m.anggota, akun: m.akun }} minat={daftar} siap={siap} onSelesai={muat} />
+          : <p style={{ fontSize: 13, color: '#64748b', padding: '0 14px 12px' }}>Menunggu admin menyetujui pendaftarannya.</p>}
+      </section>
+    );
+  });
+}

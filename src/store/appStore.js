@@ -1856,7 +1856,8 @@ const useAppStore = create((set, get) => ({
     return { arisans: next };
   }),
   
-  createArisan: (data) => {
+  // pesertaAwal ikut dalam satu kiriman, supaya tidak ada dua tulisan ke server yang saling mendahului.
+  createArisan: ({ pesertaAwal = [], ...data }) => {
     const tenantId = getReliableTenantId(get().activeCommunityId);
     if (!isValidTenantId(tenantId)) {
       alert('Komunitas belum terbaca. Grup arisan tidak dibuat agar tidak masuk tenant default.');
@@ -1878,7 +1879,7 @@ const useAppStore = create((set, get) => ({
       winners_per_draw: winnersPerDraw,
       fund_id: fundId,
       jenis_iuran_id: jenisIuranId,
-      participants: [], 
+      participants: pesertaAwal.map(warga_id => ({ warga_id, status: 'ACCEPTED', slots: 1, invited_at: new Date().toISOString() })),
       history: [] 
     };
     
@@ -2012,6 +2013,30 @@ const useAppStore = create((set, get) => ({
       if ((r.row.history || []).length !== (a.history || []).length) return { ok: false, alasan: 'berubah' };
     }
     return { ok: false, alasan: 'berubah' };
+  },
+
+  // Menambah beberapa peserta sekaligus dan menunggu server. Aman diulang: yang sudah ikut tidak ditulis dua kali.
+  tambahPesertaArisan: async (arisanId, wargaIds) => {
+    const GAGAL = { ok: false, pesan: 'Peserta belum tersimpan. Periksa sinyal lalu tekan Simpan lagi.' };
+    for (let percobaan = 0; percobaan < 3; percobaan += 1) {
+      const a = (get().arisans || []).find(x => x.id === arisanId);
+      if (!a) return { ok: false, pesan: 'Arisannya tidak ditemukan.' };
+      const lama = a.participants || [];
+      const ikut = new Set(wargaIds);
+      const participants = [
+        ...lama.map(p => (ikut.has(p.warga_id) ? { ...p, status: 'ACCEPTED' } : p)),
+        ...[...ikut].filter(id => !lama.some(p => p.warga_id === id)).map(id => ({ warga_id: id, status: 'ACCEPTED', slots: 1, invited_at: new Date().toISOString() })),
+      ];
+      const baris = { ...a, participants, updated_at: new Date().toISOString() };
+      const r = await sync.arisanTunggu(baris, a.tenant_id, a.updated_at);
+      if (r.status === 'gagal') return GAGAL;
+      if (r.status === 'ok') {
+        get().patchArisanFromServer(arisanId, { participants, updated_at: r.updated_at || baris.updated_at });
+        return { ok: true };
+      }
+      get().patchArisanFromServer(arisanId, r.row, true);
+    }
+    return GAGAL;
   },
 
   // Peserta arisan yang putarannya sudah jalan di buku lama, beserta yang sudah dapat. Menunggu server.

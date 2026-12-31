@@ -10,6 +10,8 @@ import {
 } from '../../lib/arisanView';
 import { PilStatus, PilihBulan, RiwayatPemenang } from './ArisanParts';
 import KembaliTutup from '../KembaliTutup';
+import PermintaanArisan from '../PermintaanGabung';
+import { arisanSudahDikocok } from '../../lib/arisanLama';
 
 const PIL_SETORAN = { paid: ['ok', 'Lunas'], pending: ['info', 'Menunggu'], unpaid: ['awas', 'Belum setor'] };
 
@@ -35,7 +37,7 @@ export function DaftarArisanAdmin({ arisans, month, txns, transferReports, warga
 
 export default function ArisanAdmin({
   arisan: a, saldo, month, bulanIni, isAdmin, wargaList, txns, transferReports, setToast,
-  onBulan, onKembali, onGrupBaru, onEdit, onPeserta, onUndangSemua, onHapus, onKocok, onCoba, onCairkan, onPutaranBaru,
+  onBulan, onKembali, onGrupBaru, onEdit, onPeserta, onTempelNama, onUndangWa, onCatat, onUndangSemua, onHapus, onKocok, onCoba, onCairkan, onPutaranBaru,
 }) {
   const [menu, setMenu] = useState(false);
   const [tanya, setTanya] = useState(null);
@@ -64,6 +66,7 @@ export default function ArisanAdmin({
   const sisaCair = baris.filter(belumCair).reduce((s, r) => s + r.sisa, 0);
   const adaSisaJatah = baris.some(r => r.sisa > 0);
 
+  const bisaUndang = !arisanSudahDikocok(a);
   const adaTransaksi = (txns || []).some(t => t.arisan_id === a.id || t.dana === (a.fund_id || `FUND-${a.id}`) || t.metadata?.arisan_id === a.id);
   const bolehHapus = isAdmin && a.status === 'RECRUITING' && peserta.length === 0 && !adaTransaksi;
   const belumMasuk = (wargaList || []).filter(w => w.aktif !== false && !(a.participants || []).some(p => p.warga_id === w.id));
@@ -98,6 +101,8 @@ export default function ArisanAdmin({
               <KembaliTutup onTutup={() => setMenu(false)} />
               <button type="button" className="dw-menu-bg" aria-label="Tutup menu" onClick={() => setMenu(false)} />
               <div className="dw-menu">
+                {bisaUndang && menuItem('Undang lewat WhatsApp', onUndangWa)}
+                {isAdmin && bisaUndang && menuItem('Ketik atau tempel nama', onTempelNama)}
                 {menuItem('Kelola peserta', onPeserta)}
                 {a.status === 'RECRUITING' && menuItem('Undang semua warga', () => (belumMasuk.length === 0
                   ? setToast('Semua warga aktif sudah ada di daftar.', 'info')
@@ -117,11 +122,15 @@ export default function ArisanAdmin({
         <span style={{ alignSelf: 'center' }}><b>{peserta.length}</b> peserta, <b>{totalSlots}</b> slot, <b>{sisaTiket(a)}</b> belum dapat</span>
       </div>
 
+      <PermintaanArisan arisanId={a.id} isAdmin={isAdmin} />
+
       {peserta.length === 0 ? (
         <div className="dw-empty">
           <strong>Belum ada peserta</strong>
-          Tambahkan warga yang ikut arisan ini, atau undang lewat menu di kanan atas.
-          <button type="button" className="dw-btn main ar-full" onClick={onPeserta}>Tambah peserta</button>
+          Kirim undangan ke grup WhatsApp, atau isi sendiri siapa saja yang ikut.
+          <button type="button" className="dw-btn main ar-full" onClick={isAdmin ? onTempelNama : onPeserta}>{isAdmin ? 'Ketik atau tempel nama' : 'Tambah peserta'}</button>
+          {isAdmin && <button type="button" className="dw-btn ghost ar-full" onClick={onPeserta}>Pilih dari daftar anggota</button>}
+          {bisaUndang && <button type="button" className="dw-btn ghost ar-full" onClick={onUndangWa}>Undang lewat WhatsApp</button>}
         </div>
       ) : (
         <>
@@ -144,10 +153,11 @@ export default function ArisanAdmin({
             </div>
             <div className="ar-bar"><i style={{ width: `${pot > 0 ? Math.min(100, Math.round((masuk / pot) * 100)) : 0}%` }} /></div>
             <div className="ar-angka">
-              <span>{lunas.length} dari {rows.length} peserta lunas</span>
+              <span>Sudah setor {lunas.length} dari {rows.length} orang</span>
               <span><b>{fmt(masuk)}</b> dari {fmt(pot)}</span>
             </div>
             {menunggu.length > 0 && <p className="ar-ket">{menunggu.length} bukti transfer menunggu konfirmasi di menu Transaksi.</p>}
+            {belum.length > 0 && <button type="button" className="dw-btn main ar-full" onClick={onCatat}>Catat setoran</button>}
             {belum.length > 0 && (
               <button type="button" className="dw-btn ghost ar-full" onClick={() => salin(pesanPengingat({ arisan: a, month, rows }), 'Pengingat disalin. Tempel di grup WhatsApp.')}>
                 Salin pengingat untuk WhatsApp
