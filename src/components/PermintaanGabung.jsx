@@ -93,7 +93,7 @@ export function AksiGabung({ orang, minat = [], siap = false, onSelesai }) {
         </div>
         {terpilih
           ? <button type="button" className="dw-btn ok" style={{ width: '100%', marginTop: 10, whiteSpace: 'normal' }} disabled={sibuk} onClick={() => jalankan(true, terpilih.id)}>{sibuk ? 'Menyimpan…' : `Ya, ini ${terpilih.nama}`}</button>
-          : <button type="button" className="dw-btn ok" style={{ width: '100%', marginTop: 10 }} disabled={sibuk} onClick={() => jalankan(true)}>{sibuk ? 'Menyimpan…' : 'Belum ada, orang baru'}</button>}
+          : <button type="button" className="dw-btn ok" style={{ width: '100%', marginTop: 10 }} disabled={sibuk} onClick={() => jalankan(true)}>{sibuk ? 'Menyimpan…' : 'Belum terdaftar'}</button>}
         <button type="button" className="dw-link" style={{ minHeight: 44, width: '100%' }} disabled={sibuk} onClick={() => setTanya(false)}>Batal</button>
       </div>
     );
