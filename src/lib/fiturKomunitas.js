@@ -77,6 +77,14 @@ export function jalanPintas(settings, mode = 'warga') {
   return semua.length > 1 ? semua : [];
 }
 
+// Koordinator (petugas pengumpul). Kolom kosong = komunitas lama, tetap dianggap menyala.
+// Saat mati, daftarnya tetap tersimpan tetapi tidak ditawarkan di form.
+export const isKoordinatorAktif = settings => settings?.gunakan_koordinator !== false;
+export const daftarKoordinator = settings => (isKoordinatorAktif(settings) ? settings?.koordinator_list || [] : []);
+
+// Komunitas baru belum punya petugas, jadi koordinator mati dan daftarnya kosong. Dinyalakan di Setting, Fitur aktif.
+export const TANPA_KOORDINATOR_SETTINGS = { gunakan_koordinator: false, jumlah_koordinator: 0, koordinator_list: [] };
+
 // Setelan pendaftaran komunitas "kas saja": tanpa jenis iuran, fitur lain mati, Lain-lain hidup
 // (form pemasukan kas memakai Dana Lain-Lain).
 export const KAS_SAJA_SETTINGS = {

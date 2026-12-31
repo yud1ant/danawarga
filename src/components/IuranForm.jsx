@@ -4,11 +4,13 @@ import { fmt, fmtMonth, genMonthsForYear, todayStr, resolveIuranNominal, isIuran
 import CustomSelect from './CustomSelect';
 import TransactionProofUpload from './TransactionProofUpload';
 import RupiahInput from './RupiahInput';
+import { daftarKoordinator } from '../lib/fiturKomunitas';
 
 export default function IuranForm({ onSubmit, onSubmitMany, onClose, settings, wargaList, txns, transferReports = [], familyGroups = [], dawisCollections = [], arisans = [], requestConfirmSave }) {
   const now = new Date();
   const curMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-  const gunakan_dawis = settings?. koordinator_list?.length > 0;
+  const gunakan_dawis = daftarKoordinator(settings).length > 0;
+  const sebutanKoor = settings?.sebutan_koordinator || 'Koordinator';
   const ji = useMemo(() => settings?.jenis_iuran || [], [settings?.jenis_iuran]);
   const arisanByFund = useMemo(() => {
     const map = new Map();
@@ -52,8 +54,8 @@ export default function IuranForm({ onSubmit, onSubmitMany, onClose, settings, w
 
   const koordinatorOpts = [
     { id: '', nama: '-- SEMUA --' },
-    ...(settings?.koordinator_list || []).map(k => ({ id: k.id, nama: k.nama })),
-    { id: 'none', nama: 'TANPA KOORDINATOR' }
+    ...daftarKoordinator(settings).map(k => ({ id: k.id, nama: k.nama })),
+    { id: 'none', nama: `TANPA ${sebutanKoor.toUpperCase()}` }
   ];
 
   const selectedWarga = wargaList.find(w => w.id === f.warga_id);
@@ -264,7 +266,7 @@ export default function IuranForm({ onSubmit, onSubmitMany, onClose, settings, w
 
       {gunakan_dawis && (
         <CustomSelect 
-          label="Koordinator"
+          label={sebutanKoor}
           options={koordinatorOpts}
           value={f.dawis}
           onChange={val => setF(p => ({ ...p, dawis: val, warga_id: '' }))}

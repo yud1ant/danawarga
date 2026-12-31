@@ -1,11 +1,11 @@
-import { KAS_SAJA_SETTINGS } from '../lib/fiturKomunitas';
+import { KAS_SAJA_SETTINGS, TANPA_KOORDINATOR_SETTINGS } from '../lib/fiturKomunitas';
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { bulanIniStr } from '../utils';
-import { LOGO_SRC, BRAND_NAME, BRAND_TAGLINE, JENIS_KOMUNITAS_KARTU, SEBUTAN_ANGGOTA_OPTS, SEBUTAN_KOORDINATOR_OPTS, INIT_SETTINGS, DEFAULT_JENIS_IURAN } from '../constants';
+import { LOGO_SRC, BRAND_NAME, BRAND_TAGLINE, JENIS_KOMUNITAS_KARTU, SEBUTAN_ANGGOTA_OPTS, INIT_SETTINGS, DEFAULT_JENIS_IURAN } from '../constants';
 import CustomSelect from '../components/CustomSelect';
 import PilihKota from '../components/PilihKota';
 import { cekPendaftaran, pendaftaranTerakhir } from '../lib/saklarPendaftaran';
@@ -44,7 +44,7 @@ export default function RegisterPage() {
 
   const [form, setForm] = useState({
     nama_komunitas: '', nama_rt: '', kota_komunitas: '', jenis_komunitas: '',
-    sebutan_anggota: 'Warga', sebutan_koordinator: 'Koordinator',
+    sebutan_anggota: 'Warga',
     pakai_iuran: true,
     nama_admin: '', hp: '', password: '', konfirmasi: '',
   });
@@ -60,7 +60,7 @@ export default function RegisterPage() {
       // Masjid biasanya hanya mencatat kas (infaq), anggotanya disebut jamaah.
       ...(val === 'Masjid' ? { pakai_iuran: false, sebutan_anggota: 'Jamaah' } : {}),
       // Arisan cukup nama dan kotanya. Iuran dan kas bisa dinyalakan nanti dari kartu "Mulai di sini".
-      ...(val === 'Arisan' ? { pakai_iuran: false, sebutan_anggota: 'Anggota', sebutan_koordinator: 'Koordinator', nama_rt: '' } : {}),
+      ...(val === 'Arisan' ? { pakai_iuran: false, sebutan_anggota: 'Anggota', nama_rt: '' } : {}),
       ...(['Masjid', 'Arisan'].includes(p.jenis_komunitas) && !['Masjid', 'Arisan'].includes(val) ? { pakai_iuran: true, sebutan_anggota: 'Warga' } : {}),
     }));
   };
@@ -116,12 +116,12 @@ export default function RegisterPage() {
 
     const newSettings = {
       ...INIT_SETTINGS,
+      ...TANPA_KOORDINATOR_SETTINGS,
       nama_komunitas: form.nama_komunitas,
       nama_rt: form.nama_rt,
       kota_komunitas: form.kota_komunitas,
       jenis_komunitas: form.jenis_komunitas,
       sebutan_anggota: form.sebutan_anggota,
-      sebutan_koordinator: form.sebutan_koordinator,
       iuran_mulai: bulanIniStr(),
       tabungan_keluarga_aktif: false,
       jenis_iuran: [{ id: 'IURAN1', nama: 'Iuran ' + form.nama_komunitas, fund_id: 'DANA_IURAN1', warna: '#dc2626', nominal_default: 0, masuk_cadangan: true, bisa_dipinjam: true }],
@@ -412,20 +412,12 @@ export default function RegisterPage() {
                 </div>
               )}
             </div>
-            <div className="g2">
-              <CustomSelect 
-                label="Sebutan Anggota"
-                options={SEBUTAN_ANGGOTA_OPTS.map(o => ({ id: o, nama: o }))}
-                value={form.sebutan_anggota}
-                onChange={val => set('sebutan_anggota', val)}
-              />
-              <CustomSelect 
-                label="Sebutan Koordinator (Jika Ada)"
-                options={SEBUTAN_KOORDINATOR_OPTS.map(o => ({ id: o, nama: o }))}
-                value={form.sebutan_koordinator}
-                onChange={val => set('sebutan_koordinator', val)}
-              />
-            </div>
+            <CustomSelect 
+              label="Sebutan Anggota"
+              options={SEBUTAN_ANGGOTA_OPTS.map(o => ({ id: o, nama: o }))}
+              value={form.sebutan_anggota}
+              onChange={val => set('sebutan_anggota', val)}
+            />
             </>)}
             </>)}
             <div style={{ display: 'flex', gap: 12, marginTop: 12 }}>

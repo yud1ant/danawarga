@@ -5,11 +5,13 @@ import { IURAN_MULAI_KEY, fmt, fmtMonth, getBirthdayValue, getWargaIuranMulai, g
 import { uploadImage } from '../lib/mediaUpload';
 import RupiahInput from './RupiahInput';
 import { passwordAcak, tanpaAplikasi, usernameOtomatis } from '../lib/wargaTanpaAplikasi';
+import { daftarKoordinator, isKoordinatorAktif } from '../lib/fiturKomunitas';
 
 export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin = false, isSelf = false, editScope = 'community', familyGroups = [], wargaList = [], mulaiTanpaAplikasi = false }) {
   const ji = settings?.jenis_iuran || DEFAULT_JENIS_IURAN;
-  const gunakan_dawis = settings?. koordinator_list?.length > 0;
-  const koordList = settings?.koordinator_list || [];
+  const koordList = daftarKoordinator(settings);
+  const gunakan_dawis = koordList.length > 0;
+  const sebutanKoor = settings?.sebutan_koordinator || 'Koordinator';
   const badgeDefs = (settings?.badge_defs || []).filter(b => b?.active !== false && b?.label);
   const selectedBadges = f => Array.isArray(f.custom_values?.badges) ? f.custom_values.badges : [];
   const isFamilyAdminEdit = editScope === 'family_admin';
@@ -22,7 +24,7 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
   const inheritedKoordinator = koordList.find(k => k.id === inheritedDawis)?.nama || inheritedDawis;
   
   const koordinatorOpts = [
-    { id: '', nama: '-- TANPA KOORDINATOR --' },
+    { id: '', nama: `-- TANPA ${sebutanKoor.toUpperCase()} --` },
     ...koordList.map(k => ({ id: k.id, nama: k.nama }))
   ];
 
@@ -84,7 +86,7 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
   };
   const roleHelp = {
     koordinator: {
-      label: 'Koordinator',
+      label: sebutanKoor,
       desc: 'Dapat mengakses menu koordinator untuk membantu mencatat dan menyerahkan hasil kolektif iuran warga.',
     },
     bendahara: {
@@ -301,7 +303,7 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
 
           {canManageCommunityFields && gunakan_dawis && !isFamilyMember && (
             <CustomSelect 
-              label="Koordinator"
+              label={sebutanKoor}
               options={koordinatorOpts}
               value={f.dawis || ''}
               onChange={val => setF(p => ({ ...p, dawis: val }))}
@@ -310,9 +312,9 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
 
           {canManageCommunityFields && gunakan_dawis && isFamilyMember && (
             <div className="field">
-              <label className="lbl">Koordinator</label>
+              <label className="lbl">{sebutanKoor}</label>
               <input type="text" value={inheritedKoordinator || 'Mengikuti kepala keluarga'} disabled />
-              <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 3 }}>Anggota keluarga otomatis mengikuti koordinator kepala keluarga.</div>
+              <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 3 }}>Anggota keluarga otomatis mengikuti {sebutanKoor.toLowerCase()} kepala keluarga.</div>
             </div>
           )}
 
@@ -350,7 +352,8 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
             <div className="field">
               <label className="lbl">Role Tambahan</label>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 12 }}>
-                {['koordinator', 'bendahara'].map(r => {
+                {/* Peran koordinator hanya ditawarkan bila fiturnya menyala, atau orangnya sudah memegangnya (supaya bisa dilepas). */}
+                {['koordinator', 'bendahara'].filter(r => r !== 'koordinator' || isKoordinatorAktif(settings) || (data?.roles || []).includes(r)).map(r => {
                   const meta = roleHelp[r];
                   return (
                     <label key={r} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, cursor: 'pointer', fontSize: 13, fontWeight: 600, padding: 12, border: '1px solid #e2e8f0', borderRadius: 14, background: '#f8fafc' }}>

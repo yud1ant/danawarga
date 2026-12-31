@@ -30,6 +30,7 @@ import KembaliTutupForm from './KembaliTutupForm';
 import { TombolKirimBukti } from './BagikanBukti';
 import { buatLinkBukti, teksBukti } from '../lib/linkBukti';
 import { nomorWa } from '../lib/daftarWarga';
+import { daftarKoordinator } from '../lib/fiturKomunitas';
 
 const fmtInput = value => {
   const n = parseNominal(value);
@@ -87,7 +88,8 @@ export default function AdminMultiPaymentPage({
   const llAktif = !isDawis;
   const now = new Date();
   const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-  const koordinatorList = settings?.koordinator_list || [];
+  const koordinatorList = daftarKoordinator(settings);
+  const sebutanKoor = settings?.sebutan_koordinator || 'Koordinator';
 
   // Dibuka dari detail pinjaman: langsung ke form warga peminjam.
   const [step, setStep] = useState(initialWargaId ? 'form' : 'warga');
@@ -280,11 +282,11 @@ export default function AdminMultiPaymentPage({
               <button type="button" className={tunggakanOnly ? 'amp-chip on' : 'amp-chip'} onClick={() => setTunggakanOnly(v => !v)}>Ada tunggakan</button>
             </div>
             {!isDawis && koordinatorList.length > 0 && (
-              <label className="amp-dawis">Dawis
+              <label className="amp-dawis">{sebutanKoor}
                 <select value={dawis} onChange={e => setDawis(e.target.value)}>
                   <option value="">Semua</option>
                   {koordinatorList.map(k => <option key={k.id} value={k.id}>{k.nama}</option>)}
-                  <option value="none">Tanpa koordinator</option>
+                  <option value="none">Tanpa {sebutanKoor.toLowerCase()}</option>
                 </select>
               </label>
             )}

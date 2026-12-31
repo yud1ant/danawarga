@@ -795,7 +795,7 @@ function SettingsForm() {
             />
             <ToggleRow
               title={`${f.sebutan_koordinator || 'Koordinator'} (petugas pengumpul)`}
-              desc="Petugas membantu mengumpulkan iuran. Uangnya dicatat di kas petugas sampai diserahkan ke bendahara."
+              desc="Petugas membantu mengumpulkan iuran, misalnya satu orang untuk satu blok. Nyalakan bila orangnya sudah ditunjuk. Uangnya dicatat di kas petugas sampai diserahkan ke bendahara."
               checked={f.gunakan_koordinator}
               onChange={value => setF({ ...f, gunakan_koordinator: value })}
             />
