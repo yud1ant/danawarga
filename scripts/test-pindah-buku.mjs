@@ -1,7 +1,7 @@
 // Pindah buku lama: batas tanggal, status tiap kas, dan pencocokan uang (hanya hitungan).
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { batasBuku, kasTanpaIuran, bulanPindahBuku, mulaiSah, ringkasKas, sisaUang, tempatSah } from '../src/lib/pindahBuku.js';
+import { batasBuku, kasTanpaIuran, bulanPindahBuku, mulaiSah, tanggalPindah, ringkasKas, sisaUang, tempatSah } from '../src/lib/pindahBuku.js';
 
 assert.equal(batasBuku('2027-01-01'), '2026-12-31');
 assert.equal(batasBuku('2028-03-01'), '2028-02-29');
@@ -10,6 +10,12 @@ assert.equal(batasBuku('2027-02-30'), '');
 const pindah = bulanPindahBuku(new Date(2026, 11, 31, 23, 50));
 assert.deepEqual([pindah.length, pindah[0], pindah[12], pindah[13], pindah[18]], [19, '2025-12', '2026-12', '2027-01', '2027-06']);
 assert.ok(pindah.every(b => mulaiSah(`${b}-01`, new Date(2026, 11, 31))));
+// Daftar tanggal 10 dan memilih bulan ini: saldo buku sampai tanggal 9, bisa langsung diisi hari itu.
+const tgl10 = new Date(2026, 11, 10, 9);
+assert.equal(tanggalPindah('2026-12', tgl10), '2026-12-10');
+assert.equal(batasBuku(tanggalPindah('2026-12', tgl10)), '2026-12-09');
+assert.deepEqual([tanggalPindah('2027-01', tgl10), tanggalPindah('2026-11', tgl10), tanggalPindah('', tgl10)], ['2027-01-01', '2026-11-01', '']);
+assert.equal(batasBuku(tanggalPindah('2026-12', new Date(2026, 11, 1))), '2026-11-30');
 const kartuMulai = readFileSync('src/components/OnboardingCard.jsx', 'utf8');
 assert.match(kartuMulai, /Mau beralih dicatat di DANAWARGA mulai bulan apa\?/);
 assert.match(kartuMulai, /const tanyaBulan = !adaIuranDibayar\(txns\) && !saranBulan;/, 'yang pindah buku tidak ditanya bulannya dua kali');

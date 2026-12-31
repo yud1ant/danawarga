@@ -226,7 +226,7 @@ export function LunasSampaiSheet({ awal = {}, perlu = [], hanya = null, onDone }
   return (
     <div data-sibuk={sibuk}>
       <Judul onClose={() => { if (!sibuk) closeModal(); }}>Lunas sampai bulan apa?</Judul>
-      <p style={ket}>Lihat buku lama. Pilih bulan yang paling banyak, lalu ubah yang menunggak atau bayar di muka saja.</p>
+      <p style={ket}>Lihat buku lama. Pilih bulan yang paling banyak, lalu ubah yang menunggak atau bayar di muka saja.{geser(lantai, 1) === bulanIni && ` Yang sudah bayar ${fmtMonth(bulanIni)} di buku lama, pilih ${fmtMonth(bulanIni)}.`}</p>
       <label className="lbl" htmlFor="ls-umum">Kebanyakan warga lunas sampai</label>
       <select id="ls-umum" value={umum} disabled={sibuk} onChange={e => setUmum(e.target.value)} style={{ width: '100%', minHeight: 48, fontSize: 16 }}>
         {pilihanUmum.map(b => <option key={b} value={b}>{fmtMonth(b)}</option>)}

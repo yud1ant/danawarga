@@ -112,6 +112,11 @@ try {
   assert.deepEqual(r.ubah.map(u => [u.id, u.iuran.S.lama]), [['budi', ['2026-10', '2026-11']], ['joko', ['2026-10', '2026-11']]]);
   assert.deepEqual(['budi', 'joko', 'sri'].map(id => totalTunggak(r.rincian.get(id))), [100000, 100000, 0]);
 
+  // Pindah di tengah Desember: yang sudah bayar Desember di buku tidak ditagih lagi, yang lain tetap ditagih Desember.
+  r = rencanaLunas({ ...lunas('2026-11', { budi: '2026-12' }), bolehGeser: true });
+  assert.deepEqual([r.komunitas, r.ubah], ['', [{ id: 'budi', iuran: { _mulai: '2027-01' } }]]);
+  assert.deepEqual(mulai(pakai(r)), { budi: '2027-01', joko: '2026-12', sri: '2026-12' });
+
   // Dua jenis iuran, hanya menunggak satu. Data iuran lain tidak hilang, dan mundurnya dibatasi 24 bulan.
   const dua = { ...settings, jenis_iuran: [S, { id: 'K', nama: 'Keamanan', fund_id: 'G', nominal_default: 20000 }] };
   const wati = orang('wati', { iuran: { S: { aktif: true, nominal: 40000 } } });

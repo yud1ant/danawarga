@@ -19,6 +19,14 @@ export const batasBuku = mulai => {
 export const bulanPindahBuku = (kini = new Date()) => Array.from({ length: 19 }, (_, i) => (
   localDateStr(new Date(kini.getFullYear(), kini.getMonth() + i - 12, 1)).slice(0, 7)));
 
+// Bulan yang sedang berjalan: kasnya beralih hari ini (saldo buku sampai kemarin), supaya transaksi sejak tanggal 1 tidak
+// perlu dicatat ulang. Iurannya tetap per bulan. Bulan lain mulai tanggal 1.
+export const tanggalPindah = (bulan, kini = new Date()) => {
+  if (!bulan) return '';
+  const hariIni = localDateStr(kini);
+  return bulan === hariIni.slice(0, 7) ? hariIni : `${bulan}-01`;
+};
+
 // Paling jauh setahun ke depan, supaya salah ketik tahun ketahuan.
 export const mulaiSah = (mulai, kini = new Date()) => tanggalSah(mulai) && mulai >= '2000-01-01'
   && mulai <= localDateStr(new Date(kini.getFullYear() + 1, kini.getMonth(), kini.getDate()));
