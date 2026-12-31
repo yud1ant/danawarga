@@ -40,6 +40,8 @@ import { postAdminMultiPayment } from '../lib/adminMultiPaymentRpc';
 import { getBatasCashPinjaman, wajibTransferPinjaman } from '../lib/batasCashPinjaman';
 import { cekTargetUbahSkema } from '../lib/aturanPinjaman';
 import { diffLoans, diffWithdrawals, loanAfterPayment } from '../lib/loanSyncDiff';
+import { susunPinjamanLama } from '../lib/pinjamanLama';
+import { susunArisanLama } from '../lib/arisanLama';
 import { BUNGA_FUND_ID, BUNGA_FUND_NAMA, bungaJatuhTempo, bungaUntukEdit, bungaUntukPengajuan, isBungaAktif, punyaBunga } from '../lib/bungaPinjaman';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { ambilDataBackup, hitungBaris, TIDAK_TERMASUK } from '../lib/backupLengkap';
@@ -878,85 +880,45 @@ const useAppStore = create((set, get) => ({
     return { success: true, loan };
   },
 
-  importInitialLoan: (data) => {
-    if (!get().isSpEnabled()) {
-      alert(get().getSpDisabledMessage());
-      return { success: false, msg: get().getSpDisabledMessage() };
-    }
-
+  // Pinjaman yang sudah berjalan di buku lama. Tidak membuat transaksi, jadi saldo kas tidak berubah.
+  // Yang sudah dibayar terbaca sebagai "terbayar sebelum sistem". Menunggu server; id tetap sama saat diulang.
+  importInitialLoan: async (data) => {
+    if (!get().isSpEnabled()) return { success: false, msg: get().getSpDisabledMessage() };
     const warga = (get().wargaList || []).find(w => w.id === data.warga_id);
     if (!warga) return { success: false, msg: 'Warga peminjam tidak ditemukan' };
     const tenantId = getReliableTenantId(get().activeCommunityId);
-    if (!isValidTenantId(tenantId)) {
-      return { success: false, msg: 'Komunitas belum terbaca. Pinjaman awal tidak disimpan agar tidak masuk tenant default.' };
-    }
-
-    const jumlah = Number(data.jumlah) || 0;
-    const sudahBayar = Math.min(jumlah, Number(data.sudah_bayar) || 0);
-    const sisa = Math.max(0, jumlah - sudahBayar);
-    const loanId = uid();
-    const nowIso = new Date().toISOString();
-    const tanggal = data.tanggal || todayStr();
-    const settings = get().settings || {};
-    const calculatedFee = settings?.admin_fee_aktif ? Math.round(jumlah * ((settings.admin_fee_persen || 0) / 100)) : 0;
-    const adminFee = settings?.admin_fee_aktif ? Math.max(calculatedFee, settings.admin_fee_minimal || 0) : 0;
+    if (!isValidTenantId(tenantId)) return { success: false, msg: 'Komunitas belum terbaca. Muat ulang lalu coba lagi.' };
+    const { baris, error } = susunPinjamanLama(data);
+    if (error) return { success: false, msg: error };
 
     const loan = {
-      id: loanId,
+      id: data.id || uid(),
       tenant_id: tenantId,
       warga_id: warga.id,
       nama_peminjam: warga.nama,
-      jumlah,
-      sisa,
-      status: sisa <= 0 ? 'LUNAS' : 'AKTIF',
-      tanggal,
+      ...baris,
+      tanggal: data.tanggal,
       tgl_lunas: data.tgl_lunas || '',
-      tujuan: data.tujuan || 'Pinjaman sebelum sistem',
-      jenis_pelunasan: 'angsur',
-      jumlah_cicilan: 1,
       penjamin_nama: '',
       penjamin_hp: '',
       metode: 'cash',
-      admin_fee: adminFee,
-      admin_fee_lunas: adminFee <= 0,
-      is_initial_loan: true,
       proporsi: null,
-      keterangan: data.keterangan || 'Migrasi pinjaman awal sebelum memakai DANAWARGA',
       rek_bank: '',
       rek_nomor: '',
       rek_nama: '',
-      tanggal_disetujui: tanggal,
-      tanggal_dicairkan: tanggal,
-      created_at: nowIso,
+      tanggal_disetujui: data.tanggal,
+      tanggal_dicairkan: data.tanggal,
+      created_at: new Date().toISOString(),
     };
-
-    const initialPayment = sudahBayar > 0 ? {
-      id: uid(),
-      tenant_id: tenantId,
-      loan_id: loanId,
-      warga_id: warga.id,
-      tanggal: data.tanggal_bayar || tanggal,
-      jumlah: sudahBayar,
-      jumlah_bayar: sudahBayar,
-      admin_fee_bayar: 0,
-      total_bayar: sudahBayar,
-      metode: 'migrasi',
-      keterangan: 'Angsuran sebelum sistem',
-      bukti: '',
-      created_at: nowIso,
-    } : null;
-
-    set(state => ({
-      loans: [loan, ...state.loans],
-      payments: initialPayment ? [initialPayment, ...state.payments] : state.payments,
-    }));
-
-    ls.s('loans', get().loans);
-    ls.s('payments', get().payments);
-    sync.loans([loan], tenantId);
-    if (initialPayment) sync.payments([initialPayment], tenantId);
-
-    return { success: true, loan, payment: initialPayment };
+    const hasil = await sync.loans([loan], tenantId).catch(() => null);
+    if (!hasil?.success) return { success: false, msg: 'Belum tersimpan. Periksa sinyal lalu tekan simpan lagi.' };
+    if (get().activeCommunityId === tenantId) {
+      set(state => ({ loans: [loan, ...state.loans.filter(l => l.id !== loan.id)] }));
+      ls.s('loans', get().loans);
+      // Percobaan yang diulang tidak menimpa server, jadi tampilannya mengikuti isi server.
+      await get().refreshLoanDataFromCloud(tenantId).catch(() => null);
+    }
+    return { success: true, loan };
   },
 
   editLoan: (loanId, data) => {
@@ -2050,6 +2012,30 @@ const useAppStore = create((set, get) => ({
       if ((r.row.history || []).length !== (a.history || []).length) return { ok: false, alasan: 'berubah' };
     }
     return { ok: false, alasan: 'berubah' };
+  },
+
+  // Peserta arisan yang putarannya sudah jalan di buku lama, beserta yang sudah dapat. Menunggu server.
+  simpanArisanLama: async (arisanId, pilihan) => {
+    const GAGAL = 'Belum tersimpan. Periksa sinyal lalu coba lagi.';
+    for (let percobaan = 0; percobaan < 2; percobaan += 1) {
+      const a = (get().arisans || []).find(x => x.id === arisanId);
+      if (!a) return { ok: false, pesan: 'Grup arisan tidak ditemukan.' };
+      const susunan = susunArisanLama(normalizeArisanData(a, a.tenant_id), pilihan);
+      if (susunan.error) return { ok: false, pesan: susunan.error };
+      const baris = { ...susunan.baris, updated_at: new Date().toISOString() };
+      const r = await sync.arisanTunggu(baris, a.tenant_id, a.updated_at);
+      if (r.status === 'gagal') return { ok: false, pesan: GAGAL };
+      if (r.status === 'ok') {
+        const { participants, history, status, updated_at } = baris;
+        get().patchArisanFromServer(arisanId, { participants, history, status, updated_at: r.updated_at || updated_at });
+        return { ok: true };
+      }
+      get().patchArisanFromServer(arisanId, r.row, true);
+      // Hanya diulang bila peserta dan pemenangnya di server masih sama.
+      const isi = x => JSON.stringify([x.participants || [], (x.history || []).length]);
+      if (isi(r.row) !== isi(a)) return { ok: false, pesan: 'Data arisan baru saja diubah dari HP lain. Periksa pesertanya lalu simpan lagi.' };
+    }
+    return { ok: false, pesan: GAGAL };
   },
 
   // Menyusun baris arisan dengan pemenang baru, tanpa menyimpannya.

@@ -45,10 +45,7 @@ export const ringkasKas = (daftar = [], saldoAwal = new Map(), status = {}) => {
   };
 };
 
-// Bandingkan uang yang dihitung (tunai + rekening) dengan jumlah saldo awal.
-export const cocokkanUang = ({ tunai = '', bank = '' } = {}, { total = 0, lengkap = false } = {}) => {
-  if (tunai === '' && bank === '') return null;
-  const uang = (Number(tunai) || 0) + (Number(bank) || 0);
-  const selisih = uang - total;
-  return { uang, selisih, hasil: selisih === 0 && lengkap ? 'cocok' : lengkap ? 'beda' : selisih < 0 ? 'lebih' : 'sisa' };
-};
+// Bagian uang yang belum disebut tempatnya. Kosong bila isiannya melebihi total, supaya kelihatan salah.
+export const sisaUang = (total, isi) => (Number(isi) > total ? '' : String(total - Number(isi)));
+export const tempatSah = (total, { tunai = '', bank = '' } = {}) => tunai !== '' && bank !== ''
+  && Number(tunai) >= 0 && Number(bank) >= 0 && Number(tunai) + Number(bank) === total;

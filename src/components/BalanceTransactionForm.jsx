@@ -8,6 +8,8 @@ import {
   validateBalanceTransaction,
 } from '../lib/financialBalanceTransactions';
 import RupiahInput from './RupiahInput';
+import TempatUang from './kas/TempatUang';
+import { tempatSah } from '../lib/pindahBuku';
 
 const newSubmissionId = () => (
   globalThis.crypto?.randomUUID?.()
@@ -22,6 +24,7 @@ export default function BalanceTransactionForm({
   transactions = [],
   initialFundId = '',
   initialDate = '',
+  tanyaTempat = false,
   onSubmit,
   onClose,
 }) {
@@ -55,6 +58,7 @@ export default function BalanceTransactionForm({
     submissionId: newSubmissionId(),
   });
   const [submitting, setSubmitting] = useState(false);
+  const [tempat, setTempat] = useState(null); // null = belum ditanya uangnya tunai atau di bank
   const [acknowledgedMode, setAcknowledgedMode] = useState(null);
   const [confirmedMode, setConfirmedMode] = useState(null);
 
@@ -67,7 +71,7 @@ export default function BalanceTransactionForm({
   const openingSubmissionBlocked = isOpeningBalanceSubmissionBlocked(mode, existingOpening);
 
   const update = (key, value) => setForm(current => ({ ...current, [key]: value }));
-  const submit = async () => {
+  const submit = async (tempatUang = null) => {
     if (confirmedMode !== mode || submitting) return;
     const payload = {
       ...form,
@@ -79,9 +83,11 @@ export default function BalanceTransactionForm({
     const validation = validateBalanceTransaction(payload, transactions);
     if (!validation.valid) return alert(validation.errors[0]);
 
+    if (tanyaTempat && form.fundId !== 'SP' && !tempatUang) return setTempat({ tunai: '', bank: '' });
+
     setSubmitting(true);
     try {
-      await onSubmit(payload);
+      await onSubmit(tempatUang ? { ...payload, tempatUang } : payload);
     } catch (error) {
       alert(error?.message || 'Transaksi saldo gagal disimpan.');
     } finally {
@@ -112,6 +118,24 @@ export default function BalanceTransactionForm({
           <button type="button" className="btn-ghost" style={{ flex: 1 }} onClick={onClose}>Batal</button>
           <button type="button" className="btn-primary" disabled={acknowledgedMode !== mode} style={{ flex: 1, opacity: acknowledgedMode === mode ? 1 : 0.45 }} onClick={() => { if (acknowledgedMode === mode) setConfirmedMode(mode); }}>Lanjutkan</button>
         </div>
+      </div>
+    );
+  }
+
+  if (tempat) {
+    const total = Number(form.amount) || 0;
+    const sah = tempatSah(total, tempat);
+    return (
+      <div data-sibuk={submitting}>
+        <h2 style={{ fontSize: 17, fontWeight: 900, color: '#0f172a', lineHeight: 1.35 }}>Uangnya sekarang di mana?</h2>
+        <p style={{ fontSize: 14, color: '#475569', margin: '4px 0 14px', lineHeight: 1.5 }}>{selectedFund?.nama || form.fundId}, saldo {fmt(total)}</p>
+        <TempatUang total={total} nilai={tempat} onChange={setTempat} idAwalan="saldo-awal" />
+        <button type="button" className="btn-primary btn-block" style={{ marginTop: 16, opacity: sah && !submitting ? 1 : 0.5 }} disabled={!sah || submitting} onClick={() => submit({ tunai: Number(tempat.tunai), bank: Number(tempat.bank) })}>
+          {submitting ? 'Menyimpan...' : 'Simpan'}
+        </button>
+        <button type="button" className="btn-ghost btn-block" style={{ marginTop: 8 }} disabled={submitting} onClick={() => submit({ nanti: true })}>Simpan saldo, atur tempatnya nanti</button>
+        <button type="button" className="btn-ghost btn-block" style={{ marginTop: 8 }} disabled={submitting} onClick={() => setTempat(null)}>Kembali</button>
+        <p style={{ fontSize: 12, color: '#64748b', lineHeight: 1.5, marginTop: 10 }}>Setelah diisi, Kas &amp; Bank aktif di Dashboard. Setiap uang masuk dan keluar akan ditanya tunai atau transfer.</p>
       </div>
     );
   }
@@ -193,7 +217,7 @@ export default function BalanceTransactionForm({
         <button
           type="button"
           className={isOpening || form.direction === BALANCE_DIRECTIONS.IN ? 'btn-success' : 'btn-danger'}
-          onClick={submit}
+          onClick={() => submit()}
           disabled={submitting || fundOptions.length === 0 || openingSubmissionBlocked}
           style={{ opacity: submitting || fundOptions.length === 0 || openingSubmissionBlocked ? 0.55 : 1 }}
         >

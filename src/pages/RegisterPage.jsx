@@ -124,6 +124,8 @@ export default function RegisterPage() {
       jenis_iuran: [{ id: 'IURAN1', nama: 'Iuran ' + form.nama_komunitas, fund_id: 'DANA_IURAN1', warna: '#dc2626', nominal_default: 0, masuk_cadangan: true, bisa_dipinjam: true }],
       // Tanpa iuran bulanan: cukup kas masuk, keluar, dan laporan (mis. infaq masjid).
       ...(form.pakai_iuran ? {} : KAS_SAJA_SETTINGS),
+      // Memilih jenis Arisan = arisannya langsung aktif, dengan atau tanpa iuran bulanan.
+      ...(form.jenis_komunitas === 'Arisan' ? { arisan_aktif: true } : {}),
     };
 
     setLoading(true);

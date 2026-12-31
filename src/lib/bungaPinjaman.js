@@ -10,6 +10,8 @@
 //   bersama pokok, seperti biaya admin), sisa bunga wajib lunas saat pelunasan.
 // Pendapatan bunga dicatat ke dompet BUNGA ("Pendapatan Bunga"), terpisah dari Jasa Admin.
 
+import { dariBukuLama } from './pinjamanLama.js';
+
 export const BUNGA_FUND_ID = 'BUNGA';
 export const BUNGA_FUND_NAMA = 'Pendapatan Bunga';
 export const BUNGA_PERSEN_MAKS = 20;
@@ -78,7 +80,10 @@ export function bungaJatuhTempo(loan = {}, pokokBayar = 0) {
   const terbayarSetelah = Math.max(0, jumlah - sisa) + pokok;
   const ke = Math.min(n, Math.max(1, Math.ceil(terbayarSetelah / (jumlah / n) - 1e-9)));
   const total = num(loan.bunga_total);
-  const wajib = Math.min(total, Math.ceil((total * ke) / n));
+  // Pinjaman dari buku lama: sisa bunganya bisa berbeda dari jadwal, jadi dihitung dari cicilan yang tersisa.
+  const wajib = dariBukuLama(loan)
+    ? total - num(loan.bunga_per_bulan) * (n - ke)
+    : Math.min(total, Math.ceil((total * ke) / n));
   return Math.min(sisaB, Math.max(0, wajib - bungaTerbayar(loan)));
 }
 

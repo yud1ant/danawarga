@@ -94,7 +94,8 @@ for (const jenis of ['pinjaman_atas_nama', 'tarik_atas_nama']) {
   assert.match(blok, jenis === 'pinjaman_atas_nama' ? /store\.submitLoan\(/ : /store\.submitWithdrawal\(/);
 }
 const store = baca('src/store/appStore.js');
-const isi = (nama, sampai) => store.slice(store.indexOf(`  ${nama}: (`), store.indexOf(`  ${sampai}: (`));
+const letak = nama => { const i = store.search(new RegExp(`^  ${nama}: (async )?\\(`, 'm')); assert.ok(i > 0, nama); return i; };
+const isi = (nama, sampai) => store.slice(letak(nama), letak(sampai));
 assert.match(isi('submitLoan', 'importInitialLoan'), /status: 'PENDING'/);
 assert.match(isi('submitWithdrawal', 'approveWithdrawal'), /status: 'PENDING'/);
 assert.doesNotMatch(isi('submitLoan', 'importInitialLoan') + isi('submitWithdrawal', 'approveWithdrawal'), /setTxns|addTxn|setFunds/);

@@ -1,7 +1,7 @@
 // Pindah buku lama: batas tanggal, status tiap kas, dan pencocokan uang (hanya hitungan).
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { batasBuku, cocokkanUang, mulaiSah, pilihanMulai, ringkasKas } from '../src/lib/pindahBuku.js';
+import { batasBuku, mulaiSah, pilihanMulai, ringkasKas, sisaUang, tempatSah } from '../src/lib/pindahBuku.js';
 
 assert.equal(batasBuku('2027-01-01'), '2026-12-31');
 assert.equal(batasBuku('2028-03-01'), '2028-02-29');
@@ -18,19 +18,18 @@ let r = ringkasKas(kas, isiA, {});
 assert.deepEqual([r.lengkap, r.ditunda, r.total, r.belum.map(k => k.id)], [false, false, 2000000, ['B']], 'satu kas terisi belum berarti selesai');
 r = ringkasKas(kas, isiA, { B: 'tunggu' });
 assert.deepEqual([r.lengkap, r.ditunda], [false, true], 'belum tahu bukan nol');
-assert.equal(cocokkanUang({ tunai: 500000, bank: 2000000 }, r).hasil, 'sisa');
-assert.equal(cocokkanUang({ tunai: 2000000, bank: '' }, r).hasil, 'sisa', 'pas pun belum cocok selama ada kas belum jelas');
-assert.equal(cocokkanUang({ tunai: 1000000 }, r).hasil, 'lebih');
 r = ringkasKas(kas, isiA, { A: 'nol', B: 'nol' });
 assert.deepEqual([r.lengkap, r.total], [true, 2000000], 'saldo resmi menang atas penanda nol');
-assert.equal(cocokkanUang({ tunai: 0, bank: 2000000 }, r).hasil, 'cocok');
-assert.equal(cocokkanUang({ tunai: 1, bank: 2000000 }, r).hasil, 'beda');
-assert.equal(cocokkanUang({}, r), null);
 const denganLL = [{ id: 'A', nama: 'Kas Umum' }, { id: 'LL', nama: 'Dana Lain-Lain' }];
 assert.equal(ringkasKas(denganLL, isiA, {}).lengkap, true, 'Dana Lain-Lain bawaan tidak menahan');
 assert.equal(ringkasKas(denganLL, isiA, { LL: 'tunggu' }).lengkap, false);
 assert.equal(ringkasKas([denganLL[1]], new Map(), {}).lengkap, false, 'kalau satu-satunya kas, tetap harus dijawab');
 assert.equal(ringkasKas([], new Map(), {}).lengkap, false);
+
+assert.equal(sisaUang(1500000, '500000'), '1000000');
+assert.equal(sisaUang(1500000, '1500000'), '0');
+assert.equal(sisaUang(1500000, '1500001'), '', 'melebihi saldo tidak boleh jadi minus');
+assert.deepEqual([tempatSah(1500000, { tunai: '500000', bank: '1000000' }), tempatSah(1500000, { tunai: '500000', bank: '' }), tempatSah(1500000, { tunai: '1', bank: '1' })], [true, false, false]);
 
 const kartu = readFileSync('src/components/OnboardingCard.jsx', 'utf8');
 const form = readFileSync('src/components/BalanceTransactionForm.jsx', 'utf8');

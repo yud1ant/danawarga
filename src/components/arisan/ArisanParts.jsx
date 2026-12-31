@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import RupiahInput from '../RupiahInput';
-import { STATUS_ARISAN, geserBulan, namaBulan } from '../../lib/arisanView';
+import { STATUS_ARISAN, bulanMulaiArisan, geserBulan, mulaiArisan, namaBulan } from '../../lib/arisanView';
 import KembaliTutupForm from '../KembaliTutupForm';
+import { todayStr } from '../../utils';
 
 export function PilStatus({ status }) {
   return <span className={`ar-pil ${status === 'ACTIVE' ? 'ok' : status === 'RECRUITING' ? 'info' : ''}`}>{STATUS_ARISAN[status] || 'Berjalan'}</span>;
@@ -57,12 +58,18 @@ export function Lembar({ label, onSubmit, onClose, children }) {
   );
 }
 
-export function FormGrup({ awal = null, adaSetoran = false, onSimpan, onClose }) {
+// berjalan: putarannya sudah jalan di buku lama, jadi yang ditanya bulan kocokan berikutnya.
+export function FormGrup({ awal = null, adaSetoran = false, berjalan = false, onSimpan, onClose }) {
+  const bulanIni = todayStr().slice(0, 7);
+  const mulaiAwal = awal ? bulanMulaiArisan(awal) : '';
+  const tanyaMulai = !awal || Number(awal.current_round || 1) === 1;
+  const pilihanMulai = [...new Set([mulaiAwal, ...Array.from({ length: 15 }, (_, i) => geserBulan(bulanIni, i - 12))])].filter(Boolean).sort();
   const [f, setF] = useState({
     nama: awal?.nama || '',
     nominal: awal?.nominal ? String(awal.nominal) : '',
     tgl_kocok: awal?.tgl_kocok ? String(awal.tgl_kocok) : '1',
     winners_per_draw: String(awal?.winners_per_draw || 1),
+    mulai: awal ? mulaiAwal : bulanIni,
   });
   const isi = (k) => (e) => setF(p => ({ ...p, [k]: e.target.value }));
   const nominalBerubah = adaSetoran && Number(f.nominal) !== Number(awal?.nominal || 0);
@@ -74,6 +81,7 @@ export function FormGrup({ awal = null, adaSetoran = false, onSimpan, onClose })
       nominal: Number(f.nominal),
       tgl_kocok: f.tgl_kocok,
       winners_per_draw: Math.max(1, Math.floor(Number(f.winners_per_draw) || 1)),
+      ...(tanyaMulai && f.mulai && f.mulai !== mulaiAwal ? { round_started_at: mulaiArisan(f.mulai) } : {}),
     });
   };
   return (
@@ -92,6 +100,16 @@ export function FormGrup({ awal = null, adaSetoran = false, onSimpan, onClose })
         <label className="lbl" htmlFor="ar-tgl">Tanggal kocokan setiap bulan (1-31)</label>
         <input id="ar-tgl" type="number" inputMode="numeric" min="1" max="31" value={f.tgl_kocok} onChange={isi('tgl_kocok')} required />
       </div>
+      {tanyaMulai && (
+        <div className="field">
+          <label className="lbl" htmlFor="ar-mulai">{berjalan ? 'Kocokan berikutnya bulan apa?' : 'Setoran mulai bulan'}</label>
+          <select id="ar-mulai" value={f.mulai} onChange={isi('mulai')} style={{ width: '100%', minHeight: 46, fontSize: 16 }}>
+            {!f.mulai && <option value="">Ikut bulan mulai iuran</option>}
+            {pilihanMulai.map(b => <option key={b} value={b}>{namaBulan(b)}</option>)}
+          </select>
+          <p className="ar-ket">{berjalan ? 'Setoran dicatat di aplikasi mulai bulan ini. Bulan sebelumnya tidak ditagih.' : 'Bulan sebelumnya tidak ditagih.'}</p>
+        </div>
+      )}
       <div className="field">
         <label className="lbl" htmlFor="ar-menang">Jumlah pemenang setiap kocokan</label>
         <input id="ar-menang" type="number" inputMode="numeric" min="1" value={f.winners_per_draw} onChange={isi('winners_per_draw')} required />

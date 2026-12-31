@@ -21,3 +21,11 @@ eq(KAS_SAJA_SETTINGS.jenis_iuran, [], 'kas saja tanpa jenis iuran');
 eq(KAS_SAJA_SETTINGS.ll_aktif, true, 'form pemasukan (lain-lain) hidup');
 
 console.log(`test-kas-saja: ${passed} lulus`);
+
+// Jenis Arisan: arisannya aktif sejak daftar, juga bila memilih "Tidak, kas saja" (jadi harus sesudah KAS_SAJA_SETTINGS).
+{
+  const { readFileSync } = await import('node:fs');
+  const daftar = readFileSync(new URL('../src/pages/RegisterPage.jsx', import.meta.url), 'utf8');
+  const kas = daftar.indexOf('{} : KAS_SAJA_SETTINGS)'), aktif = daftar.indexOf("form.jenis_komunitas === 'Arisan' ? { arisan_aktif: true }");
+  if (!(kas > 0 && aktif > kas)) throw new Error('Arisan harus aktif saat mendaftar jenis Arisan');
+}

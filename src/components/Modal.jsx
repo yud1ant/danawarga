@@ -1,9 +1,10 @@
-import { PESAN_METODE, isKasTunaiAktif, metodeAwal, metodeSah } from '../lib/kasTunai';
+import { PESAN_METODE, isKasTunaiAktif, lihatKas, metodeAwal, metodeSah } from '../lib/kasTunai';
+import { simpanTempatUang } from '../lib/tempatUangAwal';
 import { wajibTransferPinjaman } from '../lib/batasCashPinjaman';
 import PilihCaraCair from './kas/PilihCaraCair';
 import { STATUS_PESERTA } from '../lib/arisanView';
 import { isIuranAktif } from '../lib/fiturKomunitas';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import useAppStore from '../store/appStore';
 import { changedColumns, mergeObjectChange } from '../lib/changedRows';
 import { useShallow } from 'zustand/react/shallow';
@@ -42,6 +43,8 @@ import GantiPasswordForm from './GantiPasswordForm';
 import BayarTransferForm from './BayarTransferForm';
 import ConfirmActionModal from './ConfirmActionModal';
 import BalanceTransactionForm from './BalanceTransactionForm';
+import TabunganLamaForm from './TabunganLamaForm';
+import { simpanTabunganLama } from '../lib/simpanSpLama';
 import FundTransferForm from './FundTransferForm';
 import { notifyApprovers } from '../lib/pushNotifications';
 import { ADMIN_MULTI_PAYMENT_ENABLED, FINANCIAL_BALANCE_ADMIN_ENABLED, FINANCIAL_TRANSACTION_RPC_ENABLED, FUND_TRANSFER_ENABLED } from '../config/featureFlags';
@@ -937,6 +940,19 @@ export default function Modal() {
   const isKolektor = !!(user?.roles?.includes('koordinator') || user?.roles?.includes('kolektor'));
   const isAdmin = user?.roles?.includes('admin');
   const isBendahara = user?.roles?.includes('bendahara');
+  // Saldo awal menanyakan tunai/bank bila Kas & Bank sudah berjalan, atau bila ini uang pertama komunitasnya.
+  // Komunitas yang sudah punya catatan lain tidak dinyalakan dari satu kas, karena uang lainnya belum disebut.
+  const bukaSaldoAwal = modal?.type === 'saldo_awal_admin';
+  const kasBankAktif = isKasTunaiAktif(settings);
+  const [kasBankSiap, setKasBankSiap] = useState(''); // komunitas yang tunai dan banknya sudah diisi
+  useEffect(() => {
+    if (!bukaSaldoAwal || !kasBankAktif) return undefined;
+    let hidup = true;
+    lihatKas(activeCommunityId).then(h => { if (hidup) setKasBankSiap(h.ok && h.siap ? activeCommunityId : ''); });
+    return () => { hidup = false; };
+  }, [bukaSaldoAwal, kasBankAktif, activeCommunityId]);
+  const uangPertama = !(txns || []).some(t => !t?.tenant_id || t.tenant_id === activeCommunityId);
+  const tanyaTempat = (kasBankAktif && kasBankSiap === activeCommunityId) || (uangPertama && (kasBankAktif || isAdmin));
   const coordinatorDawis = getUserEffectiveDawis(user, wargaList, familyGroups, activeCommunityId);
   const coordinatorUser = { ...user, dawis: coordinatorDawis };
   const [buktiCair, setBuktiCair] = useState('');
@@ -954,7 +970,8 @@ export default function Modal() {
     closeModal();
   };
 
-  const saveBalanceTransaction = async (payload) => {
+  const saveBalanceTransaction = async ({ tempatUang, ...payload }) => {
+    const adaTempat = !!tempatUang && !tempatUang.nanti;
     const selectedFund = (store.funds || []).find(fund => fund.id === payload.fundId);
     const currentBalance = Number(selectedFund?.saldo) || 0;
     const nextBalance = getBalanceAfterAdjustment(currentBalance, payload.direction, payload.amount);
@@ -967,6 +984,7 @@ export default function Modal() {
             `Kas: ${selectedFund?.nama || payload.fundId}`,
             `Nominal: ${fmt(payload.amount)}`,
             `Tanggal: ${fmtDateLong(payload.date)}`,
+            ...(adaTempat ? [`Tunai: ${fmt(tempatUang.tunai)}`, `Bank: ${fmt(tempatUang.bank)}`] : []),
             '',
             'Saldo awal hanya bisa dicatat sekali untuk kas ini.',
           ].join('\n')
@@ -994,6 +1012,13 @@ export default function Modal() {
 
     store.applyCommittedBalanceTransaction?.(result?.transaction);
 
+    // Saldonya sudah tersimpan. Gagal mencatat tempat uangnya tidak membatalkan saldo, cukup diisi lagi.
+    let pesanTempat = '';
+    if (adaTempat && !result?.duplicate) {
+      const h = await simpanTempatUang(activeCommunityId, { id: crypto.randomUUID(), ...tempatUang, tambah: true });
+      if (!h?.ok) pesanTempat = 'Saldo tersimpan, tetapi tunai dan banknya belum. Isi lagi di daftar kas atau di Dashboard, Kas & Bank.';
+    }
+
     let refreshFailed = false;
     try {
       const refreshResult = await store.refreshCommunityFromCloud(activeCommunityId);
@@ -1004,7 +1029,7 @@ export default function Modal() {
     }
     // Dibuka dari kartu Mulai: kembali ke daftar kas supaya kas berikutnya bisa langsung diisi.
     if (modal.data?.kembali && !refreshFailed) {
-      useAppStore.getState().setToast(`Saldo awal ${selectedFund?.nama || 'kas'} tersimpan`);
+      useAppStore.getState().setToast(pesanTempat || `Saldo awal ${selectedFund?.nama || 'kas'} tersimpan`, pesanTempat ? 'error' : 'success');
       setModal(modal.data.kembali);
       return;
     }
@@ -1014,7 +1039,7 @@ export default function Modal() {
         ? 'Transaksi sudah pernah diproses.'
         : refreshFailed
           ? 'Transaksi berhasil disimpan. Data tampilan belum diperbarui; silakan muat ulang halaman.'
-          : 'Transaksi saldo berhasil disimpan.',
+          : pesanTempat || 'Transaksi saldo berhasil disimpan.',
     });
   };
 
@@ -1204,6 +1229,7 @@ export default function Modal() {
     'pinjaman_baru',
     'pinjaman_edit',
     'pinjaman_awal',
+    'tabungan_lama',
     'pinjaman_detail',
     'tarik_simpanan',
     'pinjaman_atas_nama',
@@ -1215,7 +1241,7 @@ export default function Modal() {
     if (explicitCloseTypes.has(modal.type)) return;
     closeModal();
   };
-  const mobileSafeTypes = new Set(['iuran', 'simpanan', 'pinjaman_atas_nama', 'tarik_atas_nama', 'setor_simpanan', 'angsuran_pilih', 'pengeluaran', 'lainlain', 'saldo_awal_admin', 'penyesuaian_saldo_admin', 'transfer_dana_admin', 'tarik_simpanan', 'pinjaman_detail']);
+  const mobileSafeTypes = new Set(['iuran', 'simpanan', 'pinjaman_atas_nama', 'tarik_atas_nama', 'setor_simpanan', 'angsuran_pilih', 'pengeluaran', 'lainlain', 'saldo_awal_admin', 'penyesuaian_saldo_admin', 'transfer_dana_admin', 'tarik_simpanan', 'pinjaman_detail', 'pinjaman_awal', 'tabungan_lama']);
   const modalClassName = [
     'modal',
     modal.type === 'iuran' ? 'modal-iuran' : '',
@@ -1260,6 +1286,7 @@ export default function Modal() {
             transactions={txns}
             initialFundId={modal.data?.fundId || ''}
             initialDate={modal.data?.tanggal || ''}
+            tanyaTempat={tanyaTempat}
             onSubmit={saveBalanceTransaction}
             onClose={modal.data?.kembali ? () => setModal(modal.data.kembali) : closeModal}
           />
@@ -1548,15 +1575,27 @@ export default function Modal() {
         {modal.type === 'pinjaman_awal' && (
           <PinjamanAwalForm
             wargaList={wargaList}
+            jasaAdminAktif={settings?.admin_fee_aktif === true}
             onSubmit={async (d) => {
-              requestTransactionConfirm('Apakah Anda sudah yakin data pinjaman awal ini benar dan siap disimpan?', () => {
-                const res = store.importInitialLoan(d);
-                if (!res?.success) return alert(res?.msg || 'Gagal menyimpan pinjaman awal');
-                alert('Pinjaman awal berhasil dicatat.');
-                closeModal();
-              });
+              const res = await store.importInitialLoan(d);
+              if (!res?.success) return res;
+              useAppStore.getState().setToast(`Pinjaman ${res.loan.nama_peminjam} tercatat`);
+              if (modal.data?.kembali) setModal(modal.data.kembali); else closeModal();
+              return res;
             }}
-            onClose={closeModal}
+            onClose={modal.data?.kembali ? () => setModal(modal.data.kembali) : closeModal}
+          />
+        )}
+
+        {modal.type === 'tabungan_lama' && isAdmin && (
+          <TabunganLamaForm
+            wargaList={wargaList} txns={txns} tanggal={modal.data?.tanggal || todayStr()}
+            onSubmit={async (d) => {
+              const h = await simpanTabunganLama(activeCommunityId, { ...d, tanggal: modal.data?.tanggal || todayStr(), user });
+              if (h.ok) useAppStore.getState().setToast('Tabungan tercatat');
+              return h;
+            }}
+            onClose={modal.data?.kembali ? () => setModal(modal.data.kembali) : closeModal}
           />
         )}
 

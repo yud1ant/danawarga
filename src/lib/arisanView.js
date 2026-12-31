@@ -29,6 +29,10 @@ export const geserBulan = (ym, n) => {
   return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}`;
 };
 
+// Bulan setoran pertama putaran ini di aplikasi. Kosong = ikut bulan mulai iuran komunitas (grup lama).
+export const bulanMulaiArisan = (arisan) => String(arisan?.round_started_at || '').slice(0, 7);
+export const mulaiArisan = (ym) => `${ym}-01T12:00:00.000Z`; // tengah hari UTC: bulannya sama di HP dan di server
+
 export const STATUS_ARISAN = { RECRUITING: 'Mencari peserta', ACTIVE: 'Berjalan', CLOSED: 'Putaran selesai' };
 export const STATUS_PESERTA = { ACCEPTED: 'Ikut', INVITED: 'Diundang', REJECTED: 'Menolak', EXPIRED: 'Undangan lewat' };
 
@@ -95,7 +99,8 @@ export const barisPencairan = ({ arisan, txns = [], wargaList = [] }) => {
     && (!t.round_no || Number(t.round_no) === roundNo));
 
   return getArisanRoundHistory(arisan, roundNo).filter(h => h?.winner_id).map((h, idx) => {
-    const due = Math.max(0, angka(h.payout_due || jatahBawaan || h.amount));
+    // Yang dapat di buku lama sudah menerima uangnya, jadi tidak punya jatah lagi di sini.
+    const due = h.source === 'buku_lama' ? 0 : Math.max(0, angka(h.payout_due || jatahBawaan || h.amount));
     const dariTxn = cair.filter(t => (
       (h.id && t.metadata?.arisan?.history_id === h.id) ||
       (!h.id && t.warga_id === h.winner_id && !t.metadata?.arisan?.history_id)
@@ -126,7 +131,7 @@ export const riwayatPemenang = (arisan, wargaList = []) => {
     const bulan = getArisanHistoryMonth(h);
     const key = h.event_id || bulan || h.period_no || h.id || idx;
     let g = grup.find(x => x.key === key);
-    if (!g) { g = { key, judul: bulan ? namaBulan(bulan) : `Kocokan ke-${h.period_no || idx + 1}`, items: [] }; grup.push(g); }
+    if (!g) { g = { key, judul: h.source === 'buku_lama' ? 'Sudah dapat di buku lama' : bulan ? namaBulan(bulan) : `Kocokan ke-${h.period_no || idx + 1}`, items: [] }; grup.push(g); }
     g.items.push({ id: h.id || `${h.winner_id}-${idx}`, winner_id: h.winner_id, urutan: Number(h.winner_order || h.period_no || idx + 1), nama: wargaList.find(w => w.id === h.winner_id)?.nama || 'Pemenang' });
   });
   grup.forEach(g => g.items.sort((a, b) => a.urutan - b.urutan));
