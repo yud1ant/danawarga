@@ -1,4 +1,4 @@
-import { cekKasCukup, isKasTunaiAktif } from '../lib/kasTunai';
+import { cekKasCukup, metodeAwal } from '../lib/kasTunai';
 import { useEffect, useState } from 'react';
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import { useShallow } from 'zustand/react/shallow';
@@ -220,7 +220,7 @@ export default function ArisanPage() {
         />
       )}
       {dibuka && cairkanKey !== null && (
-        <ArisanCairkan arisan={dibuka} baris={baris} saldo={saldo} keyAwal={cairkanKey} tanyaMetode={isKasTunaiAktif(s.settings)} onSubmit={cairkan} onClose={() => setCairkanKey(null)} />
+        <ArisanCairkan arisan={dibuka} baris={baris} saldo={saldo} keyAwal={cairkanKey} metodeAwal={metodeAwal(s.settings)} onSubmit={cairkan} onClose={() => setCairkanKey(null)} />
       )}
     </>
   );
