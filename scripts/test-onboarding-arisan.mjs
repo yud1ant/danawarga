@@ -50,11 +50,11 @@ try {
   const { writeOnboardingFlags } = await vite.ssrLoadModule('/src/lib/onboardingFlags.js');
   const { default: OnboardingCard } = await vite.ssrLoadModule('/src/components/OnboardingCard.jsx');
   let no = 0;
-  const kartuDengan = (flags, orang, history = []) => {
+  const kartuDengan = (flags, orang, history = [], target = 0) => {
     const id = `T${no += 1}`;
     writeOnboardingFlags(id, flags);
     const arisans = orang ? [{ id: 'AR-1', nama: 'Melati', nominal: 50000, tgl_kocok: '10', status: 'ACTIVE', current_round: 1, history, participants: Array.from({ length: orang }, (_, i) => ({ warga_id: `w${i}`, status: 'ACCEPTED', slots: 1 })) }] : [];
-    Object.assign(useAppStore.getInitialState(), { activeCommunityId: id, communityLoadedId: id, arisans, txns: [], wargaList: [], funds: [], settings: { jenis_komunitas: 'Arisan', arisan_aktif: true, iuran_aktif: false, jenis_iuran: [] } });
+    Object.assign(useAppStore.getInitialState(), { activeCommunityId: id, communityLoadedId: id, arisans, txns: [], wargaList: [], funds: [], settings: { jenis_komunitas: 'Arisan', arisan_aktif: true, iuran_aktif: false, jenis_iuran: target ? [{ arisan_id: 'AR-1', jumlah_peserta: { n: target, putaran: 1 } }] : [] } });
     return renderToStaticMarkup(createElement(MemoryRouter, null, createElement(OnboardingCard)));
   };
   for (const [ket, isi, ada, tidakAda] of [
@@ -64,11 +64,31 @@ try {
     ['baru, lengkap', kartuDengan({ arisanMulai: 'baru', arisanPeserta: true }, 2), ['Catat setoran pertama', '3 dari 4'], ['pernah dapat']],
     ['berjalan, lengkap', kartuDengan({ arisanMulai: 'lama', arisanPeserta: true }, 2), ['Siapa yang sudah pernah dapat?', 'Tandai namanya', '3 dari 5'], ['>Belum ada<']],
     ['berjalan, sudah ditandai', kartuDengan({ arisanMulai: 'lama', arisanPeserta: true, arisanDapat: 'ada' }, 3, [{ id: 'L', winner_id: 'w0', round_no: 1, source: 'buku_lama' }]), ['sudah terkumpul untuk kocokan berikutnya', '4 dari 5'], []],
+    ['berjalan, baru 12 dari 20', kartuDengan({ arisanMulai: 'lama' }, 12, [], 20), ['12 dari 20 orang sudah diisi', 'tidak perlu daftar dulu', 'Catat setoran dulu', 'Undang lewat WA'], ['>Sudah semua<']],
+    ['berjalan, lengkap 20', kartuDengan({ arisanMulai: 'lama' }, 20, [], 20), ['Siapa yang sudah pernah dapat?', 'Semua dihitung 1 slot', 'Ada yang ikut 2 slot? Atur di sini'], ['Pesertanya sudah semua?']],
     ['grup lama', kartuDengan({}, 2), ['Sudah ada yang pernah dapat?', '>Belum ada<', '2 dari 4'], ['baru mulai atau']],
   ]) {
     for (const t of ada) assert.ok(isi.includes(t), `${ket}: harus ada "${t}"`);
     for (const t of tidakAda) assert.ok(!isi.includes(t), `${ket}: tidak boleh ada "${t}"`);
   }
+
+  // Jumlah orang dikunci hanya pada putaran saat angkanya diisi.
+  const { jumlahOrang, pesanPenuh } = await vite.ssrLoadModule('/src/lib/arisanView.js');
+  const setelan = { jenis_iuran: [{ arisan_id: 'AR-1', jumlah_peserta: { n: 2, putaran: 1 } }] };
+  const grup = { id: 'AR-1', current_round: 1, participants: [{ warga_id: 'a', status: 'ACCEPTED' }, { warga_id: 'b', status: 'ACCEPTED' }, { warga_id: 'c', status: 'INVITED' }] };
+  assert.equal(jumlahOrang(setelan, grup), 2);
+  assert.equal(jumlahOrang(setelan, { ...grup, current_round: 2 }), 0, 'putaran baru tidak terkunci');
+  assert.equal(jumlahOrang({}, grup), 0);
+  assert.equal(pesanPenuh(setelan, grup, ['a']), '', 'yang sudah ikut tetap boleh');
+  assert.match(pesanPenuh(setelan, grup, ['c']), /diisi 2 orang/);
+  assert.equal(pesanPenuh(setelan, { ...grup, id: 'AR-9' }, ['c']), '');
+
+  // Lewat store: peserta ke-3 ditolak, angka yang diubah tidak ikut masuk ke baris arisan.
+  useAppStore.setState({ activeCommunityId: 'T-kunci', settings: setelan, arisans: [{ ...grup, tenant_id: 'T-kunci', nama: 'M', nominal: 1000, history: [] }], setSettings: fn => useAppStore.setState({ settings: fn(useAppStore.getState().settings) }), setToast: () => {} });
+  assert.equal((await useAppStore.getState().tambahPesertaArisan('AR-1', ['d'])).ok, false);
+  useAppStore.getState().updateArisan('AR-1', { jumlah_peserta: 3 });
+  assert.equal(jumlahOrang(useAppStore.getState().settings, useAppStore.getState().arisans[0]), 3);
+  assert.ok(!('jumlah_peserta' in useAppStore.getState().arisans[0]), 'jangan dikirim ke tabel arisan');
 
   // Bulan kocokan berikutnya untuk arisan yang sudah berjalan.
   const { bulanKocokBerikut } = await vite.ssrLoadModule('/src/lib/arisanView.js');

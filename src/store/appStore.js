@@ -49,6 +49,7 @@ import { laporanUntukCache } from '../lib/cacheLaporan';
 import { PESAN_LAPORAN_BELUM_TERKIRIM, denganBatasWaktu, pasangLaporan } from '../lib/laporanTransfer';
 import { changedColumns, pickChangedRows, pickRowPatches } from '../lib/changedRows';
 import { insertKataWarga, insertKataSaya, updateKataSaya, fetchKataWargaTerbaru, fetchKataSaya, gabungBelumTerkirim } from '../lib/kataDb';
+import { jumlahOrang, pesanPenuh } from '../lib/arisanView';
 
 // Data pinjaman/penarikan dianggap basi setelah 15 menit tanpa dimuat ulang dari server.
 const LOAN_DATA_MAX_AGE_MS = 15 * 60 * 1000;
@@ -1857,7 +1858,7 @@ const useAppStore = create((set, get) => ({
   }),
   
   // pesertaAwal ikut dalam satu kiriman, supaya tidak ada dua tulisan ke server yang saling mendahului.
-  createArisan: ({ pesertaAwal = [], ...data }) => {
+  createArisan: ({ pesertaAwal = [], jumlah_peserta, ...data }) => {
     const tenantId = getReliableTenantId(get().activeCommunityId);
     if (!isValidTenantId(tenantId)) {
       alert('Komunitas belum terbaca. Grup arisan tidak dibuat agar tidak masuk tenant default.');
@@ -1902,6 +1903,7 @@ const useAppStore = create((set, get) => ({
       berlaku_anggota: false,
       is_arisan: true,
       arisan_id: id,
+      ...(jumlah_peserta ? { jumlah_peserta: { n: jumlah_peserta, putaran: 1 } } : {}),
     };
 
     get().setArisans(p => [...p, newArisan]);
@@ -1926,10 +1928,10 @@ const useAppStore = create((set, get) => ({
     return { ...a, participants: [...(a.participants || []), ...newOnes] };
   })),
 
-  updateArisan: (id, data) => {
+  updateArisan: (id, { jumlah_peserta, ...data }) => {
     const current = (get().arisans || []).find(a => a.id === id);
     get().setArisans(p => p.map(a => a.id === id ? normalizeArisanData({ ...a, ...data, tenant_id: a.tenant_id, updated_at: new Date().toISOString() }, a.tenant_id) : a));
-    if (current && (data.nama !== undefined || data.nominal !== undefined)) {
+    if (current && (data.nama !== undefined || data.nominal !== undefined || jumlah_peserta !== undefined)) {
       const fundId = getArisanFundId(current);
       const jenisIuranId = getArisanIuranId(current);
       get().setSettings(s => ({
@@ -1943,6 +1945,7 @@ const useAppStore = create((set, get) => ({
                 is_arisan: true,
                 arisan_id: id,
                 fund_id: fundId,
+                ...(jumlah_peserta !== undefined ? { jumlah_peserta: jumlah_peserta ? { n: jumlah_peserta, putaran: getArisanRound(current) } : null } : {}),
               }
             : j
         )),
@@ -1965,6 +1968,8 @@ const useAppStore = create((set, get) => ({
 
   addParticipant: (arisanId, wargaId) => get().setArisans(p => p.map(a => {
     if (a.id !== arisanId) return a;
+    const penuh = pesanPenuh(get().settings, a, [wargaId]);
+    if (penuh) { get().setToast(penuh, 'info'); return a; }
     const parts = [...(a.participants || [])];
     const idx = parts.findIndex(p => p.warga_id === wargaId);
     if (idx > -1) {
@@ -1982,6 +1987,7 @@ const useAppStore = create((set, get) => ({
 
   respondToArisan: (arisanId, wargaId, status) => get().setArisans(p => p.map(a => {
     if (a.id !== arisanId) return a;
+    if (status === 'ACCEPTED' && pesanPenuh(get().settings, a, [wargaId])) { get().setToast('Arisan ini sudah penuh. Hubungi pengurus.', 'info'); return a; }
     return { ...a, participants: a.participants.map(pt => pt.warga_id === wargaId ? { ...pt, status } : pt) };
   })),
 
@@ -2021,6 +2027,8 @@ const useAppStore = create((set, get) => ({
     for (let percobaan = 0; percobaan < 3; percobaan += 1) {
       const a = (get().arisans || []).find(x => x.id === arisanId);
       if (!a) return { ok: false, pesan: 'Arisannya tidak ditemukan.' };
+      const penuh = pesanPenuh(get().settings, a, wargaIds);
+      if (penuh) return { ok: false, pesan: penuh };
       const lama = a.participants || [];
       const ikut = new Set(wargaIds);
       const participants = [
@@ -2045,6 +2053,8 @@ const useAppStore = create((set, get) => ({
     for (let percobaan = 0; percobaan < 2; percobaan += 1) {
       const a = (get().arisans || []).find(x => x.id === arisanId);
       if (!a) return { ok: false, pesan: 'Grup arisan tidak ditemukan.' };
+      const n = jumlahOrang(get().settings, a);
+      if (n && Object.keys(pilihan).length > n) return { ok: false, pesan: `Arisan ini diisi ${n} orang, yang dicentang ${Object.keys(pilihan).length}.` };
       const susunan = susunArisanLama(normalizeArisanData(a, a.tenant_id), pilihan);
       if (susunan.error) return { ok: false, pesan: susunan.error };
       const baris = { ...susunan.baris, updated_at: new Date().toISOString() };

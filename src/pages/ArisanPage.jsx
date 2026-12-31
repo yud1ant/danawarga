@@ -5,7 +5,7 @@ import { useShallow } from 'zustand/react/shallow';
 import useAppStore from '../store/appStore';
 import useAuthStore from '../store/authStore';
 import { findUserWarga, fmt, getArisanRoundNo, todayStr } from '../utils';
-import { barisPencairan, fundIdArisan } from '../lib/arisanView';
+import { barisPencairan, fundIdArisan, bulanMulaiArisan, jumlahOrang } from '../lib/arisanView';
 import ArisanAdmin, { DaftarArisanAdmin } from '../components/arisan/ArisanAdmin';
 import ArisanCairkan from '../components/arisan/ArisanCairkan';
 import ArisanKocokan from '../components/arisan/ArisanKocokan';
@@ -33,7 +33,7 @@ export default function ArisanPage() {
   const bulanIni = today.slice(0, 7);
 
   const [bukaId, setBukaId] = useState(null);
-  const [month, setMonth] = useState(bulanIni);
+  const [bulanDipilih, setMonth] = useState(null);
   const [kocok, setKocok] = useState(null); // null | 'asli' | 'simulasi'
   const [form, setForm] = useState(null); // null | 'baru' | 'edit'
   const [cairkanKey, setCairkanKey] = useState(null);
@@ -76,6 +76,9 @@ export default function ArisanPage() {
   }
 
   const dibuka = arisans.find(a => a.id === bukaId) || (arisans.length === 1 ? arisans[0] : null);
+  // Arisan yang baru mulai bulan depan langsung dibuka di bulan itu, supaya setorannya tidak terlihat hilang.
+  const mulai = dibuka ? bulanMulaiArisan(dibuka) : '';
+  const month = bulanDipilih || (mulai > bulanIni ? mulai : bulanIni);
   const fund = dibuka ? (s.funds || []).find(f => f.id === fundIdArisan(dibuka)) : null;
   const saldo = Math.max(0, Number(fund?.saldo || 0));
   const baris = dibuka ? barisPencairan({ arisan: dibuka, ...data }) : [];
@@ -166,6 +169,7 @@ export default function ArisanPage() {
           saldo={saldo}
           month={month}
           bulanIni={bulanIni}
+          jumlah={jumlahOrang(s.settings, dibuka)}
           isAdmin={isAdmin}
           {...data}
           setToast={s.setToast}
@@ -209,6 +213,7 @@ export default function ArisanPage() {
       {form && (
         <FormGrup
           awal={form === 'edit' ? dibuka : null}
+          jumlah={form === 'edit' ? jumlahOrang(s.settings, dibuka) : 0}
           adaSetoran={form === 'edit' && (s.txns || []).some(t => t.jenis_txn === 'IURAN' && t.dana === fundIdArisan(dibuka))}
           onSimpan={simpanGrup}
           onClose={() => setForm(null)}

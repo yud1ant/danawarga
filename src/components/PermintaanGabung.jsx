@@ -5,6 +5,7 @@ import { useShallow } from 'zustand/react/shallow';
 import useAppStore from '../store/appStore';
 import { updateCachedMembershipByAccountTenant } from '../lib/accountMembership';
 import { putusMinat, sambungWarga } from '../lib/gabungArisan';
+import { pesanPenuh } from '../lib/arisanView';
 import { namaMirip } from '../lib/namaPeserta';
 import { simpanStatusWarga } from '../lib/simpanStatusWarga';
 import useMinatArisan from '../lib/useMinatArisan';
@@ -49,6 +50,10 @@ export function AksiGabung({ orang, minat = [], siap = false, onSelesai }) {
       }
       let kabar = '';
       for (const m of minat) {
+        // Arisan yang jumlahnya dikunci: anggotanya tetap disetujui, permintaan arisannya menunggu.
+        const { settings, arisans } = useAppStore.getState();
+        const penuh = setuju ? pesanPenuh(settings, (arisans || []).find(a => a.id === m.arisan_id), [lamaId || orang.id]) : '';
+        if (penuh) { kabar = `${nama} belum masuk arisan. ${penuh}`; continue; }
         const h = await putusMinat(tenantId, m.arisan_id, m.akun, setuju);
         if (h.ok && setuju && masihDisini()) patchArisan(m.arisan_id, { participants: h.participants, updated_at: h.updated_at });
         // "hilang": nama lamanya memang sudah peserta, jadi permintaannya selesai.

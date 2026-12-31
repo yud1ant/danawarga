@@ -5,9 +5,7 @@ import {
   fmt, fmtDate, getArisanAcceptedParticipants, getArisanDrawTickets, getArisanMonthlyDrawHistory,
   getArisanPayoutDue, getArisanRoundNo, getArisanTargetPot, getArisanTotalSlots, getArisanWinnersPerDraw,
 } from '../../utils';
-import {
-  barisPencairan, belumCair, namaBulan, namaTanggal, pesanHasil, pesanPengingat, riwayatPemenang, setoranBulan, sisaTiket, tanggalKocok,
-} from '../../lib/arisanView';
+import { barisPencairan, belumCair, namaBulan, namaTanggal, pesanHasil, pesanPengingat, riwayatPemenang, setoranBulan, sisaTiket, tanggalKocok, bulanMulaiArisan } from '../../lib/arisanView';
 import { PilStatus, PilihBulan, RiwayatPemenang } from './ArisanParts';
 import KembaliTutup from '../KembaliTutup';
 import PermintaanArisan from '../PermintaanGabung';
@@ -37,7 +35,7 @@ export function DaftarArisanAdmin({ arisans, month, txns, transferReports, warga
 
 export default function ArisanAdmin({
   arisan: a, saldo, month, bulanIni, isAdmin, wargaList, txns, transferReports, setToast,
-  onBulan, onKembali, onGrupBaru, onEdit, onPeserta, onTempelNama, onUndangWa, onCatat, onUndangSemua, onHapus, onKocok, onCoba, onCairkan, onPutaranBaru,
+  jumlah = 0, onBulan, onKembali, onGrupBaru, onEdit, onPeserta, onTempelNama, onUndangWa, onCatat, onUndangSemua, onHapus, onKocok, onCoba, onCairkan, onPutaranBaru,
 }) {
   const [menu, setMenu] = useState(false);
   const [tanya, setTanya] = useState(null);
@@ -58,7 +56,10 @@ export default function ArisanAdmin({
   const manualBulan = baris.filter(r => r.manual && r.bulan === month);
   const kandidat = getArisanDrawTickets(a, month);
   const kocokSelesai = menangBulan.length >= jumlahPemenang;
-  const bolehKocok = a.status !== 'CLOSED' && totalSlots > 1 && !kocokSelesai && kandidat.length > 0;
+  const mulai = bulanMulaiArisan(a);
+  const belumMulai = mulai > bulanIni && month < mulai;
+  const kurangOrang = jumlah > peserta.length ? jumlah - peserta.length : 0;
+  const bolehKocok = a.status !== 'CLOSED' && totalSlots > 1 && !kocokSelesai && kandidat.length > 0 && !kurangOrang;
   const jadwal = tanggalKocok(a, month);
   const namaOf = (id) => wargaList.find(w => w.id === id)?.nama || 'Pemenang';
 
@@ -119,7 +120,7 @@ export default function ArisanAdmin({
 
       <div className="ar-angka">
         <PilStatus status={a.status} />
-        <span style={{ alignSelf: 'center' }}><b>{peserta.length}</b> peserta, <b>{totalSlots}</b> slot/nama, <b>{sisaTiket(a)}</b> belum dapat</span>
+        <span style={{ alignSelf: 'center' }}><b>{peserta.length}</b>{jumlah ? ` dari ${jumlah}` : ''} peserta, <b>{totalSlots}</b> slot/nama, <b>{sisaTiket(a)}</b> belum dapat</span>
       </div>
 
       <PermintaanArisan arisanId={a.id} isAdmin={isAdmin} />
@@ -144,6 +145,13 @@ export default function ArisanAdmin({
 
           <PilihBulan month={month} bulanIni={bulanIni} onChange={onBulan} />
 
+          {belumMulai ? (
+            <section className="ar-card">
+              <h2>Arisan ini mulai {namaBulan(mulai)}</h2>
+              <p className="ar-ket">Belum ada setoran dan kocokan untuk {namaBulan(month)}.</p>
+              <button type="button" className="dw-btn main ar-full" onClick={() => onBulan(mulai)}>Lihat {namaBulan(mulai)}</button>
+            </section>
+          ) : (<>
           <section className="ar-card">
             <div className="ar-top">
               <h2>1. Setoran</h2>
@@ -181,6 +189,12 @@ export default function ArisanAdmin({
             {!kocokSelesai && (
               <p className="ar-ket">{jadwal ? `Jadwal ${namaTanggal(jadwal)}. ` : ''}{jumlahPemenang} pemenang, jatah {jumlahPemenang > 1 ? 'masing-masing ' : ''}{fmt(jatah)}.</p>
             )}
+            {kurangOrang > 0 && !kocokSelesai && (
+              <>
+                <p className="ar-ket awas">Baru {peserta.length} dari {jumlah} orang. Lengkapi dulu sebelum dikocok.</p>
+                <button type="button" className="dw-btn ghost ar-full" onClick={onEdit}>Ubah jumlah orang</button>
+              </>
+            )}
             {bolehKocok && (
               <button type="button" className={`dw-btn ${month === bulanIni ? 'main' : 'ghost'} ar-full`} onClick={tanyaKocok}>
                 {jumlahPemenang > 1 ? `Kocok pemenang ke-${menangBulan.length + 1}` : 'Kocok pemenang'}
@@ -192,6 +206,8 @@ export default function ArisanAdmin({
               </button>
             )}
           </section>
+
+          </>)}
 
           <section className="ar-card">
             <div className="ar-top">

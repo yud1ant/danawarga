@@ -30,7 +30,7 @@ import { buatIdKas, kasIuranBaru, namaDompetAda } from '../lib/kasIuran';
 import KasIuran from './KasIuran';
 import { bagikanWa, buildInvite, copyText, undanganArisan } from '../lib/inviteLink';
 import { arisanSudahDikocok } from '../lib/arisanLama';
-import { fundIdArisan } from '../lib/arisanView';
+import { fundIdArisan, jumlahOrang } from '../lib/arisanView';
 import PermintaanArisan from './PermintaanGabung';
 import useAuthStore from '../store/authStore';
 import { TUTORIAL_PLAYLIST_URL } from '../lib/tutorial';
@@ -1060,7 +1060,11 @@ function IsiKartuMulai({ kartuRef }) {
     // Baru mulai atau melanjutkan buku lama. Grup yang dibuat sebelum pertanyaan ini ada tidak ditanya lagi.
     const mulai = flags.arisanMulai;
     const lanjut = mulai === 'lama';
-    const pesertaBeres = cukup && (!mulai || !!flags.arisanPeserta || dapat > 0 || sudahSetor);
+    // Arisan yang dilanjutkan sudah pasti jumlahnya, jadi tidak perlu ditanya "sudah semua?".
+    const target = grup ? jumlahOrang(settings, grup) : 0;
+    const pesertaBeres = target ? ikut.length >= target : cukup && (!mulai || !!flags.arisanPeserta || dapat > 0 || sudahSetor);
+    const setorPertama = () => (cukup ? (mark({}), setModal({ type: ADMIN_MULTI_PAYMENT_ENABLED ? 'multi_admin' : 'masuk_pilih' })) : setToast('Isi dulu siapa saja yang ikut.', 'info'));
+    const belumDaftar = 'Anggota tidak perlu daftar dulu. Ketik namanya saja, undangan bisa menyusul.';
     steps.splice(0, steps.length,
       ...(mulai || !grup ? [{
         key: 'mulai', title: 'Arisannya baru mulai atau sudah berjalan?', done: !!mulai,
@@ -1075,16 +1079,20 @@ function IsiKartuMulai({ kartuRef }) {
         action: grup ? 'Lihat' : 'Isi', tombol: 'Isi arisannya', onClick: () => (grup ? navigate('/arisan') : openSheet(ArisanBaruSheet, 'mulai_arisan', { berjalan: lanjut })),
       },
       {
-        key: 'ikut', title: cukup && !pesertaBeres ? 'Pesertanya sudah semua?' : 'Siapa saja yang ikut?', done: pesertaBeres,
-        desc: cukup ? `${ikut.length} orang ikut` : flags.arisanUndang ? 'Undangan sudah dibagikan. Yang menekan Ikut Arisan akan muncul di sini untuk Anda setujui.' : 'Ketik namanya sendiri, atau kirim undangan ke grup WhatsApp.',
+        key: 'ikut', title: cukup && !pesertaBeres && !target ? 'Pesertanya sudah semua?' : 'Siapa saja yang ikut?', done: pesertaBeres,
+        desc: pesertaBeres ? `${ikut.length} orang ikut`
+          : target ? `${ikut.length} dari ${target} orang sudah diisi. ${belumDaftar}`
+          : `${cukup ? `${ikut.length} orang ikut. ` : ''}${flags.arisanUndang ? 'Yang menekan Ikut Arisan akan muncul di sini untuk Anda setujui.' : belumDaftar}`,
+        lain: cukup && !pesertaBeres && !sudahSetor ? [{ label: 'Catat setoran dulu', onClick: setorPertama }, ...(target ? [{ label: 'Jumlah orangnya beda? Ubah', onClick: () => navigate('/arisan') }] : [])] : [],
         action: cukup ? 'Tambah' : 'Isi', tombol: 'Ketik atau tempel nama', tunda: !grup, labelAda: 'Tambah lagi', labelTidak: 'Sudah semua',
-        tidak: cukup && !pesertaBeres ? () => mark({ arisanPeserta: true }) : null,
+        tidak: cukup && !pesertaBeres && !target ? () => mark({ arisanPeserta: true }) : null,
         onClick: () => (grup ? openSheet(PesertaSheet, 'mulai_arisan', { arisanId: grup.id }) : openSheet(ArisanBaruSheet, 'mulai_arisan', { berjalan: lanjut })),
         kedua: dikunci ? null : { label: 'Undang lewat WA', onClick: undang },
       },
       ...(mulai === 'baru' && !dapat ? [] : [{
         key: 'dapat', title: lanjut ? 'Siapa yang sudah pernah dapat?' : 'Sudah ada yang pernah dapat?', done: dapat > 0 || !!flags.arisanDapat, tunda: !cukup,
-        desc: dapat > 0 ? `${dapat} sudah dapat` : flags.arisanDapat ? 'Belum ada' : lanjut ? 'Tandai namanya supaya tidak ikut dikocok lagi, dan yang ikut dua nama.' : 'Kalau arisannya sudah jalan, tandai yang sudah dapat supaya tidak ikut dikocok lagi.',
+        desc: dapat > 0 ? `${dapat} sudah dapat` : flags.arisanDapat ? 'Belum ada' : lanjut ? `Tandai namanya supaya tidak ikut dikocok lagi.${pesertaBeres ? ' Semua dihitung 1 slot. Kalau ada yang ikut 2, atur dulu di Kelola peserta.' : ''}` : 'Kalau arisannya sudah jalan, tandai yang sudah dapat supaya tidak ikut dikocok lagi.',
+        lain: lanjut && pesertaBeres && !dapat && !flags.arisanDapat ? [{ label: 'Ada yang ikut 2 slot? Atur di sini', onClick: () => setModal({ type: 'arisan_participants', arisan: grup }) }] : [],
         tombol: 'Tandai namanya', action: dapat > 0 || flags.arisanDapat ? 'Lihat' : 'Ada', labelTidak: 'Belum ada',
         onClick: () => (cukup ? openSheet(SudahDapatSheet, 'mulai_arisan', { arisanId: grup.id, berjalan: lanjut }) : setToast('Isi dulu siapa saja yang ikut.', 'info')),
         tidak: !lanjut && cukup && !dapat && !flags.arisanDapat ? () => mark({ arisanDapat: 'tidak' }) : null,
@@ -1092,7 +1100,7 @@ function IsiKartuMulai({ kartuRef }) {
       {
         key: 'setor', title: 'Catat setoran pertama', done: sudahSetor, tunda: !cukup,
         desc: sudahSetor ? 'Setoran pertama sudah tercatat' : lanjut ? 'Catat juga uang yang sudah terkumpul untuk kocokan berikutnya, atas nama pesertanya.' : 'Pilih namanya, lalu simpan setorannya.', action: 'Catat', tombol: 'Catat setoran',
-        onClick: () => (cukup ? (mark({}), setModal({ type: ADMIN_MULTI_PAYMENT_ENABLED ? 'multi_admin' : 'masuk_pilih' })) : setToast('Isi dulu siapa saja yang ikut.', 'info')),
+        onClick: setorPertama,
       });
   }
 

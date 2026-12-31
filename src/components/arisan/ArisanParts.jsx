@@ -59,7 +59,7 @@ export function Lembar({ label, onSubmit, onClose, children }) {
 }
 
 // berjalan: putarannya sudah jalan di buku lama, jadi yang ditanya bulan kocokan berikutnya.
-export function FormGrup({ awal = null, adaSetoran = false, berjalan = false, onSimpan, onClose }) {
+export function FormGrup({ awal = null, jumlah = 0, adaSetoran = false, berjalan = false, onSimpan, onClose }) {
   const bulanIni = todayStr().slice(0, 7);
   const mulaiAwal = awal ? bulanMulaiArisan(awal) : '';
   const tanyaMulai = !awal || Number(awal.current_round || 1) === 1;
@@ -70,6 +70,7 @@ export function FormGrup({ awal = null, adaSetoran = false, berjalan = false, on
     tgl_kocok: awal?.tgl_kocok ? String(awal.tgl_kocok) : '1',
     winners_per_draw: String(awal?.winners_per_draw || 1),
     mulai: awal ? mulaiAwal : bulanIni,
+    orang: jumlah ? String(jumlah) : '',
   });
   const isi = (k) => (e) => setF(p => ({ ...p, [k]: e.target.value }));
   const nominalBerubah = adaSetoran && Number(f.nominal) !== Number(awal?.nominal || 0);
@@ -81,6 +82,8 @@ export function FormGrup({ awal = null, adaSetoran = false, berjalan = false, on
       nominal: Number(f.nominal),
       tgl_kocok: f.tgl_kocok,
       winners_per_draw: Math.max(1, Math.floor(Number(f.winners_per_draw) || 1)),
+      // Hanya arisan yang jumlahnya pernah dikunci. Dikosongkan = tidak dikunci lagi.
+      ...(jumlah && Number(f.orang) !== jumlah ? { jumlah_peserta: Math.max(0, Math.floor(Number(f.orang) || 0)) } : {}),
       ...(tanyaMulai && f.mulai && f.mulai !== mulaiAwal ? { round_started_at: mulaiArisan(f.mulai) } : {}),
     });
   };
@@ -100,6 +103,13 @@ export function FormGrup({ awal = null, adaSetoran = false, berjalan = false, on
         <label className="lbl" htmlFor="ar-tgl">Tanggal kocokan setiap bulan (1-31)</label>
         <input id="ar-tgl" type="number" inputMode="numeric" min="1" max="31" value={f.tgl_kocok} onChange={isi('tgl_kocok')} required />
       </div>
+      {jumlah > 0 && (
+        <div className="field">
+          <label className="lbl" htmlFor="ar-orang">Jumlah orang yang ikut</label>
+          <input id="ar-orang" type="number" inputMode="numeric" min="2" value={f.orang} onChange={isi('orang')} />
+          <p className="ar-ket">Peserta tidak bisa lebih dari ini. Kosongkan bila tidak mau dibatasi.</p>
+        </div>
+      )}
       {tanyaMulai && (
         <div className="field">
           <label className="lbl" htmlFor="ar-mulai">{berjalan ? 'Kocokan berikutnya bulan apa?' : 'Setoran mulai bulan'}</label>

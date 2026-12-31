@@ -31,6 +31,22 @@ export const geserBulan = (ym, n) => {
 
 // Bulan setoran pertama putaran ini di aplikasi. Kosong = ikut bulan mulai iuran komunitas (grup lama).
 export const bulanMulaiArisan = (arisan) => String(arisan?.round_started_at || '').slice(0, 7);
+// Jumlah orang pada arisan yang dilanjutkan dari buku. Disimpan di entri iuran arisannya (settings.jenis_iuran)
+// dan hanya berlaku untuk putaran saat angka itu diisi. 0 = tidak dikunci.
+export const jumlahOrang = (settings, arisan) => {
+  const j = (settings?.jenis_iuran || []).find(x => x?.arisan_id && x.arisan_id === arisan?.id)?.jumlah_peserta;
+  return j && j.putaran === getArisanRoundNo(arisan) ? j.n : 0;
+};
+// Pesan penolakan bila menambah ids membuat peserta melebihi angka itu. Kosong = boleh.
+export const pesanPenuh = (settings, arisan, ids = []) => {
+  const n = jumlahOrang(settings, arisan);
+  if (!n) return '';
+  const ikut = new Set(getArisanAcceptedParticipants(arisan).map(p => p.warga_id));
+  const sudah = ikut.size;
+  ids.forEach(id => ikut.add(id));
+  return ikut.size > n && ikut.size > sudah ? `Arisan ini diisi ${n} orang. Ubah dulu jumlahnya di Edit grup.` : '';
+};
+
 // Saran bulan kocokan berikutnya: tanggal kocok bulan ini yang sudah lewat berarti bulan depan.
 export const bulanKocokBerikut = (hariIni, tgl) => geserBulan(hariIni.slice(0, 7), Number(tgl) >= 1 && Number(hariIni.slice(8, 10)) > Number(tgl) ? 1 : 0);
 export const mulaiArisan = (ym) => `${ym}-01T12:00:00.000Z`; // tengah hari UTC: bulannya sama di HP dan di server
