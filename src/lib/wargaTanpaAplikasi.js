@@ -21,6 +21,10 @@ const acak = (panjang) => {
 
 export const tanpaAplikasi = (warga) => warga?.custom_values?.tanpa_aplikasi === true;
 
+// Dicatat manual oleh pengurus dan belum punya akun sendiri, jadi masih bisa diundang.
+export const bisaDiundang = (warga) => tanpaAplikasi(warga) && warga.aktif !== false && !warga.is_sub_account
+  && !['pending_join', 'rejected', 'ditolak'].includes(warga.status);
+
 export const usernameOtomatis = (nama) => {
   const kata = String(nama || '').toLowerCase().replace(/[^a-z\s]/g, '').trim().split(/\s+/)[0].slice(0, 12);
   return `${kata || 'warga'}-${acak(8)}`;

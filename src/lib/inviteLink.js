@@ -15,9 +15,10 @@ export const undanganArisan = ({ user, tenantId, arisan }) => {
 };
 
 // Membuka WhatsApp dengan pesan siap kirim. Pesannya juga disalin, untuk HP yang tidak membuka WhatsApp.
-export const bagikanWa = async pesan => {
+// nomor (62...) kosong = pengirim memilih kontaknya sendiri di WhatsApp.
+export const bagikanWa = async (pesan, nomor = '') => {
   const salin = copyText(pesan); // dimulai sebelum layar berpindah ke WhatsApp
-  window.open(`https://wa.me/?text=${encodeURIComponent(pesan)}`, '_blank', 'noopener');
+  window.open(`https://wa.me/${nomor}?text=${encodeURIComponent(pesan)}`, '_blank', 'noopener');
   return salin;
 };
 

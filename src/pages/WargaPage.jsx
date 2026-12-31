@@ -12,7 +12,8 @@ import { AksiGabung } from '../components/PermintaanGabung';
 import useMinatArisan from '../lib/useMinatArisan';
 import ImportExportWarga from '../components/ImportExportWarga';
 import { AvatarWarga, FotoPenuh, KotakCari, PilihKoordinator, TagWarga } from '../components/DaftarWargaParts';
-import { kontakWarga, tanpaAplikasi } from '../lib/wargaTanpaAplikasi';
+import { bisaDiundang, kontakWarga, tanpaAplikasi } from '../lib/wargaTanpaAplikasi';
+import { bagikanWa, buildInvite } from '../lib/inviteLink';
 import './DaftarWarga.css';
 import KembaliTutup from '../components/KembaliTutup';
 
@@ -59,8 +60,8 @@ const IconWa = () => (
 );
 
 export default function WargaPage() {
-  const { wargaList, setWargaListLocal, setModal, settings, familyGroups, activeCommunityId } = useAppStore(useShallow(s => ({
-    wargaList: s.wargaList, setWargaListLocal: s.setWargaListLocal, setModal: s.setModal,
+  const { wargaList, setWargaListLocal, setModal, setToast, settings, familyGroups, activeCommunityId } = useAppStore(useShallow(s => ({
+    wargaList: s.wargaList, setWargaListLocal: s.setWargaListLocal, setModal: s.setModal, setToast: s.setToast,
     settings: s.settings, familyGroups: s.familyGroups, activeCommunityId: s.activeCommunityId,
   })));
   const { user, roles } = useAuthStore();
@@ -71,6 +72,12 @@ export default function WargaPage() {
   const kelompokSaya = getUserEffectiveDawis(user, wargaList, familyGroups, activeCommunityId);
   const pakaiKoor = settings?.gunakan_koordinator !== false;
   const sebutan = settings?.sebutan_anggota || 'Warga';
+
+  // Setelah orangnya mendaftar, admin menyambungkannya ke nama ini saat menyetujui.
+  const undang = async w => {
+    const { whatsappText } = buildInvite({ user, settings, tenantId: activeCommunityId });
+    if (await bagikanWa(whatsappText, nomorWa(w))) setToast(`Pesan undangan untuk ${w.nama} juga sudah disalin.`, 'info');
+  };
 
   const [status, setStatus] = useState('aktif');
   const [koor, setKoor] = useState('');
@@ -254,13 +261,14 @@ export default function WargaPage() {
                       <svg className="dw-caret" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
                     </>
                   ) : <div className="dw-main">{isi}</div>}
+                  {isAdmin && bisaDiundang(w) && <button type="button" className="dw-btn ghost" style={{ padding: '0 12px', flexShrink: 0 }} aria-label={`Undang ${w.nama} lewat WhatsApp`} onClick={() => undang(w)}>Undang</button>}
                   {wa && <a className="dw-wa" href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${w.nama}`}><IconWa /></a>}
                 </div>
                 {isAdmin && pending && (
                   <AksiGabung orang={{ id: w.id, nama: w.nama, pending: true, akun: w.account_id }} minat={minatArisan.minat.filter(m => m.warga_id === w.id)} siap={minatArisan.siap} onSelesai={minatArisan.muat} />
                 )}
                 {isAdmin && buka && (tanpaAplikasi(w)
-                  ? <p className="dw-user">Tidak memakai aplikasi</p>
+                  ? <p className="dw-user">Belum punya akun. Catatannya tetap jalan.</p>
                   : w.hp && w.hp2 && <p className="dw-user">Username: {w.hp}</p>)}
                 {isAdmin && buka && (
                   <div className="dw-row-actions">
