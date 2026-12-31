@@ -20,6 +20,7 @@ import { isKasTunaiAktif, lihatKas, ringkasKas as ringkasUang } from '../lib/kas
 import { simpanTempatUang } from '../lib/tempatUangAwal';
 import { belumAdaTabungan, daftarPeriksaSp, jumlahCatatanLama, selisihSpLama, statusSpLama } from '../lib/pinjamanLama';
 import { cocokkanSpLama, lihatSpLama } from '../lib/simpanSpLama';
+import { langkahTampil } from '../lib/langkahMulai';
 import TempatUang from './kas/TempatUang';
 import { sync } from '../lib/supabaseSync';
 import { ADMIN_MULTI_PAYMENT_ENABLED, FINANCIAL_BALANCE_ADMIN_ENABLED } from '../config/featureFlags';
@@ -144,7 +145,8 @@ function AsalSheet({ onDone, awal, adaSaldoAwal, mulaiAwal }) {
     closeModal();
   };
   const bulanPindah = bulanPindahBuku();
-  const pilihMulai = value => { setMulai(value); setError(''); };
+  // Bulan yang sama tetap memakai batas buku yang dulu, supaya tidak bergeser dari saldo yang sudah dicatat.
+  const pilihMulai = value => { setMulai(mulaiAwal && value.slice(0, 7) === mulaiAwal.slice(0, 7) ? mulaiAwal : value); setError(''); };
 
   return (
     <div>
@@ -173,6 +175,7 @@ function AsalSheet({ onDone, awal, adaSaldoAwal, mulaiAwal }) {
             <div style={{ fontSize: 13, color: '#334155', lineHeight: 1.5, marginTop: 8 }}>
               Buku lama ditutup <strong>{fmtDateLong(batasBuku(mulai))}</strong>. Uang masuk dan keluar sejak <strong>{fmtDateLong(mulai)}</strong> dicatat di sini.
               {!mulai.endsWith('-01') && <> Yang sebelumnya tidak perlu dicatat ulang. Warga yang sudah bayar iuran {fmtMonth(mulai.slice(0, 7))} di buku lama ditandai lunas setelah namanya masuk.</>}
+              {adaSaldoAwal && mulaiAwal && mulai !== mulaiAwal && <div role="alert" style={{ marginTop: 6, color: '#92400e', fontWeight: 700 }}>Saldo awal sudah dicatat memakai buku sampai {fmtDateLong(batasBuku(mulaiAwal))} dan tidak ikut berubah.</div>}
             </div>
           )}
         </div>
@@ -818,9 +821,11 @@ function IsiKartuMulai({ kartuRef }) {
   })));
   const [flags, setFlags] = useState(() => readOnboardingFlags(activeCommunityId));
   const [semua, setSemua] = useState(false);
+  const [lihat, setLihat] = useState(''); // langkah yang dibuka lagi lewat Kembali
   const [flagTenant, setFlagTenant] = useState(activeCommunityId);
   if (flagTenant !== activeCommunityId) {
     setFlagTenant(activeCommunityId);
+    setLihat('');
     setFlags(readOnboardingFlags(activeCommunityId));
   }
 
@@ -948,12 +953,14 @@ function IsiKartuMulai({ kartuRef }) {
     action: 'Catat', onClick: () => { mark({}); setModal({ type: 'masuk_pilih' }); },
   });
   // Ditanya paling belakang, setelah kas dan iurannya jalan. Jawaban "Ada" menyalakan fiturnya.
+  const adaDataSp = (loans || []).length > 0 || tenantTxns.some(t => t?.dana === 'SP');
   const spJawab = flags.sp && flags.sp !== 'tidak' ? flags.sp : '';
   steps.push({
     key: 'sp', title: 'Apakah ada simpan pinjam?', done: spOn || flags.sp === 'tidak',
     desc: spOn ? `Ada${spJawab === 'lama' ? ', sudah berjalan' : ''}` : flags.sp === 'tidak' ? 'Tidak ada. Bisa dinyalakan kapan saja.' : 'Warga menabung atau meminjam dari kas',
     action: spOn ? 'Ubah' : 'Ada', onClick: () => openSheet(SpSheet, 'onboarding_sp', { asal: spJawab }),
-    tidak: spOn || flags.sp ? null : () => mark({ sp: 'tidak' }),
+    // Salah menekan Ada masih bisa dibatalkan selama belum ada catatannya.
+    tidak: spOn ? (adaDataSp ? null : () => { setSettings(prev => ({ ...prev, sp_aktif: false })); mark({ sp: 'tidak' }); }) : flags.sp ? null : () => mark({ sp: 'tidak' }),
   });
   if (spOn) steps.push({
     key: 'pinjaman', title: 'Atur aturan pinjaman', done: pinjamanDone,
@@ -1092,12 +1099,13 @@ function IsiKartuMulai({ kartuRef }) {
   const belumSelesai = steps.filter(step => !step.done);
   // Yang ditunda atau boleh dilewati tidak menahan langkah sesudahnya.
   const utama = belumSelesai.find(step => !step.lewati && !step.tunda) || belumSelesai[0];
+  const { tampil, mundur, maju } = langkahTampil(steps, utama, lihat);
   const catatKas = steps.find(step => ['catat', 'infaq'].includes(step.key) && !step.done);
   // Saldo yang ditunda tetap terlihat, walau kartunya sudah menanyakan hal lain.
-  const kasTertunda = kasDitunda && utama?.key !== 'kas' ? steps.find(step => step.key === 'kas') : null;
-  const bisaLangsung = asal === 'nol' && catatKas && catatKas !== utama;
+  const kasTertunda = kasDitunda && tampil?.key !== 'kas' ? steps.find(step => step.key === 'kas') : null;
+  const bisaLangsung = asal === 'nol' && catatKas && catatKas !== utama && tampil === utama;
 
-  if (allDone && khususArisan) {
+  if (allDone && khususArisan && !semua) {
     return (
       <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 16, padding: 16, textAlign: 'center', color: '#166534' }}>
         <div style={{ fontSize: 28 }} aria-hidden="true">🎉</div>
@@ -1105,17 +1113,19 @@ function IsiKartuMulai({ kartuRef }) {
         <div style={{ fontSize: 13, marginTop: 4 }}>Setoran, kocokan, dan yang sudah dapat ada di halaman Arisan.</div>
         <button type="button" className="btn-primary btn-block" style={{ marginTop: 12 }} onClick={() => navigate('/arisan')}>Buka Arisan</button>
         <button type="button" onClick={() => mark({ arisanLengkap: true })} style={{ ...tautanStyle, minHeight: 44 }}>Arisan ini juga punya iuran atau kas?</button>
+        <button type="button" onClick={() => setSemua(true)} style={{ ...tautanStyle, minHeight: 44 }}>Ada yang salah? Ubah langkahnya</button>
         <button type="button" className="btn-sm btn-ghost" onClick={() => mark({ hidden: true })}>Tutup</button>
       </div>
     );
   }
-  if (allDone) {
+  if (allDone && !semua) {
     return (
       <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 16, padding: 16, textAlign: 'center', color: '#166534' }}>
         <div style={{ fontSize: 28 }} aria-hidden="true">🎉</div>
         <div style={{ fontSize: 16, fontWeight: 800, marginTop: 4 }}>Komunitas siap dipakai</div>
         <div style={{ fontSize: 13, marginTop: 4 }}>Semua langkah awal sudah beres. Selamat mengelola kas{masjid ? ' masjid' : ' bersama warga'}.</div>
-        <button type="button" className="btn-sm btn-ghost" style={{ marginTop: 10 }} onClick={() => mark({ hidden: true })}>Tutup</button>
+        <button type="button" onClick={() => setSemua(true)} style={{ ...tautanStyle, minHeight: 44 }}>Ada yang salah? Ubah langkahnya</button>
+        <button type="button" className="btn-sm btn-ghost" onClick={() => mark({ hidden: true })}>Tutup</button>
       </div>
     );
   }
@@ -1129,22 +1139,28 @@ function IsiKartuMulai({ kartuRef }) {
       <div style={{ height: 6, background: '#f1f5f9', borderRadius: 4, margin: '8px 0 4px' }}>
         <div style={{ height: 6, width: `${Math.round((doneCount / steps.length) * 100)}%`, background: RED, borderRadius: 4, transition: 'width .3s' }} />
       </div>
-      {!semua && utama && (
+      {!semua && tampil && (
         <div style={{ paddingTop: 8 }}>
-          <div style={{ fontSize: 16, fontWeight: 800, color: '#0f172a' }}>{utama.title}</div>
-          <div style={{ ...hintStyle, marginTop: 2 }}>{utama.desc}</div>
-          {utama.tidak ? (
+          {(mundur || maju !== null) && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+              {mundur ? <button type="button" onClick={() => setLihat(mundur)} style={{ ...tautanStyle, width: 'auto', minHeight: 44 }}>‹ Kembali</button> : <span />}
+              {maju !== null && <button type="button" onClick={() => setLihat(maju)} style={{ ...tautanStyle, width: 'auto', minHeight: 44 }}>Lanjut ›</button>}
+            </div>
+          )}
+          <div style={{ fontSize: 16, fontWeight: 800, color: '#0f172a' }}>{tampil.done && '✓ '}{tampil.title}</div>
+          <div style={{ ...hintStyle, marginTop: 2 }}>{tampil.desc}</div>
+          {tampil.tidak ? (
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 10 }}>
-              <button type="button" className="btn-ghost" onClick={utama.tidak}>{utama.labelTidak || 'Tidak ada'}</button>
-              <button type="button" className="btn-primary" onClick={utama.onClick}>{utama.labelAda || 'Ada'}</button>
+              <button type="button" className="btn-ghost" onClick={tampil.tidak}>{tampil.labelTidak || 'Tidak ada'}</button>
+              <button type="button" className="btn-primary" onClick={tampil.onClick}>{tampil.labelAda || 'Ada'}</button>
             </div>
           ) : (
-            <button type="button" className="btn-primary btn-block" style={{ marginTop: 10 }} onClick={utama.onClick}>{utama.tombol || utama.action}</button>
+            <button type="button" className="btn-primary btn-block" style={{ marginTop: 10 }} onClick={tampil.onClick}>{tampil.tombol || tampil.action}</button>
           )}
-          {utama.kedua && <button type="button" className="btn-ghost btn-block" style={{ marginTop: 8 }} onClick={utama.kedua.onClick}>{utama.kedua.label}</button>}
+          {tampil.kedua && <button type="button" className="btn-ghost btn-block" style={{ marginTop: 8 }} onClick={tampil.kedua.onClick}>{tampil.kedua.label}</button>}
           {[
-            ...(utama.lain || []),
-            ...(utama.lewati ? [{ label: 'Lewati langkah ini', onClick: () => mark({ lewatiAjak: true }) }] : []),
+            ...(tampil.lain || []),
+            ...(tampil.lewati ? [{ label: 'Lewati langkah ini', onClick: () => mark({ lewatiAjak: true }) }] : []),
             ...(bisaLangsung ? [{ label: 'Langsung catat uang masuk', onClick: catatKas.onClick }] : []),
           ].map(item => (
             <button key={item.label} type="button" onClick={item.onClick} style={tautanStyle}>{item.label}</button>
