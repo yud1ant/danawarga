@@ -1,4 +1,4 @@
-import { PESAN_METODE, isKasTunaiAktif, metodeAwal, metodeSah } from '../lib/kasTunai';
+import { PESAN_METODE, caraCairAwal, metodeAwal, metodeSah } from '../lib/kasTunai';
 import PilihCaraCair from '../components/kas/PilihCaraCair';
 import { useState, useMemo, useEffect } from 'react';
 import { useOutletContext, useLocation, useNavigate } from 'react-router-dom';
@@ -1762,9 +1762,7 @@ export default function TransaksiPage() {
                   </div>
                 ) : w.status === 'DISETUJUI' && isBendahara ? (
                   <div style={{ flex: 1 }}>
-                    {isKasTunaiAktif(settings) && (
-                      <PilihCaraCair value={caraWd[w.id]} onChange={metode => setCaraWd(p => ({ ...p, [w.id]: metode }))} diminta={w.metode} />
-                    )}
+                    <PilihCaraCair value={caraWd[w.id] || caraCairAwal(settings, w.metode)} onChange={metode => setCaraWd(p => ({ ...p, [w.id]: metode }))} diminta={w.metode} />
                     <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 12, padding: 12, marginBottom: 8 }}>
                       <div style={{ fontSize: 11, fontWeight: 800, color: '#92400e', marginBottom: 8, textTransform: 'uppercase' }}>📸 Upload Bukti Pencairan:</div>
                       <input 
@@ -1792,10 +1790,11 @@ export default function TransaksiPage() {
                       style={{ width: '100%', borderRadius: 10, fontWeight: 800, padding: '12px', opacity: buktiWdUpload[w.id] ? 1 : 0.5 }} 
                       disabled={!buktiWdUpload[w.id]}
                       onClick={() => {
-                        if (isKasTunaiAktif(settings) && !metodeSah(caraWd[w.id])) return alert(PESAN_METODE);
+                        const cara = caraWd[w.id] || caraCairAwal(settings, w.metode);
+                        if (!metodeSah(cara)) return alert(PESAN_METODE);
                         requestTransactionConfirm('Apakah Anda sudah yakin pencairan penarikan ini benar dan siap disimpan?', async () => {
                           // Penarikan dengan talangan diproses di server (async).
-                          const result = await cairkanWithdrawal(w.id, buktiWdUpload[w.id], caraWd[w.id]);
+                          const result = await cairkanWithdrawal(w.id, buktiWdUpload[w.id], cara);
                           if (result?.success === false) return;
                           setBuktiWdUpload(p => { const n = { ...p }; delete n[w.id]; return n; });
                         });

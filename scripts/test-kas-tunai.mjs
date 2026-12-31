@@ -54,6 +54,11 @@ try {
   const nyala = { kas_tunai_aktif: true };
   const cair = (x = {}) => k.simpanCaraCair('loans', { settings: nyala, tenant: 'T', id: 'L1', metode: 'transfer', jumlah: 750000, ...x });
   await cair({ settings: {}, metode: '' }); eq(jejak, [], 'fitur mati: tidak menyentuh pinjaman');
+  for (const [metode, semula] of [['cash', 'cash'], ['cash', undefined], ['transfer', 'transfer']]) await cair({ settings: {}, metode, semula });
+  eq(jejak, [], 'fitur mati, caranya sama dengan permintaan: tidak ada yang ditulis');
+  await cair({ settings: {}, metode: 'transfer', semula: 'cash' });
+  eq(jejak[0], ['loans', { metode: 'transfer' }], 'fitur mati, caranya diganti: tersimpan'); jejak = [];
+  eq([k.caraCairAwal({}, 'transfer'), k.caraCairAwal({}, 'cash'), k.caraCairAwal({}, undefined), k.caraCairAwal({}, 'cash', true), k.caraCairAwal(nyala, 'transfer')], ['transfer', 'cash', 'cash', 'transfer', ''], 'pilihan awal pencairan');
   for (const metode of ['', undefined, 'qris']) await assert.rejects(cair({ metode }), /Pilih dulu/);
   await assert.rejects(cair({ metode: 'cash' }), /Uang tunai tercatat hanya/);
   eq(jejak, [], 'belum dipilih atau uangnya kurang: tidak ada yang ditulis');
@@ -63,10 +68,10 @@ try {
   passed += 6;
   const toko = readFileSync('src/store/appStore.js', 'utf8');
   for (const [tabel, rpc] of [['loans', 'await disburseLoan('], ['withdrawals', 'await cairkan({']]) {
-    const simpan = toko.indexOf(`(isKasTunaiAktif(get().settings)) await simpanCaraCair('${tabel}'`);
+    const simpan = toko.indexOf(`await simpanCaraCair('${tabel}'`);
     assert.ok(simpan > 0 && simpan < toko.indexOf(rpc), `${tabel}: cara bayar harus disimpan sebelum dicairkan`); passed++;
   }
-  for (const f of ['components/Modal', 'pages/TransaksiPage']) { assert.match(readFileSync(`src/${f}.jsx`, 'utf8'), /<PilihCaraCair /); passed++; }
+  for (const f of ['components/Modal', 'pages/TransaksiPage']) { assert.match(readFileSync(`src/${f}.jsx`, 'utf8'), /<PilihCaraCair /); assert.doesNotMatch(readFileSync(`src/${f}.jsx`, 'utf8'), /(tanyaCara|isKasTunaiAktif\(settings\)) && \(\s*<PilihCaraCair/, 'pilihan pencairan selalu tampil'); passed++; }
 
   // Semua form pengurus memakai aturan yang sama.
   for (const f of ['components/IuranForm', 'components/SimpananForm', 'components/PengeluaranForm', 'components/AdminPengeluaranPage', 'components/AdminMultiPaymentPage', 'components/masjid/InfaqForm', 'components/PinjamanDetail', 'components/Modal', 'pages/KurbanPage', 'pages/LelangPage', 'pages/TransaksiPage']) {

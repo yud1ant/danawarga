@@ -137,9 +137,12 @@ try {
     async () => { calls++; await new Promise(resolve=>{release=resolve;}); if(fail) throw new Error('test offline'); return rpcResult; },
     ()=>'2026-10-09', ()=>({id:'admin'}), ()=>'report-id',
     settings => settings?.kas_tunai_aktif === true, async (...isi) => { cara.push(isi); if (caraGagal) throw new Error('uang tunai kurang'); });
+  // Cara penyerahan diperiksa dulu, jadi pencairannya terkirim satu putaran kemudian.
+  const terkirim = () => new Promise(resolve => setTimeout(resolve));
   const first = action('new','proof');
   assert.equal(state.loanDisbursements.new,true);
   assert.equal((await action('new','proof')).success,false,'Second in-flight click is blocked');
+  await terkirim();
   assert.equal(calls,1);
   assert.equal(state.txns.length,0,'No optimistic ledger entry before server commit');
   release(); assert.equal((await first).success,true);
@@ -149,20 +152,20 @@ try {
   assert.equal(state.reports.length,1);
   const before = JSON.stringify({loans:state.loans,txns:state.txns,funds:state.funds,reports:state.reports});
   fail = true;
-  const failed = action('new','proof'); release();
+  const failed = action('new','proof'); await terkirim(); release();
   assert.equal((await failed).msg,'test offline');
   assert.equal(state.loanDisbursements.new,undefined);
   assert.equal(JSON.stringify({loans:state.loans,txns:state.txns,funds:state.funds,reports:state.reports}),before,'RPC failure preserves local financial data');
   fail = false; rpcResult = {...rpcResult,duplicate:true};
-  const retry = action('new','proof'); release(); assert.equal((await retry).duplicate,true);
+  const retry = action('new','proof'); await terkirim(); release(); assert.equal((await retry).duplicate,true);
   assert.equal(state.reports.length,1,'No repeated disbursement notification');
-  const switched = action('new','proof'); state.activeCommunityId='OTHER'; release();
+  const switched = action('new','proof'); await terkirim(); state.activeCommunityId='OTHER'; release();
   assert.equal((await switched).success,false);
   assert.equal(state.reports.length,1,'Community switch cannot send notification in another tenant');
   // Kas & Bank nyala: cara penyerahan disimpan dulu; bila ditolak, pinjaman tidak dicairkan.
-  assert.equal(cara.length,0,'Fitur mati: tidak menanyakan cara penyerahan');
+  assert.ok(cara.length > 0 && cara.every(c => c[1].metode === '' && !c[1].settings?.kas_tunai_aktif),'Tanpa pilihan cara: tidak ada yang ditulis (lihat test-kas-tunai)');
   state.activeCommunityId = tenant; state.settings = { kas_tunai_aktif: true }; state.loans = [{ id: 'new', tenant_id: tenant, jumlah: 500000, admin_fee: 10000, admin_fee_dipotong: true }];
-  const sebelum = calls; caraGagal = true;
+  const sebelum = calls; caraGagal = true; cara.length = 0;
   assert.equal((await action('new','proof','cash')).msg,'uang tunai kurang');
   assert.equal(calls,sebelum,'Pencairan tidak dikirim bila cara penyerahan ditolak');
   assert.deepEqual([cara[0][0],cara[0][1].metode,cara[0][1].jumlah],['loans','cash',490000]);

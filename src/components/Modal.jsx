@@ -1,4 +1,4 @@
-import { PESAN_METODE, isKasTunaiAktif, lihatKas, metodeAwal, metodeSah } from '../lib/kasTunai';
+import { PESAN_METODE, caraCairAwal, isKasTunaiAktif, lihatKas, metodeAwal, metodeSah } from '../lib/kasTunai';
 import { simpanTempatUang } from '../lib/tempatUangAwal';
 import { wajibTransferPinjaman } from '../lib/batasCashPinjaman';
 import PilihCaraCair from './kas/PilihCaraCair';
@@ -1672,8 +1672,8 @@ export default function Modal() {
           const loan = loans.find(l => l.id === modal.id);
           const bukti = buktiCair;
           const setBukti = setBuktiCair;
-          const tanyaCara = isKasTunaiAktif(settings);
-          const cara = caraCair.id === modal.id ? caraCair.metode : '';
+          const wajibTransfer = wajibTransferPinjaman(loan?.jumlah, settings);
+          const cara = caraCair.id === modal.id ? caraCair.metode : caraCairAwal(settings, loan?.metode, wajibTransfer);
           const handleFile = async (e) => {
             const file = e.target.files[0];
             if (!file) return;
@@ -1705,10 +1705,7 @@ export default function Modal() {
                 })()}
               </div>
 
-              {tanyaCara && (
-                <PilihCaraCair value={cara} onChange={metode => setCaraCair({ id: modal.id, metode })}
-                  diminta={loan?.metode} wajibTransfer={wajibTransferPinjaman(loan?.jumlah, settings)} />
-              )}
+              <PilihCaraCair value={cara} onChange={metode => setCaraCair({ id: modal.id, metode })} diminta={loan?.metode} wajibTransfer={wajibTransfer} />
 
               <div className="field">
                 <label className="lbl">Upload Bukti (Kamera/Galeri)</label>
@@ -1729,7 +1726,7 @@ export default function Modal() {
                   style={{ background: '#16a34a' }}
                   disabled={!!store.loanDisbursements[modal.id]}
                   onClick={() => {
-                    if (tanyaCara && !metodeSah(cara)) return alert(PESAN_METODE);
+                    if (!metodeSah(cara)) return alert(PESAN_METODE);
                     if (!bukti) return alert('Mohon upload bukti pencairan (foto/struk)');
                     requestTransactionConfirm('Apakah Anda sudah yakin pencairan pinjaman ini benar dan siap disimpan?', () => saveLoanDisbursement(modal.id, bukti, cara));
                   }}

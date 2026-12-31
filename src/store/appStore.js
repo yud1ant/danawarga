@@ -35,7 +35,7 @@ import { cairkanPenarikan, cairkanPenarikanTalangan, lunasiTalanganSp } from '..
 import { applyFinancialRealtimeEvent, mergeFinancialFundDefaults } from '../lib/financialRealtime';
 import { canApplyFinancialSnapshot, financialServerError, financialSyncToken, observeFinancialChange, subscribeFinancialWrites, trackFinancialWrite } from '../lib/financialSyncState';
 import { disburseLoan } from '../lib/loanDisbursementRpc';
-import { isKasTunaiAktif, simpanCaraCair } from '../lib/kasTunai';
+import { simpanCaraCair } from '../lib/kasTunai';
 import { postAdminMultiPayment } from '../lib/adminMultiPaymentRpc';
 import { getBatasCashPinjaman, wajibTransferPinjaman } from '../lib/batasCashPinjaman';
 import { cekTargetUbahSkema } from '../lib/aturanPinjaman';
@@ -1062,7 +1062,7 @@ const useAppStore = create((set, get) => ({
     const buktiUrl = typeof bukti === 'string' ? bukti : (bukti?.url || '');
     try {
       const potong = loan.admin_fee_dipotong === true && !loan.admin_fee_lunas ? Number(loan.admin_fee) || 0 : 0;
-      if (isKasTunaiAktif(get().settings)) await simpanCaraCair('loans', { settings: get().settings, tenant: tenantId, id: loanId, metode, jumlah: Number(loan.jumlah) - potong });
+      await simpanCaraCair('loans', { settings: get().settings, tenant: tenantId, id: loanId, metode, semula: loan.metode, jumlah: Number(loan.jumlah) - potong });
       const result = await disburseLoan({ tenantId, loanId, date: todayStr(), proof: buktiUrl, actor: getCurrentInputActor() || {} });
       if (get().activeCommunityId !== tenantId) {
         return { success: false, msg: 'Pencairan tersimpan, tetapi komunitas aktif berubah. Muat ulang komunitas asal.' };
@@ -1078,7 +1078,7 @@ const useAppStore = create((set, get) => ({
       }, ...p]);
       return { success: true, duplicate: result.duplicate };
     } catch (error) {
-      if (isKasTunaiAktif(get().settings) && get().activeCommunityId === tenantId) Promise.resolve(get().refreshLoanDataFromCloud(tenantId)).catch(() => {});
+      if (get().activeCommunityId === tenantId) Promise.resolve(get().refreshLoanDataFromCloud(tenantId)).catch(() => {});
       return { success: false, msg: error.message || 'Pencairan gagal. Muat ulang data dan periksa sebelum mencoba lagi.' };
     } finally {
       set(state => {
@@ -1376,8 +1376,8 @@ const useAppStore = create((set, get) => ({
     set(state => ({ withdrawalDisbursements: { ...state.withdrawalDisbursements, [wdId]: true } }));
     const proof = typeof buktiAdmin === 'string' ? buktiAdmin : JSON.stringify(buktiAdmin || '');
     try {
-      const jumlah = Number(get().withdrawals.find(w => w.id === wdId)?.jumlah) || 0;
-      if (isKasTunaiAktif(get().settings)) await simpanCaraCair('withdrawals', { settings: get().settings, tenant: tenantId, id: wdId, metode, jumlah });
+      const wd = get().withdrawals.find(w => w.id === wdId);
+      await simpanCaraCair('withdrawals', { settings: get().settings, tenant: tenantId, id: wdId, metode, semula: wd?.metode, jumlah: Number(wd?.jumlah) || 0 });
       const result = await cairkan({
         tenantId, withdrawalId: wdId, date: todayStr(), proof, actor: getCurrentInputActor() || {},
       });

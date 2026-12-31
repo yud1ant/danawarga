@@ -76,6 +76,16 @@ function Section({ title, subtotal, children, defaultOpen = true }) {
   );
 }
 
+// Tampil di form dan sekali lagi sebelum disimpan, supaya tidak terlewat.
+const PilihBayar = ({ value, onChange, disabled = false }) => (
+  <div className="amp-bayar" role="group" aria-label="Dibayar lewat">
+    <span>Dibayar lewat</span>
+    {[['cash', 'Tunai'], ['transfer', 'Transfer']].map(([id, nama]) => (
+      <button key={id} type="button" className={value === id ? 'amp-chip on' : 'amp-chip'} aria-pressed={value === id} disabled={disabled} onClick={() => onChange(id)}>{nama}</button>
+    ))}
+  </div>
+);
+
 export default function AdminMultiPaymentPage({
   tenantId, user, settings, wargaList = [], familyGroups = [], txns = [], loans = [], payments = [],
   transferReports = [], dawisCollections = [], arisans = [], onRefresh, onClose,
@@ -322,11 +332,8 @@ export default function AdminMultiPaymentPage({
           <div className="amp-scroll">
             <div className="amp-meta">
               <input type="date" value={form.date} max={todayStr()} onChange={e => setField('date', e.target.value)} aria-label="Tanggal setoran" />
-              <div className="amp-chips">
-                <button type="button" className={form.method === 'cash' ? 'amp-chip on' : 'amp-chip'} onClick={() => setField('method', 'cash')}>Tunai</button>
-                <button type="button" className={form.method === 'transfer' ? 'amp-chip on' : 'amp-chip'} onClick={() => setField('method', 'transfer')}>Transfer</button>
-              </div>
             </div>
+            <PilihBayar value={form.method} onChange={method => setField('method', method)} />
 
             {!nonWargaLabel && <Section title="Iuran" subtotal={subtotal(['iuran'])}>
               {iuranItems.length === 0
@@ -427,8 +434,9 @@ export default function AdminMultiPaymentPage({
           </header>
           <div className="amp-scroll">
             <div className="amp-summary-meta">
-              <span>{fmtDate(form.date)}</span><span>{form.method === 'transfer' ? 'Transfer' : 'Tunai'}</span>{form.proof && <span>Ada bukti</span>}
+              <span>{fmtDate(form.date)}</span>{form.proof && <span>Ada bukti</span>}
             </div>
+            <PilihBayar value={form.method} onChange={method => setField('method', method)} disabled={busy} />
             {items.map((item, index) => (
               <div className="amp-summary-row" key={index}>
                 <span><small>{JENIS_LABEL[item.jenis]}</small>{item.label}{item.jenis === 'iuran' && <small>{item.meta.bulan.length} bulan: {item.meta.bulan.map(fmtMonth).join(', ')}</small>}</span>

@@ -8,6 +8,8 @@ export const isKasTunaiAktif = settings => settings?.kas_tunai_aktif === true;
 
 // Selama fitur ini nyala, tunai/transfer harus dipilih sendiri supaya sumber uangnya jelas.
 export const metodeAwal = settings => (isKasTunaiAktif(settings) ? '' : 'cash');
+// Pencairan pinjaman dan penarikan: selalu ditampilkan. Fitur mati mengikuti permintaan pemohon, fitur nyala dipilih sendiri.
+export const caraCairAwal = (settings, diminta, wajibTransfer = false) => metodeAwal(settings) && (wajibTransfer || diminta === 'transfer' ? 'transfer' : 'cash');
 export const metodeSah = metode => ['cash', 'transfer', 'qris'].includes(metode);
 export const PESAN_METODE = 'Pilih dulu: Tunai (Cash) atau Transfer.';
 
@@ -64,8 +66,9 @@ export const cekKasCukup = async (settings, tenant, metode, jumlah) => {
 
 // Dipanggil tepat sebelum pinjaman/penarikan dicairkan. Cara uang benar-benar diserahkan menggantikan permintaan
 // pemohon, karena server membaca tempat uangnya dari sini. Melempar error = pencairan tidak boleh dilanjutkan.
-export const simpanCaraCair = async (tabel, { settings, tenant, id, metode, jumlah }) => {
-  if (!isKasTunaiAktif(settings)) return;
+// semula: cara yang sudah tersimpan. Fitur mati dan caranya sama berarti tidak ada yang perlu ditulis.
+export const simpanCaraCair = async (tabel, { settings, tenant, id, metode, semula, jumlah }) => {
+  if (!isKasTunaiAktif(settings) && (!metode || metode === (semula || 'cash'))) return;
   if (!['cash', 'transfer'].includes(metode)) throw new Error(PESAN_METODE);
   const kurang = await cekKasCukup(settings, tenant, metode, jumlah);
   if (kurang) throw new Error(kurang);
