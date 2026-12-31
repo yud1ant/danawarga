@@ -34,6 +34,7 @@ export default function BuktiPage() {
 
   const ulang = async () => { setHasil({ status: 'muat' }); setHasil(await muat()); };
   const { status, data } = hasil;
+  const keluar = data?.arah === 'keluar'; // pencairan arisan
 
   return (
     <main className="bukti">
@@ -54,12 +55,12 @@ export default function BuktiPage() {
             <>
               <div className="bukti-status bukti-kosong">
                 <Ikon d="M6 6l12 12M18 6L6 18" />
-                <div><h1>Bukti tidak ditemukan</h1><p>Tidak ada setoran tercatat dengan link ini</p></div>
+                <div><h1>Bukti tidak ditemukan</h1><p>Tidak ada transaksi tercatat dengan link ini</p></div>
               </div>
               <div className="bukti-sebab">
                 <p>Kemungkinan penyebabnya:</p>
                 <ul>
-                  <li>Setoran sudah dibatalkan pengurus</li>
+                  <li>Transaksinya sudah dibatalkan pengurus</li>
                   <li>Link terpotong saat disalin</li>
                   <li>Komunitas menonaktifkan link bukti</li>
                   <li>Pesannya bukan dari pengurus</li>
@@ -73,12 +74,12 @@ export default function BuktiPage() {
             <>
               <div className="bukti-status bukti-asli">
                 <Ikon d="M5 13l4 4L19 7" />
-                <div><h1>Bukti asli</h1><p>Setoran ini tercatat di kas komunitas</p></div>
+                <div><h1>Bukti asli</h1><p>{keluar ? 'Pencairan arisan' : 'Setoran'} ini tercatat di kas komunitas</p></div>
               </div>
-              <div className="bukti-total"><small>Total diterima</small><strong>{fmt(data.total)}</strong></div>
+              <div className="bukti-total"><small>{keluar ? 'Total dicairkan' : 'Total diterima'}</small><strong>{fmt(data.total)}</strong></div>
               <dl className="bukti-data">
                 <div><dt>Komunitas</dt><dd>{data.komunitas}</dd></div>
-                <div><dt>Penyetor</dt><dd>{data.warga}</dd></div>
+                <div><dt>{keluar ? 'Penerima' : 'Penyetor'}</dt><dd>{data.warga}</dd></div>
                 <div><dt>Tanggal</dt><dd>{fmtDate(data.tanggal)}</dd></div>
                 <div><dt>Metode</dt><dd>{data.metode === 'transfer' ? 'Transfer' : 'Tunai'}</dd></div>
                 <div><dt>Kode</dt><dd>{data.kode}</dd></div>

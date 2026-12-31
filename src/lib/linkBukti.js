@@ -9,10 +9,12 @@ const BATAS_MS = 10000;
 
 export const urlBukti = (kode) => (kode ? `${ALAMAT}/bukti/${kode}` : '');
 
-// Setoran gabungan admin (AMP) atau transfer warga yang disetujui (TR). null = tidak punya bukti publik.
+// Setoran gabungan admin (AMP), transfer warga yang disetujui (TR), atau pencairan arisan (ARISAN, SQL 70). null = tidak punya bukti publik.
 export const sumberBukti = (txn) => {
-  if (!txn || txn.jenis !== 'MASUK') return null;
+  if (!txn) return null;
   const meta = txn.metadata && typeof txn.metadata === 'object' ? txn.metadata : {};
+  if (txn.jenis === 'KELUAR' && txn.jenis_txn === 'PENGELUARAN' && txn.warga_id && meta.arisan?.payout_to === txn.warga_id) return { sumber: 'ARISAN', ref: txn.id };
+  if (txn.jenis !== 'MASUK') return null;
   if (meta.source_admin_batch) return { sumber: 'AMP', ref: meta.source_admin_batch };
   const tr = txn.source_report_id || meta.source_report_id || String(txn.keterangan || '').match(/\[TR:([^\]]+)\]/i)?.[1];
   return tr ? { sumber: 'TR', ref: tr } : null;
@@ -60,8 +62,8 @@ export const labelItemBukti = (item = {}) => {
   return `${item.jenis}${item.nama ? `: ${item.nama}` : ''}${bulan ? ` (${bulan})` : ''}`;
 };
 
-export const teksBukti = ({ nama, tanggal, metode, baris = [], total, kode, url }) => [
-  `Bukti setoran - ${nama || ''}`,
+export const teksBukti = ({ nama, tanggal, metode, baris = [], total, kode, url, arah }) => [
+  `Bukti ${arah === 'keluar' ? 'pencairan arisan' : 'setoran'} - ${nama || ''}`,
   `${fmtDate(tanggal)} · ${metode === 'transfer' ? 'Transfer' : 'Tunai'}`,
   '',
   ...baris.map(b => `- ${b.label}: ${fmt(b.jumlah)}`),
@@ -71,8 +73,8 @@ export const teksBukti = ({ nama, tanggal, metode, baris = [], total, kode, url 
   ...(url ? ['', 'Cek keaslian bukti:', url] : []),
 ].join('\n');
 
-// Pencairan arisan: teks saja, link publik hanya untuk uang masuk.
-export const teksCair = ({ nama, arisan, jumlah, tanggal, metode, sisa, komunitas }) => [
+// Tepat setelah pencairan arisan. Tanpa url (SQL 70 belum ada, link dimatikan, atau tidak ada sinyal) tetap berupa teks.
+export const teksCair = ({ nama, arisan, jumlah, tanggal, metode, sisa, komunitas, url }) => [
   `Bukti pencairan arisan - ${nama}`,
   `${fmtDate(tanggal)} · ${metode === 'transfer' ? 'Transfer' : 'Tunai'}`,
   '',
@@ -80,6 +82,7 @@ export const teksCair = ({ nama, arisan, jumlah, tanggal, metode, sisa, komunita
   `Diterima: ${fmt(jumlah)}`,
   ...(sisa > 0 ? [`Sisa jatah: ${fmt(sisa)}`] : []),
   ...(komunitas ? ['', komunitas] : []),
+  ...(url ? ['', 'Cek keaslian bukti:', url] : []),
 ].join('\n');
 
 // Tanpa nomor: WhatsApp membuka daftar kontak, pengirim memilih sendiri.
@@ -94,6 +97,7 @@ const PESAN = {
 // Teks bukti lengkap dari data server. { teks, nomor } atau { pesan }.
 export const siapkanBukti = async ({ sumber, ref, tenantId, wargaId, wargaList, coba = 1 }) => {
   const link = await buatLinkBukti({ tenantId, sumber, ref, coba });
+  if (!link.url && sumber === 'ARISAN' && link.alasan === 'tidak_sah') return { pesan: 'Link bukti pencairan arisan belum aktif di server.' };
   if (!link.url) return { pesan: PESAN[link.alasan] || 'Link bukti belum bisa dibuat. Periksa koneksi, lalu coba lagi.' };
   const penyetor = link.wargaId || wargaId;
   const warga = (wargaList || []).find(w => w.id === penyetor);
@@ -103,7 +107,7 @@ export const siapkanBukti = async ({ sumber, ref, tenantId, wargaId, wargaList, 
     return {
       nomor: nomorWa(warga),
       teks: teksBukti({
-        nama: warga?.nama || data.warga, tanggal: data.tanggal, metode: data.metode, total: data.total, kode: data.kode, url: link.url,
+        nama: warga?.nama || data.warga, tanggal: data.tanggal, metode: data.metode, total: data.total, kode: data.kode, url: link.url, arah: data.arah,
         baris: (data.item || []).map(item => ({ label: labelItemBukti(item), jumlah: item.jumlah })),
       }),
     };

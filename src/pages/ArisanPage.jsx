@@ -149,7 +149,7 @@ export default function ArisanPage() {
     }
     setCairkanKey(null);
     const cair = {
-      nama: d.nama, arisan: dibuka.nama || '', jumlah: d.jumlah, tanggal: d.tanggal, metode: d.metode, adaFoto: !!d.bukti,
+      tenantId: s.activeCommunityId, txnId: txn.id, nama: d.nama, arisan: dibuka.nama || '', jumlah: d.jumlah, tanggal: d.tanggal, metode: d.metode, adaFoto: !!d.bukti,
       sisa: Math.max(0, d.payout_remaining_before - d.jumlah), pencatat: user?.nama || '', komunitas: s.settings?.nama_komunitas || s.settings?.nama_rt || '',
     };
     return s.setModal({

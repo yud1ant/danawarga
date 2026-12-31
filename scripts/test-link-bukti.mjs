@@ -15,6 +15,14 @@ try {
   assert.deepEqual(m.sumberBukti({ jenis: 'MASUK', source_report_id: 'mx2' }), { sumber: 'TR', ref: 'mx2' });
   for (const t of [null, { jenis: 'MASUK', keterangan: 'Iuran manual' }, { jenis: 'KELUAR', keterangan: 'x [TR:mx1]' }]) assert.equal(m.sumberBukti(t), null);
 
+  const cairArisan = { id: 'c1', jenis: 'KELUAR', jenis_txn: 'PENGELUARAN', warga_id: 'w1', metadata: { arisan: { payout_to: 'w1' } } };
+  assert.deepEqual(m.sumberBukti(cairArisan), { sumber: 'ARISAN', ref: 'c1' });
+  for (const t of [{ ...cairArisan, warga_id: 'w2' }, { ...cairArisan, warga_id: null, metadata: { arisan: {} } }, { ...cairArisan, metadata: {} }]) assert.equal(m.sumberBukti(t), null);
+  const teksCair = { nama: 'Jenzen', arisan: 'Melati', jumlah: 200000, tanggal: '2026-12-31', metode: 'cash', sisa: 0 };
+  assert.ok(m.teksCair({ ...teksCair, url: 'https://danawarga.id/bukti/aa' }).endsWith('Cek keaslian bukti:\nhttps://danawarga.id/bukti/aa'));
+  assert.doesNotMatch(m.teksCair({ ...teksCair, url: '' }), /keaslian/);
+  assert.match(m.teksBukti({ nama: 'Jenzen', tanggal: '2026-12-31', metode: 'cash', total: 1, arah: 'keluar' }), /^Bukti pencairan arisan - Jenzen/);
+
   const isi = { nama: 'Sukarti, Se.', tanggal: '2026-12-24', metode: 'cash', total: 510000, kode: 'AMP-3456b6e0', baris: [{ label: 'Angsuran: Usaha', jumlah: 500000 }, { label: 'Biaya Admin Pelunasan', jumlah: 10000 }] };
   const dengan = m.teksBukti({ ...isi, url: 'https://danawarga.id/bukti/aa' });
   assert.ok(dengan.endsWith('\n\nCek keaslian bukti:\nhttps://danawarga.id/bukti/aa'));

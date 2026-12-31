@@ -60,7 +60,7 @@ export default function BagikanBukti({ sumber, refId, wargaId }) {
   return (
     <div>
       <button type="button" className="btn-success btn-block" style={{ margin: 0, minHeight: 46 }} disabled={memuat} onClick={buat}>
-        {memuat ? 'Menyiapkan…' : 'Bagikan bukti setoran'}
+        {memuat ? 'Menyiapkan…' : sumber === 'ARISAN' ? 'Bagikan bukti pencairan' : 'Bagikan bukti setoran'}
       </button>
       {bukti?.pesan && <div role="status" style={{ marginTop: 6, fontSize: 13, lineHeight: 1.5, color: '#b45309' }}>{bukti.pesan}</div>}
     </div>

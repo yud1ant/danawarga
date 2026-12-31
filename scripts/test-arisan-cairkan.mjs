@@ -39,7 +39,7 @@ try {
   assert.doesNotMatch(teksCair({ ...cair, sisa: 0 }), /Sisa jatah/);
   const hasil = renderToStaticMarkup(createElement(BuktiCairArisan, { cair, nomor: '628123456789', onClose() {} }));
   assert.match(hasil, /Transfer · ada bukti/);
-  assert.match(hasil, /wa\.me\/628123456789/);
+  assert.match(hasil, /Menyiapkan link bukti/);
   console.log('OK test-arisan-cairkan');
 } finally {
   await vite.close();
