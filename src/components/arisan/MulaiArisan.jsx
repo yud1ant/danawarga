@@ -147,7 +147,7 @@ export function PesertaSheet({ arisanId, onDone }) {
         <div key={b.k} style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 14, padding: 12, marginTop: 10 }}>
           <p style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', lineHeight: 1.45 }}>{b.n}: orangnya sama dengan yang sudah ada?</p>
           <div style={{ display: 'grid', gap: 8, marginTop: 8 }}>
-            {[...b.kandidat.map(w => [w.id, `Ya, ini ${w.nama}`]), ['baru', 'Bukan, orang baru']].map(([v, label]) => (
+            {[...b.kandidat.map(w => [w.id, `Ya, ini ${w.nama}`]), ['baru', 'Bukan, belum terdaftar']].map(([v, label]) => (
               <button key={v} type="button" aria-pressed={b.jawab === v} className={`btn-sm ${b.jawab === v ? 'btn-primary' : 'btn-ghost'}`} style={{ minHeight: 44, whiteSpace: 'normal' }}
                 onClick={() => setJawab(p => ({ ...p, [b.k]: v }))}>{label}</button>
             ))}
