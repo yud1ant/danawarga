@@ -71,6 +71,17 @@ export const teksBukti = ({ nama, tanggal, metode, baris = [], total, kode, url 
   ...(url ? ['', 'Cek keaslian bukti:', url] : []),
 ].join('\n');
 
+// Pencairan arisan: teks saja, link publik hanya untuk uang masuk.
+export const teksCair = ({ nama, arisan, jumlah, tanggal, metode, sisa, komunitas }) => [
+  `Bukti pencairan arisan - ${nama}`,
+  `${fmtDate(tanggal)} · ${metode === 'transfer' ? 'Transfer' : 'Tunai'}`,
+  '',
+  `Arisan: ${arisan}`,
+  `Diterima: ${fmt(jumlah)}`,
+  ...(sisa > 0 ? [`Sisa jatah: ${fmt(sisa)}`] : []),
+  ...(komunitas ? ['', komunitas] : []),
+].join('\n');
+
 // Tanpa nomor: WhatsApp membuka daftar kontak, pengirim memilih sendiri.
 export const linkKirimWa = (nomor, teks) => `https://wa.me/${nomor || ''}?text=${encodeURIComponent(teks)}`;
 

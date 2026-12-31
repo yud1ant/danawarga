@@ -3,6 +3,7 @@ import RupiahInput from '../RupiahInput';
 import { fmt, todayStr } from '../../utils';
 import { belumCair, namaBulan } from '../../lib/arisanView';
 import { Lembar } from './ArisanParts';
+import TransactionProofUpload from '../TransactionProofUpload';
 
 // Mencairkan jatah pemenang. Nominal dibatasi saldo arisan dan sisa jatah pemenang.
 export default function ArisanCairkan({ arisan, baris, saldo, keyAwal = '', onSubmit, onClose }) {
@@ -14,15 +15,17 @@ export default function ArisanCairkan({ arisan, baris, saldo, keyAwal = '', onSu
   const [tanggal, setTanggal] = useState(todayStr());
   const [ket, setKet] = useState('');
   const [metode, setMetode] = useState('');
+  const [bukti, setBukti] = useState('');
+  const [mengunggah, setMengunggah] = useState(false);
   const row = bisa.find(r => r.key === key) || awal;
   const nilai = Number(jumlah || 0);
   const salah = !row ? '' : nilai > saldo ? `Saldo arisan hanya ${fmt(saldo)}.` : nilai > row.sisa ? `Sisa jatah pemenang hanya ${fmt(row.sisa)}.` : '';
-  const siap = Boolean(row && nilai > 0 && !salah && tanggal && metode);
+  const siap = Boolean(row && nilai > 0 && !salah && tanggal && metode && !mengunggah);
 
   const kirim = () => {
     if (!siap) return;
     onSubmit({
-      warga_id: row.winner_id, nama: row.nama, history_id: row.history_id, jumlah: nilai, tanggal, ket: ket.trim(), metode,
+      warga_id: row.winner_id, nama: row.nama, history_id: row.history_id, jumlah: nilai, tanggal, ket: ket.trim(), metode, bukti,
       payout_due: row.due, payout_paid_before: row.paid, payout_remaining_before: row.sisa,
     });
   };
@@ -61,6 +64,7 @@ export default function ArisanCairkan({ arisan, baris, saldo, keyAwal = '', onSu
         <label className="lbl" htmlFor="ar-ket">Keterangan (boleh kosong)</label>
         <input id="ar-ket" value={ket} onChange={e => setKet(e.target.value)} placeholder={`Pencairan arisan ${row?.nama || ''}`} />
       </div>
+      <TransactionProofUpload value={bukti} onChange={setBukti} onUploadingChange={setMengunggah} folder="danawarga/arisan" />
       <div className="dw-actions">
         <button type="button" className="dw-btn ghost" onClick={onClose}>Batal</button>
         <button type="submit" className="dw-btn main" disabled={!siap}>Cairkan {nilai > 0 ? fmt(nilai) : ''}</button>

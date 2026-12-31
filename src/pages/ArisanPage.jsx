@@ -8,6 +8,8 @@ import { findUserWarga, fmt, getArisanRoundNo, todayStr } from '../utils';
 import { barisPencairan, fundIdArisan, bulanMulaiArisan, jumlahOrang } from '../lib/arisanView';
 import ArisanAdmin, { DaftarArisanAdmin } from '../components/arisan/ArisanAdmin';
 import ArisanCairkan from '../components/arisan/ArisanCairkan';
+import BuktiCairArisan from '../components/arisan/BuktiCairArisan';
+import { nomorWa } from '../lib/daftarWarga';
 import ArisanKocokan from '../components/arisan/ArisanKocokan';
 import ArisanLive from '../components/arisan/ArisanLive';
 import { FormGrup, PilihBulan } from '../components/arisan/ArisanParts';
@@ -108,7 +110,7 @@ export default function ArisanPage() {
     const kurang = await cekKasCukup(s.settings, s.activeCommunityId, d.metode, d.jumlah);
     if (kurang) return alert(kurang);
     const roundNo = getArisanRoundNo(dibuka);
-    const txn = s.addTxn('PENGELUARAN', fundId, d.jumlah, d.ket || `Pencairan Arisan ${dibuka.nama} - Pemenang: ${d.nama}`, d.tanggal, d.warga_id, 'reguler', null, '', {
+    const txn = s.addTxn('PENGELUARAN', fundId, d.jumlah, d.ket || `Pencairan Arisan ${dibuka.nama} - Pemenang: ${d.nama}`, d.tanggal, d.warga_id, 'reguler', null, d.bukti || '', {
       ...(d.metode ? { metode: d.metode } : {}),
       arisan_id: dibuka.id,
       round_no: roundNo,
@@ -146,7 +148,14 @@ export default function ArisanPage() {
       })));
     }
     setCairkanKey(null);
-    return s.setModal({ type: 'success_msg', msg: `Dana arisan ${fmt(d.jumlah)} dicairkan ke ${d.nama}.` });
+    const cair = {
+      nama: d.nama, arisan: dibuka.nama || '', jumlah: d.jumlah, tanggal: d.tanggal, metode: d.metode, adaFoto: !!d.bukti,
+      sisa: Math.max(0, d.payout_remaining_before - d.jumlah), pencatat: user?.nama || '', komunitas: s.settings?.nama_komunitas || s.settings?.nama_rt || '',
+    };
+    return s.setModal({
+      type: 'bukti_cair_arisan',
+      content: <BuktiCairArisan cair={cair} nomor={nomorWa(wargaList.find(w => w.id === d.warga_id))} onClose={() => useAppStore.getState().closeModal()} />,
+    });
   };
 
   const simpanGrup = (isi) => {
