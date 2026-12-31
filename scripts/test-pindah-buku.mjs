@@ -1,7 +1,7 @@
 // Pindah buku lama: batas tanggal, status tiap kas, dan pencocokan uang (hanya hitungan).
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { batasBuku, mulaiSah, pilihanMulai, ringkasKas, sisaUang, tempatSah } from '../src/lib/pindahBuku.js';
+import { batasBuku, kasTanpaIuran, mulaiSah, pilihanMulai, ringkasKas, sisaUang, tempatSah } from '../src/lib/pindahBuku.js';
 
 assert.equal(batasBuku('2027-01-01'), '2026-12-31');
 assert.equal(batasBuku('2028-03-01'), '2028-02-29');
@@ -25,6 +25,16 @@ assert.equal(ringkasKas(denganLL, isiA, {}).lengkap, true, 'Dana Lain-Lain bawaa
 assert.equal(ringkasKas(denganLL, isiA, { LL: 'tunggu' }).lengkap, false);
 assert.equal(ringkasKas([denganLL[1]], new Map(), {}).lengkap, false, 'kalau satu-satunya kas, tetap harus dijawab');
 assert.equal(ringkasKas([], new Map(), {}).lengkap, false);
+
+// Tanpa iuran: kas iuran bawaan yang kosong disembunyikan, Dana Lain-Lain menjadi kas utama yang wajib dijawab.
+const saja = [{ id: 'DANA_IURAN1', nama: 'Dana Iuran RT Uji', saldo: 0 }, { id: 'KS', nama: 'Kas Sosial', saldo: 0 }, { id: 'LL', nama: 'Dana Lain-Lain', saldo: 0 }];
+assert.deepEqual(kasTanpaIuran(saja).map(f => f.id), ['LL', 'KS']);
+assert.equal(ringkasKas(kasTanpaIuran(saja), new Map([['KS', 5]]), {}).lengkap, false, 'kas utama belum dijawab');
+assert.equal(ringkasKas(kasTanpaIuran(saja), new Map([['LL', 5]]), { KS: 'nol' }).lengkap, true);
+assert.deepEqual(kasTanpaIuran(saja, [{ dana: 'DANA_IURAN1' }]), saja, 'yang punya transaksi tetap tampil');
+assert.deepEqual(kasTanpaIuran([{ ...saja[0], saldo: 9 }, saja[2]]).map(f => f.id), ['DANA_IURAN1', 'LL'], 'yang berisi tetap tampil');
+assert.equal(ringkasKas(kasTanpaIuran([{ ...saja[0], saldo: 9 }, saja[2]]), new Map([['DANA_IURAN1', 9]]), {}).lengkap, true, 'komunitas lama tidak diminta mengisi lagi');
+assert.deepEqual(kasTanpaIuran([saja[0]]), [saja[0]], 'tanpa Dana Lain-Lain tidak ada yang disembunyikan');
 
 assert.equal(sisaUang(1500000, '500000'), '1000000');
 assert.equal(sisaUang(1500000, '1500000'), '0');

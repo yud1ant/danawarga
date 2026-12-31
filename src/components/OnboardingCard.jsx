@@ -15,7 +15,7 @@ import { useNavigate } from 'react-router-dom';
 import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import { fmt, fmtDateLong, fmtMonth, localDateStr, todayStr } from '../utils';
-import { batasBuku, kasBolehKosong, mulaiSah, pilihanMulai, ringkasKas, tempatSah } from '../lib/pindahBuku';
+import { batasBuku, kasBolehKosong, kasTanpaIuran, mulaiSah, pilihanMulai, ringkasKas, tempatSah } from '../lib/pindahBuku';
 import { isKasTunaiAktif, lihatKas, ringkasKas as ringkasUang } from '../lib/kasTunai';
 import { simpanTempatUang } from '../lib/tempatUangAwal';
 import { belumAdaTabungan, daftarPeriksaSp, jumlahCatatanLama, selisihSpLama, statusSpLama } from '../lib/pinjamanLama';
@@ -102,12 +102,12 @@ const batasBulan = () => `${new Date().getFullYear() + 1}-12`;
 const bulanSah = value => /^\d{4}-(0[1-9]|1[0-2])$/.test(String(value || '')) && value <= batasBulan();
 const adaIuranDibayar = txns => (txns || []).some(t => t?.jenis_txn === 'IURAN');
 
-function BulanMulai({ value, onChange }) {
+function BulanMulai({ value, onChange, saran = '' }) {
   return (
     <div style={{ border: '1px solid #e2e8f0', borderRadius: 16, padding: 12, background: '#f8fafc' }}>
       <label htmlFor="onb-bulan-mulai" style={{ display: 'block', fontSize: 14, fontWeight: 800, color: '#0f172a' }}>Iuran ditagih mulai bulan apa?</label>
       <div style={{ display: 'flex', gap: 8, margin: '8px 0', flexWrap: 'wrap' }}>
-        {[bulanIni(), bulanDepan()].map(bulan => (
+        {[...new Set([...(saran ? [saran] : []), bulanIni(), bulanDepan()])].sort().map(bulan => (
           <button
             key={bulan} type="button" aria-pressed={value === bulan}
             className={`btn-sm ${value === bulan ? 'btn-primary' : 'btn-ghost'}`}
@@ -118,7 +118,7 @@ function BulanMulai({ value, onChange }) {
         ))}
       </div>
       <input id="onb-bulan-mulai" type="month" value={value} max={batasBulan()} onChange={e => onChange(e.target.value)} style={{ width: '100%' }} />
-      <div style={{ fontSize: 12, color: '#64748b', marginTop: 6 }}>Bulan sebelumnya tidak dihitung sebagai tunggakan.</div>
+      <div style={{ fontSize: 12, color: '#64748b', marginTop: 6 }}>{saran && `Kami sarankan ${fmtMonth(saran)}, sesuai tanggal mulai mencatat. Kalau iuran bulan itu masih ditagih di buku lama, pilih bulan berikutnya. `}Bulan sebelumnya tidak dihitung sebagai tunggakan.</div>
     </div>
   );
 }
@@ -130,24 +130,19 @@ function AsalSheet({ onDone, awal, adaSaldoAwal, mulaiAwal }) {
   })));
   const [asal, setAsal] = useState(awal || '');
   const [mulai, setMulai] = useState(mulaiAwal || '');
-  const [bulan, setBulan] = useState(settings?.iuran_mulai || bulanIni());
   const [error, setError] = useState('');
-  const tanyaBulan = asal === 'lama' && isIuranAktif(settings) && !adaIuranDibayar(txns);
+  // Bulan tagihan baru ditanyakan saat mengatur iuran. Di sini hanya disiapkan sarannya, selama iurannya belum diatur.
+  const iuranBelumDiatur = !(settings?.jenis_iuran || []).some(j => Number(j?.nominal_default) > 0) && !adaIuranDibayar(txns);
 
   const save = () => {
     if (!asal) return setError('Pilih salah satu dulu');
     if (asal === 'lama' && !mulaiSah(mulai)) return setError('Pilih tanggal mulai mencatat di sini');
-    if (tanyaBulan && !bulanSah(bulan)) return setError('Pilih bulan mulai iuran');
-    if (tanyaBulan && bulan !== settings?.iuran_mulai) setSettings(prev => ({ ...prev, iuran_mulai: bulan }));
+    const bulan = asal === 'lama' ? mulai.slice(0, 7) : '';
+    if (iuranBelumDiatur && bulanSah(bulan) && bulan !== settings?.iuran_mulai) setSettings(prev => ({ ...prev, iuran_mulai: bulan }));
     onDone(asal === 'lama' ? { asal, mulaiTanggal: mulai } : { asal });
     closeModal();
   };
-  // Bulan iuran ikut tanggal mulai, tetap bisa diganti di bawahnya.
-  const pilihMulai = value => {
-    setMulai(value);
-    if (mulaiSah(value) && bulanSah(value.slice(0, 7))) setBulan(value.slice(0, 7));
-    setError('');
-  };
+  const pilihMulai = value => { setMulai(value); setError(''); };
 
   return (
     <div>
@@ -177,7 +172,6 @@ function AsalSheet({ onDone, awal, adaSaldoAwal, mulaiAwal }) {
           )}
         </div>
       )}
-      {tanyaBulan && <BulanMulai value={bulan} onChange={v => { setBulan(v); setError(''); }} />}
       <div style={errorStyle} role="alert">{error}</div>
       <button type="button" className="btn-primary btn-block" onClick={save}>Simpan</button>
     </div>
@@ -198,6 +192,11 @@ function IuranSheet() {
   const [error, setError] = useState('');
   const [bulan, setBulan] = useState(settings?.iuran_mulai || bulanIni());
   const tanyaBulan = !adaIuranDibayar(txns);
+  const [saranBulan] = useState(() => {
+    const { asal, mulaiTanggal } = readOnboardingFlags(activeCommunityId);
+    const saran = asal === 'lama' ? String(mulaiTanggal || '').slice(0, 7) : '';
+    return bulanSah(saran) ? saran : '';
+  });
 
   const update = (index, key, value) => {
     setError('');
@@ -291,7 +290,7 @@ function IuranSheet() {
         <span style={{ color: '#64748b' }}>Total per warga per bulan</span>
         <strong>{fmt(total)}</strong>
       </div>
-      {tanyaBulan && <div style={{ marginTop: 12 }}><BulanMulai value={bulan} onChange={v => { setBulan(v); setError(''); }} /></div>}
+      {tanyaBulan && <div style={{ marginTop: 12 }}><BulanMulai value={bulan} saran={saranBulan} onChange={v => { setBulan(v); setError(''); }} /></div>}
       <div style={errorStyle}>{error}</div>
       <button type="button" className="btn-primary btn-block" onClick={save}>Simpan</button>
       <button
@@ -346,7 +345,11 @@ function TambahDompet({ tanggal = '' }) {
   );
 }
 
-const daftarKas = ({ settings, funds, txns }) => (isMasjid(settings) ? danaMasjid({ funds, txns, settings }) : kasFunds(funds, settings));
+const daftarKas = ({ settings, funds, txns }) => {
+  if (isMasjid(settings)) return danaMasjid({ funds, txns, settings });
+  const kas = kasFunds(funds, settings);
+  return isIuranAktif(settings) ? kas : kasTanpaIuran(kas, txns);
+};
 const saldoAwalPerKas = (txns, tenantId) => new Map(
   (txns || [])
     .filter(t => t?.jenis_txn === OPENING && (!t.tenant_id || t.tenant_id === tenantId))
@@ -442,6 +445,7 @@ function KasSheet({ onDone, lama }) {
       ) : (
         <p style={{ ...hintStyle, margin: '0 0 8px' }}>{lama ? 'Isi saldo akhir di buku untuk tiap kas.' : 'Isi uang yang sudah ada di tiap kas.'}</p>
       )}
+      {list.filter(f => f.id !== 'SP').length > 1 && <p style={{ ...hintStyle, margin: '0 0 8px' }}>Kalau di buku cuma ada satu saldo, isi di satu kas saja.</p>}
       <div>
         {list.map(fund => {
           const opening = openingByFund.get(fund.id);
@@ -455,6 +459,7 @@ function KasSheet({ onDone, lama }) {
           return (
             <div key={fund.id} style={{ padding: '12px 0', borderTop: '1px solid #f1f5f9' }}>
               <div style={{ fontSize: 14, fontWeight: 700, color: '#0f172a' }}>{fund.nama || fund.id}</div>
+              {fund.utama && <div style={{ ...hintStyle, fontSize: 12 }}>Kas utama. Uang masuk biasa tercatat di sini.</div>}
               <div style={{ fontSize: 12, lineHeight: 1.45, color: beres ? '#15803d' : sp || jawaban === 'tunggu' ? '#92400e' : '#64748b', fontWeight: beres ? 700 : 400 }}>{teks}</div>
               {opening === undefined && !sp && !belumTutup && (
                 <div role="group" aria-label={`Saldo ${fund.nama || fund.id}`} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
@@ -911,9 +916,9 @@ function IsiKartuMulai({ kartuRef }) {
       onClick: () => openSheet(AsalSheet, 'onboarding_asal', { awal: asal, adaSaldoAwal: openingCount > 0, mulaiAwal: flags.mulaiTanggal }),
     },
     {
-      key: 'iuran', title: iuranDone && iuranOn ? 'Atur iuran bulanan' : 'Apakah ada iuran bulanan?', done: iuranDone || tanpaIuran,
+      key: 'iuran', title: iuranDone && iuranOn ? 'Atur iuran bulanan' : iuranOn ? 'Berapa iuran bulanannya?' : 'Apakah ada iuran bulanan?', done: iuranDone || tanpaIuran,
       desc: tanpaIuran ? 'Tidak ada. Bisa dinyalakan kapan saja.' : iuranDone ? iuranLabel : 'Misalnya iuran sampah atau keamanan',
-      action: tanpaIuran ? 'Nyalakan' : iuranDone ? 'Ubah' : 'Ada',
+      action: tanpaIuran ? 'Nyalakan' : iuranDone ? 'Ubah' : 'Isi', labelAda: 'Isi iuran', labelTidak: 'Tidak ada iuran',
       onClick: () => { if (tanpaIuran) setSettings(prev => ({ ...prev, iuran_aktif: true })); openSheet(IuranSheet, 'onboarding_iuran'); },
       tidak: iuranOn && !iuranDone && !adaIuranDibayar(tenantTxns)
         ? () => { setSettings(prev => ({ ...prev, iuran_aktif: false, ll_aktif: true })); mark({}); } : null,
@@ -1085,6 +1090,8 @@ function IsiKartuMulai({ kartuRef }) {
   // Yang ditunda atau boleh dilewati tidak menahan langkah sesudahnya.
   const utama = belumSelesai.find(step => !step.lewati && !step.tunda) || belumSelesai[0];
   const catatKas = steps.find(step => ['catat', 'infaq'].includes(step.key) && !step.done);
+  // Saldo yang ditunda tetap terlihat, walau kartunya sudah menanyakan hal lain.
+  const kasTertunda = kasDitunda && utama?.key !== 'kas' ? steps.find(step => step.key === 'kas') : null;
   const bisaLangsung = asal === 'nol' && catatKas && catatKas !== utama;
 
   if (allDone && khususArisan) {
@@ -1126,7 +1133,7 @@ function IsiKartuMulai({ kartuRef }) {
           {utama.tidak ? (
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 10 }}>
               <button type="button" className="btn-ghost" onClick={utama.tidak}>{utama.labelTidak || 'Tidak ada'}</button>
-              <button type="button" className="btn-primary" onClick={utama.onClick}>Ada</button>
+              <button type="button" className="btn-primary" onClick={utama.onClick}>{utama.labelAda || 'Ada'}</button>
             </div>
           ) : (
             <button type="button" className="btn-primary btn-block" style={{ marginTop: 10 }} onClick={utama.onClick}>{utama.tombol || utama.action}</button>
@@ -1139,6 +1146,15 @@ function IsiKartuMulai({ kartuRef }) {
           ].map(item => (
             <button key={item.label} type="button" onClick={item.onClick} style={tautanStyle}>{item.label}</button>
           ))}
+          {kasTertunda && (
+            <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 14, padding: '10px 12px', marginTop: 10, fontSize: 13, lineHeight: 1.45, color: '#78350f', display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span style={{ flex: 1, minWidth: 0 }}>
+                {bukuBelumTutup ? `Saldo buku lama diisi setelah ${fmtDateLong(batasBuku(flags.mulaiTanggal))}.`
+                  : <><strong>Masih ada {kasRinci.belum.length} kas yang perlu diisi.</strong> {kasRinci.belum.map(k => k.nama).join(', ')}</>}
+              </span>
+              <button type="button" className="btn-sm btn-ghost" style={{ flexShrink: 0 }} onClick={kasTertunda.onClick}>{bukuBelumTutup ? 'Lihat' : 'Lanjutkan'}</button>
+            </div>
+          )}
           {khususArisan && <PermintaanArisan isAdmin gaya={{ marginTop: 10 }} />}
           {pendingWarga > 0 && !khususArisan && <button type="button" onClick={() => navigate('/warga')} style={tautanStyle}>{pendingWarga} orang menunggu persetujuan → Lihat</button>}
         </div>

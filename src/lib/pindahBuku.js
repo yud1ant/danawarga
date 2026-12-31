@@ -28,7 +28,21 @@ export const mulaiSah = (mulai, kini = new Date()) => tanggalSah(mulai) && mulai
 // Status tiap kas: 'isi' (saldo awal tercatat), 'nol', 'tunggu' (belum tahu), atau '' (belum dijawab).
 // Kas simpan pinjam diisi per nama warga, jadi tidak ikut dihitung.
 // "Dana Lain-Lain" dibuat otomatis oleh aplikasi: boleh kosong selama ada kas lain.
-export const kasBolehKosong = (id, daftar = []) => id === 'LL' && daftar.some(f => !['LL', 'SP'].includes(f.id));
+// Komunitas tanpa iuran memakainya sebagai kas utama, jadi di sana tetap harus dijawab.
+export const kasBolehKosong = (id, daftar = []) => id === 'LL' && !daftar.some(f => f.id === 'LL' && f.utama)
+  && daftar.some(f => !['LL', 'SP'].includes(f.id));
+
+// Komunitas tanpa iuran: kas "Dana Iuran ..." bawaan yang belum pernah terpakai tidak ditawarkan, karena uang masuk
+// biasa tercatat di Dana Lain-Lain. Kas yang sudah berisi atau punya transaksi selalu tetap tampil.
+export const kasTanpaIuran = (daftar = [], txns = []) => {
+  const iuranKosong = f => (f.id === 'DANA_IURAN1' || /^dana iuran/i.test(String(f.nama || '').trim()))
+    && Number(f.saldo || 0) === 0 && !txns.some(t => t?.dana === f.id);
+  if (!daftar.some(f => f.id === 'LL')) return daftar;
+  const sisa = daftar.filter(f => !iuranKosong(f));
+  const iuranTerpakai = sisa.some(f => f.id === 'DANA_IURAN1' || /^dana iuran/i.test(String(f.nama || '').trim()));
+  if (iuranTerpakai) return sisa;
+  return [{ ...sisa.find(f => f.id === 'LL'), utama: true }, ...sisa.filter(f => f.id !== 'LL')];
+};
 
 export const ringkasKas = (daftar = [], saldoAwal = new Map(), status = {}) => {
   const wajib = f => f.id !== 'SP' && (!kasBolehKosong(f.id, daftar) || saldoAwal.has(f.id) || status?.[f.id] === 'tunggu');
