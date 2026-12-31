@@ -6,7 +6,7 @@ const guideSections = [
     items: [
       'Isi identitas komunitas di tab Umum.',
       'Buat jenis iuran di menu Iuran bulanan. Kasnya dibuat otomatis.',
-      'Tambahkan warga lewat menu Warga atau import CSV.',
+      'Tambahkan warga lewat menu Warga atau impor dari Excel.',
       'Isi nominal default di jenis iuran agar warga otomatis punya nominal awal.',
       'Ubah nominal khusus per warga dari menu Warga jika ada pengecualian.',
       'Aktifkan modul tambahan seperti Simpan Pinjam atau Arisan hanya jika memang dipakai.',
@@ -18,7 +18,7 @@ const guideSections = [
     items: [
       'Warga baru ditambahkan dari menu Warga, bukan dari tab Pengaturan.',
       'Gunakan + Tambah Warga untuk input satu per satu.',
-      'Gunakan Import CSV jika data warga banyak.',
+      'Kalau warganya banyak, impor daftarnya dari Excel lewat menu Warga, titik tiga, Import / Export.',
       'Role bendahara, koordinator, penabung, dan fotografer diatur dari form edit warga.',
       'Lencana komunitas hanya identitas publik, bukan hak akses.',
       'Jika warga lupa password, admin bisa mengganti password dari form edit warga.',

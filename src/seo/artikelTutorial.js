@@ -17,7 +17,7 @@ export const ARTIKEL_TUTORIAL = [
     description:
       'Petunjuk penggunaan DANAWARGA dari daftar komunitas, atur iuran, catat kas, sampai laporan. Pilih topiknya, baca langkah singkatnya, lalu tonton videonya.',
     datePublished: TGL,
-    dateModified: TGL,
+    dateModified: '2026-12-31',
     changefreq: 'weekly',
     priority: '0.8',
     eyebrow: 'Video Tutorial',
@@ -28,8 +28,8 @@ export const ARTIKEL_TUTORIAL = [
         heading: 'Mulai dari Mana?',
         paragraphs: ['Tidak perlu menonton semuanya. Cari peran Anda, lalu ketuk nomor videonya sesuai urutan.'],
         jalur: [
-          { untuk: 'Admin atau pengurus baru', nomor: [1, 2, 3, 15, 16] },
-          { untuk: 'Bendahara', nomor: [4, 6, 7, 17, 22] },
+          { untuk: 'Admin atau pengurus baru', nomor: [1, 2, 32, 3, 15, 16] },
+          { untuk: 'Bendahara', nomor: [4, 6, 7, 17, 22, 29] },
           { untuk: 'Koordinator (Dawis)', nomor: [5] },
           { untuk: 'Warga', nomor: [1, 6, 9, 27] },
           { untuk: 'Pengurus masjid atau mushola', nomor: [24, 2, 7] },
@@ -41,6 +41,7 @@ export const ARTIKEL_TUTORIAL = [
           { no: 1, id: 'NdzWDx9I17Q', judul: 'Cara pasang di Android dan iPhone', isi: 'Buka danawarga.id di Chrome (Android) atau Safari (iPhone), lalu tambahkan ke layar utama. Tidak perlu Play Store atau App Store.' },
           { no: 2, id: 'zGJ2xs8PVac', judul: 'Daftar komunitas dan atur iuran bulanan', isi: 'Isi nama dan identitas, buat akun admin, pilih fitur, atur jenis iuran, lalu catat saldo awal. Saldo awal hanya bisa dicatat sekali untuk setiap kas, jadi periksa dulu.' },
           { no: 3, id: '11G8Kszyrm8', judul: 'Menambah warga, termasuk yang tidak memakai aplikasi', isi: 'Buka menu Warga. Ketuk Undang untuk membagikan link, atau Tambah untuk mencatat sendiri warga yang tidak memakai aplikasi.' },
+          { no: 32, id: 'iAoswXc8ClY', judul: 'Pindah dari buku, Excel, atau aplikasi lain', isi: 'Di kartu Mulai di sini, pilih Lanjut dari catatan lama. Pilih tanggal mulai, isi saldo akhir, lalu sebutkan berapa yang tunai dan di bank. Daftar warga bisa diimpor dari Excel.' },
           { no: 25, id: 'Cw4fB2w2XLs', judul: 'Satu akun untuk beberapa komunitas', isi: 'Ketuk nama komunitas di kiri atas untuk membuat komunitas baru atau berpindah. Kas dan data setiap komunitas terpisah.' },
         ],
       },
@@ -64,6 +65,7 @@ export const ARTIKEL_TUTORIAL = [
           { no: 8, id: 'G5XB02AAPKk', judul: 'Mencatat sumbangan atau dana dari luar warga', isi: 'Buka Transaksi, Dana Masuk, lalu Lain-Lain. Pilih Donasi untuk sumbangan.' },
           { no: 22, id: '0AGekE2fQgM', judul: 'Transfer antar dompet dan salah catat', isi: 'Memindahkan uang antar kas tidak mengubah total kas. Video ini juga membahas iuran yang tercatat ganda.' },
           { no: 17, id: 'zlz3kM6buv0', judul: 'Laporan kas untuk pengurus dan warga', isi: 'Buka Laporan, Kas bulanan, lalu pilih periodenya. Pengurus bisa membuat PDF dan menerbitkannya ke warga.' },
+          { no: 29, id: 'OJEvOA8Nqiw', judul: 'Mencocokkan kas tunai dan bank', isi: 'Nyalakan Kas & Bank untuk mencatat uang ada di mana, lalu cocokkan catatannya dengan uang tunai dan saldo rekening.' },
         ],
       },
       {
@@ -89,6 +91,8 @@ export const ARTIKEL_TUTORIAL = [
         video: [
           { no: 23, id: 'h6hMXQva9DQ', judul: 'Pendataan keluarga dan unduh Excel', isi: 'Admin memilih kolom di Setting, Data Warga. Warga mengisi datanya sendiri, lalu admin memeriksa dan mengunduhnya.' },
           { no: 28, id: 'JROM5tmWgS4', judul: 'Lapor tamu menginap', isi: 'Warga melapor dari HP, atau mengirim link supaya tamu mengisi sendiri. Admin menyalakannya di Setting, Fitur aktif.' },
+          { no: 30, id: 'bMYHFqe5nwE', judul: 'Data warga yang diisi warga sendiri', isi: 'Warga melengkapi data keluarganya dari HP, lalu pengurus memeriksanya. Datanya bisa dicari dan diunduh ke Excel.' },
+          { no: 31, id: 'w-rlsxxqP6I', judul: 'Surat pengantar dan domisili dari HP', isi: 'Warga mengajukan surat, lalu pengurus memeriksa dan menyetujuinya. Surat jadi bisa diunduh, dan nomornya dibuat otomatis.' },
           { no: 14, id: 'KylfeA_gsLg', judul: 'Menambah admin dan serah terima pengurus', isi: 'Buka Setting, Pengurus. Pilih Tambah admin kalau admin lama masih bertugas, atau Serahkan admin kalau digantikan.' },
         ],
       },

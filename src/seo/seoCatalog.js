@@ -91,7 +91,7 @@ export const LANDING_FAQS = [
   ],
   [
     'Bagaimana cara mendaftarkan warga atau anggota ke dalam komunitas?',
-    'Ada 3 cara praktis yang bisa dipilih pengurus: (1) Undangan WhatsApp — bagikan tautan undangan ke grup WA atau warga langsung, lalu warga mengisi pendaftaran sendiri dan admin tinggal menyetujui; (2) Import Excel/CSV — unduh Template Import dari menu Warga, isi data di Microsoft Excel atau Google Sheets (kolom wajib: nama dan username), simpan sebagai CSV, lalu unggah sekaligus dengan pratinjau sebelum disimpan; (3) Input manual — tambahkan warga satu per satu lewat tombol Tambah Warga (cocok untuk komunitas kecil atau warga yang tidak memakai HP).',
+    'Ada 3 cara praktis yang bisa dipilih pengurus: (1) Undangan WhatsApp — bagikan tautan undangan ke grup WA atau warga langsung, lalu warga mengisi pendaftaran sendiri dan admin tinggal menyetujui; (2) Impor dari Excel — unduh template Excel dari menu Warga, isi datanya (kolom wajib: Nama dan Username), lalu unggah file itu langsung, dengan pratinjau sebelum disimpan; (3) Input manual — tambahkan warga satu per satu lewat tombol Tambah Warga (cocok untuk komunitas kecil atau warga yang tidak memakai HP).',
   ],
   [
     'Apakah semua warga harus memakai aplikasi?',
@@ -1217,14 +1217,14 @@ export const SEO_PAGES = [
     title: 'Panduan Migrasi Buku Kas RT dari Excel ke DANAWARGA (Langkah Mudah)',
     shortTitle: 'Migrasi Excel ke DANAWARGA',
     description:
-      'Cara memindahkan daftar warga dan saldo kas dari Excel ke DANAWARGA: contoh isi CSV, rumus menghitung saldo tiap kas, dan solusi kalau impor gagal.',
+      'Cara memindahkan daftar warga dan saldo kas dari Excel ke DANAWARGA: contoh isi kolom, rumus menghitung saldo tiap kas, dan solusi kalau impor gagal.',
     datePublished: DEFAULT_DATE_MODIFIED,
-    dateModified: '2026-12-30',
+    dateModified: '2026-12-31',
     changefreq: 'monthly',
     priority: '0.8',
     eyebrow: 'Panduan dari Excel',
     tldr:
-      'Yang dipindahkan dari Excel hanya dua: daftar warga lewat file CSV, dan saldo akhir tiap kas sebagai Saldo Awal. Rapikan kolom Excel sesuai template, simpan sebagai CSV, unggah, lalu cocokkan total saldonya. Transaksi lama cukup disimpan di file Excel sebagai arsip.',
+      'Yang dipindahkan dari Excel hanya dua: daftar warga, dan saldo akhir tiap kas sebagai Saldo Awal. Rapikan kolom Excel sesuai template, unggah filenya langsung, lalu cocokkan total saldonya. Transaksi lama cukup disimpan di file Excel sebagai arsip.',
     sections: [
       {
         heading: 'Langkah Pindah dari Excel ke DANAWARGA',
@@ -1232,7 +1232,7 @@ export const SEO_PAGES = [
           'Tentukan tanggal tutup buku, misalnya 31 Desember. Buat salinan file Excel dan jangan diubah lagi.',
           'Daftarkan komunitas, lalu buat jenis iuran dan kas yang dipakai. Atur bulan mulai ditagih supaya bulan lama tidak muncul sebagai tunggakan.',
           'Unduh template dari menu Warga, titik tiga, lalu Import / Export.',
-          'Salin kolom dari Excel ke template, simpan sebagai CSV, lalu unggah. Periksa daftar yang tampil sebelum menekan Simpan warga.',
+          'Salin kolom dari Excel ke template, hapus baris contohnya, simpan, lalu unggah. Periksa daftar yang tampil sebelum menekan Simpan warga.',
           'Hitung saldo akhir tiap kas di Excel, lalu catat sebagai Saldo Awal di aplikasi.',
           'Cocokkan total saldo di aplikasi dengan uang tunai dan rekening. Kalau sama, mulai catat transaksi baru.',
         ],
@@ -1240,20 +1240,20 @@ export const SEO_PAGES = [
       {
         heading: 'Menyesuaikan Kolom Excel dengan Template',
         paragraphs: [
-          'Setiap RT punya susunan kolom sendiri di Excel. Yang penting, baris pertama file CSV memakai nama kolom di bawah ini. Hanya nama dan username yang wajib diisi.',
+          'Setiap RT punya susunan kolom sendiri di Excel. Yang penting, judul kolomnya memakai nama di bawah ini. Hanya Nama dan Username yang wajib diisi.',
         ],
         tabel: {
           caption: 'Kolom Template Impor Warga',
           polos: true,
           headers: ['Kolom', 'Diambil dari Excel', 'Contoh'],
           rows: [
-            ['nama (wajib)', 'Nama warga', 'Budi Sudarsono'],
-            ['username (wajib)', 'Dibuat sendiri, tidak boleh sama', 'budi_sudarsono'],
-            ['no_hp', 'Nomor HP atau WhatsApp', '081234567890'],
-            ['alamat', 'Blok, nomor rumah, atau jalan', 'Jl. Mawar No. 1'],
-            ['tanggal_lahir', 'Tahun-bulan-tanggal', '1980-05-07'],
-            ['koordinator', 'Nama koordinator atau dasawisma', 'Dawis Melati'],
-            ['password_default', 'Boleh dikosongkan', '(kosong)'],
+            ['Nama (wajib)', 'Nama warga', 'Budi Sudarsono'],
+            ['Username (wajib)', 'Dibuat sendiri, tidak boleh sama', 'budi_sudarsono'],
+            ['No HP', 'Nomor HP atau WhatsApp', '081234567890'],
+            ['Alamat', 'Blok, nomor rumah, atau jalan', 'Jl. Mawar No. 1'],
+            ['Tanggal lahir', 'Tahun-bulan-tanggal, atau tanggal biasa di Excel', '1980-05-07'],
+            ['Koordinator', 'Nama koordinator atau dasawisma', 'Dawis Melati'],
+            ['Password awal', 'Boleh dikosongkan', '(kosong)'],
           ],
         },
         catatan:
@@ -1297,10 +1297,10 @@ export const SEO_PAGES = [
         heading: 'Kalau Impor Tidak Berjalan',
         daftarFitur: true,
         bullets: [
-          'File tidak bisa dipilih: formatnya masih XLSX. Pilih Save As, lalu CSV UTF-8.',
-          'Muncul pesan tidak ada baris valid: judul kolom berubah atau kolom username kosong. Samakan baris pertama dengan template.',
-          'Angka nol di depan nomor HP hilang: Excel menganggapnya angka. Ketik tanda petik satu di depan nomor, misalnya \'0812, seperti di template.',
-          'Tanggal lahir berubah bentuk: atur format selnya menjadi teks, lalu tulis tahun-bulan-tanggal.',
+          'Muncul pesan format Excel lama: filenya masih .xls atau dikunci password. Pilih Simpan Sebagai, lalu Excel Workbook (.xlsx) tanpa password.',
+          'Muncul pesan kolom tidak ditemukan: judul kolomnya berbeda. Samakan dengan template.',
+          'Angka nol di depan nomor HP hilang di Excel: tidak apa-apa, aplikasi menambahkannya lagi untuk nomor yang diawali angka 8. Cek nomornya di daftar sebelum menyimpan.',
+          'Ada baris yang tidak ikut: Nama atau Username-nya kosong, atau Username diisi NIK sebagai angka. Isi Username dengan nama pendek, misalnya budi01.',
           'Ada baris yang dilewati: username atau nomor HP-nya sama dengan warga lain. Ubah salah satunya, lalu unggah lagi.',
           'Koneksi putus di tengah jalan: warga yang sudah tersimpan tetap aman. Tekan Coba lagi untuk sisanya.',
         ],
@@ -1316,7 +1316,7 @@ export const SEO_PAGES = [
     faqs: [
       [
         'Apakah file XLSX bisa langsung diunggah?',
-        'Belum bisa. Simpan dulu sebagai CSV dari Excel atau Google Sheets. Pemisah koma maupun titik koma sama-sama terbaca.',
+        'Bisa. Unggah file Excel (.xlsx) apa adanya, asalkan ada kolom Nama dan Username. Dari Google Sheets, unduh dulu sebagai Microsoft Excel.',
       ],
       [
         'Apakah transaksi kas di Excel ikut terimpor?',
@@ -1328,7 +1328,7 @@ export const SEO_PAGES = [
       ],
       [
         'Apakah data bisa dikeluarkan lagi ke Excel?',
-        'Bisa. Di menu yang sama ada Export semua data warga. Hasilnya file CSV yang bisa dibuka di Excel.',
+        'Bisa. Di menu yang sama ada Unduh semua data warga (Excel).',
       ],
     ],
     related: [
@@ -1611,7 +1611,7 @@ export const SEO_PAGES = [
         steps: [
           'Buka akun demo untuk melihat tampilan pengurus dan warga.',
           'Daftarkan komunitas, lalu isi saldo awal setiap kas sesuai buku kas terakhir.',
-          'Masukkan data warga lewat undangan WhatsApp, impor Excel/CSV, atau isi manual.',
+          'Masukkan data warga lewat undangan WhatsApp, impor Excel, atau isi manual.',
           'Buat jenis iuran beserta nominal dan bulan mulai ditagih.',
           'Catat transaksi harian, lalu unduh laporan PDF di akhir bulan.',
         ],
@@ -1653,7 +1653,7 @@ export const SEO_PAGES = [
       ],
       [
         'Bagaimana kalau pencatatan sekarang masih di Excel?',
-        'Mulai dari saldo terakhir setiap pos kas, lalu impor data warga dari Excel/CSV. Riwayat lama tidak harus diketik ulang dan bisa tetap disimpan sebagai arsip.',
+        'Mulai dari saldo terakhir setiap pos kas, lalu impor data warga dari Excel. Riwayat lama tidak harus diketik ulang dan bisa tetap disimpan sebagai arsip.',
       ],
     ],
     related: [
@@ -3084,7 +3084,7 @@ Disepakati di [tempat], tanggal [tanggal].`,
     description:
       'Cara pindah dari buku kas manual ke aplikasi digital: masukkan data warga lewat Excel atau manual, lalu catat saldo akhir buku sebagai Saldo Awal.',
     datePublished: '2026-12-23',
-    dateModified: '2026-12-23',
+    dateModified: '2026-12-31',
     changefreq: 'weekly',
     priority: '0.9',
     eyebrow: 'Pindah ke Digital',
@@ -3117,8 +3117,8 @@ Disepakati di [tempat], tanggal [tanggal].`,
         steps: [
           'Buka menu Warga sebagai admin, ketuk titik tiga, pilih Import / Export, lalu unduh templatenya.',
           'Isi templatenya di Excel. Kolom nama dan username wajib diisi. Nomor HP, alamat, tanggal lahir, dan koordinator boleh menyusul.',
-          'Simpan file dalam format CSV, bukan XLSX. Di Excel, pilih Save As lalu CSV.',
-          'Unggah file, periksa daftar yang tampil, lalu simpan. Tunggu sampai muncul keterangan bahwa semuanya sudah tersimpan.',
+          'Hapus baris contohnya, lalu simpan seperti biasa.',
+          'Unggah file Excel itu, periksa daftar yang tampil, lalu simpan. Tunggu sampai muncul keterangan bahwa semuanya sudah tersimpan.',
         ],
         catatan:
           'Impor ini khusus daftar warga. Transaksi lama di Excel tidak ikut masuk, karena yang dibawa cukup saldo akhirnya.',
@@ -3189,7 +3189,7 @@ Pengurus RT [05]`,
       ],
       [
         'Apakah file Excel bisa langsung diimpor?',
-        'Daftar warga bisa diimpor dengan template yang disediakan. Simpan dulu filenya sebagai CSV. Transaksi keuangan tidak diimpor, melainkan diwakili oleh Saldo Awal.',
+        'Bisa, untuk daftar warga. Isi template yang disediakan, lalu unggah file Excel itu. Transaksi keuangan tidak diimpor, melainkan diwakili oleh Saldo Awal.',
       ],
       [
         'Bagaimana dengan tunggakan iuran sebelum pindah?',
@@ -3915,7 +3915,7 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
         heading: 'Cara Kerja & Fitur Utama untuk Pengurus dan Anggota',
         bullets: [
           'Mode Pengurus & Mode Anggota: pengurus mengatur tagihan dan approval, sementara anggota memantau status lunas, riwayat bayar, dan info komunitas dari HP sendiri.',
-          '3 cara mendaftarkan anggota: bagikan tautan undangan WhatsApp, import massal dari Excel/CSV (Template Import tersedia), atau input manual satu per satu.',
+          '3 cara mendaftarkan anggota: bagikan tautan undangan WhatsApp, import massal dari Excel (template tersedia), atau input manual satu per satu.',
           'Ramah anggota tanpa HP: bendahara atau koordinator (Dawis) tetap bisa mencatat pembayaran tunai/transfer secara manual dan saldo otomatis diperbarui.',
           'Multi Payment (tunai, transfer bank, atau QRIS + bukti foto): dukung bayar beberapa bulan sekaligus, iuran sukarela, tabungan, maupun cicilan.',
           'Multi-komunitas (1 akun banyak komunitas): cukup 1 akun untuk ikut atau mengelola beberapa grup sekaligus dengan data yang terpisah penuh.',
@@ -3928,7 +3928,7 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
           'Buka danawarga.id, ketuk Masuk, lalu Daftarkan Komunitas Baru. Pilih jenis komunitas yang paling sesuai.',
           'Isi Sebutan Anggota sesuai kelompok Anda, misalnya Anggota, Warga, atau Jamaah.',
           'Buka menu Setting, pilih Iuran bulanan, lalu isi nama iuran, nominal, dan bulan mulai ditagih.',
-          'Masukkan anggota lewat tautan undangan WhatsApp, import dari Excel/CSV, atau catat satu per satu.',
+          'Masukkan anggota lewat tautan undangan WhatsApp, import dari Excel, atau catat satu per satu.',
           'Catat pembayaran yang masuk. Untuk transfer atau QRIS, anggota mengirim foto bukti dan bendahara menyetujuinya setelah uang diterima.',
           'Buka menu Tunggakan untuk melihat siapa yang belum bayar, lalu menu Laporan untuk mengunduh rekap kas.',
         ],
@@ -4042,7 +4042,7 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
           'Pilih jenis Lainnya, isi nama kelas atau himpunan, lalu pilih Ya, pakai iuran.',
           'Pada Sebutan Anggota, pilih Anggota.',
           'Setelah masuk, buka Setting lalu Iuran bulanan. Isi nama iuran, nominal, dan bulan mulai ditagih.',
-          'Masukkan anggota lewat tautan undangan WhatsApp, import dari Excel/CSV, atau catat satu per satu.',
+          'Masukkan anggota lewat tautan undangan WhatsApp, import dari Excel, atau catat satu per satu.',
           'Catat setiap uang masuk dan keluar, lalu bagikan laporannya setiap akhir bulan.',
         ],
       },
