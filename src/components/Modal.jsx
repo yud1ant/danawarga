@@ -45,6 +45,7 @@ import ConfirmActionModal from './ConfirmActionModal';
 import BalanceTransactionForm from './BalanceTransactionForm';
 import TabunganLamaForm from './TabunganLamaForm';
 import { simpanTabunganLama } from '../lib/simpanSpLama';
+import { readOnboardingFlags, writeOnboardingFlags } from '../lib/onboardingFlags';
 import FundTransferForm from './FundTransferForm';
 import { notifyApprovers } from '../lib/pushNotifications';
 import { ADMIN_MULTI_PAYMENT_ENABLED, FINANCIAL_BALANCE_ADMIN_ENABLED, FINANCIAL_TRANSACTION_RPC_ENABLED, FUND_TRANSFER_ENABLED } from '../config/featureFlags';
@@ -1589,10 +1590,20 @@ export default function Modal() {
 
         {modal.type === 'tabungan_lama' && isAdmin && (
           <TabunganLamaForm
-            wargaList={wargaList} txns={txns} tanggal={modal.data?.tanggal || todayStr()}
+            wargaList={wargaList} txns={txns} tanggal={modal.data?.tanggal || todayStr()} nolAwal={readOnboardingFlags(activeCommunityId).spNol || []}
             onSubmit={async (d) => {
+              // Rp 0 tidak dicatat sebagai transaksi, cukup ditandai supaya namanya tidak ditanyakan lagi.
+              const nol = (readOnboardingFlags(activeCommunityId).spNol || []).filter(id => id !== d.warga_id);
+              if (d.jumlah === 0) {
+                writeOnboardingFlags(activeCommunityId, { spNol: [...nol, d.warga_id] });
+                useAppStore.getState().setToast('Ditandai tidak punya tabungan');
+                return { ok: true };
+              }
               const h = await simpanTabunganLama(activeCommunityId, { ...d, tanggal: modal.data?.tanggal || todayStr(), user });
-              if (h.ok) useAppStore.getState().setToast('Tabungan tercatat');
+              if (h.ok) {
+                writeOnboardingFlags(activeCommunityId, { spNol: nol });
+                useAppStore.getState().setToast('Tabungan tercatat');
+              }
               return h;
             }}
             onClose={modal.data?.kembali ? () => setModal(modal.data.kembali) : closeModal}

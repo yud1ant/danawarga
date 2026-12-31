@@ -1,7 +1,7 @@
 // Simpan pinjam dari buku lama: sisa pinjaman, biaya admin, bunga, dan pencocokan uang yang tidak dobel.
 import assert from 'node:assert/strict';
 import { createServer } from 'vite';
-import { ringkasSpLama, selisihSpLama, sisaBungaHitung, susunPinjamanLama } from '../src/lib/pinjamanLama.js';
+import { belumAdaTabungan, daftarPeriksaSp, jumlahCatatanLama, ringkasSpLama, selisihSpLama, sisaBungaHitung, statusSpLama, susunPinjamanLama } from '../src/lib/pinjamanLama.js';
 import { bungaJatuhTempo, sisaBunga } from '../src/lib/bungaPinjaman.js';
 import { getStatusKunci } from '../src/lib/kunciPinjaman.js';
 
@@ -56,11 +56,30 @@ const r = ringkasSpLama({ txns, loans: [{ warga_id: 'a', status: 'AKTIF', sisa: 
 assert.deepEqual([r.penabung, r.tabungan, r.peminjam, r.dipinjam, r.menurut, r.saldoAwal], [2, 10e6, 1, 6e6, 4e6, false]);
 assert.deepEqual([5e6, 4e6, 3e6].map(x => selisihSpLama(r, x)), [1e6, 0, -1e6]);
 
+// Langkah hitung uang baru terbuka setelah tabungan dan pinjaman sama-sama dinyatakan selesai.
+assert.deepEqual([{}, { spTabungan: true }, { spPinjaman: true }, { spTabungan: true, spPinjaman: true }].map(f => statusSpLama(f)), ['belum', 'belum', 'belum', 'siap']);
+const hitungan = { spCocok: true, spLama: 3 };
+assert.deepEqual([3, 4, 2].map(lama => statusSpLama(hitungan, { lama })), ['beres', 'terlewat', 'beres']);
+assert.equal(statusSpLama({}, { saldoAwal: true, lama: 9 }), 'beres', 'yang sudah dicocokkan dengan versi sebelumnya tidak diminta lagi');
+assert.equal(jumlahCatatanLama([{ jenis_txn: 'SIMPANAN', metadata: { buku_lama: true } }, { jenis_txn: 'SIMPANAN' }], [{ keterangan: 'Dari buku lama. x' }, { keterangan: 'Usaha' }]), 2);
+assert.deepEqual(belumAdaTabungan([{ id: 'a', nama: 'A' }, { id: 'z', nama: 'Z' }, { id: 'c', nama: 'C' }, { id: 'n', nama: 'N', aktif: false }, { id: 'p', nama: 'P', status: 'pending_join' }], txns), ['C', 'Z']);
+assert.deepEqual(belumAdaTabungan([{ id: 'z', nama: 'Z' }, { id: 'c', nama: 'C' }], txns, ['z']), ['C'], 'yang diisi 0 tidak ditanyakan lagi');
+
+// Layar pengecekan: nama dan jumlah yang sudah, serta yang belum.
+{
+  const wargaList = [{ id: 'a', nama: 'Ani' }, { id: 'b', nama: 'Budi' }, { id: 'c', nama: 'Cici' }, { id: 'p', nama: 'P', status: 'pending' }];
+  const t = [{ jenis_txn: 'SIMPANAN', dana: 'SP', warga_id: 'b', jumlah: 100 }, { jenis_txn: 'SIMPANAN', dana: 'SP', warga_id: 'b', jumlah: 50 }];
+  const l = [{ warga_id: 'a', status: 'AKTIF', sisa: 70 }, { warga_id: 'c', status: 'LUNAS', sisa: 0 }];
+  const ringkas = x => [x.sudah.map(s => `${s.nama}:${s.jumlah}`), x.belum, x.total];
+  assert.deepEqual(ringkas(daftarPeriksaSp('tabungan', { wargaList, txns: t, loans: l, nol: ['a'] })), [['Ani:0', 'Budi:150'], ['Cici'], 150]);
+  assert.deepEqual(ringkas(daftarPeriksaSp('pinjaman', { wargaList, txns: t, loans: l, nol: ['a'] })), [['Ani:70'], ['Budi', 'Cici'], 70]);
+}
+
 // Penyimpanan: kunci per warga, tidak menambah tunai/bank, dan hanya sekali.
 const T = globalThis.T = { kirim: [], saldo: [], tempat: [], refresh: true, kas: { ok: true, siap: true, tunai: 1e6, bank: 0 } };
 const toko = T.toko = {
   activeCommunityId: 'A', settings: { kas_tunai_aktif: true }, txns, loans: [{ warga_id: 'a', status: 'AKTIF', sisa: 6e6 }],
-  getFin: () => { const sp = 10e6 + T.saldo.reduce((n, x) => n + x.amount, 0); return { funds: [{ id: 'SP', saldo: sp }], piutangByFund: { SP: 6e6 }, totalKas: sp + 1e6 }; },
+  getFin: () => { const sp = 10e6 + T.saldo.reduce((n, x) => n + (x.direction === 'KELUAR' ? -x.amount : x.amount), 0) + (T.telat || 0); return { funds: [{ id: 'SP', saldo: sp }], piutangByFund: { SP: 6e6 }, totalKas: sp + 1e6 }; },
   refreshCommunityFromCloud: async () => ({ success: T.refresh }),
 };
 const ganti = { appStore: 'export default { getState: () => globalThis.T.toko };',
@@ -92,6 +111,14 @@ try {
   assert.deepEqual([T.saldo.map(x => x.amount), T.tempat.map(x => [x.tunai, x.bank, x.tambah])], [[1e6], [[2e6, 3e6, true]]]);
   assert.equal((await cocokkanSpLama('A', { ...isi, menurut: 5e6 })).ok, false, 'sekali saja');
   assert.equal(T.saldo.length, 1);
+  // Tabungan 100 ribu terlewat lalu dicatat: catatan kelebihan, hitung ulang menguranginya tanpa menyentuh tunai dan bank.
+  T.telat = 100000;
+  assert.equal((await cocokkanSpLama('A', { ...isi, menurut: 5100000 })).ok, false, 'tanpa hitung ulang tetap ditolak');
+  assert.deepEqual(await cocokkanSpLama('A', { ...isi, menurut: 5100000, tempat: null, ulang: true, id: 'j' }), { ok: true });
+  assert.deepEqual([T.saldo[1].transactionType, T.saldo[1].direction, T.saldo[1].amount, T.saldo[1].fundId, T.tempat.length], ['PENYESUAIAN_REKONSILIASI', 'KELUAR', 100000, 'SP', 1]);
+  assert.deepEqual(await cocokkanSpLama('A', { ...isi, tempat: null, menurut: 5e6, ulang: true, id: 'k' }), { ok: true });
+  assert.equal(T.saldo.length, 2, 'sudah cocok: tidak ada yang dicatat');
+  T.telat = 0;
   // Uangnya ternyata sudah disebut tempatnya: tidak ditambahkan dua kali.
   toko.txns = txns; T.saldo = []; T.kas = { ok: true, siap: true, tunai: 3e6, bank: 3e6 };
   assert.match((await cocokkanSpLama('A', isi)).pesan, /Kas & Bank/);

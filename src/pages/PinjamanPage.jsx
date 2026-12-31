@@ -11,6 +11,8 @@ import { getSaldoTabunganGabungan } from '../lib/bukuTabungan';
 import { KunciBadge, KunciPinjamanPopup } from '../components/KunciPinjaman';
 import { getStatusKunci, getWargaTerkunci } from '../lib/kunciPinjaman';
 import { bungaJatuhTempo, sisaBunga } from '../lib/bungaPinjaman';
+import { readOnboardingFlags, writeOnboardingFlags } from '../lib/onboardingFlags';
+import { SpLamaSheet } from '../components/OnboardingCard';
 
 const PILL_CLS = {
   PENDING: 'pill pill-yellow', MENUNGGU_BENDAHARA: 'pill pill-blue',
@@ -27,6 +29,11 @@ export default function PinjamanPage() {
   const { user } = useAuthStore();
   const { isAdmin, isBendahara, isWarga } = useOutletContext() || {};
   const navigate = useNavigate();
+  // Yang memindahkan simpan pinjam lewat kartu "Mulai di sini" kembali ke lembar yang sama, supaya uangnya ikut dihitung ulang.
+  const pindahBuku = readOnboardingFlags(activeCommunityId).sp === 'lama';
+  const bukaCatatanLama = () => setModal(pindahBuku
+    ? { type: 'onboarding_sp_lama', data: { navigate }, content: <SpLamaSheet onDone={patch => writeOnboardingFlags(activeCommunityId, patch)} /> }
+    : { type: 'pinjaman_awal_info' });
   const [fs, setFs] = useState('SEMUA');
   const [loanPage, setLoanPage] = useState(1);
   const [viewMode, setViewMode] = useState('pinjaman');
@@ -527,10 +534,10 @@ export default function PinjamanPage() {
       {isAdmin && (
         <button
           type="button"
-          onClick={() => setModal({ type: 'pinjaman_awal_info' })}
+          onClick={bukaCatatanLama}
           style={{ alignSelf: 'center', display: 'block', margin: '0 auto', padding: '12px 16px', minHeight: 44, border: 'none', background: 'transparent', color: '#64748b', fontSize: 12, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer' }}
         >
-          Catat pinjaman lama dari buku
+          {pindahBuku ? 'Catat tabungan atau pinjaman lama dari buku' : 'Catat pinjaman lama dari buku'}
         </button>
       )}
 

@@ -38,18 +38,22 @@ export const simpanTabunganLama = async (tenant, { warga_id, jumlah, tanggal, us
 };
 
 // ada = uang simpan pinjam yang benar-benar ada sekarang. Kekurangannya dicatat sebagai saldo awal, sekali saja.
-export const cocokkanSpLama = async (tenant, { ada, menurut, tempat, tanggal, id, user }) => {
+// ulang = sudah pernah dicocokkan lalu ada catatan lama yang terlewat: selisihnya, lebih atau kurang, jadi penyesuaian saldo.
+export const cocokkanSpLama = async (tenant, { ada, menurut, tempat, tanggal, id, user, ulang = false }) => {
   if (!await muatUlang(tenant) || useAppStore.getState().activeCommunityId !== tenant) return { ok: false, pesan: GAGAL };
   const kini = lihatSpLama();
-  if (kini.saldoAwal) return { ok: false, pesan: 'Kas simpan pinjam sudah pernah dicocokkan.' };
+  if (kini.saldoAwal && !ulang) return { ok: false, pesan: 'Kas simpan pinjam sudah pernah dicocokkan.' };
   if (kini.menurut !== menurut) return { ok: false, pesan: 'Catatannya baru saja berubah. Periksa angkanya lalu simpan lagi.' };
   const selisih = selisihSpLama(kini, ada);
-  if (selisih < 0) return { ok: false, pesan: 'Uangnya kurang dari catatan. Periksa tabungan dan pinjamannya dulu.' };
-  if (selisih > 0) {
+  if (selisih < 0 && !ulang) return { ok: false, pesan: 'Uangnya kurang dari catatan. Periksa tabungan dan pinjamannya dulu.' };
+  if (selisih !== 0) {
     try {
       await postBalanceTransaction({
-        tenantId: tenant, transactionType: 'SALDO_AWAL', direction: 'MASUK', fundId: 'SP', amount: selisih, date: tanggal,
-        reason: 'Uang simpan pinjam dari buku lama', submissionId: id, currentBalance: 0, actor: pelaku(user),
+        tenantId: tenant, fundId: 'SP', amount: Math.abs(selisih), date: tanggal, submissionId: id, currentBalance: kini.saldo,
+        ...(ulang
+          ? { transactionType: 'PENYESUAIAN_REKONSILIASI', direction: selisih > 0 ? 'MASUK' : 'KELUAR', reason: 'Hitung ulang uang simpan pinjam dari buku lama' }
+          : { transactionType: 'SALDO_AWAL', direction: 'MASUK', reason: 'Uang simpan pinjam dari buku lama' }),
+        actor: pelaku(user),
         metadata: { source: 'buku_lama_sp' },
       }, useAppStore.getState().txns);
     } catch (error) {

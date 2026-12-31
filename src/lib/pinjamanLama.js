@@ -60,6 +60,42 @@ export const susunPinjamanLama = (f = {}) => {
 
 const sumTxn = (txns, cocok) => (txns || []).reduce((n, t) => n + (cocok(t) ? Number(t.jumlah) || 0 : 0), 0);
 
+// Banyaknya tabungan dan pinjaman yang dicatat dari buku lama. Bertambah sesudah dicocokkan = ada yang terlewat.
+export const jumlahCatatanLama = (txns = [], loans = []) => (txns || []).filter(t => t?.jenis_txn === 'SIMPANAN' && t.metadata?.buku_lama).length
+  + (loans || []).filter(dariBukuLama).length;
+
+// Status langkah "Pindahkan simpan pinjam" dari penanda kartu: belum | siap (semua dicatat, uang belum dihitung) | terlewat | beres.
+export const statusSpLama = (flags = {}, { saldoAwal = false, lama = 0 } = {}) => {
+  if (flags.spCocok || saldoAwal) return Number.isFinite(flags.spLama) && lama > flags.spLama ? 'terlewat' : 'beres';
+  return flags.spTabungan && flags.spPinjaman ? 'siap' : 'belum';
+};
+
+// Warga yang tabungannya belum dicatat, untuk diperiksa dengan buku. nol = id warga yang diisi 0 (tidak punya tabungan).
+export const belumAdaTabungan = (wargaList = [], txns = [], nol = []) => {
+  const punya = new Set([...(nol || []), ...(txns || []).filter(t => t?.jenis_txn === 'SIMPANAN' && t.dana === 'SP').map(t => t.warga_id)]);
+  return (wargaList || []).filter(w => w && w.aktif !== false && !['pending', 'pending_join'].includes(w.status) && !punya.has(w.id))
+    .map(w => w.nama || 'Warga').sort((a, b) => a.localeCompare(b, 'id-ID'));
+};
+
+// Isi layar pengecekan sebelum "Ya, yakin": siapa saja yang sudah dicatat beserta jumlahnya, dan siapa yang belum.
+// jenis = 'tabungan' atau 'pinjaman'. Jumlahnya sama dengan ringkasan di bawah.
+export const daftarPeriksaSp = (jenis, { wargaList = [], txns = [], loans = [], nol = [] } = {}) => {
+  const jumlah = new Map();
+  const tambah = (id, nilai) => jumlah.set(id, (jumlah.get(id) || 0) + (Number(nilai) || 0));
+  if (jenis === 'tabungan') {
+    (nol || []).forEach(id => tambah(id, 0));
+    (txns || []).filter(t => t?.jenis_txn === 'SIMPANAN' && t.dana === 'SP').forEach(t => tambah(t.warga_id, t.jumlah));
+  } else (loans || []).filter(l => ['AKTIF', 'TERLAMBAT'].includes(l?.status)).forEach(l => tambah(l.warga_id, l.sisa));
+  const nama = new Map((wargaList || []).filter(Boolean).map(w => [w.id, w.nama || 'Warga']));
+  const urut = (a, b) => a.localeCompare(b, 'id-ID');
+  const sudah = [...jumlah].map(([id, n]) => ({ id, nama: nama.get(id) || 'Warga', jumlah: n })).sort((a, b) => urut(a.nama, b.nama));
+  return {
+    sudah,
+    belum: (wargaList || []).filter(w => w && w.aktif !== false && !['pending', 'pending_join'].includes(w.status) && !jumlah.has(w.id)).map(w => w.nama || 'Warga').sort(urut),
+    total: sudah.reduce((n, x) => n + x.jumlah, 0),
+  };
+};
+
 // Ringkasan simpan pinjam untuk dicocokkan. saldo = saldo kas SP (uang yang ada + yang sedang dipinjam).
 export const ringkasSpLama = ({ txns = [], loans = [], saldo = 0, piutang = 0 } = {}) => {
   const simpanan = t => t?.jenis_txn === 'SIMPANAN' && t.dana === 'SP';
@@ -69,7 +105,9 @@ export const ringkasSpLama = ({ txns = [], loans = [], saldo = 0, piutang = 0 } 
     tabungan: sumTxn(txns, simpanan),
     peminjam: new Set(aktif.map(l => l.warga_id)).size,
     dipinjam: aktif.reduce((n, l) => n + (Number(l.sisa) || 0), 0),
+    saldo: Number(saldo) || 0,
     menurut: Math.round((Number(saldo) || 0) - (Number(piutang) || 0)),
+    lama: jumlahCatatanLama(txns, loans),
     saldoAwal: (txns || []).some(t => t?.jenis_txn === 'SALDO_AWAL' && t.dana === 'SP'),
   };
 };
