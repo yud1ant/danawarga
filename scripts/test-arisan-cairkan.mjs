@@ -1,4 +1,4 @@
-// Pencairan arisan selalu menampilkan Tunai/Transfer. Kas & Bank mati: Tunai terpilih. Menyala: wajib dipilih dulu.
+// Pencairan arisan selalu menampilkan Tunai/Transfer, tidak ada yang terpilih sendiri, dan belum bisa dicairkan sebelum dipilih.
 import assert from 'node:assert/strict';
 import { createServer } from 'vite';
 
@@ -19,19 +19,14 @@ try {
   const { createElement } = await import('react');
   const { renderToStaticMarkup } = await import('react-dom/server');
   const { default: ArisanCairkan } = await vite.ssrLoadModule('/src/components/arisan/ArisanCairkan.jsx');
-  const { metodeAwal } = await vite.ssrLoadModule('/src/lib/kasTunai.js');
-  const layar = settings => renderToStaticMarkup(createElement(ArisanCairkan, {
-    arisan: { nama: 'Melati' }, saldo: 200000, metodeAwal: metodeAwal(settings), onSubmit() {}, onClose() {},
+  const html = renderToStaticMarkup(createElement(ArisanCairkan, {
+    arisan: { nama: 'Melati' }, saldo: 200000, onSubmit() {}, onClose() {},
     baris: [{ key: 'H1', winner_id: 'w1', history_id: 'H1', nama: 'Jenzen', due: 200000, paid: 0, sisa: 200000 }],
   }));
-  const tombol = (html, nama) => html.match(new RegExp(`<button[^>]*>${nama}`))[0];
-  const mati = layar({});
-  assert.match(tombol(mati, 'Tunai'), /aria-pressed="true"/);
-  assert.match(tombol(mati, 'Transfer'), /aria-pressed="false"/);
-  assert.doesNotMatch(tombol(mati, 'Cairkan'), /disabled/);
-  const nyala = layar({ kas_tunai_aktif: true });
-  assert.match(tombol(nyala, 'Tunai'), /aria-pressed="false"/);
-  assert.match(tombol(nyala, 'Cairkan'), /disabled/);
+  const tombol = (isi, nama) => isi.match(new RegExp(`<button[^>]*>${nama}`))[0];
+  for (const nama of ['Tunai', 'Transfer']) assert.match(tombol(html, nama), /aria-pressed="false"/);
+  assert.match(tombol(html, 'Cairkan'), /disabled/);
+  assert.match(html, /pilih dulu/);
   console.log('OK test-arisan-cairkan');
 } finally {
   await vite.close();

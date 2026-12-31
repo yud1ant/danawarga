@@ -223,8 +223,8 @@ export default function AdminPengeluaranPage({
             </section>
 
             <section className="amp-section apg-block">
-              <div className="apg-head">Metode</div>
-              <div className="apg-segment" role="radiogroup" aria-label="Metode">
+              <div className="apg-head">Dibayar lewat{!form.metode && ' (pilih dulu)'}</div>
+              <div className="apg-segment" role="radiogroup" aria-label="Dibayar lewat">
                 {METODE.map(m => (
                   <button type="button" role="radio" aria-checked={form.metode === m.id} key={m.id}
                     className={form.metode === m.id ? 'on' : ''} onClick={() => setField('metode', m.id)}>{m.nama}</button>

@@ -1,4 +1,4 @@
-import { PESAN_METODE, caraCairAwal, isKasTunaiAktif, lihatKas, metodeAwal, metodeSah } from '../lib/kasTunai';
+import { PESAN_METODE, isKasTunaiAktif, lihatKas, metodeAwal, metodeSah } from '../lib/kasTunai';
 import { simpanTempatUang } from '../lib/tempatUangAwal';
 import { wajibTransferPinjaman } from '../lib/batasCashPinjaman';
 import PilihCaraCair from './kas/PilihCaraCair';
@@ -1673,7 +1673,7 @@ export default function Modal() {
           const bukti = buktiCair;
           const setBukti = setBuktiCair;
           const wajibTransfer = wajibTransferPinjaman(loan?.jumlah, settings);
-          const cara = caraCair.id === modal.id ? caraCair.metode : caraCairAwal(settings, loan?.metode, wajibTransfer);
+          const cara = caraCair.id === modal.id ? caraCair.metode : '';
           const handleFile = async (e) => {
             const file = e.target.files[0];
             if (!file) return;

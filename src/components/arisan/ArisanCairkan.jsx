@@ -5,8 +5,7 @@ import { belumCair, namaBulan } from '../../lib/arisanView';
 import { Lembar } from './ArisanParts';
 
 // Mencairkan jatah pemenang. Nominal dibatasi saldo arisan dan sisa jatah pemenang.
-// metodeAwal kosong berarti wajib dipilih (Kas & Bank menyala), selain itu Tunai sudah terpilih.
-export default function ArisanCairkan({ arisan, baris, saldo, keyAwal = '', metodeAwal = 'cash', onSubmit, onClose }) {
+export default function ArisanCairkan({ arisan, baris, saldo, keyAwal = '', onSubmit, onClose }) {
   const bisa = baris.filter(r => r.sisa > 0).sort((a, b) => Number(belumCair(b)) - Number(belumCair(a)));
   const batas = (row) => Math.min(saldo, Number(row?.sisa || 0));
   const awal = bisa.find(r => r.key === keyAwal) || bisa[0] || null;
@@ -14,7 +13,7 @@ export default function ArisanCairkan({ arisan, baris, saldo, keyAwal = '', meto
   const [jumlah, setJumlah] = useState(String(batas(awal) || ''));
   const [tanggal, setTanggal] = useState(todayStr());
   const [ket, setKet] = useState('');
-  const [metode, setMetode] = useState(metodeAwal);
+  const [metode, setMetode] = useState('');
   const row = bisa.find(r => r.key === key) || awal;
   const nilai = Number(jumlah || 0);
   const salah = !row ? '' : nilai > saldo ? `Saldo arisan hanya ${fmt(saldo)}.` : nilai > row.sisa ? `Sisa jatah pemenang hanya ${fmt(row.sisa)}.` : '';
@@ -51,7 +50,7 @@ export default function ArisanCairkan({ arisan, baris, saldo, keyAwal = '', meto
         <input id="ar-tanggal" type="date" value={tanggal} onChange={e => setTanggal(e.target.value)} required />
       </div>
       <div className="field" role="group" aria-label="Diserahkan lewat">
-        <span className="lbl">Diserahkan lewat</span>
+        <span className="lbl">Diserahkan lewat{!metode && ' (pilih dulu)'}</span>
         <div className="dw-actions" style={{ marginTop: 4 }}>
           {[['cash', 'Tunai'], ['transfer', 'Transfer']].map(([id, nama]) => (
             <button key={id} type="button" className={`dw-btn ${metode === id ? 'main' : 'ghost'}`} aria-pressed={metode === id} onClick={() => setMetode(id)}>{nama}</button>

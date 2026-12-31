@@ -79,7 +79,7 @@ function Section({ title, subtotal, children, defaultOpen = true }) {
 // Tampil di form dan sekali lagi sebelum disimpan, supaya tidak terlewat.
 const PilihBayar = ({ value, onChange, disabled = false }) => (
   <div className="amp-bayar" role="group" aria-label="Dibayar lewat">
-    <span>Dibayar lewat</span>
+    <span>Dibayar lewat{!value && ' (pilih dulu)'}</span>
     {[['cash', 'Tunai'], ['transfer', 'Transfer']].map(([id, nama]) => (
       <button key={id} type="button" className={value === id ? 'amp-chip on' : 'amp-chip'} aria-pressed={value === id} disabled={disabled} onClick={() => onChange(id)}>{nama}</button>
     ))}

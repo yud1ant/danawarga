@@ -12,7 +12,7 @@ const vite = await createServer({
 });
 try {
   const k = await vite.ssrLoadModule('/src/lib/kasTunai.js');
-  eq([k.metodeAwal({}), k.metodeAwal(null), k.metodeAwal({ kas_tunai_aktif: false })], ['cash', 'cash', 'cash'], 'fitur mati: form tetap terisi Tunai seperti sebelumnya');
+  eq([k.metodeAwal({}), k.metodeAwal(null), k.metodeAwal({ kas_tunai_aktif: false })], ['', '', ''], 'fitur mati: tetap harus dipilih sendiri');
   eq(k.metodeAwal({ kas_tunai_aktif: true }), '', 'fitur nyala: harus dipilih sendiri');
   eq([k.metodeSah(''), k.metodeSah(undefined), k.metodeSah('cash'), k.metodeSah('qris')], [false, false, true, true], 'metode yang diterima');
 
@@ -58,7 +58,6 @@ try {
   eq(jejak, [], 'fitur mati, caranya sama dengan permintaan: tidak ada yang ditulis');
   await cair({ settings: {}, metode: 'transfer', semula: 'cash' });
   eq(jejak[0], ['loans', { metode: 'transfer' }], 'fitur mati, caranya diganti: tersimpan'); jejak = [];
-  eq([k.caraCairAwal({}, 'transfer'), k.caraCairAwal({}, 'cash'), k.caraCairAwal({}, undefined), k.caraCairAwal({}, 'cash', true), k.caraCairAwal(nyala, 'transfer')], ['transfer', 'cash', 'cash', 'transfer', ''], 'pilihan awal pencairan');
   for (const metode of ['', undefined, 'qris']) await assert.rejects(cair({ metode }), /Pilih dulu/);
   await assert.rejects(cair({ metode: 'cash' }), /Uang tunai tercatat hanya/);
   eq(jejak, [], 'belum dipilih atau uangnya kurang: tidak ada yang ditulis');
@@ -83,7 +82,7 @@ try {
   const { renderToStaticMarkup } = await import('react-dom/server');
   const { default: Page } = await vite.ssrLoadModule('/src/components/AdminPengeluaranPage.jsx');
   const halaman = settings => renderToStaticMarkup(createElement(Page, { funds: [{ id: 'KAS', nama: 'Kas', aktif: true }], fin: { funds: [{ id: 'KAS', nama: 'Kas', efektif: 1000 }] }, settings, onSave() {}, onClose() {} }));
-  assert.ok(halaman({}) !== halaman({ kas_tunai_aktif: true }), 'pilihan awal metode berbeda saat fitur nyala'); passed++;
+  for (const s of [{}, { kas_tunai_aktif: true }]) { assert.match(halaman(s), /pilih dulu/); assert.doesNotMatch(halaman(s), /aria-checked="true"[^>]*>(Cash|Transfer)/); assert.equal(halaman(s), halaman({}), 'metode tidak terisi sendiri, fitur nyala atau mati'); passed++; }
 
   // Angka terakhir di HP: hanya angka, per komunitas dan akun, dibuang saat keluar.
   const isi = new Map();

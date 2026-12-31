@@ -6,10 +6,8 @@ import { fmt } from '../utils';
 
 export const isKasTunaiAktif = settings => settings?.kas_tunai_aktif === true;
 
-// Selama fitur ini nyala, tunai/transfer harus dipilih sendiri supaya sumber uangnya jelas.
-export const metodeAwal = settings => (isKasTunaiAktif(settings) ? '' : 'cash');
-// Pencairan pinjaman dan penarikan: selalu ditampilkan. Fitur mati mengikuti permintaan pemohon, fitur nyala dipilih sendiri.
-export const caraCairAwal = (settings, diminta, wajibTransfer = false) => metodeAwal(settings) && (wajibTransfer || diminta === 'transfer' ? 'transfer' : 'cash');
+// Tunai/transfer tidak pernah terisi sendiri, menyala atau tidaknya Kas & Bank: pengurus harus memilih supaya tidak salah catat.
+export const metodeAwal = () => '';
 export const metodeSah = metode => ['cash', 'transfer', 'qris'].includes(metode);
 export const PESAN_METODE = 'Pilih dulu: Tunai (Cash) atau Transfer.';
 
