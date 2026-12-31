@@ -365,6 +365,7 @@ function TempatKas({ tenant }) {
   })));
   const aktif = isKasTunaiAktif(settings);
   const [data, setData] = useState(null); // null = belum tahu
+  const [buka, setBuka] = useState(false); // tidak wajib, jadi terlipat dulu supaya tidak menahan pengurus
   const [nilai, setNilai] = useState({ tunai: '', bank: '' });
   const [id] = useState(() => crypto.randomUUID());
   const [sibuk, setSibuk] = useState(false);
@@ -391,6 +392,14 @@ function TempatKas({ tenant }) {
   }
   if (total <= 0 || (aktif && (!data || data.gagal))) return null;
 
+  if (!buka) {
+    return (
+      <button type="button" aria-expanded="false" onClick={() => setBuka(true)} style={{ display: 'block', width: '100%', textAlign: 'left', minHeight: 48, marginTop: 12, padding: '10px 12px', borderRadius: 14, border: '1px dashed #cbd5e1', background: '#fff', cursor: 'pointer' }}>
+        <span style={{ display: 'block', fontSize: 14, fontWeight: 700, color: '#334155' }}>Pisahkan uang tunai dan bank ›</span>
+        <span style={{ display: 'block', fontSize: 12, color: '#64748b', marginTop: 2 }}>Tidak wajib, boleh nanti.</span>
+      </button>
+    );
+  }
   const sah = tempatSah(total, nilai);
   const simpan = async () => {
     if (!sah || sibuk) return;
@@ -407,10 +416,11 @@ function TempatKas({ tenant }) {
   return (
     <div data-sibuk={sibuk} style={{ border: '1px solid #e2e8f0', borderRadius: 16, padding: 12, background: '#f8fafc', marginTop: 12 }}>
       <div style={{ fontSize: 15, fontWeight: 800, color: '#0f172a' }}>Uangnya sekarang di mana?</div>
-      <div style={{ ...hintStyle, margin: '2px 0 10px' }}>Total semua kas {fmt(total)}</div>
+      <div style={{ ...hintStyle, margin: '2px 0 10px' }}>Total semua kas {fmt(total)}. Setelah diisi, setiap uang masuk dan keluar perlu dipilih tunai atau transfer.</div>
       <TempatUang total={total} nilai={nilai} onChange={v => { setNilai(v); setError(''); }} idAwalan="onb-uang" />
       {error && <div style={errorStyle} role="alert">{error}</div>}
       <button type="button" className="btn-primary btn-block" style={{ marginTop: 10, opacity: sah && !sibuk ? 1 : 0.5 }} disabled={!sah || sibuk} onClick={simpan}>{sibuk ? 'Menyimpan…' : 'Simpan tunai dan bank'}</button>
+      <button type="button" className="btn-ghost btn-block" style={{ marginTop: 8 }} disabled={sibuk} onClick={() => setBuka(false)}>Nanti saja</button>
     </div>
   );
 }
