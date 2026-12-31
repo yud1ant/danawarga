@@ -273,8 +273,8 @@ function TxnDetailModal({ item, wName, fundNames, onClose, isAdmin }) {
             )}
             {arisanMeta?.slots > 1 && (
               <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f8fafc', paddingBottom: 8, gap: 12 }}>
-                <span style={{ fontSize: 12, color: '#64748b' }}>Slot Arisan</span>
-                <span style={{ fontSize: 13, fontWeight: 700, textAlign: 'right' }}>{fmt(arisanMeta.nominal_per_slot || 0)} x {arisanMeta.slots} slot</span>
+                <span style={{ fontSize: 12, color: '#64748b' }}>Slot/nama arisan</span>
+                <span style={{ fontSize: 13, fontWeight: 700, textAlign: 'right' }}>{fmt(arisanMeta.nominal_per_slot || 0)} x {arisanMeta.slots} slot/nama</span>
               </div>
             )}
             {transferReportId && (

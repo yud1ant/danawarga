@@ -324,11 +324,11 @@ export function ArisanView({ report, month }) {
     <>
       <MetricGrid>
         <Metric label="Putaran" value={`${report.roundNo} · undian ${report.undianKe}x`} />
-        <Metric label="Setoran per slot" value={fmt(report.nominal)} />
+        <Metric label="Setoran per slot/nama" value={fmt(report.nominal)} />
         <Metric label={`Sudah setor ${monthLabel}`} value={`${report.sudahSetor} dari ${report.pesertaCount}`} color={report.sudahSetor >= report.pesertaCount ? C.masuk : C.keluar} />
         <Metric label="Belum menang" value={`${report.belumMenang} orang`} />
       </MetricGrid>
-      <Section title="Pemenang" note={`Total ${report.pesertaCount} peserta, ${report.totalSlots} slot. Pot per undian ${fmt(report.pot)}.`}>
+      <Section title="Pemenang" note={`Total ${report.pesertaCount} peserta, ${report.totalSlots} slot/nama. Pot per undian ${fmt(report.pot)}.`}>
         {report.pemenang.length === 0 && <Empty>Belum ada pemenang.</Empty>}
         {report.pemenang.map((w, idx) => (
           <Line key={`${w.round}-${w.bulan}-${idx}`} title={w.nama} sub={`Putaran ${w.round}${w.bulan ? ` · ${fmtMonth(w.bulan)}` : ''}`} value={w.nominal ? fmt(w.nominal) : ''} />
@@ -340,7 +340,7 @@ export function ArisanView({ report, month }) {
           <Line
             key={p.wargaId}
             title={p.nama}
-            sub={`${p.slots} slot${p.sisaSlot === 0 ? ' · sudah menang' : ''}`}
+            sub={`${p.slots} slot/nama${p.sisaSlot === 0 ? ' · sudah menang' : ''}`}
             value={p.sudahSetor ? 'Sudah' : 'Belum'}
             valueColor={p.sudahSetor ? C.masuk : C.keluar}
           />

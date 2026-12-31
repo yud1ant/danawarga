@@ -102,7 +102,7 @@ export default function IuranMonthPicker({ items, months, selection, onChange })
                       <span className="iuran-month-item-name">
                         <strong>{row.nama}</strong>
                         {row.scope !== 'kepala' && <small>{row.scope === 'anggota' ? `Untuk ${row.target_nama}` : 'Untuk akun ini'}</small>}
-                        {row.arisan?.slots > 1 && <small>{row.arisan.slots} slot x {fmt(row.arisan.nominal_per_slot || 0)}</small>}
+                        {row.arisan?.slots > 1 && <small>{row.arisan.slots} slot/nama x {fmt(row.arisan.nominal_per_slot || 0)}</small>}
                       </span>
                       <span className="iuran-month-item-value">
                         {row.status === 'paid' ? <span className="iuran-month-status paid">Lunas</span>

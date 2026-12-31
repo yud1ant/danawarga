@@ -467,9 +467,9 @@ export function buildArisanPdf({ report, month, ctx }) {
   const documentName = `Laporan Arisan ${report.nama} ${monthLabel}`;
   const pdf = createLaporanPdf({ ctx, title: 'LAPORAN ARISAN', periodLabel: monthLabel, jenisLabel: fit(report.nama, 26), documentName });
   pdf.summaryBoxes([
-    ['Peserta', `${report.pesertaCount} (${report.totalSlots} slot)`],
+    ['Peserta', `${report.pesertaCount} (${report.totalSlots} slot/nama)`],
     ['Putaran', `${report.roundNo}, undian ${report.undianKe}x`],
-    ['Setoran per Slot', money(report.nominal)],
+    ['Setoran per Slot/Nama', money(report.nominal)],
     ['Sudah Setor', `${report.sudahSetor} dari ${report.pesertaCount}`],
   ]);
   pdf.gap(6);

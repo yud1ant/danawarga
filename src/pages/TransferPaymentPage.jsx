@@ -92,7 +92,7 @@ export default function TransferPaymentPage() {
                   {it.label}
                   {it.meta?.slots > 1 && (
                     <span style={{ display: 'block', fontSize: 10, color: '#64748b', marginTop: 2 }}>
-                      {fmt(it.meta.nominal_per_slot || 0)} x {it.meta.slots} slot
+                      {fmt(it.meta.nominal_per_slot || 0)} x {it.meta.slots} slot/nama
                     </span>
                   )}
                 </span>

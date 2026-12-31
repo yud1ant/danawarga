@@ -44,7 +44,7 @@ try {
   assert.match(html, /Menunggu verifikasi/);
   assert.match(html, /Pilih semua iuran bulan ini/);
   assert.match(html, /Untuk Anggota Keluarga/);
-  assert.match(html, /2 slot x/);
+  assert.match(html, /2 slot\/nama x/);
   assert.match(html, /Subtotal dipilih/);
   const fullYear = Array.from({ length: 12 }, (_, index) => `2027-${String(index + 1).padStart(2, '0')}`);
   const yearHtml = renderToStaticMarkup(createElement(Picker, {

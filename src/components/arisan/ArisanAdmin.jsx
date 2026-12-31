@@ -23,7 +23,7 @@ export function DaftarArisanAdmin({ arisans, month, txns, transferReports, warga
     return (
       <button key={a.id} type="button" className="ar-card" onClick={() => onBuka(a.id)}>
         <span className="ar-top"><b style={{ fontSize: 16, fontWeight: 900, color: '#0f172a' }}>{a.nama}</b><PilStatus status={a.status} /></span>
-        <span className="ar-ket" style={{ display: 'block' }}>{fmt(a.nominal)} per slot, {rows.length ? `${rows.length} peserta` : 'belum ada peserta'}</span>
+        <span className="ar-ket" style={{ display: 'block' }}>{fmt(a.nominal)} per slot/nama, {rows.length ? `${rows.length} peserta` : 'belum ada peserta'}</span>
         {rows.length > 0 && (
           <span className="ar-angka" style={{ marginTop: 10 }}>
             <span>{namaBulan(month)}: <b>{lunas} dari {rows.length} lunas</b></span>
@@ -92,7 +92,7 @@ export default function ArisanAdmin({
       <header className="dw-head">
         <div>
           <h1>{a.nama}</h1>
-          <p>{fmt(a.nominal)} per slot setiap bulan, putaran {getArisanRoundNo(a)}</p>
+          <p>{fmt(a.nominal)} per slot/nama setiap bulan, putaran {getArisanRoundNo(a)}</p>
         </div>
         <div className="dw-menu-wrap">
           <button type="button" className="dw-btn ghost icon" aria-label="Menu lain" aria-expanded={menu} onClick={() => setMenu(v => !v)}>⋯</button>
@@ -119,7 +119,7 @@ export default function ArisanAdmin({
 
       <div className="ar-angka">
         <PilStatus status={a.status} />
-        <span style={{ alignSelf: 'center' }}><b>{peserta.length}</b> peserta, <b>{totalSlots}</b> slot, <b>{sisaTiket(a)}</b> belum dapat</span>
+        <span style={{ alignSelf: 'center' }}><b>{peserta.length}</b> peserta, <b>{totalSlots}</b> slot/nama, <b>{sisaTiket(a)}</b> belum dapat</span>
       </div>
 
       <PermintaanArisan arisanId={a.id} isAdmin={isAdmin} />
@@ -137,7 +137,7 @@ export default function ArisanAdmin({
           {a.status === 'CLOSED' && (
             <section className="ar-card">
               <h2>Putaran {getArisanRoundNo(a)} selesai</h2>
-              <p className="ar-ket">Semua slot sudah dapat giliran. Putaran baru bisa dimulai setelah saldo arisan Rp0{saldo > 0 ? `, sekarang masih ${fmt(saldo)}` : ''}.</p>
+              <p className="ar-ket">Semua slot/nama sudah dapat giliran. Putaran baru bisa dimulai setelah saldo arisan Rp0{saldo > 0 ? `, sekarang masih ${fmt(saldo)}` : ''}.</p>
               <button type="button" className="dw-btn ok ar-full" onClick={onPutaranBaru}>Mulai putaran baru</button>
             </section>
           )}
@@ -226,7 +226,7 @@ export default function ArisanAdmin({
                 const [warna, label] = PIL_SETORAN[r.status];
                 const ket = [
                   r.status === 'paid' ? `${fmt(r.masuk)}${r.tanggal ? `, ${fmtDate(r.tanggal)}` : ''}` : r.status === 'pending' ? `${fmt(r.pending)} menunggu konfirmasi` : r.masuk > 0 ? `Kurang ${fmt(r.kurang)}` : fmt(r.wajib),
-                  r.slots > 1 ? `${r.slots} slot` : '',
+                  r.slots > 1 ? `${r.slots} slot/nama` : '',
                   r.menang > 0 ? (r.slots > 1 ? `dapat ${r.menang} dari ${r.slots}` : 'sudah dapat') : '',
                 ].filter(Boolean).join(' · ');
                 return <li key={r.id}><span><b>{r.nama}</b><small>{ket}</small></span><span className={`ar-pil ${warna}`}>{label}</span></li>;

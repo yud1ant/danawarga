@@ -59,7 +59,7 @@ function Detail({ arisan: a, wargaId, today, txns, transferReports, wargaList, o
             {saya.status === 'paid' ? `Sudah diterima${saya.tanggal ? ` ${fmtDate(saya.tanggal)}` : ''}.`
               : saya.status === 'pending' ? 'Bukti transfer Anda sedang diperiksa pengurus.'
                 : saya.masuk > 0 ? `Sudah masuk ${fmt(saya.masuk)} dari ${fmt(saya.wajib)}.`
-                  : saya.slots > 1 ? `${saya.slots} slot, masing-masing ${fmt(a.nominal)}.` : 'Belum ada setoran tercatat untuk bulan ini.'}
+                  : saya.slots > 1 ? `${saya.slots} slot/nama, masing-masing ${fmt(a.nominal)}.` : 'Belum ada setoran tercatat untuk bulan ini.'}
           </p>
           {berjalan && tunggakan.length > 0 && <p className="ar-ket awas">Bulan sebelumnya yang belum lunas: {tunggakan.map(namaBulan).join(', ')}.</p>}
           {perluBayar && <button type="button" className="dw-btn main ar-full" onClick={onBayar}>Bayar sekarang</button>}
@@ -86,12 +86,12 @@ function Detail({ arisan: a, wargaId, today, txns, transferReports, wargaList, o
 
       <section className="ar-card">
         <div className="ar-top"><h2>Peserta</h2><button type="button" className="dw-link" aria-expanded={lihatPeserta} onClick={() => setLihatPeserta(v => !v)}>{lihatPeserta ? 'Tutup' : 'Lihat'}</button></div>
-        <p className="ar-ket">{peserta.length} orang, {getArisanTotalSlots(a)} slot, putaran {roundNo}</p>
+        <p className="ar-ket">{peserta.length} orang, {getArisanTotalSlots(a)} slot/nama, putaran {roundNo}</p>
         {lihatPeserta && (
           <ul className="ar-list">
             {peserta.map(p => (
               <li key={p.id}>
-                <span><b>{p.nama}{p.id === wargaId ? ' (Anda)' : ''}</b>{p.slots > 1 && <small>{p.slots} slot</small>}</span>
+                <span><b>{p.nama}{p.id === wargaId ? ' (Anda)' : ''}</b>{p.slots > 1 && <small>{p.slots} slot/nama</small>}</span>
                 <span className={`ar-pil ${p.dapat >= p.slots ? 'ok' : p.dapat > 0 ? 'info' : ''}`}>{p.dapat === 0 ? 'Belum dapat' : p.slots > 1 ? `Dapat ${p.dapat} dari ${p.slots}` : 'Sudah dapat'}</span>
               </li>
             ))}

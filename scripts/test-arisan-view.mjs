@@ -63,6 +63,6 @@ assert.deepEqual(tunggakanSaya({ arisan, wargaId: 'd', today: '2026-12-23', txns
 assert.deepEqual(tunggakanSaya({ arisan: { ...arisan, round_started_at: null }, wargaId: 'a', today: '2026-12-23', txns: [] }), []);
 
 const pesan = pesanPengingat({ arisan, month: '2026-12', rows });
-assert.ok(/1\. A \(2 slot\): Rp\s?50\.000/.test(pesan) && !/\bB\b/.test(pesan) && pesan.includes('31 Desember 2026'), pesan);
+assert.ok(/1\. A \(2 slot\/nama\): Rp\s?50\.000/.test(pesan) && !/\bB\b/.test(pesan) && pesan.includes('31 Desember 2026'), pesan);
 assert.ok(pesanHasil({ arisan, month: '2026-12', winners: [{ nama: 'A', due: 200000 }] }).includes('Pemenang: A'));
 console.log('arisan view OK');

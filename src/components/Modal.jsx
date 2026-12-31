@@ -449,7 +449,7 @@ function ArisanParticipantModal({ arisan, wargaList, addParticipant, setArisans,
 
       <div style={{ marginBottom: 12, background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, padding: '10px 12px' }}>
         <div style={{ fontSize: 11, fontWeight: 900, color: '#64748b' }}>PUTARAN {roundNo}</div>
-        <div style={{ fontSize: 12, color: '#334155', marginTop: 2 }}>{roundHistory.length} slot sudah pernah dapat pada putaran ini.</div>
+        <div style={{ fontSize: 12, color: '#334155', marginTop: 2 }}>{roundHistory.length} slot/nama sudah pernah dapat pada putaran ini.</div>
       </div>
 
       {showAdd && (
@@ -491,14 +491,14 @@ function ArisanParticipantModal({ arisan, wargaList, addParticipant, setArisans,
                   </div>
                   {p.status === 'ACCEPTED' && (
                     <div style={{ marginTop: 6, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                      <span style={{ fontSize: 10, color: '#64748b', fontWeight: 800 }}>Slot</span>
+                      <span style={{ fontSize: 10, color: '#64748b', fontWeight: 800 }}>Slot/nama</span>
                       {/* Disimpan setelah selesai mengetik, bukan setiap angka. */}
                       <input
                         key={slots}
                         type="number"
                         inputMode="numeric"
                         min="1"
-                        aria-label={`Jumlah slot ${w?.nama || 'peserta'}`}
+                        aria-label={`Jumlah slot/nama ${w?.nama || 'peserta'}`}
                         defaultValue={slots}
                         onBlur={e => {
                           const nilai = Math.max(1, winCount, Math.floor(Number(e.target.value) || 1));
@@ -2120,7 +2120,7 @@ export default function Modal() {
               <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 14, padding: 12, marginBottom: 16 }}>
                 <div style={{ fontSize: 12, color: '#334155', lineHeight: 1.7 }}>
                   <div>• Nominal tetap {fmt(Number(arisan?.nominal || 0))} / bulan.</div>
-                  <div>• Peserta tetap {accepted.length} orang / {totalSlots} slot.</div>
+                  <div>• Peserta tetap {accepted.length} orang / {totalSlots} slot/nama.</div>
                   <div>• Setelah dimulai, admin masih bisa mengelola peserta jika diperlukan.</div>
                 </div>
               </div>

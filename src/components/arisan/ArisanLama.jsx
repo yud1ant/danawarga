@@ -106,7 +106,7 @@ export default function ArisanLama({ onDone }) {
       {arisan && !terkunci && (
         <div style={{ borderTop: '1px solid #f1f5f9', padding: '12px 0' }}>
           <div style={{ fontSize: 14, fontWeight: 700, color: '#0f172a' }}>2. Centang pesertanya</div>
-          <p className="ar-ket" style={{ marginBottom: 8 }}>Termasuk yang sudah pernah dapat, karena mereka tetap setor. Yang ikut dua nama, pilih 2 slot.</p>
+          <p className="ar-ket" style={{ marginBottom: 8 }}>Termasuk yang sudah pernah dapat, karena mereka tetap setor. Yang ikut dua nama, pilih 2 slot/nama.</p>
           {warga.length > 8 && <input type="search" aria-label="Cari nama warga" placeholder="Cari nama" value={cari} onChange={e => setCari(e.target.value)} style={{ ...pilihStyle, width: '100%', marginBottom: 6 }} />}
           {tampil.map(w => {
             const p = pilihan[w.id];
@@ -118,9 +118,9 @@ export default function ArisanLama({ onDone }) {
                 </label>
                 {p && (
                   <div style={{ display: 'flex', gap: 8, paddingLeft: 30 }}>
-                    <select aria-label={`Slot ${w.nama}`} value={p.slots} style={{ ...pilihStyle, flex: '0 0 88px' }}
+                    <select aria-label={`Slot/nama ${w.nama}`} value={p.slots} style={{ ...pilihStyle, flex: '0 0 128px' }}
                       onChange={e => ubah(w.id, { slots: Number(e.target.value), dapat: Math.min(p.dapat, Number(e.target.value)) })}>
-                      {angkaSampai(Math.max(10, p.slots), 1).map(n => <option key={n} value={n}>{n} slot</option>)}
+                      {angkaSampai(Math.max(10, p.slots), 1).map(n => <option key={n} value={n}>{n} slot/nama</option>)}
                     </select>
                     <select aria-label={`Giliran ${w.nama}`} value={p.dapat} onChange={e => ubah(w.id, { dapat: Number(e.target.value) })}
                       style={{ ...pilihStyle, ...(p.dapat ? { background: '#f0fdf4', borderColor: '#86efac', fontWeight: 700 } : {}) }}>
@@ -134,7 +134,7 @@ export default function ArisanLama({ onDone }) {
           {tampil.length === 0 && <p className="ar-ket">{kata ? 'Nama tidak ditemukan.' : 'Belum ada warga. Isi nama warganya dulu.'}</p>}
           {r.orang > 0 && (
             <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 14, padding: 12, marginTop: 12, fontSize: 14, lineHeight: 1.6, color: '#334155' }}>
-              <b>{r.orang} peserta{r.slot !== r.orang ? ` (${r.slot} slot)` : ''}</b>, {r.dapat} sudah dapat, {r.sisa} masih ikut dikocok.
+              <b>{r.orang} peserta{r.slot !== r.orang ? ` (${r.slot} slot/nama)` : ''}</b>, {r.dapat} sudah dapat, {r.sisa} masih ikut dikocok.
               <br />Pemenang berikutnya menerima <b style={{ whiteSpace: 'nowrap' }}>{fmt(r.jatah)}</b>.
               <br />Cocokkan dengan buku sebelum disimpan.
             </div>

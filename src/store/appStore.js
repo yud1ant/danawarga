@@ -2162,7 +2162,7 @@ const useAppStore = create((set, get) => ({
     if (!participant) return { success: false, msg: 'Peserta belum aktif di arisan ini.' };
     const currentWins = roundHistory.filter(item => item.winner_id === wargaId).length;
     if (currentWins >= getArisanParticipantSlots(participant)) {
-      return { success: false, msg: 'Jatah slot peserta ini sudah dapat semua pada putaran aktif.' };
+      return { success: false, msg: 'Jatah slot/nama peserta ini sudah dapat semua pada putaran aktif.' };
     }
     const acceptedSlots = normalized.participants
       .filter(pt => pt.status === 'ACCEPTED')

@@ -253,7 +253,7 @@ export default function ArisanBottle({ participants = [], onFinish, targetWinner
             <div 
               key={participant.id}
               className={`participant-name ${winner?.id === participant.id ? 'active' : ''}`}
-              title={`${participant.name} - Slot ${participant.slotNo}/${participant.totalSlots}`}
+              title={`${participant.name} - Slot/nama ${participant.slotNo}/${participant.totalSlots}`}
               style={{ 
                 left: `calc(50% + ${x}px - 11px)`, 
                 top: `calc(50% + ${y}px - 11px)`,

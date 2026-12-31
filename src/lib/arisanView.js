@@ -184,7 +184,7 @@ export const pesanPengingat = ({ arisan, month, rows = [] }) => {
     `Bulan ${namaBulan(month)}`,
     '',
     'Yang belum setor:',
-    ...belum.map((r, i) => `${i + 1}. ${r.nama}${r.slots > 1 ? ` (${r.slots} slot)` : ''}: ${fmt(r.kurang)}`),
+    ...belum.map((r, i) => `${i + 1}. ${r.nama}${r.slots > 1 ? ` (${r.slots} slot/nama)` : ''}: ${fmt(r.kurang)}`),
     '',
     ...(tanggal ? [`Jadwal kocokan: ${namaTanggal(tanggal)}`] : []),
     'Mohon segera disetor. Abaikan pesan ini bila sudah membayar. Terima kasih.',

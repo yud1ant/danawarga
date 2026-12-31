@@ -92,7 +92,7 @@ export function FormGrup({ awal = null, adaSetoran = false, berjalan = false, on
         <input id="ar-nama" value={f.nama} onChange={isi('nama')} placeholder="Misal: Arisan Ibu-Ibu RT 01" required />
       </div>
       <div className="field">
-        <label className="lbl" htmlFor="ar-nominal">Setoran per slot setiap bulan (Rp)</label>
+        <label className="lbl" htmlFor="ar-nominal">Setoran per slot/nama setiap bulan (Rp)</label>
         <RupiahInput id="ar-nominal" value={f.nominal} onChange={isi('nominal')} placeholder="50.000" required />
         {nominalBerubah && <p className="ar-salah">Sudah ada setoran di grup ini. Bila nominal diubah, bulan yang sudah lunas bisa kembali terhitung kurang.</p>}
       </div>
