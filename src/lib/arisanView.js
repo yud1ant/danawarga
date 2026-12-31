@@ -31,6 +31,8 @@ export const geserBulan = (ym, n) => {
 
 // Bulan setoran pertama putaran ini di aplikasi. Kosong = ikut bulan mulai iuran komunitas (grup lama).
 export const bulanMulaiArisan = (arisan) => String(arisan?.round_started_at || '').slice(0, 7);
+// Saran bulan kocokan berikutnya: tanggal kocok bulan ini yang sudah lewat berarti bulan depan.
+export const bulanKocokBerikut = (hariIni, tgl) => geserBulan(hariIni.slice(0, 7), Number(tgl) >= 1 && Number(hariIni.slice(8, 10)) > Number(tgl) ? 1 : 0);
 export const mulaiArisan = (ym) => `${ym}-01T12:00:00.000Z`; // tengah hari UTC: bulannya sama di HP dan di server
 
 export const STATUS_ARISAN = { RECRUITING: 'Mencari peserta', ACTIVE: 'Berjalan', CLOSED: 'Putaran selesai' };

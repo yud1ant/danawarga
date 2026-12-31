@@ -1057,29 +1057,41 @@ function IsiKartuMulai({ kartuRef }) {
       if (await bagikanWa(pesan)) setToast('Pilih grup WhatsApp-nya. Pesannya juga sudah disalin.');
     };
     const dikunci = !grup || arisanSudahDikocok(grup);
+    // Baru mulai atau melanjutkan buku lama. Grup yang dibuat sebelum pertanyaan ini ada tidak ditanya lagi.
+    const mulai = flags.arisanMulai;
+    const lanjut = mulai === 'lama';
+    const pesertaBeres = cukup && (!mulai || !!flags.arisanPeserta || dapat > 0 || sudahSetor);
     steps.splice(0, steps.length,
+      ...(mulai || !grup ? [{
+        key: 'mulai', title: 'Arisannya baru mulai atau sudah berjalan?', done: !!mulai,
+        desc: lanjut ? 'Sudah berjalan, dilanjutkan di sini' : mulai ? 'Baru mulai dari awal' : 'Sudah berjalan artinya sebagian peserta sudah pernah dapat.',
+        action: mulai ? 'Ubah' : 'Sudah berjalan', labelAda: 'Sudah berjalan', labelTidak: 'Baru mulai',
+        onClick: () => mark({ arisanMulai: lanjut ? 'baru' : 'lama' }),
+        tidak: mulai ? null : () => mark({ arisanMulai: 'baru' }),
+      }] : []),
       {
         key: 'arisan', title: 'Arisannya apa?', done: !!grup,
         desc: grup ? `${grup.nama}, setor ${fmt(grup.nominal)}, dikocok tanggal ${grup.tgl_kocok}` : 'Namanya, setorannya berapa, dan dikocok tanggal berapa',
-        action: grup ? 'Lihat' : 'Isi', tombol: 'Isi arisannya', onClick: () => (grup ? navigate('/arisan') : openSheet(ArisanBaruSheet, 'mulai_arisan')),
+        action: grup ? 'Lihat' : 'Isi', tombol: 'Isi arisannya', onClick: () => (grup ? navigate('/arisan') : openSheet(ArisanBaruSheet, 'mulai_arisan', { berjalan: lanjut })),
       },
       {
-        key: 'ikut', title: 'Siapa saja yang ikut?', done: cukup,
+        key: 'ikut', title: cukup && !pesertaBeres ? 'Pesertanya sudah semua?' : 'Siapa saja yang ikut?', done: pesertaBeres,
         desc: cukup ? `${ikut.length} orang ikut` : flags.arisanUndang ? 'Undangan sudah dibagikan. Yang menekan Ikut Arisan akan muncul di sini untuk Anda setujui.' : 'Ketik namanya sendiri, atau kirim undangan ke grup WhatsApp.',
-        action: cukup ? 'Tambah' : 'Isi', tombol: 'Ketik atau tempel nama', tunda: !grup,
-        onClick: () => (grup ? openSheet(PesertaSheet, 'mulai_arisan', { arisanId: grup.id }) : openSheet(ArisanBaruSheet, 'mulai_arisan')),
+        action: cukup ? 'Tambah' : 'Isi', tombol: 'Ketik atau tempel nama', tunda: !grup, labelAda: 'Tambah lagi', labelTidak: 'Sudah semua',
+        tidak: cukup && !pesertaBeres ? () => mark({ arisanPeserta: true }) : null,
+        onClick: () => (grup ? openSheet(PesertaSheet, 'mulai_arisan', { arisanId: grup.id }) : openSheet(ArisanBaruSheet, 'mulai_arisan', { berjalan: lanjut })),
         kedua: dikunci ? null : { label: 'Undang lewat WA', onClick: undang },
       },
-      {
-        key: 'dapat', title: 'Sudah ada yang pernah dapat?', done: dapat > 0 || !!flags.arisanDapat, tunda: !cukup,
-        desc: dapat > 0 ? `${dapat} sudah dapat` : flags.arisanDapat ? 'Belum ada' : 'Kalau arisannya sudah jalan, tandai yang sudah dapat supaya tidak ikut dikocok lagi.',
-        action: dapat > 0 || flags.arisanDapat ? 'Lihat' : 'Ada', labelTidak: 'Belum ada',
-        onClick: () => (cukup ? openSheet(SudahDapatSheet, 'mulai_arisan', { arisanId: grup.id }) : setToast('Isi dulu siapa saja yang ikut.', 'info')),
-        tidak: cukup && !dapat && !flags.arisanDapat ? () => mark({ arisanDapat: 'tidak' }) : null,
-      },
+      ...(mulai === 'baru' && !dapat ? [] : [{
+        key: 'dapat', title: lanjut ? 'Siapa yang sudah pernah dapat?' : 'Sudah ada yang pernah dapat?', done: dapat > 0 || !!flags.arisanDapat, tunda: !cukup,
+        desc: dapat > 0 ? `${dapat} sudah dapat` : flags.arisanDapat ? 'Belum ada' : lanjut ? 'Tandai namanya supaya tidak ikut dikocok lagi, dan yang ikut dua nama.' : 'Kalau arisannya sudah jalan, tandai yang sudah dapat supaya tidak ikut dikocok lagi.',
+        tombol: 'Tandai namanya', action: dapat > 0 || flags.arisanDapat ? 'Lihat' : 'Ada', labelTidak: 'Belum ada',
+        onClick: () => (cukup ? openSheet(SudahDapatSheet, 'mulai_arisan', { arisanId: grup.id, berjalan: lanjut }) : setToast('Isi dulu siapa saja yang ikut.', 'info')),
+        tidak: !lanjut && cukup && !dapat && !flags.arisanDapat ? () => mark({ arisanDapat: 'tidak' }) : null,
+      }]),
       {
         key: 'setor', title: 'Catat setoran pertama', done: sudahSetor, tunda: !cukup,
-        desc: sudahSetor ? 'Setoran pertama sudah tercatat' : 'Pilih namanya, lalu simpan setorannya.', action: 'Catat', tombol: 'Catat setoran',
+        desc: sudahSetor ? 'Setoran pertama sudah tercatat' : lanjut ? 'Catat juga uang yang sudah terkumpul untuk kocokan berikutnya, atas nama pesertanya.' : 'Pilih namanya, lalu simpan setorannya.', action: 'Catat', tombol: 'Catat setoran',
         onClick: () => (cukup ? (mark({}), setModal({ type: ADMIN_MULTI_PAYMENT_ENABLED ? 'multi_admin' : 'masuk_pilih' })) : setToast('Isi dulu siapa saja yang ikut.', 'info')),
       });
   }

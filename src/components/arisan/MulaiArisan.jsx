@@ -5,7 +5,7 @@ import { useShallow } from 'zustand/react/shallow';
 import useAppStore from '../../store/appStore';
 import useAuthStore from '../../store/authStore';
 import { arisanSudahJalan, pilihanAwal, ringkasArisanLama } from '../../lib/arisanLama';
-import { mulaiArisan } from '../../lib/arisanView';
+import { bulanKocokBerikut, geserBulan, mulaiArisan, namaBulan } from '../../lib/arisanView';
 import { BATAS_NAMA, kunciNama, namaMirip, pecahNama } from '../../lib/namaPeserta';
 import { passwordAcak, usernameOtomatis } from '../../lib/wargaTanpaAplikasi';
 import { findUserWarga, fmt, todayStr, uid } from '../../utils';
@@ -22,7 +22,8 @@ const Judul = ({ children, onClose }) => (
 const centangStyle = { width: 22, height: 22, minHeight: 0, flexShrink: 0 };
 const barisCentang = { display: 'flex', alignItems: 'center', gap: 12, minHeight: 48, fontSize: 15, fontWeight: 600, color: '#0f172a' };
 
-export function ArisanBaruSheet({ onDone }) {
+// berjalan: putarannya sudah jalan di buku, jadi bulan kocokan berikutnya ditanya. Bulan sebelumnya tidak ditagih.
+export function ArisanBaruSheet({ onDone, berjalan = false }) {
   const { settings, wargaList, tenantId, createArisan, closeModal } = useAppStore(useShallow(s => ({
     settings: s.settings, wargaList: s.wargaList, tenantId: s.activeCommunityId, createArisan: s.createArisan, closeModal: s.closeModal,
   })));
@@ -30,13 +31,17 @@ export function ArisanBaruSheet({ onDone }) {
   const saya = findUserWarga(user, wargaList || [], tenantId);
   const [f, setF] = useState({ nama: settings?.nama_komunitas || '', nominal: '', tgl: '' });
   const [ikut, setIkut] = useState(true);
+  const [bulanDipilih, setBulanDipilih] = useState('');
+  const hariIni = todayStr();
+  const bulanIni = hariIni.slice(0, 7);
   const tgl = Math.floor(Number(f.tgl));
+  const mulai = berjalan ? bulanDipilih || bulanKocokBerikut(hariIni, tgl) : bulanIni;
   const siap = f.nama.trim() && Number(f.nominal) > 0 && tgl >= 1 && tgl <= 31;
   const isi = k => e => setF(p => ({ ...p, [k]: e.target.value }));
   const simpan = e => {
     e.preventDefault();
     if (!siap) return;
-    const h = createArisan({ nama: f.nama.trim(), nominal: Number(f.nominal), tgl_kocok: String(tgl), winners_per_draw: 1, round_started_at: mulaiArisan(todayStr().slice(0, 7)), pesertaAwal: ikut && saya ? [saya.id] : [] });
+    const h = createArisan({ nama: f.nama.trim(), nominal: Number(f.nominal), tgl_kocok: String(tgl), winners_per_draw: 1, round_started_at: mulaiArisan(mulai), pesertaAwal: ikut && saya ? [saya.id] : [] });
     if (!h?.success) return;
     onDone({});
     closeModal();
@@ -50,6 +55,15 @@ export function ArisanBaruSheet({ onDone }) {
         <label className="lbl" htmlFor="ma-tgl">Dikocok setiap tanggal berapa?</label>
         <input id="ma-tgl" type="number" inputMode="numeric" min="1" max="31" value={f.tgl} onChange={isi('tgl')} placeholder="cth: 10" />
       </div>
+      {berjalan && (
+        <div className="field">
+          <label className="lbl" htmlFor="ma-mulai">Kocokan berikutnya bulan apa?</label>
+          <select id="ma-mulai" value={mulai} onChange={e => setBulanDipilih(e.target.value)} style={{ width: '100%', minHeight: 46, fontSize: 16 }}>
+            {[0, 1, 2, 3].map(n => geserBulan(bulanIni, n)).map(b => <option key={b} value={b}>{namaBulan(b)}</option>)}
+          </select>
+          <p className="ar-ket">Setoran dicatat di aplikasi mulai bulan yang dipilih. Bulan sebelumnya tidak ditagih.</p>
+        </div>
+      )}
       {saya && <label style={barisCentang}><input type="checkbox" checked={ikut} onChange={e => setIkut(e.target.checked)} style={centangStyle} />Saya juga ikut arisan ini</label>}
       <button type="submit" className="btn-primary btn-block" disabled={!siap} style={{ marginTop: 12, opacity: siap ? 1 : 0.5 }}>Lanjut</button>
     </form>
@@ -144,7 +158,7 @@ export function PesertaSheet({ arisanId, onDone }) {
   );
 }
 
-export function SudahDapatSheet({ arisanId, onDone }) {
+export function SudahDapatSheet({ arisanId, onDone, berjalan = false }) {
   const { arisan, wargaList, simpanArisanLama, closeModal, setToast } = useAppStore(useShallow(s => ({
     arisan: (s.arisans || []).find(a => a.id === arisanId), wargaList: s.wargaList, simpanArisanLama: s.simpanArisanLama, closeModal: s.closeModal, setToast: s.setToast,
   })));
@@ -155,6 +169,7 @@ export function SudahDapatSheet({ arisanId, onDone }) {
   const namaOf = id => (wargaList || []).find(w => w.id === id)?.nama || 'Tanpa nama';
   const r = ringkasArisanLama(pilihan, arisan);
   const ubah = (id, dapat) => { setError(''); setPilihan(p => ({ ...p, [id]: { ...p[id], dapat } })); };
+  const ubahSlot = (id, slots) => { setError(''); setPilihan(p => ({ ...p, [id]: { slots, dapat: Math.min(p[id].dapat, slots) } })); };
   const simpan = async () => {
     if (sibuk) return;
     setSibuk(true);
@@ -168,11 +183,12 @@ export function SudahDapatSheet({ arisanId, onDone }) {
   return (
     <div data-sibuk={sibuk}>
       <Judul onClose={closeModal}>Siapa yang sudah pernah dapat?</Judul>
-      <p className="ar-ket" style={{ marginBottom: 6 }}>Centang namanya. Mereka tetap setor, tapi tidak ikut dikocok lagi.</p>
+      <p className="ar-ket" style={{ marginBottom: 6 }}>Centang namanya. Mereka tetap setor, tapi tidak ikut dikocok lagi.{berjalan && ' Yang ikut dua nama, pilih 2 slot/nama.'}</p>
       {Object.keys(pilihan).sort((a, b) => namaOf(a).localeCompare(namaOf(b), 'id-ID')).map(id => {
         const p = pilihan[id];
         return (
-          <label key={id} style={{ ...barisCentang, borderBottom: '1px solid #f1f5f9' }}>
+          <div key={id} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, borderBottom: '1px solid #f1f5f9' }}>
+          <label style={{ ...barisCentang, flex: '1 1 180px', minWidth: 0 }}>
             {p.slots > 1
               ? <select aria-label={`Berapa kali ${namaOf(id)} sudah dapat`} value={p.dapat} onChange={e => ubah(id, Number(e.target.value))} style={{ width: 128, minHeight: 44, fontSize: 15 }}>
                   {Array.from({ length: p.slots + 1 }, (_, n) => <option key={n} value={n}>{n ? `Dapat ${n}x` : 'Belum dapat'}</option>)}
@@ -180,6 +196,12 @@ export function SudahDapatSheet({ arisanId, onDone }) {
               : <input type="checkbox" checked={p.dapat > 0} onChange={e => ubah(id, e.target.checked ? 1 : 0)} style={centangStyle} />}
             <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{namaOf(id)}</span>
           </label>
+          {berjalan && (
+            <select aria-label={`Slot/nama ${namaOf(id)}`} value={p.slots} onChange={e => ubahSlot(id, Number(e.target.value))} style={{ flex: '0 0 124px', minHeight: 44, fontSize: 15 }}>
+              {Array.from({ length: Math.max(10, p.slots) }, (_, i) => i + 1).map(n => <option key={n} value={n}>{n} slot/nama</option>)}
+            </select>
+          )}
+          </div>
         );
       })}
       <p style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', marginTop: 12 }}>{r.dapat} sudah dapat, {r.sisa} masih ikut dikocok.</p>
