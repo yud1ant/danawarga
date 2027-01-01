@@ -1,5 +1,5 @@
 import { tampilDataWarga } from '../lib/fiturKomunitas';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
@@ -17,6 +17,9 @@ import { bisaDiundang, kontakWarga, tanpaAplikasi } from '../lib/wargaTanpaAplik
 import { bagikanWa, buildInvite } from '../lib/inviteLink';
 import './DaftarWarga.css';
 import KembaliTutup from '../components/KembaliTutup';
+import { hasFamilyData } from '../lib/familySavings';
+import { isiTips, pilihanWarga } from '../lib/tipsWarga';
+import TipsHalaman, { DaftarTips } from '../components/TipsHalaman';
 
 const PER_LOAD = 30;
 const TANPA_KOOR = '__tanpa__';
@@ -157,6 +160,16 @@ export default function WargaPage() {
   const minatArisan = useMinatArisan(isAdmin && dasar.some(x => x.w.status === 'pending_join'));
   const adaSaringan = !!(search.trim() || koor || jabatan);
 
+  const diriSendiri = w => w.id === user?.warga_id || w.id === user?.id || (!!user?.account_id && w.account_id === user.account_id);
+  const opsiKelola = { settings, adaKeluarga: hasFamilyData(familyGroups) };
+  const daftarRef = useRef(null);
+  const contoh = tampil.slice(0, limit).find(x => statusWarga(x.w) === 'aktif' && !diriSendiri(x.w))?.w;
+  const tampilTips = isAdmin && !!contoh && !panel && !adaSaringan;
+  const cobaLihat = () => {
+    setTerbuka(contoh.id);
+    requestAnimationFrame(() => daftarRef.current?.querySelector('.dw-row-actions')?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+  };
+
   return (
     <div className="dw">
       <header className="dw-head dw-head-warga">
@@ -200,9 +213,11 @@ export default function WargaPage() {
             <button type="button" className="dw-link" onClick={() => setPanel(null)}>Tutup</button>
           </div>
           <p><b>Undang</b> mengirim link supaya warga mendaftar sendiri, lalu Anda setujui. <b>Tambah</b> untuk mengisi datanya sendiri.</p>
-          <p style={{ marginTop: 6 }}>Ketuk nama untuk membuka pilihannya. <b>Iuran</b> mengatur iuran, <b>Edit</b> mengubah data, dan <b>Kelola</b> untuk pengaturan lain seperti keluarga.</p>
+          <p style={{ marginTop: 6 }}><b>Ketuk nama</b> untuk mengaturnya:</p>
+          <DaftarTips isi={isiTips(opsiKelola)} />
         </section>
       )}
+      {tampilTips && <TipsHalaman halaman="warga" judul="Ketuk nama untuk mengaturnya" isi={isiTips(opsiKelola)} tombol="Coba lihat" onTombol={cobaLihat} tautan={false} />}
 
       <KotakCari value={search} onChange={ubah(setSearch)} placeholder="Cari nama atau no HP" />
 
@@ -273,10 +288,10 @@ export default function WargaPage() {
                   ? <p className="dw-user">Belum punya akun. Catatannya tetap jalan.</p>
                   : w.hp && w.hp2 && <p className="dw-user">Username: {w.hp}</p>)}
                 {isAdmin && buka && (
-                  <div className="dw-row-actions">
-                    {!pending && <button type="button" className="dw-btn" onClick={() => setModal({ type: 'iuran_warga', data: w })}>Iuran</button>}
-                    <button type="button" className="dw-btn ghost" onClick={() => setModal({ type: 'warga_form', data: w })}>Edit</button>
-                    <button type="button" className="dw-btn ghost" onClick={() => setModal({ type: 'warga_detail', data: w })}>Kelola</button>
+                  <div className="dw-row-actions dw-kelola">
+                    {pilihanWarga(w, { ...opsiKelola, sendiri: diriSendiri(w), pending }).map(p => (
+                      <button key={p.id} type="button" className="dw-btn ghost" onClick={() => setModal({ ...p.modal, data: w })}>{p.label}</button>
+                    ))}
                   </div>
                 )}
               </li>

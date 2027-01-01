@@ -1,3 +1,5 @@
+import TipsHalaman from '../components/TipsHalaman';
+import { tipsTransaksi } from '../lib/tipsHalaman';
 import { PESAN_METODE, metodeAwal, metodeSah } from '../lib/kasTunai';
 import PilihCaraCair from '../components/kas/PilihCaraCair';
 import { useState, useMemo, useEffect } from 'react';
@@ -1531,6 +1533,7 @@ export default function TransaksiPage() {
           </button>
         )}
       </div>
+      {(isAdmin || isBendahara) && <TipsHalaman halaman="transaksi" judul="Mau mencatat apa?" isi={tipsTransaksi(settings)} tombol="Catat uang masuk" onTombol={() => setModal({ type: 'masuk_pilih' })} />}
 
       {/* Period Filter */}
       <PeriodFilter

@@ -208,7 +208,8 @@ export default function ArisanPage() {
           {arisans.length === 0 ? (
             <div className="dw-empty">
               <strong>Belum ada grup arisan</strong>
-              Buat grup, tambahkan peserta, lalu setoran dan kocokan setiap bulan tercatat di sini.
+              Caranya hanya tiga langkah:
+              <ol className="ar-langkah"><li>Buat grup dan isi nominal setorannya</li><li>Tambahkan siapa saja yang ikut</li><li>Catat setoran, lalu kocok pemenangnya</li></ol>
               <button type="button" className="dw-btn main ar-full" onClick={() => setForm('baru')}>Buat grup pertama</button>
             </div>
           ) : (

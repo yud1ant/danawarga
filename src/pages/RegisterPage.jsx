@@ -12,6 +12,8 @@ import { cekPendaftaran, pendaftaranTerakhir } from '../lib/saklarPendaftaran';
 import { passwordWeakness, WEAK_PASSWORD_MESSAGE } from '../lib/passwordAuth';
 import { identityAccountId } from '../lib/identitySession';
 import { registerCommunity } from '../lib/registrationRpc';
+import { STATE_DEMO } from '../lib/akunDemo';
+import { periksaWa, simpanKontakPendaftar } from '../lib/sapaPendaftar';
 import { accountCache, cacheAccount, cacheMemberships, composeTenantSession, persistTenantSession } from '../lib/accountMembership';
 
 const DEMO_USERNAME = 'demo';
@@ -20,6 +22,23 @@ const DEMO_RESTRICTION_MESSAGE = 'Akun demo hanya untuk percobaan fitur DANAWARG
 function FieldHint({ tone = 'info', children }) {
   const color = tone === 'ok' ? '#15803d' : tone === 'warn' ? '#b45309' : '#64748b';
   return <div style={{ fontSize: 11.5, fontWeight: 600, color, marginTop: 5, lineHeight: 1.4 }}>{children}</div>;
+}
+
+// Nomor WhatsApp pendaftar (SQL 71): boleh kosong, disimpan tertutup, hanya terbaca superadmin.
+function IsianWa({ value, username = '', onChange }) {
+  const { salah } = periksaWa(value);
+  const samaUsername = !value.trim() && periksaWa(username).wa;
+  return (
+    <div className="field">
+      <label className="lbl" htmlFor="daftar-wa">Nomor WhatsApp (boleh dikosongkan)</label>
+      <input id="daftar-wa" type="tel" inputMode="tel" autoComplete="tel" placeholder="cth: 0812 3456 7890" value={value} onChange={e => onChange(e.target.value)} aria-describedby="daftar-wa-ket" />
+      {samaUsername && <button type="button" onClick={() => onChange(username.trim())} style={{ display: 'block', minHeight: 44, padding: '8px 0', border: 'none', background: 'none', color: '#dc2626', fontSize: 13, fontWeight: 800, cursor: 'pointer' }}>Sama dengan username</button>}
+      <div id="daftar-wa-ket">
+        {salah && value.replace(/\D/g, '').length >= 9 && <FieldHint tone="warn">{salah}</FieldHint>}
+        <FieldHint>Untuk info penting dan menanyakan masukan soal aplikasi. Hanya dilihat tim DANAWARGA, tidak ditampilkan ke warga atau komunitas lain.</FieldHint>
+      </div>
+    </div>
+  );
 }
 
 export default function RegisterPage() {
@@ -46,7 +65,7 @@ export default function RegisterPage() {
     nama_komunitas: '', nama_rt: '', kota_komunitas: '', jenis_komunitas: '',
     sebutan_anggota: 'Warga',
     pakai_iuran: true,
-    nama_admin: '', hp: '', password: '', konfirmasi: '',
+    nama_admin: '', hp: '', wa: '', password: '', konfirmasi: '',
   });
 
   const set = (k, v) => setForm(p => ({ ...p, [k]: v }));
@@ -113,6 +132,8 @@ export default function RegisterPage() {
       setError('Masukkan password akun Anda untuk melanjutkan.');
       return;
     }
+    const kontak = periksaWa(form.wa);
+    if (kontak.salah) { setError(kontak.salah); return; }
 
     const newSettings = {
       ...INIT_SETTINGS,
@@ -248,6 +269,7 @@ export default function RegisterPage() {
           isLoggedIn: true,
         });
         setActiveCommunityId(tenantId);
+        simpanKontakPendaftar(tenantId, kontak.wa);
         navigate('/home');
         return;
       }
@@ -256,6 +278,7 @@ export default function RegisterPage() {
       const loginResult = await login(adminUsername, form.password);
       if (loginResult?.success) {
         setActiveCommunityId(tenantId); // Ensure context is fully loaded
+        simpanKontakPendaftar(tenantId, kontak.wa);
         navigate('/home');
       } else {
         setError(loginResult?.error ? `Komunitas sudah dibuat, tapi login gagal: ${loginResult.error}` : 'Komunitas sudah dibuat. Silakan login.');
@@ -331,6 +354,12 @@ export default function RegisterPage() {
             </div>
           ))}
         </div>}
+
+        {!reuseLoggedInAccount && step === 1 && (
+          <p style={{ fontSize: 13, color: '#64748b', textAlign: 'center', margin: '-6px 0 14px' }}>
+            Belum pernah mencoba? <Link to="/login" state={STATE_DEMO} style={{ display: 'inline-block', padding: '8px 0', color: '#dc2626', fontWeight: 800 }}>Coba akun demo</Link>
+          </p>
+        )}
 
         {error && <div className="alert-d" style={{ marginBottom: 14 }}>{error}</div>}
 
@@ -419,6 +448,7 @@ export default function RegisterPage() {
               onChange={val => set('sebutan_anggota', val)}
             />
             </>)}
+            {reuseLoggedInAccount && !needsAccountPassword && <IsianWa value={form.wa} username={currentAccount?.username || currentUser?.hp || ''} onChange={v => set('wa', v)} />}
             </>)}
             <div style={{ display: 'flex', gap: 12, marginTop: 12 }}>
               <Link to={reuseLoggedInAccount ? '/hub' : '/login'} style={{ flex: 1, textDecoration: 'none' }}>
@@ -465,6 +495,7 @@ export default function RegisterPage() {
               <input type="text" placeholder="Username" value={form.hp} onChange={e => set('hp', e.target.value)} autoCapitalize="none" autoComplete="username" />
               <FieldHint>Dipakai untuk masuk. Boleh No HP atau nama singkat, tanpa spasi.</FieldHint>
             </div>
+            <IsianWa value={form.wa} username={form.hp} onChange={v => set('wa', v)} />
             <div className="field">
               <label className="lbl">Password *</label>
               <input type="password" placeholder="Min. 6 karakter" value={form.password} onChange={e => set('password', e.target.value)} autoComplete="new-password" />

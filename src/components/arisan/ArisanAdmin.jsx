@@ -8,6 +8,8 @@ import {
 import { barisPencairan, belumCair, namaBulan, namaTanggal, pesanHasil, pesanPengingat, riwayatPemenang, setoranBulan, sisaTiket, tanggalKocok, bulanMulaiArisan } from '../../lib/arisanView';
 import { PilStatus, PilihBulan, RiwayatPemenang } from './ArisanParts';
 import KembaliTutup from '../KembaliTutup';
+import TipsHalaman from '../TipsHalaman';
+import { tipsArisan } from '../../lib/tipsHalaman';
 import PermintaanArisan from '../PermintaanGabung';
 import { arisanSudahDikocok } from '../../lib/arisanLama';
 
@@ -124,6 +126,7 @@ export default function ArisanAdmin({
       </div>
 
       <PermintaanArisan arisanId={a.id} isAdmin={isAdmin} />
+      {peserta.length > 0 && <TipsHalaman halaman="arisan" judul="Pilihan lain ada di tombol ⋯" isi={tipsArisan({ bisaUndang })} tombol="Coba lihat" onTombol={() => { window.scrollTo({ top: 0, behavior: 'smooth' }); setMenu(true); }} />}
 
       {peserta.length === 0 ? (
         <div className="dw-empty">

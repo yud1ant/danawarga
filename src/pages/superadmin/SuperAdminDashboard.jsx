@@ -1,6 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { fmtDate } from '../../utils';
 import { rekapKota } from '../../lib/kotaIndonesia';
+import { readSuperadminSession, superadminSapa } from '../../lib/passwordAuth';
+import { rekapBingung } from '../../lib/sapaPendaftar';
 import useSuperadminOverview, { fmtNumber, fmtRupiah, fmtRelative } from './useSuperadminOverview';
 
 const card = { background: '#1e293b', border: '1px solid rgba(255,255,255,.1)', borderRadius: 12, padding: 16 };
@@ -49,6 +51,32 @@ function AsalKomunitas({ tenants }) {
       {daftar.length > 10 && (
         <button type="button" onClick={() => setSemua(v => !v)} style={{ ...tombol(false), marginTop: 8 }}>{semua ? 'Tampilkan 10 teratas' : `Lihat semua (${fmtNumber(daftar.length)})`}</button>
       )}
+    </div>
+  );
+}
+
+// Langkah kartu Mulai yang membingungkan admin baru (SQL 71). Dihitung per komunitas, bukan per tekanan.
+function RekapBingung({ waktu }) {
+  const [hasil, setHasil] = useState(null);
+  useEffect(() => {
+    let batal = false;
+    superadminSapa(readSuperadminSession()?.token || '').then(r => { if (!batal) setHasil(r); });
+    return () => { batal = true; };
+  }, [waktu]);
+  if (!hasil) return null;
+  const daftar = rekapBingung(hasil.bingung);
+  return (
+    <div style={card}>
+      <h2 style={{ fontSize: 15, fontWeight: 700, color: '#f8fafc', margin: 0 }}>Langkah yang Membingungkan</h2>
+      <div style={sub}>{hasil.ok !== true ? (hasil.missingRpc ? 'Belum siap: jalankan SQL 71 di Supabase dulu.' : hasil.error || 'Belum termuat.') : daftar.length ? 'Dari tautan "Bingung di langkah ini?" di kartu Mulai' : 'Belum ada yang menekan "Bingung di langkah ini?"'}</div>
+      {daftar.map(b => (
+        <div key={b.langkah} style={{ padding: '10px 0', borderTop: '1px solid rgba(255,255,255,.06)', marginTop: 6 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13, color: '#f8fafc' }}>
+            <span style={{ minWidth: 0 }}>{b.nama}</span><strong style={{ flexShrink: 0 }}>{fmtNumber(b.bingung)} bingung</strong>
+          </div>
+          <div style={sub}>{fmtNumber(b.dibuka)} membuka penjelasan · istilah {fmtNumber(b.istilah)} · harus isi apa {fmtNumber(b.isi)} · cuma mencoba {fmtNumber(b.coba)}</div>
+        </div>
+      ))}
     </div>
   );
 }
@@ -103,6 +131,8 @@ export default function SuperAdminDashboard() {
           <div style={sub}>Total dari {fmtNumber(s.donasi_jumlah)} dukungan</div>
         </div>
       </div>
+
+      <RekapBingung waktu={data?.generated_at} />
 
       {tenants.length > 0 && 'kota' in tenants[0] && <AsalKomunitas tenants={tenants} />}
 

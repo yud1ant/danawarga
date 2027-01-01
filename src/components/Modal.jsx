@@ -1774,6 +1774,7 @@ export default function Modal() {
             )}
             editScope={modal.scope || 'community'}
             mulaiTanpaAplikasi={modal.tanpaAplikasi === true}
+            bagian={modal.bagian}
             familyGroups={familyGroups}
             wargaList={wargaList}
             onSubmit={async (d, isiAwal, percobaanWarga) => {

@@ -1,3 +1,5 @@
+import TipsHalaman from '../components/TipsHalaman';
+import { tipsTunggakan } from '../lib/tipsHalaman';
 import { useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import useAppStore from '../store/appStore';
@@ -178,6 +180,8 @@ export default function TunggakanPage() {
       {(isAdmin || isBendahara) && <PengingatOtomatisCard />}
 
       {isAdmin && <button type="button" className="btn-ghost btn-block" style={{ minHeight: 44 }} onClick={() => setModal({ type: 'lunas_sampai', content: <LunasSampaiSheet /> })}>Isi tunggakan dari buku lama</button>}
+
+      {(isAdmin || isBendahara) && rekap.length > 0 && <TipsHalaman halaman="tunggakan" judul="Ada nama yang seharusnya tidak di sini?" isi={tipsTunggakan({ isAdmin })} tombol="Catat pembayaran" onTombol={() => setModal({ type: 'masuk_pilih' })} />}
 
       {rekap.length > 0 && (
         <div className="stat-card" style={{ borderLeft: '3px solid #dc2626' }}>

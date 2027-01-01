@@ -1,5 +1,4 @@
 ﻿import { useState } from 'react';
-import KembaliTutup from '../components/KembaliTutup';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { arahSesudahLogin } from '../lib/tujuanLogin';
 import useAuthStore from '../store/authStore';
@@ -10,6 +9,8 @@ import { cekPendaftaran } from '../lib/saklarPendaftaran';
 import { TUTORIAL_PLAYLIST_URL } from '../lib/tutorial';
 import { useSeoHead } from '../seo/useSeoHead';
 import RegisterTermsModal from '../components/RegisterTermsModal';
+import SebelumDaftar from '../components/SebelumDaftar';
+import { AKUN_DEMO } from '../lib/akunDemo';
 
 export default function LoginPage() {
   useSeoHead('/login', {
@@ -27,8 +28,10 @@ export default function LoginPage() {
   const isStandalone =
     window.matchMedia('(display-mode: standalone)').matches ||
     window.navigator.standalone === true;
-  const [hp, setHp] = useState('');
-  const [password, setPassword] = useState('');
+  const [hp, setHp] = useState(location.state?.demo ? AKUN_DEMO.username : '');
+  const [password, setPassword] = useState(location.state?.demo ? AKUN_DEMO.password : '');
+  const demoTerisi = hp === AKUN_DEMO.username && password === AKUN_DEMO.password;
+  const isiDemo = () => { setHp(AKUN_DEMO.username); setPassword(AKUN_DEMO.password); setError(''); window.scrollTo(0, 0); };
   const [error, setError] = useState('');
   const [showPass, setShowPass] = useState(false);
 
@@ -66,6 +69,8 @@ export default function LoginPage() {
         </div>
 
         {(error || pesanKeluar) && <div className="alert-d" style={{ marginBottom: 16 }}>{error || pesanKeluar}</div>}
+
+        {demoTerisi && <div className="alert-s" role="status" style={{ marginBottom: 16 }}>Akun demo sudah diisi. Tekan <b>Masuk</b> untuk mencoba.</div>}
 
         <form onSubmit={handleSubmit}>
           <div className="field">
@@ -116,45 +121,16 @@ export default function LoginPage() {
         </div>
 
         {showRegisterInfo && (
-          <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(5px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 110, padding: 20 }}>
-            <KembaliTutup onTutup={() => setShowRegisterInfo(false)} />
-            <div style={{ background: '#fff', padding: 24, borderRadius: 24, width: '100%', maxWidth: 380, boxShadow: '0 25px 50px -12px rgba(0,0,0,0.5)' }}>
-              <div style={{ color: '#0f172a', fontSize: 20, fontWeight: 900, marginBottom: 10 }}>Pendaftaran Komunitas Baru</div>
-              <div style={{ color: '#475569', fontSize: 14, lineHeight: 1.7 }}>
-                Menu ini digunakan untuk mendaftarkan komunitas baru, seperti RT/RW, grup arisan, koperasi simpan pinjam, paguyuban, klub, perkumpulan atau komunitas lain yang relevan.
-              </div>
-              <div style={{ color: '#dc2626', fontSize: 13, fontWeight: 800, marginTop: 12 }}>
-                Bukan untuk pendaftaran anggota/warga ke komunitas yang sudah ada.
-              </div>
-              <div style={{ color: '#475569', fontSize: 14, lineHeight: 1.7, marginTop: 10 }}>
-                Jika anda ingin bergabung dengan komunitas yang sudah ada, silahkan hubungi Admin komunitas anda untuk mendapatkan undangan.
-              </div>
-              <div style={{ color: '#475569', fontSize: 14, lineHeight: 1.7, marginTop: 10 }}>
-                Jika Anda sudah terdaftar di komunitas, silakan langsung login menggunakan username dan password Anda.
-              </div>
-
-              <div style={{ display: 'flex', gap: 10, marginTop: 22 }}>
-                <button
-                  type="button"
-                  onClick={() => setShowRegisterInfo(false)}
-                  style={{ flex: 1, padding: 14, borderRadius: 12, border: 'none', background: '#f1f5f9', color: '#64748b', fontWeight: 700, cursor: 'pointer' }}
-                >
-                  Batal
-                </button>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    setShowRegisterInfo(false);
-                    if ((await cekPendaftaran({ batasMs: 1500 })).dibuka) setShowRegisterTerms(true);
-                    else navigate('/register');
-                  }}
-                  style={{ flex: 1, padding: 14, borderRadius: 12, border: 'none', background: '#dc2626', color: '#fff', fontWeight: 800, cursor: 'pointer' }}
-                >
-                  Lanjut
-                </button>
-              </div>
-            </div>
-          </div>
+          <SebelumDaftar
+            onTutup={() => setShowRegisterInfo(false)}
+            onLogin={() => setShowRegisterInfo(false)}
+            onDemo={() => { setShowRegisterInfo(false); isiDemo(); }}
+            onLanjut={async () => {
+              setShowRegisterInfo(false);
+              if ((await cekPendaftaran({ batasMs: 1500 })).dibuka) setShowRegisterTerms(true);
+              else navigate('/register');
+            }}
+          />
         )}
         {showRegisterTerms && (
           <RegisterTermsModal

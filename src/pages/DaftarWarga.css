@@ -70,6 +70,13 @@ button.dw-main { cursor: pointer; min-height: 44px; }
 .dw-user { padding: 0 14px 10px; font-size: 13px; color: #64748b; overflow-wrap: anywhere; }
 .dw-row-actions { display: flex; gap: 8px; padding: 0 14px 14px; }
 .dw-row-actions .dw-btn { flex: 1; padding: 0 8px; }
+.dw-kelola { display: grid; grid-template-columns: 1fr 1fr; }
+.dw-kelola .dw-btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.dw-tips { list-style: none; margin: 6px 0 0; padding: 0; font-size: 14px; color: #334155; }
+.dw-tips li { display: flex; align-items: center; gap: 10px; padding: 5px 0; }
+.dw-tips-buka { align-self: flex-end; }
+.dw-tips span { width: 24px; text-align: center; flex-shrink: 0; }
+[id^="warga-bagian-"] { scroll-margin-top: 20px; }
 
 .dw-empty { text-align: center; color: #64748b; font-size: 13px; line-height: 1.5; padding: 36px 20px; background: #fff; border: 1px solid #e2e8f0; border-radius: 18px; }
 .dw-empty strong { display: block; font-size: 15px; color: #0f172a; margin-bottom: 4px; }

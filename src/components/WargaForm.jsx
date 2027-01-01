@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { DEFAULT_JENIS_IURAN } from '../constants';
 import CustomSelect from './CustomSelect';
 import { IURAN_MULAI_KEY, fmt, fmtMonth, getBirthdayValue, getWargaIuranMulai, getJenisIuranMulai, localDateStr, resolveImageUrl, resolveIuranNominal, getEffectiveDawis } from '../utils';
@@ -7,7 +7,13 @@ import RupiahInput from './RupiahInput';
 import { passwordAcak, tanpaAplikasi, usernameOtomatis } from '../lib/wargaTanpaAplikasi';
 import { daftarKoordinator, isKoordinatorAktif } from '../lib/fiturKomunitas';
 
-export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin = false, isSelf = false, editScope = 'community', familyGroups = [], wargaList = [], mulaiTanpaAplikasi = false }) {
+export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin = false, isSelf = false, editScope = 'community', familyGroups = [], wargaList = [], mulaiTanpaAplikasi = false, bagian = '' }) {
+  // Dibuka lewat "Peran & jabatan" atau "Atur iuran": langsung ke bagiannya. Isi dan cara simpan tetap sama.
+  useEffect(() => {
+    if (!bagian) return undefined;
+    const t = setTimeout(() => document.getElementById(`warga-bagian-${bagian}`)?.scrollIntoView({ block: 'start' }), 60);
+    return () => clearTimeout(t);
+  }, [bagian]);
   const ji = settings?.jenis_iuran || DEFAULT_JENIS_IURAN;
   const koordList = daftarKoordinator(settings);
   const gunakan_dawis = koordList.length > 0;
@@ -343,7 +349,7 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
 
           {/* Roles: tidak untuk data diri sendiri (supaya admin tidak mencabut/mengunci dirinya sendiri) */}
           {canManageCommunityFields && isSelf && (
-            <div className="field">
+            <div className="field" id="warga-bagian-peran">
               <label className="lbl">Peran</label>
               <div style={{ fontSize: 12, color: '#64748b', lineHeight: 1.5, padding: 12, border: '1px solid #e2e8f0', borderRadius: 14, background: '#f8fafc' }}>
                 Ini data Anda sendiri. Peran dan status aktif Anda tidak bisa diubah dari sini. Untuk melepas peran admin, pakai <strong>Pengaturan → Pengurus → Serahkan admin</strong>.
@@ -351,8 +357,8 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
             </div>
           )}
           {canManageCommunityFields && !isSelf && (
-            <div className="field">
-              <label className="lbl">Role Tambahan</label>
+            <div className="field" id="warga-bagian-peran">
+              <label className="lbl">Peran Tambahan</label>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 12 }}>
                 {/* Peran koordinator hanya ditawarkan bila fiturnya menyala, atau orangnya sudah memegangnya (supaya bisa dilepas). */}
                 {['koordinator', 'bendahara'].filter(r => r !== 'koordinator' || isKoordinatorAktif(settings) || (data?.roles || []).includes(r)).map(r => {
@@ -404,7 +410,7 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
 
           {/* Iuran settings */}
           {canManageCommunityFields && (f.roles || ['warga']).includes('warga') && (
-            <div className="field">
+            <div className="field" id="warga-bagian-iuran">
               <label className="lbl">Pengaturan Iuran</label>
               <div style={{ padding: '8px 0 12px', borderBottom: '1px solid #f1f5f9' }}>
                 <label htmlFor="warga-iuran-mulai" style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 6 }}>Mulai ditagih iuran</label>

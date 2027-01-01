@@ -22,6 +22,7 @@ import { belumAdaTabungan, daftarPeriksaSp, jumlahCatatanLama, selisihSpLama, st
 import { cocokkanSpLama, lihatSpLama } from '../lib/simpanSpLama';
 import { langkahTampil } from '../lib/langkahMulai';
 import TempatUang from './kas/TempatUang';
+import BingungLangkah from './BingungLangkah';
 import { sync } from '../lib/supabaseSync';
 import { ADMIN_MULTI_PAYMENT_ENABLED, FINANCIAL_BALANCE_ADMIN_ENABLED } from '../config/featureFlags';
 import RupiahInput from './RupiahInput';
@@ -1165,6 +1166,7 @@ function IsiKartuMulai({ kartuRef }) {
           ].map(item => (
             <button key={item.label} type="button" onClick={item.onClick} style={tautanStyle}>{item.label}</button>
           ))}
+          {!tampil.done && <BingungLangkah key={`${activeCommunityId}-${tampil.key}`} tenantId={activeCommunityId} langkah={tampil.key} lama={asal === 'lama'} />}
           {kasTertunda && (
             <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 14, padding: '10px 12px', marginTop: 10, fontSize: 13, lineHeight: 1.45, color: '#78350f', display: 'flex', alignItems: 'center', gap: 10 }}>
               <span style={{ flex: 1, minWidth: 0 }}>

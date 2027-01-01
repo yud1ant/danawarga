@@ -30,7 +30,7 @@ const guideSections = [
       'Kas tiap iuran dibuat otomatis. Tambah kas sendiri hanya untuk uang di luar iuran, misalnya Kas Sosial.',
       'Jenis iuran dibuat di Pengaturan > Finansial > Kelola Jenis Iuran.',
       'Nominal default iuran diisi di jenis iuran agar tidak perlu input satu per satu.',
-      'Nominal dan status aktif iuran per warga tetap bisa diubah dari menu Warga, tombol Iuran.',
+      'Nominal dan status aktif iuran per warga tetap bisa diubah dari menu Warga: ketuk namanya, lalu Atur iuran.',
       'Bulan Mulai Penagihan Iuran menjadi dasar perhitungan tunggakan.',
       'Warga bisa membayar beberapa iuran sekaligus dengan cash maupun transfer jika transfer diaktifkan.',
     ],

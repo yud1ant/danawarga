@@ -1,3 +1,5 @@
+import { perluDisapa } from './sapaPendaftar.js';
+
 // Komunitas yang dinonaktifkan superadmin (SQL 52). Di sini hanya untuk tampilan: bila server belum
 // menjawab, dipakai jawaban terakhir di HP ini; penolakan pencatatan tetap dilakukan server.
 const KUNCI = 'dw_komunitas_ditutup';
@@ -45,6 +47,7 @@ export const SARINGAN = {
   semua: { label: 'Semua', cocok: () => true },
   kosong: { label: 'Belum ada transaksi', cocok: t => !t.nonaktif && !Number(t.txn_total) },
   diam: { label: `Diam ${HARI_DIAM} hari lebih`, cocok: (t, kini) => !t.nonaktif && Number(t.txn_total) > 0 && umurHari(t.txn_terakhir, kini) > HARI_DIAM },
+  sapa: { label: 'Perlu disapa', cocok: perluDisapa },
   nonaktif: { label: 'Dinonaktifkan', cocok: t => !!t.nonaktif },
 };
 

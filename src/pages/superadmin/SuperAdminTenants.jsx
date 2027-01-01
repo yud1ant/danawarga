@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { readSuperadminSession, superadminNonaktif } from '../../lib/passwordAuth';
+import { readSuperadminSession, superadminNonaktif, superadminSapa } from '../../lib/passwordAuth';
 import { SARINGAN, baruDaftar, bisaDipilih, gabungStatus, ikutPilihSemua, masihDipakai } from '../../lib/komunitasDitutup';
 import { fmtDate } from '../../utils';
 import { bacaKota } from '../../lib/kotaIndonesia';
 import useSuperadminOverview, { fmtNumber, fmtRelative } from './useSuperadminOverview';
 import ResetAdminPasswordModal from './ResetAdminPasswordModal';
 import NonaktifkanModal from './NonaktifkanModal';
+import KontakPendaftar from './KontakPendaftar';
 
 const SORTS = {
   terbaru: { label: 'Terbaru daftar', fn: (a, b) => Date.parse(b.created_at || 0) - Date.parse(a.created_at || 0) },
@@ -29,15 +30,18 @@ export default function SuperAdminTenants() {
   const [dipilih, setDipilih] = useState([]);
   const [proses, setProses] = useState(null); // { nonaktif, tenants }
   const [status, setStatus] = useState(null); // daftar nonaktif dari server (SQL 52)
+  const [sapa, setSapa] = useState(null); // nomor WA pendaftar (SQL 71)
   const [pesan, setPesan] = useState('');
   const [kini, setKini] = useState(() => Date.now());
 
   const muatStatus = useCallback(() => superadminNonaktif(readSuperadminSession()?.token || ''), []);
+  const muatSapa = useCallback(() => superadminSapa(readSuperadminSession()?.token || ''), []);
   useEffect(() => {
     let batal = false;
     muatStatus().then(hasil => { if (!batal) setStatus(hasil); });
+    muatSapa().then(hasil => { if (!batal) setSapa(hasil); });
     return () => { batal = true; };
-  }, [muatStatus]);
+  }, [muatStatus, muatSapa]);
   const siap = status?.ok === true;
 
   const muatUlang = () => {
@@ -45,13 +49,21 @@ export default function SuperAdminTenants() {
     setPesan('');
     reload();
     muatStatus().then(setStatus);
+    muatSapa().then(setSapa);
+  };
+  // Mengembalikan pesan galat, atau '' bila tersimpan.
+  const ubahKontak = async (id, aksi, jawaban) => {
+    const hasil = await superadminSapa(readSuperadminSession()?.token || '', id, aksi, jawaban);
+    if (hasil?.ok !== true) return hasil?.error || 'Belum tersimpan. Coba lagi.';
+    setSapa(hasil);
+    return '';
   };
 
-  const tenants = useMemo(() => gabungStatus(data?.tenants, status).map(t => ({ ...t, lokasi: bacaKota(t.kota) })), [data, status]);
+  const tenants = useMemo(() => gabungStatus(data?.tenants, status).map(t => ({ ...t, lokasi: bacaKota(t.kota), kontak: sapa?.kontak?.[t.id] || null })), [data, status, sapa]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const list = tenants.filter(t => SARINGAN[saringan].cocok(t, kini)).filter(t => !q || [t.nama, t.admin_nama, t.admin_username, t.admin_no_hp, t.id, t.lokasi.kota, t.lokasi.provinsi]
+    const list = tenants.filter(t => SARINGAN[saringan].cocok(t, kini)).filter(t => !q || [t.nama, t.admin_nama, t.admin_username, t.admin_no_hp, t.kontak?.wa, t.id, t.lokasi.kota, t.lokasi.provinsi]
       .some(v => String(v || '').toLowerCase().includes(q)));
     return [...list].sort(SORTS[sort].fn);
   }, [tenants, saringan, kini, search, sort]);
@@ -104,6 +116,11 @@ export default function SuperAdminTenants() {
       {status && !siap && (
         <div role="alert" style={{ background: 'rgba(251,191,36,.12)', border: '1px solid rgba(251,191,36,.4)', borderRadius: 8, padding: '10px 12px', fontSize: 13, color: '#fde68a' }}>
           {status.missingRpc ? 'Fitur nonaktifkan komunitas belum siap: jalankan SQL 52 di Supabase dulu.' : `Status nonaktif belum termuat. ${status.error || ''}`}
+        </div>
+      )}
+      {sapa && sapa.ok !== true && (
+        <div role="alert" style={{ background: 'rgba(251,191,36,.12)', border: '1px solid rgba(251,191,36,.4)', borderRadius: 8, padding: '10px 12px', fontSize: 13, color: '#fde68a' }}>
+          {sapa.missingRpc ? 'Nomor WA pendaftar belum siap: jalankan SQL 71 di Supabase dulu.' : `Nomor WA pendaftar belum termuat. ${sapa.error || ''}`}
         </div>
       )}
       {pesan && <div role="status" style={{ background: 'rgba(16,185,129,.12)', border: '1px solid rgba(16,185,129,.4)', borderRadius: 8, padding: '10px 12px', fontSize: 13, color: '#6ee7b7' }}>{pesan}</div>}
@@ -177,6 +194,7 @@ export default function SuperAdminTenants() {
                     Dinonaktifkan {fmtDate(t.nonaktif.sejak)}{t.nonaktif.alasan ? ` · ${t.nonaktif.alasan}` : ''}
                   </div>
                 )}
+                {t.kontak && <KontakPendaftar tenant={t} onUbah={ubahKontak} />}
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: 8 }}>
                   <button type="button" onClick={() => setResetTenant(t)} style={tombol(KUNING)}>
                     🔑 Reset password admin
