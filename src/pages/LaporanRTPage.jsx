@@ -58,7 +58,7 @@ const isCommunityExpense = (txn = {}) => {
   const ket = String(txn.keterangan || txn.ket || '');
   const isLoanDisbursement = /pencairan\s+pinjaman/i.test(ket);
   const isArisan = Boolean(txn.arisan_id || txn.metadata?.arisan || String(txn.dana || '').startsWith('FUND-AR'));
-  return txn.jenis_txn === 'PENGELUARAN' && !isLoanDisbursement && !isArisan;
+  return txn.jenis_txn === 'PENGELUARAN' && txn.dana !== 'SAWERAN' && !isLoanDisbursement && !isArisan;
 };
 
 export default function LaporanRTPage() {

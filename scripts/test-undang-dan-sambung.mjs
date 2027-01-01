@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { bisaDiundang } from '../src/lib/wargaTanpaAplikasi.js';
-import { bagikanWa } from '../src/lib/inviteLink.js';
+import { bagikanWa, pesanDisetujui } from '../src/lib/inviteLink.js';
 
 const manual = { id: 'a', nama: 'Pak Kumis', custom_values: { tanpa_aplikasi: true } };
 assert.equal(bisaDiundang(manual), true);
@@ -22,4 +22,7 @@ const gabung = readFileSync('src/components/PermintaanGabung.jsx', 'utf8');
 assert.match(gabung, /bisaDisamakan\.length \? \(setCari\(''\), setPilih\(''\), setTanya\(true\)\) : jalankan\(true\)/, 'ditanya walaupun namanya tidak mirip');
 assert.match(gabung, /onClick=\{\(\) => jalankan\(true, terpilih\.id\)\}/, 'menyambung hanya setelah dipilih lalu ditekan Ya');
 assert.match(readFileSync('src/pages/WargaPage.jsx', 'utf8'), /isAdmin && bisaDiundang\(w\)/);
+assert.equal(pesanDisetujui({ nama: 'Budi', username: 'budi', komunitas: 'RT 34' }),
+  'Halo Budi, pendaftaran Anda di *RT 34* sudah disetujui.\n\nSilakan masuk di sini:\nhttps://danawarga.id/login\n\nUsername: budi\nPassword: yang Anda buat saat mendaftar');
+assert.match(gabung, /if \(setuju\) diterima = w;/, 'yang ditolak tidak dikabari');
 console.log('OK test-undang-dan-sambung');

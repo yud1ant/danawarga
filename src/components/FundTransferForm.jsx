@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import CustomSelect from './CustomSelect';
 import { fmt, todayStr } from '../utils';
+import { bukanTitipan } from '../lib/saweran';
 import { validateFundTransfer } from '../lib/fundTransfer';
 import RupiahInput from './RupiahInput';
 
@@ -18,7 +19,7 @@ export default function FundTransferForm({
 }) {
   const fundOptions = useMemo(() => (
     (funds || [])
-      .filter(fund => fund?.id && !String(fund?.nama || '').trim().toLowerCase().startsWith('arsip -'))
+      .filter(fund => fund?.id && bukanTitipan(fund) && !String(fund?.nama || '').trim().toLowerCase().startsWith('arsip -'))
       .map(fund => ({
         id: fund.id,
         nama: fund.nama || fund.id,

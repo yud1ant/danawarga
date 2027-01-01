@@ -2,7 +2,7 @@
 // state navigasi: /login -> /hub -> halaman tujuan. Hanya halaman warga yang boleh jadi tujuan.
 const HALAMAN_TUJUAN = [
   '/iuran', '/pinjaman', '/simpanan', '/simpan-pinjam', '/arisan', '/donasi-warga', '/polling',
-  '/kata-warga', '/direktori', '/inventaris', '/kearsipan', '/nomor-penting', '/keuangan-pribadi', '/profil', '/tamu', '/lelang', '/kurban', '/data-warga', '/surat',
+  '/kata-warga', '/direktori', '/inventaris', '/kearsipan', '/nomor-penting', '/keuangan-pribadi', '/profil', '/tamu', '/lelang', '/kurban', '/saweran', '/data-warga', '/surat',
 ];
 
 export const tujuanDariLokasi = ({ pathname = '', search = '' } = {}) => {

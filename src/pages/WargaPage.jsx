@@ -83,7 +83,8 @@ export default function WargaPage() {
     if (await bagikanWa(whatsappText, nomorWa(w))) setToast(`Pesan undangan untuk ${w.nama} juga sudah disalin.`, 'info');
   };
 
-  const [status, setStatus] = useState('aktif');
+  // ?buka=persetujuan: dari notifikasi pendaftar baru.
+  const [status, setStatus] = useState(() => (new URLSearchParams(window.location.search).get('buka') === 'persetujuan' ? 'pending' : 'aktif'));
   const [koor, setKoor] = useState('');
   const [jabatan, setJabatan] = useState('');
   const [search, setSearch] = useState('');

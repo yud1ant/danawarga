@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import KasIuran from '../components/KasIuran';
+import { bukanTitipan } from '../lib/saweran';
 import { buatIdKas, kasIuranBaru } from '../lib/kasIuran';
 import useAppStore from '../store/appStore';
 import { changedColumns } from '../lib/changedRows';
@@ -1089,6 +1090,7 @@ function SettingsForm() {
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               {myFunds.map((fd, i) => {
+                if (!bukanTitipan(fd)) return null; // Titipan Saweran diatur dari halaman Saweran
                 const isArisan = fd.id.startsWith('FUND-');
                 const isSpInactiveFund = fd.id === 'SP' && !f.sp_aktif;
                 return (

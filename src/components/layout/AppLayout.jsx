@@ -108,6 +108,7 @@ const ICONS = {
   galeri: <AppIcon><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="8.5" cy="10" r="1.5" fill="currentColor" stroke="none" /><path d="M21 16l-5.5-5.5L8 18" /></AppIcon>,
   kearsipan: <AppIcon><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H10l2 2h5.5A2.5 2.5 0 0 1 20 8.5V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" /><path d="M8 12h8" /><path d="M8 16h5" /></AppIcon>,
   donasi: <AppIcon><path d="M12 20s-6.5-4.2-8.5-8.1C1.8 8.7 3.7 5 7.3 5c2 0 3.1 1.1 4.7 3 1.6-1.9 2.7-3 4.7-3 3.6 0 5.5 3.7 3.8 6.9C18.5 15.8 12 20 12 20z" /></AppIcon>,
+  saweran: <AppIcon><path d="M12 11.5S8.5 9.3 8.5 6.8A1.9 1.9 0 0 1 12 5.7a1.9 1.9 0 0 1 3.5 1.1c0 2.5-3.5 4.7-3.5 4.7z" /><path d="M3 14v6" /><path d="M3 19.5h9.5a4 4 0 0 0 2.5-.9l5.5-4.3a1.5 1.5 0 0 0-1.9-2.3L15 14.5" /><path d="M3 14.5h3.5l2 1H13a1.4 1.4 0 0 1 0 2.8h-3" /></AppIcon>,
   tunggakan: <AppIcon><path d="M12 9v4" /><path d="M12 17h.01" /><path d="M10.3 3.8L2.6 18a2 2 0 0 0 1.8 3h15.2a2 2 0 0 0 1.8-3L13.7 3.8a2 2 0 0 0-3.4 0z" /></AppIcon>,
   profil: <AppIcon><circle cx="12" cy="8" r="3.2" /><path d="M6 20a6 6 0 0 1 12 0" /></AppIcon>,
   tutorial: <AppIcon><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M10 9.2v5.6l4.8-2.8z" fill="currentColor" /></AppIcon>,
@@ -132,6 +133,8 @@ const TUTORIAL_TAB = { id: 'tutorial', icon: ICONS.tutorial, label: 'Tutorial', 
 const RENCANA_TAB = { id: 'rencana', icon: ICONS.rencana, label: 'Rencana', path: '/rencana-keuangan' };
 const LELANG_TAB = { id: 'lelang', icon: ICONS.lelang, label: 'Lelang', path: '/lelang' };
 const KURBAN_TAB = { id: 'kurban', icon: ICONS.kurban, label: 'Kurban', path: '/kurban' };
+// Saweran (SQL 72): semua jenis komunitas, semua anggota.
+const SAWERAN_TAB = { id: 'saweran', icon: ICONS.saweran, label: 'Saweran', path: '/saweran' };
 // Di RT/RW langsung tampil untuk admin; yang lain sesudah diatur (SQL 58, lihat tampilDataWarga).
 const DATA_WARGA_TAB = { id: 'data_warga', icon: ICONS.dataWarga, label: 'Data Warga', path: '/data-warga' };
 // Menu fitur Surat Warga.
@@ -158,6 +161,7 @@ const ADMIN_TABS = [
   RENCANA_TAB,
   LELANG_TAB,
   KURBAN_TAB,
+  SAWERAN_TAB,
   { id: 'backup', icon: ICONS.backup, label: 'Backup', path: '/backup' },
   { id: 'shu', icon: ICONS.shu, label: 'Bagi Hasil', path: '/shu' },
   { id: 'settings', icon: ICONS.settings, label: 'Setting', path: '/settings' },
@@ -181,6 +185,7 @@ const BENDAHARA_TABS = [
   RENCANA_TAB,
   LELANG_TAB,
   KURBAN_TAB,
+  SAWERAN_TAB,
   DATA_WARGA_TAB,
   SURAT_TAB,
   { id: 'backup', icon: ICONS.backup, label: 'Backup', path: '/backup' },
@@ -215,6 +220,7 @@ const KOORDINATOR_TABS = [
   RENCANA_TAB,
   LELANG_TAB,
   KURBAN_TAB,
+  SAWERAN_TAB,
   DATA_WARGA_TAB,
   SURAT_TAB,
   { id: 'donasi_warga', icon: ICONS.donasi, label: 'Donasi', path: '/donasi-warga' },
@@ -245,6 +251,7 @@ const WARGA_TABS = [
   RENCANA_TAB,
   LELANG_TAB,
   KURBAN_TAB,
+  SAWERAN_TAB,
   DATA_WARGA_TAB,
   SURAT_TAB,
   { id: 'donasi_warga', icon: ICONS.donasi, label: 'Donasi', path: '/donasi-warga' },
@@ -270,6 +277,7 @@ const PENABUNG_TABS = [
   { id: 'keuangan_pribadi', icon: ICONS.keuanganPribadi, label: 'Danaku', path: '/keuangan-pribadi' },
   LELANG_TAB,
   KURBAN_TAB,
+  SAWERAN_TAB,
   DATA_WARGA_TAB,
   SURAT_TAB,
   { id: 'donasi_warga', icon: ICONS.donasi, label: 'Donasi', path: '/donasi-warga' },
@@ -294,6 +302,7 @@ const PENABUNG_EXTERNAL_TABS = [
   { id: 'keuangan_pribadi', icon: ICONS.keuanganPribadi, label: 'Danaku', path: '/keuangan-pribadi' },
   LELANG_TAB,
   KURBAN_TAB,
+  SAWERAN_TAB,
   { id: 'donasi_warga', icon: ICONS.donasi, label: 'Donasi', path: '/donasi-warga' },
   { id: 'direktori', icon: ICONS.warga, label: 'Warga', path: '/direktori' },
   { id: 'nomor_penting', icon: ICONS.nomorPenting, label: 'No Penting', path: '/nomor-penting' },

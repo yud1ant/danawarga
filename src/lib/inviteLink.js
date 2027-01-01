@@ -14,6 +14,13 @@ export const undanganArisan = ({ user, tenantId, arisan }) => {
   return { url, pesan: `Anda diundang oleh *${user?.nama || 'Pengurus'}* untuk bergabung dalam grup arisan *${arisan.nama}*.\n${url}` };
 };
 
+// Kabar untuk pendaftar yang baru disetujui. Password tidak ditulis: admin tidak pernah melihatnya.
+export const pesanDisetujui = ({ nama, username, komunitas }) => [
+  `Halo ${nama}, pendaftaran Anda di *${komunitas || 'komunitas'}* sudah disetujui.`, '',
+  'Silakan masuk di sini:', 'https://danawarga.id/login', '',
+  ...(username ? [`Username: ${username}`] : []), 'Password: yang Anda buat saat mendaftar',
+].join('\n');
+
 // Membuka WhatsApp dengan pesan siap kirim. Pesannya juga disalin, untuk HP yang tidak membuka WhatsApp.
 // nomor (62...) kosong = pengirim memilih kontaknya sendiri di WhatsApp.
 export const bagikanWa = async (pesan, nomor = '') => {

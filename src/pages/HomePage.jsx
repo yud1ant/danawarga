@@ -4,6 +4,8 @@ import KartuKasMasjid from '../components/masjid/KartuKasMasjid';
 import TombolInfaq from '../components/masjid/TombolInfaq';
 import KartuKurban from '../components/masjid/KartuKurban';
 import KenalanDataWarga from '../components/datawarga/KenalanDataWarga';
+import KartuSaweran from '../components/saweran/KartuSaweran';
+import { bukanTitipan } from '../lib/saweran';
 import KartuLelang from '../components/masjid/KartuLelang';
 import { Suspense, lazy, useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
@@ -439,7 +441,7 @@ export default function HomePage() {
         <div style={{ background: '#fff', border: '1px solid #f1f5f9', borderRadius: 20, padding: 16, boxShadow: '0 1px 2px rgba(15,23,42,.04)' }}>
           <div style={{ fontSize: 12, fontWeight: 800, color: '#64748b' }}>Saldo kas</div>
           <div style={{ fontSize: 26, fontWeight: 900, color: '#0f172a', margin: '2px 0 12px' }}>
-            {fmt((funds || []).reduce((sum, f) => sum + Number(f.saldo || 0), 0))}
+            {fmt((funds || []).filter(bukanTitipan).reduce((sum, f) => sum + Number(f.saldo || 0), 0))}
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
             <button type="button" className="btn-success btn-block" style={{ margin: 0, padding: '13px 8px', fontSize: 14 }} onClick={() => setModal({ type: 'lainlain' })}>+ Pemasukan</button>
@@ -451,6 +453,7 @@ export default function HomePage() {
         </div>
       )}
 
+      {!modeWarga && outletMode && outletMode !== 'warga' && <KartuSaweran pengurus={isAdminMode || outletMode === 'bendahara'} />}
       {!modeWarga && outletMode && outletMode !== 'warga' && <JalanPintasHome settings={settings} mode={outletMode} jumlahSurat={jumlahSurat} />}
       {isAdminMode && !modeWarga && perluKota && <Suspense fallback={null}><KartuKota key={activeCommunityId} komunitas={activeCommunityId} /></Suspense>}
       {isAdminMode && !modeWarga && perluRekening && <Suspense fallback={null}><KartuRekening key={activeCommunityId} komunitas={activeCommunityId} /></Suspense>}
@@ -540,6 +543,7 @@ export default function HomePage() {
           </div>
         )}
         {isMasjid(settings) && <><TombolInfaq settings={settings} /><KartuLelang /><KartuKurban /></>}
+        <KartuSaweran />
         <JalanPintasHome settings={settings} jumlahSurat={jumlahSurat} />
         <KartuTutorial />
         <SapaWargaCard />
@@ -589,7 +593,7 @@ export default function HomePage() {
         </>
       )}
 
-      {modeWarga && !showPaymentQuickAction && <>{isMasjid(settings) && <><TombolInfaq settings={settings} /><KartuLelang /><KartuKurban /></>}<JalanPintasHome settings={settings} jumlahSurat={jumlahSurat} /><KartuTutorial /></>}
+      {modeWarga && !showPaymentQuickAction && <>{isMasjid(settings) && <><TombolInfaq settings={settings} /><KartuLelang /><KartuKurban /></>}<KartuSaweran /><JalanPintasHome settings={settings} jumlahSurat={jumlahSurat} /><KartuTutorial /></>}
 
       {showPaymentInfo && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', backdropFilter: 'blur(4px)', zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onClick={() => setShowPaymentInfo(false)}>

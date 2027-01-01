@@ -66,6 +66,29 @@ function bolehKirim(roles: string[], targetMode: string, targetRoles: string[]) 
   return false;
 }
 
+// Pendaftar lewat link undangan belum menjadi anggota, jadi siapa pun boleh mengetuk. Karena itu isi permintaannya
+// diabaikan: penerima dan kalimatnya disusun di sini dari pendaftaran yang masih menunggu (10 menit terakhir), dan
+// yang sudah pernah dikabarkan tidak dikirim lagi.
+async function kabarPendaftar(supabase: any, tenantId: string) {
+  const { data: menunggu, error } = await supabase.from('memberships').select('warga_id, joined_at')
+    .eq('tenant_id', tenantId).eq('status', 'pending_join')
+    .gt('joined_at', new Date(Date.now() - 10 * 60 * 1000).toISOString());
+  if (error) throw new Error(error.message);
+  if (!menunggu?.length) return null;
+  const { data: lama, error: lamaError } = await supabase.from('notification_broadcasts').select('created_at')
+    .eq('tenant_id', tenantId).eq('type', 'pendaftar_baru').order('created_at', { ascending: false }).limit(1);
+  if (lamaError) throw new Error(lamaError.message);
+  const batas = lama?.[0] ? Date.parse(lama[0].created_at) : 0;
+  const baru = menunggu.filter((m: any) => Date.parse(m.joined_at) > batas);
+  if (baru.length === 0) return null;
+  const { data: orang } = await supabase.from('warga').select('nama').eq('tenant_id', tenantId).in('id', baru.map((m: any) => m.warga_id));
+  const nama = String(orang?.[0]?.nama || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  return {
+    title: 'Ada pendaftar baru',
+    body: baru.length === 1 && nama ? `${nama} ingin bergabung. Ketuk untuk memeriksa.` : `${baru.length} orang ingin bergabung. Ketuk untuk memeriksa.`,
+  };
+}
+
 // Hanya halaman di dalam aplikasi, supaya notifikasi tidak bisa dipakai membuka situs lain.
 const halamanAplikasi = (url?: string) => (
   typeof url === 'string' && /^\/(?![\/\\])/.test(url) ? url : '/'
@@ -139,9 +162,18 @@ Deno.serve(async (req: Request) => {
     }
 
     webpush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey);
-    const payload = await req.json() as PushPayload;
+    let payload = await req.json() as PushPayload;
 
     const tenantId = payload.tenant_id;
+    const dariPendaftar = payload.type === 'pendaftar_baru';
+    const supabase = createClient(supabaseUrl, supabaseKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    if (dariPendaftar) {
+      if (!tenantId || typeof tenantId !== 'string') return json({ error: 'tenant_id wajib diisi.' }, 400);
+      const kabar = await kabarPendaftar(supabase, tenantId);
+      if (!kabar) return json({ ok: true });
+      payload = { ...kabar, tenant_id: tenantId, type: 'pendaftar_baru', target_mode: 'roles', roles: ['admin'], url: '/warga?buka=persetujuan' };
+    }
+
     const title = (payload.title || '').trim();
     const body = (payload.body || '').trim();
     const targetMode = payload.target_mode || 'user_ids';
@@ -152,10 +184,10 @@ Deno.serve(async (req: Request) => {
 
     let internalCount = 0;
 
-    const supabase = createClient(supabaseUrl, supabaseKey, { auth: { persistSession: false, autoRefreshToken: false } });
-
     // Diperiksa sebelum apa pun dibaca atau ditulis. Status 200 supaya pesannya terbaca di aplikasi.
-    const { pengirim, error: penolakan } = await kenaliPengirim(supabase, req, tenantId);
+    const { pengirim, error: penolakan } = dariPendaftar
+      ? { pengirim: { roles: ['warga'], warga_id: null } as Pengirim, error: '' }
+      : await kenaliPengirim(supabase, req, tenantId);
     if (!pengirim) return json({ ok: false, error: penolakan });
     if (!bolehKirim(pengirim.roles, targetMode, payload.roles || [])) return json({ ok: false, error: PESAN_TIDAK_BERHAK });
     const url = halamanAplikasi(payload.url);

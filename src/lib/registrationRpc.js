@@ -29,6 +29,13 @@ export const pendaftaranInfo = () => callRpc('dw_pendaftaran_info', {});
 export const joinInfo = (tenantId, refId) =>
   callRpc('dw_join_info', { p_tenant: tenantId, p_ref: refId });
 
+// Mengetuk server supaya HP admin berbunyi. Isinya disusun server dari pendaftaran yang benar-benar ada;
+// gagal mengirim tidak memengaruhi pendaftarannya.
+const kabariAdmin = tenantId => hasil => {
+  if (hasil?.ok) Promise.resolve(supabase.functions.invoke('send-push', { body: { type: 'pendaftar_baru', tenant_id: tenantId } })).catch(() => {});
+  return hasil;
+};
+
 export const joinAsNewUser = ({ tenantId, refId, nama, username, noHp, password, customValues }) =>
   callRpc('dw_join', {
     p_tenant: tenantId,
@@ -38,7 +45,7 @@ export const joinAsNewUser = ({ tenantId, refId, nama, username, noHp, password,
     p_no_hp: noHp,
     p_password: password,
     p_custom_values: customValues || {},
-  });
+  }).then(kabariAdmin(tenantId));
 
 export const joinWithExistingAccount = ({ tenantId, refId, username, password }) =>
   callRpc('dw_join_existing', {
@@ -46,7 +53,7 @@ export const joinWithExistingAccount = ({ tenantId, refId, username, password })
     p_ref: refId,
     p_username: username || '',
     p_password: password || null,
-  });
+  }).then(kabariAdmin(tenantId));
 
 export const registerCommunity = ({ namaKomunitas, settings, namaAdmin, username, noHp, password, useLoggedInAccount }) =>
   callRpc('dw_register_community', {

@@ -9,6 +9,7 @@ import {
 } from '../lib/financialBalanceTransactions';
 import RupiahInput from './RupiahInput';
 import TempatUang from './kas/TempatUang';
+import { bukanTitipan } from '../lib/saweran';
 import { tempatSah } from '../lib/pindahBuku';
 
 const newSubmissionId = () => (
@@ -38,7 +39,7 @@ export default function BalanceTransactionForm({
     (funds || []).forEach(fund => {
       const inactiveSystemFund = fund.id === 'SP' && settings?.sp_aktif !== true;
       const archived = String(fund?.nama || '').trim().toLowerCase().startsWith('arsip -');
-      if (!fund?.id || inactiveSystemFund || archived) return;
+      if (!fund?.id || !bukanTitipan(fund) || inactiveSystemFund || archived) return;
       const existing = byId.get(fund.id);
       byId.set(fund.id, {
         id: fund.id,

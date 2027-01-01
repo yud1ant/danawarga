@@ -30,6 +30,9 @@ const tabel = nama => {
   const q = {
     select: () => q,
     eq: (k, v) => { rows = rows.filter(r => r[k] === v); return q; },
+    gt: (k, v) => { rows = rows.filter(r => r[k] > v); return q; },
+    order: () => q,
+    limit: () => q,
     in: (k, v) => { rows = rows.filter(r => v.includes(r[k])); return q; },
     insert: v => { tulis.push([nama, v]); rows = [{ id: 'b1' }]; return q; },
     upsert: v => { tulis.push([nama, v]); return q; },
@@ -114,6 +117,25 @@ for (const [url, harap] of [['https://jahat.example', '/'], ['//jahat.example', 
   eq(kirim[0].url, harap, `tujuan ${url}`);
 }
 eq((await panggil('kartu:a-admin', { tenant_id: '' })).status, 400, 'tenant kosong');
+
+// ── Pendaftar baru: boleh tanpa kartu, tetapi isinya disusun server dan hanya sekali ──
+const menit = n => new Date(Date.now() - n * 60000).toISOString();
+const ketuk = (isi = {}) => panggil('', { type: 'pendaftar_baru', title: 'TIPUAN', body: 'klik http://jahat', url: '//jahat', target_mode: 'all_warga', ...isi });
+eq([(await ketuk()).terkirim, tulis.length], [0, 0], 'tidak ada pendaftar: diam');
+db.warga = [{ id: 'p1', tenant_id: 'T1', nama: 'Budi' }, { id: 'p2', tenant_id: 'T1', nama: 'Ani' }];
+db.notification_broadcasts = [];
+db.memberships.push({ account_id: 'p1', tenant_id: 'T1', warga_id: 'p1', roles: ['warga'], aktif: false, status: 'pending_join', joined_at: menit(1) });
+eq((await ketuk()).terkirim, 1, 'hanya HP admin');
+eq([kirim[0].title, kirim[0].body, kirim[0].url], ['Ada pendaftar baru', 'Budi ingin bergabung. Ketuk untuk memeriksa.', '/warga?buka=persetujuan'], 'kalimat dari server');
+eq((await ketuk({ tenant_id: 'T2' })).terkirim, 0, 'komunitas lain tidak kena');
+db.notification_broadcasts = [{ tenant_id: 'T1', type: 'pendaftar_baru', created_at: menit(0.5) }];
+eq([(await ketuk()).terkirim, tulis.length], [0, 0], 'sudah dikabarkan: tidak diulang');
+db.memberships.push({ account_id: 'p2', tenant_id: 'T1', warga_id: 'p2', roles: ['warga'], aktif: false, status: 'pending_join', joined_at: menit(0.1) });
+await ketuk(); eq(kirim[0].body, 'Budi ingin bergabung. Ketuk untuk memeriksa.'.replace('Budi', 'Ani'), 'hanya yang belum dikabarkan');
+db.notification_broadcasts = [];
+await ketuk(); eq(kirim[0].body, '2 orang ingin bergabung. Ketuk untuk memeriksa.', 'dua sekaligus');
+db.memberships.forEach(m => { if (m.joined_at) m.joined_at = menit(30); });
+eq((await ketuk()).terkirim, 0, 'pendaftaran lama tidak memicu');
 
 // ── SQL 48 ──
 const sql = readFileSync(new URL('../supabase/sql/supabase-akses-warga-nonaktif-48-install.sql', import.meta.url), 'utf8');

@@ -11,6 +11,7 @@ import { simpanStatusWarga } from '../lib/simpanStatusWarga';
 import useMinatArisan from '../lib/useMinatArisan';
 import { tanpaAplikasi } from '../lib/wargaTanpaAplikasi';
 import ConfirmActionModal from './ConfirmActionModal';
+import KabariDisetujui from './KabariDisetujui';
 import '../pages/DaftarWarga.css';
 
 // orang: { id, nama, pending, akun }. minat: daftar arisan yang ingin diikutinya.
@@ -36,17 +37,20 @@ export function AksiGabung({ orang, minat = [], siap = false, onSelesai }) {
     setTolak(false);
     try {
       let nama = orang.nama;
+      let diterima = null; // anggota baru yang perlu dikabari
       const masihDisini = () => useAppStore.getState().activeCommunityId === tenantId;
       if (lamaId) {
         const h = await sambungWarga(tenantId, orang.id, lamaId);
         if (!h.ok) { setToast(h.pesan, 'error'); return; }
         nama = h.warga.nama;
+        diterima = h.warga;
         updateCachedMembershipByAccountTenant(h.warga.account_id, tenantId, { status: 'approved', aktif: true, warga_id: lamaId });
         if (masihDisini()) setWargaListLocal(p => p.filter(w => w.id !== orang.id).map(w => (w.id === lamaId ? { ...w, ...h.warga } : w)));
       } else if (orang.pending) {
         const w = (wargaList || []).find(x => x.id === orang.id) || { id: orang.id, nama: orang.nama, account_id: orang.akun, roles: ['warga'] };
         const status = setuju ? 'approved' : 'rejected';
         const akun = await simpanStatusWarga(w, status, setuju, tenantId);
+        if (setuju) diterima = w;
         if (masihDisini()) setWargaListLocal(p => p.map(x => (x.id === orang.id ? { ...x, status, aktif: setuju, ...(akun ? { account_id: akun } : {}) } : x)));
       }
       let kabar = '';
@@ -62,6 +66,10 @@ export function AksiGabung({ orang, minat = [], siap = false, onSelesai }) {
       }
       setToast(kabar || (!setuju ? `${nama} ditolak.` : namaArisan ? `${nama} ikut arisan ${namaArisan}.` : `${nama} disetujui.`), kabar ? 'info' : 'success');
       setTanya(false);
+      if (diterima && masihDisini()) {
+        const { setModal, settings } = useAppStore.getState();
+        setModal({ type: 'kabari_disetujui', content: <KabariDisetujui warga={diterima} komunitas={settings?.nama_komunitas} /> });
+      }
     } catch (err) {
       console.warn('[Gabung] Belum tersimpan:', err);
       setToast(err?.hint === 'kunci_uang' ? err.message : `Belum tersimpan untuk ${orang.nama}. Periksa koneksi, lalu coba lagi.`, 'error');

@@ -7,6 +7,7 @@
 // - pinjaman     -> pakai aturan bawaan (penanda lokal) atau buka Setting tab pinjaman
 // - arisan       -> halaman Arisan
 // - ajak warga   -> halaman Undang (paling akhir)
+import { bukanTitipan } from '../lib/saweran';
 import { isIuranAktif } from '../lib/fiturKomunitas';
 import { danaMasjid, isMasjid } from '../lib/masjid';
 import DanaMasjidSheet from './masjid/DanaMasjidSheet';
@@ -47,7 +48,7 @@ const isArchived = fund => String(fund?.nama || '').trim().toLowerCase().startsW
 const kasFunds = (funds, settings) => {
   const iuranFundIds = new Set((settings?.jenis_iuran || []).map(j => j?.fund_id).filter(Boolean));
   return (funds || []).filter(fund => {
-    if (!fund?.id || isArchived(fund) || fund.arisan_id) return false;
+    if (!fund?.id || !bukanTitipan(fund) || isArchived(fund) || fund.arisan_id) return false;
     if (iuranFundIds.has(fund.id)) return true;
     if (fund.id === 'SP') return settings?.sp_aktif === true;
     if (fund.id === 'DONASI' || fund.id === 'JASA_ADMIN') return false;

@@ -20,6 +20,7 @@ const TamuPage = lazy(() => import('./pages/TamuPage'));
 const LaporanJumatPublikPage = lazy(() => import('./pages/LaporanJumatPublikPage'));
 const LelangPublikPage = lazy(() => import('./pages/LelangPublikPage'));
 const LelangPage = lazy(() => import('./pages/LelangPage'));
+const SaweranPage = lazy(() => import('./pages/SaweranPage'));
 const KurbanPublikPage = lazy(() => import('./pages/KurbanPublikPage'));
 const KurbanPage = lazy(() => import('./pages/KurbanPage'));
 const DataWargaPage = lazy(() => import('./pages/DataWargaPage'));
@@ -399,6 +400,7 @@ export default function App() {
           <Route path="rencana-keuangan" element={<RencanaKeuanganPage />} />
           <Route path="lelang" element={<LelangPage />} />
           <Route path="kurban" element={<KurbanPage />} />
+          <Route path="saweran" element={<SaweranPage />} />
           <Route path="data-warga" element={<DataWargaPage />} />
           {/* Fitur Surat Warga. */}
           <Route path="surat" element={<SuratPage />} />

@@ -531,6 +531,8 @@ async function main() {
   const loginTitle = 'Login Aplikasi Iuran RT & Kas Warga | DANAWARGA';
   const loginDesc =
     'Masuk ke akun DANAWARGA untuk mengelola iuran warga, kas RT/RW, arisan, tabungan, dan laporan komunitas secara gratis dari HP atau laptop.';
+  // Pratinjau link (WhatsApp, Facebook) punya kalimat dan gambar sendiri; judul dan deskripsi Google tetap yang di atas.
+  const loginShare = ['Masuk ke DANAWARGA', 'Ketuk untuk masuk dengan username dan password Anda.', `${SITE_URL}/og-masuk.png`];
   const loginUrl = pageUrl('/login');
   const loginJsonLd = JSON.stringify({
     '@context': 'https://schema.org',
@@ -558,11 +560,14 @@ async function main() {
   loginHtml = replaceOrInsertTag(loginHtml, /<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/i, `<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />`);
   loginHtml = replaceOrInsertTag(loginHtml, /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i, `<link rel="canonical" href="${escapeHtml(loginUrl)}" />`);
   loginHtml = replaceOrInsertTag(loginHtml, /<meta\s+property="og:type"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:type" content="website" />`);
-  loginHtml = replaceOrInsertTag(loginHtml, /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:title" content="${escapeHtml(loginTitle)}" />`);
-  loginHtml = replaceOrInsertTag(loginHtml, /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:description" content="${escapeHtml(loginDesc)}" />`);
+  loginHtml = replaceOrInsertTag(loginHtml, /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:title" content="${escapeHtml(loginShare[0])}" />`);
+  loginHtml = replaceOrInsertTag(loginHtml, /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:description" content="${escapeHtml(loginShare[1])}" />`);
   loginHtml = replaceOrInsertTag(loginHtml, /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:url" content="${escapeHtml(loginUrl)}" />`);
-  loginHtml = replaceOrInsertTag(loginHtml, /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:title" content="${escapeHtml(loginTitle)}" />`);
-  loginHtml = replaceOrInsertTag(loginHtml, /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:description" content="${escapeHtml(loginDesc)}" />`);
+  loginHtml = replaceOrInsertTag(loginHtml, /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:title" content="${escapeHtml(loginShare[0])}" />`);
+  loginHtml = replaceOrInsertTag(loginHtml, /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:description" content="${escapeHtml(loginShare[1])}" />`);
+  for (const [kunci, nama, nilai] of [['property', 'og:image', loginShare[2]], ['name', 'twitter:image', loginShare[2]], ['name', 'twitter:card', 'summary'], ['property', 'og:image:width', '600'], ['property', 'og:image:height', '600']]) {
+    loginHtml = replaceOrInsertTag(loginHtml, new RegExp(`<meta\\s+${kunci}="${nama}"\\s+content="[^"]*"\\s*/?>`, 'i'), `<meta ${kunci}="${nama}" content="${escapeHtml(nilai)}" />`);
+  }
   loginHtml = replaceOrInsertTag(
     loginHtml,
     /<script\s+type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>/i,

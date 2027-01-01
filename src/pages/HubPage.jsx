@@ -165,8 +165,8 @@ export default function HubPage() {
     navigate(tujuan || '/home', { replace: !!tujuanKomunitas });
   };
 
-  // Link lelang amal dan patungan kurban sudah menyebut masjidnya (k=...), jadi langsung dibuka tanpa memilih lagi.
-  const tujuanKomunitas = /^\/(lelang|kurban)\?/.test(tujuan) ? new URLSearchParams(tujuan.split('?')[1]).get('k') : '';
+  // Link lelang amal, patungan kurban, dan saweran sudah menyebut komunitasnya (k=...), jadi langsung dibuka tanpa memilih lagi.
+  const tujuanKomunitas = /^\/(lelang|kurban|saweran)\?/.test(tujuan) ? new URLSearchParams(tujuan.split('?')[1]).get('k') : '';
   const komunitasTujuan = tujuanKomunitas && !Object.hasOwn(ditutup, tujuanKomunitas) ? myCommunities.find(c => c.id === tujuanKomunitas) : null;
   const sudahDibuka = useRef(false);
   useEffect(() => {

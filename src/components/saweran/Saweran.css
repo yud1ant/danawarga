@@ -1,0 +1,27 @@
+.saw-pilih { display: flex; flex-wrap: wrap; gap: 8px; }
+.saw-pilih button { flex: 1 1 auto; min-height: 44px; padding: 0 14px; border: 1px solid #cbd5e1; border-radius: 12px; background: #fff; color: #334155; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.saw-pilih button[aria-pressed="true"] { border-color: #be123c; background: #fff1f2; color: #be123c; }
+.saw-centang { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; font-weight: 700; color: #0f172a; }
+.saw-centang input { width: 20px; height: 20px; flex: none; }
+.saw-ket { margin: 0; font-size: 13px; line-height: 1.55; color: #475569; overflow-wrap: anywhere; }
+.saw-info { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: #f1f5f9; font-size: 13px; line-height: 1.5; color: #334155; }
+.saw-judul { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 900; color: #0f172a; overflow-wrap: anywhere; }
+.saw-sub { margin: 0 0 8px; font-size: 15px; font-weight: 900; color: #0f172a; }
+.saw-label { display: inline-block; padding: 3px 10px; border-radius: 999px; background: #ffe4e6; color: #9f1239; font-size: 12px; font-weight: 800; }
+.saw-label.tunggu { background: #fef3c7; color: #92400e; } .saw-label.selesai { background: #e2e8f0; color: #334155; }
+.saw-uang { margin: 12px 0 2px; font-size: 24px; font-weight: 900; color: #be123c; font-variant-numeric: tabular-nums; }
+.saw-batang { height: 9px; margin: 8px 0 6px; border-radius: 6px; background: #e2e8f0; overflow: hidden; }
+.saw-batang i { display: block; height: 100%; border-radius: 6px; background: #be123c; }
+.saw-baris { padding: 12px 0; border-top: 1px solid #e2e8f0; font-size: 13px; line-height: 1.5; color: #475569; }
+.saw-baris > div:first-child { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 14px; color: #0f172a; }
+.saw-baris b { min-width: 0; overflow-wrap: anywhere; } .saw-baris > div:first-child span { flex: none; font-weight: 800; font-variant-numeric: tabular-nums; }
+.saw-aksi { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.saw-aksi .btn-sm { min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; }
+.saw-dua { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; } .saw-dua button { min-height: 48px; }
+.saw-nama { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; padding: 0; list-style: none; }
+.saw-nama li { padding: 5px 11px; border-radius: 999px; background: #f1f5f9; font-size: 13px; font-weight: 700; color: #334155; overflow-wrap: anywhere; }
+.saw-bukti { display: block; max-width: 100%; max-height: 420px; margin: 10px 0 0; border: 1px solid #e2e8f0; border-radius: 12px; }
+.saw-rek { margin: 0 0 12px; padding: 12px 14px; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; font-size: 13px; line-height: 1.5; color: #475569; }
+.saw-rek b { display: block; font-size: 19px; letter-spacing: .5px; color: #0f172a; overflow-wrap: anywhere; }
+.saw-kartu .saw-ket { display: block; }
+.saw-kartu { display: block; padding: 16px; border: 1px solid #fecdd3; border-radius: 20px; background: #fff; color: inherit; text-decoration: none; }

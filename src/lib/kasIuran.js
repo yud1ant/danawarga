@@ -40,5 +40,5 @@ export const sudahAdaPembayaran = (iuran, txns = []) => (txns || []).some(t => t
 export const pilihanKasIuran = (iuran, jenisIuran = [], funds = []) => {
   const dipakai = new Set((jenisIuran || []).filter(j => j?.id !== iuran?.id).map(j => j?.fund_id));
   return (funds || []).filter(f => f?.id && !arsip(f) && !f.arisan_id && !String(f.id).startsWith('FUND-')
-    && !['SP', 'LL', 'DONASI', 'JASA_ADMIN', 'BUNGA'].includes(f.id) && !dipakai.has(f.id));
+    && !['SP', 'LL', 'DONASI', 'JASA_ADMIN', 'BUNGA', 'SAWERAN'].includes(f.id) && !dipakai.has(f.id));
 };
