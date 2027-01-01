@@ -22,7 +22,7 @@ export default function KenalanDataWarga() {
         </span>
         <span>
           <span className="kt-judul">Ada fitur Data Warga</span>
-          <span className="kt-ket">Catat KK dan anggota keluarga. Warga belum diminta mengisi sampai Anda menyalakannya.</span>
+          <span className="kt-ket">Catat alamat, pekerjaan, dan data lain yang diperlukan. Warga belum diminta mengisi sampai Anda menyalakannya.</span>
         </span>
       </Link>
       <button type="button" className="kt-tutup" aria-label="Tutup pemberitahuan Data Warga" onClick={tutup}>×</button>

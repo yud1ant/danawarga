@@ -13,7 +13,7 @@ try {
   const { renderToStaticMarkup } = await import('react-dom/server');
   const { default: Lihat } = await vite.ssrLoadModule('/src/components/datawarga/LihatKeluarga.jsx');
   const { default: Form } = await vite.ssrLoadModule('/src/components/datawarga/FormKeluarga.jsx');
-  const { KOLOM_BAWAAN } = await vite.ssrLoadModule('/src/lib/dataWarga.js');
+  const KOLOM_BAWAAN = (await vite.ssrLoadModule('/src/lib/dataWarga.js')).KOLOM_BAWAAN.map(k => ({ ...k, aktif: true }));
   const budi = { id: 'a', nama: 'Budi', hubungan: 'kepala', status: 'tetap', warga_id: 'w1', n: { nik: '3578010101800001', lahir: '1980-05-01' } };
   const siti = { id: 'b', nama: 'Siti', hubungan: 'istri', status: 'sementara', warga_id: null, n: {} };
   const isi = { k: { kk: '3578010101010009', alamat: 'Blok A 1' }, orang: [budi] };
@@ -23,6 +23,7 @@ try {
   assert.doesNotMatch(html, /3578010101/, 'KK dan NIK tidak tampil utuh');
   assert.match(html, /•0001/); assert.match(html, /•0009/); assert.match(html, /Blok A 1/); assert.match(html, /1 Mei 1980 \(\d+ tahun\)/);
   assert.match(html, /Belum diisi: Status rumah/); assert.match(html, />Ubah data</);
+  assert.doesNotMatch(html, /Data keluarga|Anggota keluarga/, 'judulnya umum, tidak menyebut keluarga');
   assert.match(lihat({ baru: 2 }), />Lengkapi data</);
   const dua = lihat({ isi: { ...isi, orang: [budi, siti] } });
   assert.match(dua, /Istri, tinggal sementara/); assert.doesNotMatch(dua, /•0001/, 'keluarga lebih dari satu orang: rincian tertutup dulu');

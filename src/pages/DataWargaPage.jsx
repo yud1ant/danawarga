@@ -70,26 +70,26 @@ function KeluargaSaya({ tenant, wargaList, setToast }) {
   const simpan = async isi => {
     const h = await simpanKeluarga(tenant, { id: d.keluarga?.id || d.baruId, versi: d.keluarga?.versi ?? null, isi });
     if (!h.ok) return h.pesan;
-    setToast('Data keluarga tersimpan', 'success');
+    setToast('Data tersimpan', 'success');
     await muat();
     gantiMode(false);
     return '';
   };
   const lepas = async () => {
-    if (!window.confirm('Keluar dari keluarga ini? Setelah itu Anda bisa mengisi data keluarga sendiri.')) return;
+    if (!window.confirm('Keluar dari data ini? Setelah itu Anda bisa mengisi data sendiri.')) return;
     const h = await hapusKeluarga(tenant, d.keluarga.id);
-    setToast(h.ok ? 'Anda sudah keluar dari keluarga itu' : h.pesan, h.ok ? 'success' : 'error');
+    setToast(h.ok ? 'Anda sudah keluar dari data itu' : h.pesan, h.ok ? 'success' : 'error');
     if (h.ok) { setD({ status: 'muat' }); muat(); }
   };
   return (
     <>
-      <Kepala judul="Data keluarga saya" ket="Untuk keperluan administrasi. Hanya bisa dilihat admin dan keluarga Anda." />
+      <Kepala judul="Data saya" ket="Untuk keperluan administrasi. Hanya bisa dilihat admin dan orang di data ini." />
       {d.keluarga && d.baru > 0 && <p className="dw-info">Ada {d.baru} data baru yang perlu diisi.</p>}
       <section className="dw-panel">
         {d.keluarga && !ubah ? <LihatKeluarga key={`${d.keluarga.id}-${d.keluarga.versi}`} kolom={d.kolom} isi={d.keluarga.isi} baru={d.baru} onUbah={() => gantiMode(true)} />
           : <FormKeluarga key={d.keluarga ? `${d.keluarga.id}-${d.keluarga.versi}` : d.baruId} kolom={d.kolom} awal={d.awal} pemilik={d.keluarga?.warga_id || d.warga_id} calon={wargaList.filter(w => isTampilDiDirektori(w) && w.id !== d.warga_id)} onSimpan={simpan} onBatal={d.keluarga ? batal : undefined} />}
       </section>
-      {bukanPemilik && <button type="button" className="dt-tautan buang" onClick={lepas}>Ini bukan keluarga saya</button>}
+      {bukanPemilik && <button type="button" className="dt-tautan buang" onClick={lepas}>Ini bukan data saya</button>}
       {d.keluarga && <p className="dw-info">Terakhir diubah {waktuUbah(d.keluarga.diubah_at)} oleh {d.keluarga.diubah_oleh}.</p>}
     </>
   );
@@ -108,7 +108,7 @@ function DaftarKeluarga({ data, belum, komunitas, onBuka, onIsi }) {
         <button type="button" className="dw-btn main" onClick={() => onIsi('pilih')}>+ Isi manual</button>
         <a className="dw-btn ghost" href={linkKirimWa('', teksMohonIsi(komunitas))} target="_blank" rel="noopener noreferrer">Ajak isi lewat WA</a>
       </div>
-      <KotakCari value={cari} onChange={setCari} placeholder="Cari nama anggota keluarga" />
+      <KotakCari value={cari} onChange={setCari} placeholder="Cari nama anggota" />
       <div className="dt-tab" style={{ gridTemplateColumns: '1fr 1fr' }} role="group" aria-label="Status isian">
         <button type="button" aria-pressed={lihat === 'sudah'} onClick={() => setLihat('sudah')}>Sudah ({data.keluarga.length})</button>
         <button type="button" aria-pressed={lihat === 'belum'} onClick={() => setLihat('belum')}>Belum ({belum.length})</button>
@@ -135,7 +135,7 @@ function DaftarKeluarga({ data, belum, komunitas, onBuka, onIsi }) {
 const Petunjuk = ({ pernah, setuju, setSetuju, onAtur }) => (
   <section className="dw-panel">
     <h2 className="dw-sec" style={{ marginTop: 0 }}>{pernah ? 'Sedang dimatikan' : 'Masih kosong, atur dulu sebentar'}</h2>
-    <p style={{ marginTop: 4 }}>Tempat menyimpan data keluarga untuk administrasi: KK, NIK, anggota keluarga, tanggal lahir, dan kolom lain yang Anda perlukan.</p>
+    <p style={{ marginTop: 4 }}>Tempat menyimpan data warga untuk administrasi: alamat, pekerjaan, dan data lain yang Anda perlukan.</p>
     <ol className="dt-langkah">
       <li><b>Atur datanya.</b> Pilih data yang diperlukan, atau tambah kolom sendiri.</li>
       <li><b>Isi datanya.</b> Warga mengisi sendiri lewat aplikasi, atau Anda isikan untuk mereka.</li>
@@ -197,10 +197,10 @@ function KelolaData({ tenant, settings, wargaList, setToast }) {
 
   if (form === 'pilih') {
     return (
-      <><Kepala judul="Isi untuk siapa?" ket="Pilih kepala keluarganya." onKembali={() => setForm(null)} />
+      <><Kepala judul="Isi untuk siapa?" ket="Pilih nama warganya." onKembali={() => setForm(null)} />
         <section className="dw-panel">
           <PilihWarga daftar={belum} placeholder="Cari warga yang belum mengisi" onPilih={w => setForm({ id: idBaru(), versi: null, warga: w.id, awal: isianAwal(w), nama: w.nama })} />
-          <button type="button" className="tm-tambah" style={{ width: '100%', marginTop: 12 }} onClick={() => setForm({ id: idBaru(), versi: null, warga: null, awal: isianAwal(null), nama: '' })}>Keluarga ini tidak ada di daftar warga</button>
+          <button type="button" className="tm-tambah" style={{ width: '100%', marginTop: 12 }} onClick={() => setForm({ id: idBaru(), versi: null, warga: null, awal: isianAwal(null), nama: '' })}>Tidak ada di daftar warga</button>
         </section></>
     );
   }
@@ -209,18 +209,18 @@ function KelolaData({ tenant, settings, wargaList, setToast }) {
     const simpan = async isi => {
       const h = await simpanKeluarga(tenant, { ...form, isi });
       if (!h.ok) return h.pesan;
-      await muat(); setForm(null); setToast('Data keluarga tersimpan', 'success');
+      await muat(); setForm(null); setToast('Data tersimpan', 'success');
       return '';
     };
     const hapus = async () => {
-      if (!window.confirm(`Hapus data keluarga ${form.nama}? Semua isiannya hilang dan tidak bisa dikembalikan. Akun dan uangnya tidak terpengaruh.`)) return false;
+      if (!window.confirm(`Hapus data ${form.nama}? Semua isiannya hilang dan tidak bisa dikembalikan. Akun dan uangnya tidak terpengaruh.`)) return false;
       const h = await hapusKeluarga(tenant, form.id);
       if (!h.ok) return h.pesan;
-      await muat(); setForm(null); setToast('Data keluarga dihapus', 'success');
+      await muat(); setForm(null); setToast('Data dihapus', 'success');
       return '';
     };
     return (
-      <><Kepala judul={form.nama ? `Keluarga ${form.nama}` : 'Keluarga baru'} onKembali={() => setForm(null)} />
+      <><Kepala judul={form.nama ? `Data ${form.nama}` : 'Data baru'} onKembali={() => setForm(null)} />
         <section className="dw-panel"><FormKeluarga key={form.id} kolom={d.kolom} awal={form.awal} pemilik={form.warga || undefined} calon={aktif.filter(w => !milik.has(w.id))} onSimpan={simpan} onBatal={() => setForm(null)} onHapus={form.versi === null ? undefined : hapus} /></section></>
     );
   }
@@ -234,7 +234,7 @@ function KelolaData({ tenant, settings, wargaList, setToast }) {
       />
       <Kepala judul={labelMasjid('Data Warga', settings)} ket={`${daftarOrang(d.keluarga).length} orang di ${d.keluarga.length} keluarga`}><button type="button" className="dw-btn ghost" onClick={() => setParams({ atur: '1' })}>Atur kolom</button></Kepala>
       <div className="dt-tab" role="group" aria-label="Bagian Data Warga">
-        {[['keluarga', 'Keluarga'], ['statistik', 'Statistik'], ['cari', 'Cari & Unduh']].map(([k, label]) => <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}>{label}</button>)}
+        {[['keluarga', 'Daftar'], ['statistik', 'Statistik'], ['cari', 'Cari & Unduh']].map(([k, label]) => <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}>{label}</button>)}
       </div>
       {tab === 'keluarga' && <DaftarKeluarga data={d} belum={belum} komunitas={komunitas} onIsi={w => setForm(w === 'pilih' ? w : { id: idBaru(), versi: null, warga: w.id, awal: isianAwal(w), nama: w.nama })} onBuka={k => setForm({ id: k.id, versi: k.versi, warga: k.warga_id, awal: lengkapi(k.isi, k.warga_id), nama: kepala(k).nama })} />}
       {tab === 'statistik' && <StatistikWarga keluarga={d.keluarga} kolom={d.kolom} komunitas={komunitas} belum={belum.length} setToast={setToast} onBuka={s => { setSaringan([s]); setTab('cari'); window.scrollTo(0, 0); }} />}

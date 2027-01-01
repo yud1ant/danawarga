@@ -245,7 +245,7 @@ export default function ProfilPage() {
             
             <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 16 }}>
               <button className="btn-sm" style={{ background: '#e11d48', color: '#fff', border: 'none', boxShadow: '0 8px 18px rgba(225, 29, 72, 0.22)' }} onClick={() => setIsEditing(true)}>Edit Profil</button>
-              {settings?.data_warga_aktif === true && <Link to="/data-warga" className="btn-sm btn-ghost" style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>Data keluarga</Link>}
+              {settings?.data_warga_aktif === true && <Link to="/data-warga" className="btn-sm btn-ghost" style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>Data saya</Link>}
             </div>
           </>
         )}

@@ -11,7 +11,7 @@ export default function TombolDataWarga() {
   const siap = settings.data_warga_aktif === true;
   return (
     <Link to="/data-warga" className="dt-kartu" style={{ marginTop: 12 }}>
-      <span><b>{labelMasjid('Data Warga', settings)}</b>{siap ? 'Data keluarga, statistik, dan unduh Excel.' : 'KK, anggota keluarga, dan statistik umur. Belum diatur, ketuk untuk mulai.'}</span>
+      <span><b>{labelMasjid('Data Warga', settings)}</b>{siap ? 'Data, statistik, dan unduh Excel.' : 'Alamat, pekerjaan, dan data lain yang diperlukan. Belum diatur, ketuk untuk mulai.'}</span>
       <i aria-hidden="true">›</i>
     </Link>
   );

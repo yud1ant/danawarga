@@ -223,9 +223,13 @@ console.log('test-data-warga-58: lulus');
   assert.deepEqual(['2026-12-28', '2021-12-29', '2021-12-28', '1966-12-29', '1966-12-28', '2027-01-01', '', 'x'].map(l => D.umur(l, H)), [0, 4, 5, 59, 60, null, null, null]);
   assert.deepEqual(['2021-12-29', '2021-12-28', '2008-12-29', '2008-12-28', '1966-12-29', '1966-12-28', ''].map(l => D.kelompokUmur(l, H)), ['Balita', 'Anak dan remaja', 'Anak dan remaja', 'Dewasa', 'Dewasa', 'Lansia', '']);
   assert.ok(D.KOLOM_BAWAAN.every(k => /^[a-z0-9_]{2,40}$/.test(k.id)));
-  assert.equal(D.gabungKolom([]).filter(k => k.aktif).length, D.KOLOM_BAWAAN.length);
+  const nyala = (...a) => D.gabungKolom(...a).filter(k => k.aktif).map(k => k.id);
+  assert.deepEqual(nyala([]), ['alamat', 'pekerjaan'], 'hanya data umum yang langsung tercentang');
+  assert.equal(D.gabungKolom([]).length, D.KOLOM_BAWAAN.length, 'yang lain tetap tersedia');
+  assert.deepEqual(nyala([], ['No. KK', 'nik', 'Golongan darah']), ['kk', 'alamat', 'nik', 'pekerjaan'], 'isi NIK dan KK lama yang dipindah tidak boleh tersembunyi');
+  assert.deepEqual(nyala([{ id: 'agama', aktif: true }], ['NIK']), ['agama'], 'pilihan admin yang sudah tersimpan tidak berubah');
   assert.equal(D.gabungKolom([{ id: 'nik', aktif: true }]).filter(k => k.aktif).length, 1, 'kolom bawaan baru tidak menyala sendiri');
-  const kol = [...D.KOLOM_BAWAAN, { id: 'x_pln', label: 'Daya listrik', jenis: 'pilihan', untuk: 'keluarga', pilihan: ['450 VA', '900 VA'], aktif: true }, { id: 'x_motor', label: 'Motor', jenis: 'angka', untuk: 'keluarga', pilihan: [], aktif: true }];
+  const kol = [...D.KOLOM_BAWAAN.map(k => ({ ...k, aktif: true })), { id: 'x_pln', label: 'Daya listrik', jenis: 'pilihan', untuk: 'keluarga', pilihan: ['450 VA', '900 VA'], aktif: true }, { id: 'x_motor', label: 'Motor', jenis: 'angka', untuk: 'keluarga', pilihan: [], aktif: true }];
   const org = (id2, nama, hubungan, lahir, kelamin, status = 'tetap', n = {}) => ({ id: id2, nama, hubungan, status, warga_id: null, n: { lahir, kelamin, ...n } });
   const kels = [
     { id: 'a', anggota: ['w1'], isi: { k: { x_pln: '450 VA', x_motor: '2' }, orang: [org('1', 'Budi', 'kepala', '1980-01-01', 'Laki-laki', 'tetap', { nik: '3300000000001111' }), org('2', 'Mbah', 'orang_tua', '1950-01-01', 'Perempuan'), org('3', 'Alm', 'lainnya', '1940-01-01', 'Laki-laki', 'meninggal')] } },

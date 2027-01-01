@@ -21,7 +21,7 @@ export default function KartuDataWarga({ tenant, akun }) {
   return (
     <Link to="/data-warga" style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', marginBottom: 14, borderRadius: 14, border: '1px solid #fde68a', background: '#fffbeb', color: '#92400e', fontSize: 13, fontWeight: 700, textDecoration: 'none' }}>
       <span aria-hidden="true">📝</span>
-      <span style={{ flex: 1 }}>{perlu.isi ? 'Lengkapi data keluarga Anda' : `Lengkapi data keluarga (${perlu.baru} baru)`}</span>
+      <span style={{ flex: 1 }}>{perlu.isi ? 'Lengkapi data Anda' : `Lengkapi data Anda (${perlu.baru} baru)`}</span>
       <span style={{ fontWeight: 900, color: '#b45309' }}>{perlu.isi ? 'Isi' : 'Buka'} ›</span>
     </Link>
   );

@@ -62,7 +62,7 @@ export default function FormKeluarga({ kolom, awal, pemilik, calon, onSimpan, on
   }) }));
   const tambah = () => { const o = orangBaru(idBaru()); setIsi(s => ({ ...s, orang: [...s.orang, o] })); setBuka(o.id); setTaut(''); };
   const buang = o => {
-    if (o.nama.trim() && !window.confirm(`Keluarkan ${o.nama} dari daftar keluarga ini? Isiannya ikut terhapus saat Anda menekan Simpan.`)) return;
+    if (o.nama.trim() && !window.confirm(`Keluarkan ${o.nama} dari daftar ini? Isiannya ikut terhapus saat Anda menekan Simpan.`)) return;
     setIsi(s => ({ ...s, orang: s.orang.filter(x => x.id !== o.id) }));
   };
   const jalankan = async tugas => {
@@ -82,9 +82,9 @@ export default function FormKeluarga({ kolom, awal, pemilik, calon, onSimpan, on
 
   return (
     <div className="tm-form">
-      {kolomKeluarga.length > 0 && <h3 className="dw-sec">Data keluarga</h3>}
+      {kolomKeluarga.length > 0 && <h3 className="dw-sec">Data umum</h3>}
       {kolomKeluarga.map(k => <Isian key={k.id} kolom={k} awalan="kel" value={isi.k[k.id]} onChange={v => setIsi(s => ({ ...s, k: { ...s.k, [k.id]: v } }))} />)}
-      <h3 className="dw-sec">Anggota keluarga ({isi.orang.length})</h3>
+      <h3 className="dw-sec">Anggota ({isi.orang.length})</h3>
       {isi.orang.map(o => {
         const terisi = kolomOrang.filter(k => o.n[k.id]).length;
         const terbuka = buka === o.id;
@@ -109,7 +109,7 @@ export default function FormKeluarga({ kolom, awal, pemilik, calon, onSimpan, on
                       : taut === o.id
                         ? <PilihWarga daftar={calon.filter(w => !terpakai.includes(w.id))} onPilih={w => { ubahOrang(o.id, { warga_id: w.id, nama: o.nama.trim() ? o.nama : w.nama }); setTaut(''); }} />
                         : <button type="button" className="dt-tautan" onClick={() => setTaut(o.id)}>Sudah ada di daftar warga? Pilih namanya</button>}
-                    <button type="button" className="dt-tautan buang" onClick={() => buang(o)}>Keluarkan dari keluarga ini</button>
+                    <button type="button" className="dt-tautan buang" onClick={() => buang(o)}>Keluarkan dari daftar ini</button>
                   </>
                 )}
               </div>
@@ -117,13 +117,13 @@ export default function FormKeluarga({ kolom, awal, pemilik, calon, onSimpan, on
           </section>
         );
       })}
-      <button type="button" className="tm-tambah" disabled={isi.orang.length >= 30} onClick={tambah}>+ Tambah anggota keluarga</button>
+      <button type="button" className="tm-tambah" disabled={isi.orang.length >= 30} onClick={tambah}>+ Tambah anggota</button>
       {galat && <p className="tm-galat" role="alert">{galat}</p>}
       <div className="tm-aksi">
         {onBatal && <button type="button" className="tm-tombol tepi" disabled={sibuk} onClick={() => onBatal(isi !== awal)}>Batal</button>}
         <button type="button" className="tm-tombol" disabled={sibuk} onClick={simpan}>{sibuk ? 'Menyimpan…' : 'Simpan'}</button>
       </div>
-      {onHapus && <button type="button" className="dt-tautan buang" disabled={sibuk} onClick={() => jalankan(onHapus)}>Hapus data keluarga ini</button>}
+      {onHapus && <button type="button" className="dt-tautan buang" disabled={sibuk} onClick={() => jalankan(onHapus)}>Hapus data ini</button>}
     </div>
   );
 }

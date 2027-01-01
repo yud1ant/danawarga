@@ -1,6 +1,8 @@
 // Aturan Data Warga: kolom, umur, statistik, saringan, dan pesan. Tanpa jaringan dan tanpa penyimpanan.
-const pilihan = (id, label, untuk, isi) => ({ id, label, jenis: 'pilihan', untuk, pilihan: isi, aktif: true, bawaan: true });
-const isian = (id, label, untuk, jenis = 'teks') => ({ id, label, jenis, untuk, pilihan: [], aktif: true, bawaan: true });
+// Hanya yang umum yang langsung tercentang; sisanya tersedia dan dicentang admin bila perlu.
+const UMUM = ['alamat', 'pekerjaan'];
+const pilihan = (id, label, untuk, isi) => ({ id, label, jenis: 'pilihan', untuk, pilihan: isi, aktif: UMUM.includes(id), bawaan: true });
+const isian = (id, label, untuk, jenis = 'teks') => ({ id, label, jenis, untuk, pilihan: [], aktif: UMUM.includes(id), bawaan: true });
 
 export const KOLOM_BAWAAN = [
   isian('kk', 'Nomor KK', 'keluarga'),
@@ -22,8 +24,10 @@ export const KELOMPOK_UMUR = [['Balita', 0, 4], ['Anak dan remaja', 5, 17], ['De
 export const KOSONG = '(belum diisi)';
 
 // Kolom yang tampil di Atur: yang tersimpan, lalu bawaan yang belum ada.
-export const gabungKolom = tersimpan => [...tersimpan, ...KOLOM_BAWAAN.filter(b => !tersimpan.some(k => k.id === b.id))
-  .map(b => ({ ...b, aktif: tersimpan.length ? false : b.aktif }))];
+// `lama` = label kolom lama yang akan dipindah server. Isi NIK / No KK lama masuk ke kolom bawaan, jadi kolomnya harus tercentang supaya tidak tersembunyi.
+const punyaLama = (id, lama) => NOMOR_RAHASIA.includes(id) && lama.some(l => new RegExp(`^\\s*(no\\.?|nomor)?\\s*${id}\\s*$`, 'i').test(l));
+export const gabungKolom = (tersimpan, lama = []) => [...tersimpan, ...KOLOM_BAWAAN.filter(b => !tersimpan.some(k => k.id === b.id))
+  .map(b => ({ ...b, aktif: tersimpan.length ? false : b.aktif || punyaLama(b.id, lama) }))];
 export const kolomAktif = (kolom, untuk) => (kolom || []).filter(k => k.aktif && (!untuk || k.untuk === untuk));
 export const bisaDipilih = k => (k.jenis === 'yatidak' ? ['Ya', 'Tidak'] : k.pilihan || []);
 
@@ -144,7 +148,7 @@ export const orangBaru = (id, isi = {}) => ({ id, nama: '', hubungan: 'anak', st
 // Pesan salah sebelum dikirim; server tetap memeriksa ulang. '' bila sudah benar.
 export const cekIsian = (isi, kolom, hariIni) => {
   if (!isi.orang.length) return 'Isi minimal satu orang.';
-  if (isi.orang.some(o => !o.nama.trim())) return 'Isi nama tiap anggota keluarga.';
+  if (isi.orang.some(o => !o.nama.trim())) return 'Isi nama tiap orang.';
   if (isi.orang.filter(o => o.hubungan === 'kepala').length !== 1) return 'Pilih tepat satu orang sebagai kepala keluarga.';
   const cek = (k, v, siapa) => {
     const isiNilai = String(v || '').trim();
@@ -160,6 +164,6 @@ export const cekIsian = (isi, kolom, hariIni) => {
 };
 
 export const ALAMAT_ISI = 'https://danawarga.id/data-warga';
-export const teksMohonIsi = (komunitas, nama = '') => `${nama ? `Bapak/Ibu ${nama}` : 'Bapak/Ibu'}, mohon lengkapi data keluarga di aplikasi, untuk keperluan administrasi ${komunitas || 'RT'}.\n\n${ALAMAT_ISI}\n\nIsiannya hanya bisa dilihat admin dan keluarga sendiri.`;
+export const teksMohonIsi = (komunitas, nama = '') => `${nama ? `Bapak/Ibu ${nama}` : 'Bapak/Ibu'}, mohon lengkapi data Anda di aplikasi, untuk keperluan administrasi ${komunitas || 'RT'}.\n\n${ALAMAT_ISI}\n\nIsiannya hanya bisa dilihat admin dan orang di data itu sendiri.`;
 export const teksRingkas = (s, komunitas) => [`*Data warga ${komunitas || ''}*`.replace(' *', '*'), `${s.kk} KK, ${s.jiwa} jiwa`,
   ...s.bagian.filter(b => b.isi.length).slice(0, 2).flatMap(b => ['', `${b.label}:`, ...b.isi.map(x => `- ${x.nama}: ${x.n}`)])].join('\n');

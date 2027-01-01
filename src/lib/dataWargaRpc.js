@@ -7,11 +7,11 @@ const PESAN = {
   mati: 'Data Warga sedang tidak diaktifkan admin.',
   belum_setuju: 'Centang dulu pernyataan menjaga kerahasiaan data.',
   tidak_sah: 'Daftar kolomnya belum benar. Periksa nama dan pilihannya.',
-  berubah: 'Data keluarga ini baru saja diubah dari HP lain. Buka lagi supaya isian terbaru tidak tertimpa.',
-  hilang: 'Data keluarga ini sudah dihapus. Muat ulang halamannya.',
-  pemilik: 'Warga pemilik data ini tidak boleh dikeluarkan dari keluarganya sendiri.',
+  berubah: 'Data ini baru saja diubah dari HP lain. Buka lagi supaya isian terbaru tidak tertimpa.',
+  hilang: 'Data ini sudah dihapus. Muat ulang halamannya.',
+  pemilik: 'Warga pemilik data ini tidak boleh dikeluarkan dari datanya sendiri.',
   warga_hilang: 'Salah satu warga yang dipilih sudah tidak ada di daftar warga.',
-  penuh: 'Jumlah keluarga sudah mencapai batas.',
+  penuh: 'Jumlah data sudah mencapai batas.',
   belum_siap: 'Data Warga belum aktif di server.',
   gagal: 'Belum terhubung ke server. Periksa sinyal lalu coba lagi.',
 };
@@ -21,7 +21,7 @@ const jalankan = async (fungsi, isi) => {
     const data = await panggil(fungsi, isi);
     if (data?.ok) return data;
     const alasan = data?.alasan || 'gagal';
-    const pesan = alasan === 'sudah_ada' ? `${data.nama} sudah tercatat di keluarga lain. Lepaskan dulu dari sana.` : PESAN[alasan] || data?.pesan || PESAN.gagal;
+    const pesan = alasan === 'sudah_ada' ? `${data.nama} sudah tercatat di data lain. Lepaskan dulu dari sana.` : PESAN[alasan] || data?.pesan || PESAN.gagal;
     return { ...data, ok: false, alasan, pesan };
   } catch (error) {
     console.warn('[Data Warga]', fungsi, error?.code || 'gagal');

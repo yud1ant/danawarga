@@ -5,7 +5,7 @@ import { todayStr } from '../../utils';
 
 export default function StatistikWarga({ keluarga, kolom, komunitas, belum, onBuka, setToast }) {
   const s = useMemo(() => statistik(keluarga, kolom, todayStr()), [keluarga, kolom]);
-  if (!s.jiwa) return <div className="dw-empty"><strong>Belum ada data</strong>Statistik muncul setelah ada keluarga yang mengisi.</div>;
+  if (!s.jiwa) return <div className="dw-empty"><strong>Belum ada data</strong>Statistik muncul setelah ada yang mengisi.</div>;
   const terisi = s.bagian.filter(b => b.kosong < b.total);
   const kosong = s.bagian.filter(b => b.kosong === b.total);
   return (

@@ -46,7 +46,7 @@ export function fiturBelumAktif(settings) {
     ...(settings?.sp_aktif !== true && { simpan_pinjam: { nama: 'Simpan Pinjam', isi: ['Buku tabungan dengan saldo berjalan', 'Setor lewat aplikasi', 'Ajukan penarikan dari HP', 'Ajukan pinjaman dari HP', 'Sisa cicilan dan jatuh tempo'] } }),
     ...(settings?.arisan_aktif !== true && { arisan: { nama: 'Arisan', isi: ['Bisa ikut lebih dari satu slot/nama', 'Kocokan live, ditonton dari HP', 'Setor lewat aplikasi', 'Riwayat pemenang', 'Bisa lebih dari satu grup'] } }),
     ...(rt && settings?.tamu_aktif !== true && { tamu: { nama: 'Lapor Tamu', isi: ['Lapor tamu menginap dari HP', 'Tamu bisa mengisi sendiri lewat link', 'Satu laporan untuk beberapa tamu', 'Pengurus langsung melihat laporannya'] } }),
-    ...(rt && settings?.data_warga_aktif !== true && { data_warga: { nama: 'Data Warga', isi: ['Isi data keluarga dari HP', 'Perbarui sendiri bila ada perubahan', 'Statistik warga untuk pengurus'] } }),
+    ...(rt && settings?.data_warga_aktif !== true && { data_warga: { nama: 'Data Warga', isi: ['Isi data dari HP', 'Perbarui sendiri bila ada perubahan', 'Statistik warga untuk pengurus'] } }),
     ...(rt && settings?.surat_aktif == null && { surat: { nama: 'Surat', pesan: 'Pengurus belum mengatur surat. Silakan hubungi admin.', isi: ['Ajukan surat pengantar dari HP', 'Lihat hasil surat sebelum dikirim', 'Pantau sampai surat bisa diambil'] } }),
   };
 }

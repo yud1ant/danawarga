@@ -30,8 +30,8 @@ export default function LihatKeluarga({ kolom, isi, baru = 0, onUbah }) {
   const kolomOrang = kolomAktif(kolom, 'orang');
   return (
     <div className="tm-form">
-      {kolomKeluarga.length > 0 && <div><h3 className="dw-sec">Data keluarga</h3><Rincian kolom={kolomKeluarga} isi={isi.k} /></div>}
-      <h3 className="dw-sec">Anggota keluarga ({isi.orang.length})</h3>
+      {kolomKeluarga.length > 0 && <div><h3 className="dw-sec">Data umum</h3><Rincian kolom={kolomKeluarga} isi={isi.k} /></div>}
+      <h3 className="dw-sec">Anggota ({isi.orang.length})</h3>
       {isi.orang.map(o => {
         const kepala = <span>{o.nama}<small>{HUBUNGAN[o.hubungan]}{o.status !== 'tetap' ? `, ${STATUS[o.status].toLowerCase()}` : ''}</small></span>;
         if (!kolomOrang.length) return <section key={o.id} className="dt-orang"><div className="dt-orang-baca">{kepala}</div></section>;

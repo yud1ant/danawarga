@@ -38,7 +38,7 @@ export const ARTIKEL_DATA_MASJID = [
     description:
       'Aplikasi data warga RT gratis: warga mengisi KK dan anggota keluarga dari HP, rekap terhitung otomatis, dan hasil pendataan bisa diunduh ke Excel.',
     datePublished: TGL,
-    dateModified: '2026-12-30',
+    dateModified: '2027-01-01',
     changefreq: 'weekly',
     priority: '0.9',
     eyebrow: 'Administrasi Warga RT',
@@ -92,7 +92,7 @@ export const ARTIKEL_DATA_MASJID = [
         paragraphs: ['Fitur ini bernama Data Warga. Di komunitas RT/RW, tombolnya sudah tampil di Dashboard admin.'],
         daftarFitur: true,
         bullets: [
-          'Warga mengisi sendiri: kartu "Lengkapi data keluarga" muncul di Home sampai datanya lengkap.',
+          'Warga mengisi sendiri: kartu "Lengkapi data Anda" muncul di Home sampai datanya lengkap.',
           'Admin mengisikan: untuk warga yang tidak memakai aplikasi, termasuk keluarga yang belum ada di daftar warga.',
           'Kolom sendiri: tambah kolom teks, angka, tanggal, pilihan, atau ya/tidak. Contohnya daya listrik, golongan darah, atau sumber air.',
           'Sudah dan belum: terlihat siapa yang belum mengisi, lengkap dengan tombol untuk mengingatkan lewat WhatsApp.',
@@ -111,7 +111,7 @@ export const ARTIKEL_DATA_MASJID = [
         steps: [
           'Masuk sebagai admin, buka Dashboard, lalu tekan Data Warga.',
           'Centang pernyataan menjaga kerahasiaan, lalu tekan Atur sekarang.',
-          'Hilangkan centang pada data yang tidak diperlukan, atau tambah kolom sendiri, lalu tekan Mulai pakai.',
+          'Centang data yang diperlukan, atau tambah kolom sendiri, lalu tekan Mulai pakai.',
           'Tekan Ajak isi lewat WA untuk mengirim pesan ke grup warga.',
           'Isikan data warga yang tidak memakai aplikasi lewat tombol Isi manual.',
           'Buka Statistik untuk melihat hasilnya, atau Cari & Unduh untuk mengambil data tertentu.',
@@ -148,7 +148,7 @@ export const ARTIKEL_DATA_MASJID = [
 Kami sedang memperbarui data warga untuk keperluan administrasi RT. Mohon setiap keluarga mengisi datanya paling lambat [tanggal].
 
 Caranya:
-1. Buka DANAWARGA, lalu tekan "Lengkapi data keluarga" di Home.
+1. Buka DANAWARGA, lalu tekan "Lengkapi data Anda" di Home.
 2. Isi data keluarga sesuai Kartu Keluarga.
 3. Tekan Simpan.
 

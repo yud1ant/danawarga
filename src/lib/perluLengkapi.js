@@ -15,8 +15,8 @@ const sebut = diminta => (diminta.length > 3 ? `${diminta.length} data baru` : d
 
 // Isi pop-up admin dan notifikasi HP warga. Hanya nama kolomnya, tidak pernah isi data keluarga.
 export const teksDiminta = ({ pertama, diminta }) => (pertama
-  ? { admin: 'Pemberitahuan untuk mengisi data keluarga sudah tampil di Home aplikasi warga.', judul: '📝 Isi data keluarga', isi: 'Pengurus meminta data keluarga Anda. Ketuk untuk mengisi.' }
-  : { admin: `Pemberitahuan untuk melengkapi ${sebut(diminta)} sudah tampil di Home aplikasi warga.`, judul: '📝 Lengkapi data keluarga', isi: `Pengurus meminta ${sebut(diminta)}. Ketuk untuk melengkapi.` });
+  ? { admin: 'Pemberitahuan untuk mengisi data sudah tampil di Home aplikasi warga.', judul: '📝 Isi data Anda', isi: 'Pengurus meminta data Anda. Ketuk untuk mengisi.' }
+  : { admin: `Pemberitahuan untuk melengkapi ${sebut(diminta)} sudah tampil di Home aplikasi warga.`, judul: '📝 Lengkapi data Anda', isi: `Pengurus meminta ${sebut(diminta)}. Ketuk untuk melengkapi.` });
 
 // Hasil kirim notifikasi HP, dikatakan apa adanya kepada admin.
 export const teksHasilHp = hp => {

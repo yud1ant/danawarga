@@ -20,7 +20,7 @@ function IsianKolom({ awal, lama, onSimpan, onBatal }) {
       {!lama && (
         <div className="tm-dua">
           <div className="tm-isian"><label htmlFor="kolom-jenis">Jenis isian</label><select id="kolom-jenis" value={f.jenis} onChange={e => setF({ ...f, jenis: e.target.value })}>{JENIS_KOLOM.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
-          <div className="tm-isian"><label htmlFor="kolom-untuk">Diisi</label><select id="kolom-untuk" value={f.untuk} onChange={e => setF({ ...f, untuk: e.target.value })}><option value="keluarga">Per keluarga</option><option value="orang">Per orang</option></select></div>
+          <div className="tm-isian"><label htmlFor="kolom-untuk">Diisi</label><select id="kolom-untuk" value={f.untuk} onChange={e => setF({ ...f, untuk: e.target.value })}><option value="keluarga">Sekali saja</option><option value="orang">Tiap orang</option></select></div>
         </div>
       )}
       {f.jenis === 'pilihan' && <div className="tm-isian"><label htmlFor="kolom-pilihan">Pilihannya <small>(pisahkan dengan koma)</small></label><textarea id="kolom-pilihan" rows={3} placeholder="450 VA, 900 VA, 1300 VA, 2200 VA" value={f.pilihan} onChange={e => setF({ ...f, pilihan: e.target.value })} /></div>}
@@ -31,7 +31,7 @@ function IsianKolom({ awal, lama, onSimpan, onBatal }) {
 
 // Menyalakan fitur, memilih kolom, dan membuat kolom sendiri. Baru tersimpan saat tombol Simpan ditekan.
 export default function AturKolom({ data, sibuk, onSimpan, onBatal }) {
-  const [kolom, setKolom] = useState(() => gabungKolom(data.kolom));
+  const [kolom, setKolom] = useState(() => gabungKolom(data.kolom, data.kolom_lama || []));
   const [hapus, setHapus] = useState([]);
   const [ubah, setUbah] = useState(''); // id kolom yang sedang diubah, atau 'baru'
   const nyala = data.aktif;
@@ -71,7 +71,7 @@ export default function AturKolom({ data, sibuk, onSimpan, onBatal }) {
     <>
       <section className="dw-panel">
         <h2 className="dw-sec" style={{ marginTop: 0 }}>{nyala ? 'Kolom yang dipakai' : 'Pengaturan Data Warga'}</h2>
-        <p style={{ marginTop: 4 }}>Warga mengisi data keluarganya sendiri lewat aplikasi, dan admin bisa mengisikan untuk yang tidak memakai aplikasi.</p>
+        <p style={{ marginTop: 4 }}>Warga mengisi datanya sendiri lewat aplikasi, dan admin bisa mengisikan untuk yang tidak memakai aplikasi.</p>
         <div className="dt-aman">
           <b>Keamanan data</b>
           <p>Data tersimpan di server dalam keadaan terenkripsi. Di aplikasi, yang bisa melihat hanya Anda (admin) dan warga yang bersangkutan.</p>
@@ -79,9 +79,9 @@ export default function AturKolom({ data, sibuk, onSimpan, onBatal }) {
           <p>Keamanan data sepenuhnya menjadi tanggung jawab Anda (admin), termasuk file Excel yang diunduh.</p>
         </div>
         {!nyala && data.kolom_lama?.length > 0 && <p style={{ marginTop: 8 }}>Kolom lama <b>{data.kolom_lama.join(', ')}</b> beserta isinya otomatis dipindah ke sini.</p>}
-        <p style={{ marginTop: 8 }}>Di bawah ini daftar data yang akan diminta dari warga. Hilangkan centang pada data yang tidak Anda perlukan. Nama, hubungan keluarga, dan status tinggal pasti diminta, jadi tidak ada di daftar.</p>
+        <p style={{ marginTop: 8 }}>Centang data yang ingin Anda minta dari warga. Nama, hubungan, dan status tinggal pasti diminta, jadi tidak ada di daftar.</p>
       </section>
-      {kelompok('keluarga', 'Diisi sekali per keluarga')}
+      {kelompok('keluarga', 'Diisi sekali saja')}
       {kelompok('orang', 'Diisi untuk tiap orang')}
       <section className="dw-panel">
         {ubah === 'baru'
