@@ -181,7 +181,7 @@ export default function Dashboard() {
           <div style={{ background: '#fff', borderRadius: 24, padding: 22, width: '100%', maxWidth: 380, maxHeight: '78vh', overflowY: 'auto', boxShadow: '0 20px 40px rgba(0,0,0,0.2)', position: 'relative' }}>
             <button onClick={() => setShowInfo(null)} style={{ position: 'absolute', top: 16, right: 16, width: 30, height: 30, borderRadius: '50%', background: '#f1f5f9', border: 'none', color: '#64748b', fontSize: 16, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>x</button>
             <div style={{ marginBottom: 12 }}>{dashboardIcons.lightbulb}</div>
-            <h3 style={{ fontSize: 18, fontWeight: 900, color: '#0f172a', marginBottom: 12, marginTop: 0 }}>Info: Rincian Dana</h3>
+            <h3 style={{ fontSize: 18, fontWeight: 900, color: '#0f172a', marginBottom: 12, marginTop: 0 }}>Info: Daftar Dana</h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {FUND_BALANCE_TERMS.map(term => (
                 <div key={term.label} style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
@@ -207,46 +207,35 @@ export default function Dashboard() {
         
         {/* Saldo Per Dana (Dompet) */}
         <div>
-          <h2 style={{ fontSize: 18, fontWeight: 900, color: '#0f172a', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 10, letterSpacing: '-0.5px' }}>
-            {dashboardIcons.walletTitle} Rincian Dana
-            <button
-              onClick={() => setShowInfo('FUND_BALANCES')}
-              style={{ width: 24, height: 24, borderRadius: '50%', background: '#f1f5f9', border: '1px solid #cbd5e1', color: '#64748b', fontSize: 12, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontWeight: 900 }}
-              title="Info Rincian Dana"
-            >
-              ?
-            </button>
-          </h2>
           <div className="card" style={{ padding: 8 }}>
-            <button
-              type="button"
-              onClick={() => setShowFundBalances(prev => !prev)}
-              style={{
-                width: '100%',
-                border: 'none',
-                background: 'linear-gradient(135deg, #fff1f2 0%, #ffffff 58%, #fff7ed 100%)',
-                borderRadius: 18,
-                padding: '14px 16px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 12,
-                cursor: 'pointer',
-                textAlign: 'left',
-              }}
-            >
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 13, fontWeight: 900, color: '#0f172a' }}>
-                  Daftar Dana
-                </div>
-                <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, marginTop: 2 }}>
-                  {kasSiap ? `${displayFunds.length} dana tersedia` : <AngkaKas />}
-                </div>
-              </div>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#7c2d12', fontSize: 11, fontWeight: 900, background: '#facc15', border: '1px solid #eab308', borderRadius: 999, padding: '7px 10px', whiteSpace: 'nowrap', boxShadow: '0 6px 14px rgba(234,179,8,0.18)' }}>
-                {showFundBalances ? 'Sembunyikan' : 'Lihat'}
-              </span>
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 8 }}>
+              <button
+                type="button"
+                aria-expanded={showFundBalances}
+                onClick={() => setShowFundBalances(prev => !prev)}
+                style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 12, padding: 0, border: 'none', background: 'none', cursor: 'pointer', textAlign: 'left' }}
+              >
+                {dashboardIcons.walletTitle}
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: 'block', fontSize: 15, fontWeight: 900, color: '#0f172a' }}>Daftar Dana</span>
+                  <span style={{ display: 'block', fontSize: 12, color: '#64748b', fontWeight: 700, marginTop: 2 }}>
+                    {kasSiap ? `${displayFunds.length} dana tersedia` : <AngkaKas />}
+                  </span>
+                </span>
+                <span style={{ color: '#7c2d12', fontSize: 12, fontWeight: 900, background: '#facc15', border: '1px solid #eab308', borderRadius: 999, padding: '7px 12px', whiteSpace: 'nowrap' }}>
+                  {showFundBalances ? 'Tutup' : 'Lihat'}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowInfo('FUND_BALANCES')}
+                style={{ width: 24, height: 24, flexShrink: 0, padding: 0, borderRadius: '50%', background: '#f1f5f9', border: '1px solid #cbd5e1', color: '#64748b', fontSize: 12, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontWeight: 900 }}
+                title="Info Daftar Dana"
+                aria-label="Info Daftar Dana"
+              >
+                ?
+              </button>
+            </div>
             {showFundBalances && kasSiap && (() => {
               const debts = displayFunds.filter(f => f.saldo < 0);
               const richFunds = displayFunds.filter(f => f.saldo > 0 && f.id !== 'SP' && !f.is_arisan).sort((a, b) => b.saldo - a.saldo);
