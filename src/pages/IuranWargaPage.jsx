@@ -6,6 +6,7 @@ import useAuthStore from '../store/authStore';
 import { fmt, fmtDate, fmtMonth, genMonths, getBulanAwalTagihan, isIuranMonthBilled, resolveIuranNominal, stripBatchMarker } from '../utils';
 import { DEFAULT_JENIS_IURAN } from '../constants';
 import CustomSelect from '../components/CustomSelect';
+import InfoPrivat from '../components/InfoPrivat';
 
 export default function IuranWargaPage() {
   const { txns, settings, wargaList, familyGroups } = useAppStore(useShallow(s => ({ txns: s.txns, settings: s.settings, wargaList: s.wargaList, familyGroups: s.familyGroups })));
@@ -119,6 +120,7 @@ export default function IuranWargaPage() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <InfoPrivat halaman="iuran" />
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, alignItems: 'center', marginBottom: 4 }}>
         <div style={{ marginBottom: -20 }}>
           <CustomSelect

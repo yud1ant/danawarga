@@ -3,7 +3,7 @@ import { gunaPeran } from '../lib/balonPeran';
 import './BalonPeran.css';
 
 // Balon di bawah ikon peran pada header HP. `modes` = [{ id, nama, ikon }]; panahnya menunjuk tombol ber-data-mode `tunjuk`.
-export default function BalonPeran({ jenis, modes, sebutan, onPindah, onTutup }) {
+export default function BalonPeran({ jenis, modes, sebutan, privat = '', keluarga = false, onPindah, onTutup }) {
   const ref = useRef(null);
   const pengurus = modes.find(m => m.id !== 'warga');
   const adaWarga = modes.some(m => m.id === 'warga');
@@ -30,6 +30,7 @@ export default function BalonPeran({ jenis, modes, sebutan, onPindah, onTutup })
       {jenis === 'warga' ? (
         <>
           <h2 id="bp-judul">Ini tampilan yang dilihat {sebutan}</h2>
+          {privat && <p>{ikon({ ikon: '🔒' })}<span>{privat} yang tampil <b>hanya milik Anda{keluarga ? ' dan keluarga' : ''}</b>. {sebutan[0].toUpperCase() + sebutan.slice(1)} lain juga hanya melihat miliknya.</span></p>}
           <p>{ikon(pengurus)}<span>Ketuk ikon ini di atas untuk <b>kembali ke Mode {pengurus.nama}</b></span></p>
           <div className="bp-aksi"><button type="button" className="utama" onClick={onTutup}>Mengerti</button></div>
         </>

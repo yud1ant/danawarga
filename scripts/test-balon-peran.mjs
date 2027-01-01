@@ -31,7 +31,25 @@ try {
   assert.match(isi(), /Anda punya 2 peran/); assert.match(isi(), />Lihat sebagai jamaah</);
   assert.match(isi({ modes: [admin, bendahara, warga] }), /Anda punya 3 peran/);
   const tanpa = isi({ modes: [admin, bendahara] }); assert.doesNotMatch(tanpa, /Lihat sebagai/); assert.match(tanpa, /class="utama">Mengerti/);
+  const P = await vite.ssrLoadModule('/src/lib/infoPrivat.js');
+  const kel = [{ admin_id: 'k', anggota: [{ id: 'k' }, { id: 'a' }] }];
+  assert.equal(P.kalimatPrivat('iuran', kel, 'x'), 'Hanya Anda dan pengurus yang bisa melihat ini.');
+  assert.match(P.kalimatPrivat('iuran', kel, 'a'), /Anda, kepala keluarga, dan pengurus/); assert.match(P.kalimatPrivat('iuran', kel, 'k'), /Anda, keluarga Anda, dan/);
+  assert.match(P.kalimatPrivat('simpan_pinjam', kel, 'a'), /Anda, keluarga Anda, dan/, 'Kas Keluarga terlihat sekeluarga');
+  assert.equal(P.punyaKeluarga([{ anggota: [] }], undefined), false);
+  assert.equal(P.fiturPrivat({ sp_aktif: true }), 'Iuran, tabungan, dan pinjaman'); assert.equal(P.fiturPrivat({ sp_aktif: false }), 'Iuran');
+  const privat = isi({ jenis: 'warga', privat: 'Iuran' });
+  assert.match(privat, /hanya milik Anda<\/b>\. Jamaah lain/); assert.match(isi({ jenis: 'warga', privat: 'Iuran', keluarga: true }), /milik Anda dan keluarga</);
+  assert.doesNotMatch(isi({ jenis: 'warga' }), /hanya milik/, 'tanpa iuran dan simpan pinjam: barisnya tidak tampil');
   assert.match(isi({ jenis: 'warga' }), /tampilan yang dilihat jamaah/); assert.match(isi({ jenis: 'warga' }), /kembali ke Mode Admin/);
+  // Dikenali lewat akun, walau id sesinya bukan id warga.
+  const { MemoryRouter, Routes, Route, Outlet } = await import('react-router-dom');
+  const { default: Info } = await vite.ssrLoadModule('/src/components/InfoPrivat.jsx');
+  const app = (await vite.ssrLoadModule('/src/store/appStore.js')).default, auth = (await vite.ssrLoadModule('/src/store/authStore.js')).default;
+  Object.assign(app.getInitialState(), { wargaList: [{ id: 'a', account_id: 'akun', tenant_id: 'T' }], familyGroups: kel, activeCommunityId: 'T' });
+  Object.assign(auth.getInitialState(), { user: { account_id: 'akun', id: 'lain' } });
+  const gambar = isWarga => renderToStaticMarkup(h(MemoryRouter, null, h(Routes, null, h(Route, { element: h(Outlet, { context: { isWarga } }) }, h(Route, { path: '/', element: h(Info, { halaman: 'iuran' }) })))));
+  assert.match(gambar(true), /Hanya Anda, kepala keluarga, dan pengurus/); assert.equal(gambar(false), '', 'hanya di Mode Warga');
 } finally { await vite.close(); }
 const layout = readFileSync(new URL('../src/components/layout/AppLayout.jsx', import.meta.url), 'utf8');
 assert.match(layout, /data-mode=\{m\.id\}/, 'panah balon membutuhkan penanda ini');

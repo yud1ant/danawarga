@@ -25,6 +25,7 @@ import { TUTORIAL_PLAYLIST_URL } from '../../lib/tutorial';
 import CatatFab from '../CatatFab';
 import BalonPeran from '../BalonPeran';
 import { bacaBalon, balonOtomatis, catatBalon, jenisBalon } from '../../lib/balonPeran';
+import { fiturPrivat, punyaKeluarga } from '../../lib/infoPrivat';
 import { isTampilDiDirektori } from '../../lib/daftarWarga';
 import FiturBelumAktif from '../FiturBelumAktif';
 import { lewatPenjaga } from '../../lib/penjagaPerubahan';
@@ -1020,7 +1021,7 @@ export default function AppLayout() {
         </div>
         {balon && (
           <BalonPeran
-            key={balon} jenis={balon} sebutan={sebutan.toLowerCase()} onPindah={pindahPeran} onTutup={tutupBalon}
+            key={balon} jenis={balon} sebutan={sebutan.toLowerCase()} privat={fiturPrivat(settings)} keluarga={punyaKeluarga(familyGroups, realWargaId)} onPindah={pindahPeran} onTutup={tutupBalon}
             modes={availableModes.map(m => ({ id: m.id, nama: modeName(m), ikon: m.id === 'warga' ? <img src={effectiveUser?.foto ? resolveImageUrl(effectiveUser.foto, 'thumb') : '/avatar.png'} onError={e => { if (!e.currentTarget.src.endsWith('/avatar.png')) e.currentTarget.src = '/avatar.png'; }} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : modeIcon(m) }))}
           />
         )}
