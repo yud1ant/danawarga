@@ -13,6 +13,9 @@
 .dw-btn:disabled { opacity: .5; cursor: not-allowed; }
 .dw-btn.icon { width: 44px; padding: 0; flex-shrink: 0; }
 
+.dw-ajak { display: flex; gap: 8px; }
+.dw-ajak .dw-btn { flex: 1; min-width: 0; padding: 0 8px; }
+
 .dw-menu-wrap { position: relative; }
 .dw-menu-bg { position: fixed; inset: 0; z-index: 40; background: transparent; border: none; }
 .dw-menu { position: absolute; right: 0; top: 50px; z-index: 41; width: 220px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 6px; box-shadow: 0 16px 40px rgba(15,23,42,.18); }

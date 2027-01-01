@@ -4,6 +4,7 @@ import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import { getEffectiveDawis } from '../utils';
 import { cocokCari, isTampilDiDirektori, labelKeluarga, lencanaOf, namaKoordinator, rolesOf, tingkatPengurus, urutDirektori, urutPengurus } from '../lib/daftarWarga';
+import { labelMasjid } from '../lib/masjid';
 import { AvatarWarga, FotoPenuh, KotakCari, PilihKoordinator, TagWarga } from '../components/DaftarWargaParts';
 import './DaftarWarga.css';
 
@@ -51,8 +52,16 @@ export default function DirektoriPage() {
           <h1>{sebutan}</h1>
           <p>{semua.length} orang terdaftar</p>
         </div>
-        {!isPenabung && <Link className="dw-btn main" to="/kata-warga">Sapa di Kata Warga</Link>}
       </header>
+      {!isPenabung && (
+        <div className="dw-ajak">
+          <Link className="dw-btn main" to="/invite">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M3 20a6 6 0 0 1 12 0M19 8v6M16 11h6" /></svg>
+            {labelMasjid('Undang Warga', settings)}
+          </Link>
+          <Link className="dw-btn ghost" to="/kata-warga">{labelMasjid('Sapa Warga', settings)}</Link>
+        </div>
+      )}
 
       <KotakCari value={search} onChange={v => { setSearch(v); setLimit(PER_LOAD); }} placeholder="Cari nama atau alamat" />
       {opsiKoor.length > 1 && (
