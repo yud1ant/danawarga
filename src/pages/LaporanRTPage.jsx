@@ -3,6 +3,7 @@ import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import { fmt, fmtDate, fmtMonth, fmtNum } from '../utils';
 import KembaliTutup from '../components/KembaliTutup';
+import RingkasanSaldo from '../components/RingkasanSaldo';
 
 function DashIcon({ children, size = 17, bg = '#fff1f2', color = '#dc2626' }) {
   return (
@@ -30,10 +31,6 @@ function DashIcon({ children, size = 17, bg = '#fff1f2', color = '#dc2626' }) {
 
 const dashboardIcons = {
   titleChart: <DashIcon size={18} bg="#eef2ff" color="#4f46e5"><path d="M5 19V9" /><path d="M12 19V5" /><path d="M19 19v-7" /></DashIcon>,
-  totalKas: <DashIcon bg="rgba(59, 130, 246, 0.10)" color="#2563eb"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H19v14H6.5A2.5 2.5 0 0 1 4 16.5z" /><path d="M19 9h-4.5a2.5 2.5 0 0 0 0 5H19" /><circle cx="14.5" cy="11.5" r=".75" fill="currentColor" stroke="none" /></DashIcon>,
-  tersedia: <DashIcon bg="rgba(16, 185, 129, 0.10)" color="#10b981"><path d="M12 16V6" /><path d="M8.5 9.5L12 6l3.5 3.5" /><path d="M5 18.5h14" /></DashIcon>,
-  piutang: <DashIcon bg="rgba(239, 68, 68, 0.10)" color="#ef4444"><path d="M8 3h6l4 4v14H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /><path d="M14 3v4h4" /><path d="M9 13h6" /></DashIcon>,
-  cadangan: <DashIcon bg="rgba(245, 158, 11, 0.10)" color="#f59e0b"><path d="M12 3l7 3v5c0 4.5-2.7 7.7-7 10-4.3-2.3-7-5.5-7-10V6l7-3z" /></DashIcon>,
   lightbulb: <DashIcon size={22} bg="#fef3c7" color="#f59e0b"><path d="M9 18h6" /><path d="M10 22h4" /><path d="M8 14a6 6 0 1 1 8 0c-.8.8-1.4 1.8-1.7 3H9.7c-.3-1.2-.9-2.2-1.7-3z" /></DashIcon>,
   walletTitle: <DashIcon size={18} bg="#fee2e2" color="#dc2626"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H19v14H6.5A2.5 2.5 0 0 1 4 16.5z" /><path d="M19 9h-4.5a2.5 2.5 0 0 0 0 5H19" /></DashIcon>,
   expenseTitle: <DashIcon size={18} bg="#ffedd5" color="#ea580c"><path d="M5 6h14" /><path d="M5 12h14" /><path d="M5 18h9" /><path d="M17 16l2 2 3-4" /></DashIcon>,
@@ -43,14 +40,6 @@ function getFundIcon(fund) {
   if (fund.id === 'SP') return <DashIcon size={18} bg="#f3e8ff" color="#7c3aed"><path d="M5 8h14v11H5z" /><path d="M8 8V6h8v2" /><path d="M9 12h6" /></DashIcon>;
   if (fund.id.includes('IURAN')) return <DashIcon size={18} bg="#fff7ed" color="#ea580c"><path d="M9 7h10M9 12h10M9 17h10" /><path d="M4.5 7l1.5 1.5L8 6.5" /><path d="M4.5 12l1.5 1.5L8 11.5" /><path d="M4.5 17l1.5 1.5L8 16.5" /></DashIcon>;
   return <DashIcon size={18} bg="#fef3c7" color="#d97706"><ellipse cx="12" cy="7" rx="6" ry="2.5" /><path d="M6 7v6c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V7" /><path d="M6 11.5c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5" /></DashIcon>;
-}
-
-function getStatIcon(label) {
-  if (label === 'Tercatat') return dashboardIcons.totalKas;
-  if (label === 'Tersedia') return dashboardIcons.tersedia;
-  if (label === 'Piutang') return dashboardIcons.piutang;
-  if (label === 'Cadangan') return dashboardIcons.cadangan;
-  return null;
 }
 
 const getExpenseTxnDate = (txn = {}) => String(txn.tanggal || txn.tgl || txn.date || txn.created_at || '');
@@ -86,22 +75,16 @@ export default function LaporanRTPage() {
   const monthlyExpenseTotal = monthlyExpenses.reduce((sum, t) => sum + Number(t.jumlah || 0), 0);
 
   const statCards = [
-    { label: 'Tercatat', value: fmtNum(fin.totalKas), color: '#3b82f6', icon: '💰', bg: 'rgba(59, 130, 246, 0.05)', sub: 'Semua dana' },
+    { label: 'Tercatat', value: fmtNum(fin.totalKas), color: '#3b82f6', sub: 'Semua dana' },
     ...(spAktif ? [
-      { label: 'Tersedia', value: fmtNum(Math.max(0, fin.danaArsedia)), color: '#10b981', icon: '🔓', bg: 'rgba(16, 185, 129, 0.05)', sub: 'Bisa dipinjam' },
-      { label: 'Piutang', value: fmtNum(fin.totalPiutang), color: '#ef4444', icon: '📝', bg: 'rgba(239, 68, 68, 0.05)', sub: fin.jumlahPeminjam + ' peminjam' },
-      { label: 'Cadangan', value: fmtNum(fin.cadangan), color: '#f59e0b', icon: '🛡️', bg: 'rgba(245, 158, 11, 0.05)', sub: 'Total cadangan' },
+      { label: 'Tersedia', value: fmtNum(Math.max(0, fin.danaArsedia)), color: '#10b981', sub: 'Bisa dipinjam' },
+      { label: 'Piutang', value: fmtNum(fin.totalPiutang), color: '#ef4444', sub: fin.jumlahPeminjam + ' peminjam' },
+      { label: 'Cadangan', value: fmtNum(fin.cadangan), color: '#f59e0b', sub: 'Ditahan' },
     ] : punyaPinjamanBerjalan ? [
-      { label: 'Piutang', value: fmtNum(fin.totalPiutang), color: '#ef4444', icon: '📝', bg: 'rgba(239, 68, 68, 0.05)', sub: fin.jumlahPeminjam + ' peminjam' },
+      { label: 'Piutang', value: fmtNum(fin.totalPiutang), color: '#ef4444', sub: fin.jumlahPeminjam + ' peminjam' },
     ] : []),
   ];
 
-  const INFO_DESC = {
-    Tercatat: 'Keseluruhan dana tercatat saat ini. Angka ini berisi berbagai sumber dana komunitas, termasuk kas, simpanan, dan dana yang sedang menjadi piutang.',
-    Tersedia: 'Uang Kas yang statusnya bebas dan siap untuk dipinjamkan ke warga. Angka ini didapat dari (Total Kas dikurangi Dana Cadangan).',
-    Piutang: 'Total keseluruhan uang kas yang saat ini sedang dipinjam oleh warga dan belum dikembalikan (masih aktif).',
-    Cadangan: 'Uang kas yang sengaja ditahan/disisihkan dan TIDAK BOLEH dipakai untuk mendanai pinjaman warga.'
-  };
   const FUND_BALANCE_TERMS = [
     { label: 'Saldo Buku', desc: 'Saldo tercatat aplikasi.' },
     { label: 'Piutang', desc: 'Dana yang sedang menjadi piutang.' },
@@ -121,62 +104,7 @@ export default function LaporanRTPage() {
         <h2 style={{ fontSize: 18, fontWeight: 900, color: '#0f172a', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 10, letterSpacing: '-0.5px' }}>
           {dashboardIcons.titleChart} Ringkasan Keuangan
         </h2>
-        <div className="stat-grid" style={{ display: 'grid', gridTemplateColumns: statCards.length === 1 ? '1fr' : 'repeat(2, 1fr)', gap: 16 }}>
-          {statCards.map(s => (
-            <div key={s.label} className="stat-card" style={{ 
-              background: `linear-gradient(135deg, ${s.color}24 0%, rgba(255, 255, 255, 0.78) 50%, ${s.color}18 100%)`, 
-              backdropFilter: 'blur(10px)', 
-              WebkitBackdropFilter: 'blur(10px)',
-              border: `1px solid ${s.color}33`, 
-              borderRadius: 24,
-              padding: '20px 16px',
-              boxShadow: '0 8px 32px rgba(15, 23, 42, 0.05)',
-              position: 'relative',
-              overflow: 'hidden'
-            }}>
-              {/* Background Glow */}
-              <div style={{ position: 'absolute', top: -10, right: -10, width: 60, height: 60, background: s.color, filter: 'blur(40px)', opacity: 0.15, pointerEvents: 'none' }}></div>
-              
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10, position: 'relative', zIndex: 2 }}>
-                <div style={{ width: 32, height: 32, borderRadius: 10, background: s.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16 }}>
-                  {getStatIcon(s.label)}
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <div style={{ fontSize: 10, fontWeight: 900, color: s.color, textTransform: 'uppercase', letterSpacing: '0.5px', background: s.bg, padding: '4px 8px', borderRadius: 8 }}>
-                    {s.label}
-                  </div>
-                  <button 
-                    onClick={() => setShowInfo(s.label)}
-                    style={{ width: 22, height: 22, borderRadius: '50%', background: '#f1f5f9', border: '1px solid #cbd5e1', color: '#64748b', fontSize: 11, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontWeight: 900 }}
-                    title="Klik untuk info"
-                  >
-                    ?
-                  </button>
-                </div>
-              </div>
-              <div style={{ fontSize: 20, fontWeight: 950, color: '#0f172a', letterSpacing: '-0.5px' }}>{s.value}</div>
-              <div style={{ fontSize: 10, fontWeight: 600, color: '#94a3b8', marginTop: 4 }}>{s.sub}</div>
-            </div>
-          ))}
-        </div>
-
-        {/* Info Modal */}
-        {showInfo && showInfo !== 'FUND_BALANCES' && (
-          <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(4px)', zIndex: 1050, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
-            <KembaliTutup onTutup={() => setShowInfo(null)} />
-            <div style={{ background: '#fff', borderRadius: 24, padding: 24, width: '100%', maxWidth: 360, boxShadow: '0 20px 40px rgba(0,0,0,0.2)', position: 'relative' }}>
-              <button onClick={() => setShowInfo(null)} style={{ position: 'absolute', top: 16, right: 16, width: 30, height: 30, borderRadius: '50%', background: '#f1f5f9', border: 'none', color: '#64748b', fontSize: 16, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>✕</button>
-              <div style={{ marginBottom: 12 }}>{dashboardIcons.lightbulb}</div>
-              <h3 style={{ fontSize: 18, fontWeight: 900, color: '#0f172a', marginBottom: 8, marginTop: 0 }}>Info: {showInfo}</h3>
-              <p style={{ fontSize: 14, color: '#475569', lineHeight: 1.6, margin: 0 }}>
-                {INFO_DESC[showInfo]}
-              </p>
-              <button onClick={() => setShowInfo(null)} className="btn-primary" style={{ width: '100%', padding: 12, borderRadius: 12, marginTop: 24, fontSize: 14, fontWeight: 800 }}>
-                Mengerti
-              </button>
-            </div>
-          </div>
-        )}
+        <RingkasanSaldo angka={statCards} />
       </div>
 
       {showInfo === 'FUND_BALANCES' && (

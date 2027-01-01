@@ -656,13 +656,6 @@
   }
 }
 
-/* Kartu Ringkasan Keuangan di HP: label turun ke baris sendiri supaya tidak patah di tengah kata */
-@media (max-width: 430px) {
-  .stat-kepala { flex-wrap: wrap; }
-  .stat-kepala-kanan { display: contents !important; }
-  .stat-kepala .stat-label { order: 3; flex: 0 0 100%; margin-top: 8px; padding: 0 !important; background: none !important; }
-}
-
 /* Bar simpan halaman Setting (muncul bila ada perubahan) */
 .settings-savebar {
   position: fixed;
