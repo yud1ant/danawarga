@@ -23,6 +23,9 @@ import { fiturBelumAktif, hiddenTabIds, isSimpananSaja } from '../../lib/fiturKo
 import { isMasjid, labelMasjid } from '../../lib/masjid';
 import { TUTORIAL_PLAYLIST_URL } from '../../lib/tutorial';
 import CatatFab from '../CatatFab';
+import BalonPeran from '../BalonPeran';
+import { bacaBalon, balonOtomatis, catatBalon, jenisBalon } from '../../lib/balonPeran';
+import { isTampilDiDirektori } from '../../lib/daftarWarga';
 import FiturBelumAktif from '../FiturBelumAktif';
 import { lewatPenjaga } from '../../lib/penjagaPerubahan';
 import { readFabPref, readPfActive } from '../../lib/keuanganPribadi';
@@ -375,6 +378,8 @@ export default function AppLayout() {
 
   const [activeMode, setActiveMode] = useState(null);
   const [showMore, setShowMore] = useState(false);
+  const [balonManual, setBalonManual] = useState(''); // dibuka lewat "?": hanya berlaku di mode dan halaman itu
+  const [, setBalonVersi] = useState(0); // digambar ulang setelah balon dicatat sudah dilihat
   const [infoFitur, setInfoFitur] = useState(null); // menu fitur belum aktif yang ditekan warga
   useKembaliMenutup(showMore, () => setShowMore(false));
   const [pushStatus, setPushStatus] = useState('checking');
@@ -775,6 +780,17 @@ export default function AppLayout() {
   // Label mode berbentuk "<ikon> <nama>" (lihat availableModes).
   const modeIcon = (m) => String(m?.label || '').split(' ')[0];
   const modeName = (m) => String(m?.label || '').split(' ').slice(1).join(' ');
+  // Balon tips ganti peran (hanya yang punya lebih dari satu peran).
+  const akunBalon = user?.account_id || user?.id || '';
+  const tempatBalon = `${effectiveMode}|${location.pathname}`;
+  const jenisSekarang = jenisBalon(effectiveMode);
+  const tahanBalon = Boolean(modal || infoFitur || showMore || identityGateVisible);
+  const balon = availableModes.length < 2 || tahanBalon ? null : balonManual === tempatBalon ? jenisSekarang : balonOtomatis({
+    jumlahMode: availableModes.length, aktif: effectiveMode, diHome: location.pathname === '/home', tahan: !akunBalon, dilihat: bacaBalon(akunBalon),
+    adaWargaLain: (wargaList || []).some(w => w.id !== realWargaId && isTampilDiDirektori(w)),
+  });
+  const tutupBalon = () => { catatBalon(akunBalon, jenisSekarang); setBalonManual(''); setBalonVersi(v => v + 1); };
+  const pindahPeran = (modeId) => { if (balon) tutupBalon(); gantiMode(modeId); };
   const openKomunitasku = () => {
     const userRole = roles?.[0] || user?.role || 'warga';
     useAppStore.getState().updateCommunityRole(activeCommunityId, userRole);
@@ -935,8 +951,12 @@ export default function AppLayout() {
                   <path d="M7 4L3 8l4 4" /><path d="M3 8h14" /><path d="M17 20l4-4-4-4" /><path d="M21 16H7" />
                 </svg>
               </div>
-              <div style={{ fontSize: 10, fontWeight: 700, color: 'rgba(255,255,255,0.85)', marginTop: 2, lineHeight: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {currentModeObj ? `Mode ${modeName(currentModeObj)}` : BRAND_NAME}
+              <div style={{ fontSize: 10, fontWeight: 700, color: 'rgba(255,255,255,0.85)', marginTop: 2, lineHeight: 1, display: 'flex', alignItems: 'center' }}>
+                <span style={{ padding: '2px 0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{currentModeObj ? `Mode ${modeName(currentModeObj)}` : BRAND_NAME}</span>
+                {availableModes.length > 1 && (
+                  <button type="button" className="bp-tanya" aria-label="Cara ganti peran" aria-expanded={Boolean(balon)} onKeyDown={e => e.stopPropagation()}
+                    onClick={e => { e.stopPropagation(); if (balon) tutupBalon(); else setBalonManual(tempatBalon); }}><span aria-hidden="true">?</span></button>
+                )}
               </div>
             </div>
           </div>
@@ -946,7 +966,8 @@ export default function AppLayout() {
               return (
                 <span key={m.id} style={{ position: 'relative', display: 'inline-flex' }}>
                 <button
-                  onClick={() => gantiMode(m.id)}
+                  data-mode={m.id}
+                  onClick={() => pindahPeran(m.id)}
                   aria-label={`Mode ${modeName(m)}`}
                   aria-pressed={active}
                   title={`Mode ${modeName(m)}`}
@@ -997,6 +1018,12 @@ export default function AppLayout() {
             )}
           </div>
         </div>
+        {balon && (
+          <BalonPeran
+            key={balon} jenis={balon} sebutan={sebutan.toLowerCase()} onPindah={pindahPeran} onTutup={tutupBalon}
+            modes={availableModes.map(m => ({ id: m.id, nama: modeName(m), ikon: m.id === 'warga' ? <img src={effectiveUser?.foto ? resolveImageUrl(effectiveUser.foto, 'thumb') : '/avatar.png'} onError={e => { if (!e.currentTarget.src.endsWith('/avatar.png')) e.currentTarget.src = '/avatar.png'; }} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : modeIcon(m) }))}
+          />
+        )}
       </header>
 
       {/* â”€â”€ Main Content â”€â”€ */}
