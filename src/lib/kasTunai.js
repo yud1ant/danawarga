@@ -2,7 +2,8 @@
 // tidak ada fungsi di sini yang mengubah saldo dompet.
 import { panggil } from './linkBukti';
 import { supabase } from './supabase';
-import { fmt } from '../utils';
+import { fmt, normalizeTxnMetadata } from '../utils';
+import { isFundTransferTransaction } from './fundTransfer';
 
 export const isKasTunaiAktif = settings => settings?.kas_tunai_aktif === true;
 
@@ -10,6 +11,29 @@ export const isKasTunaiAktif = settings => settings?.kas_tunai_aktif === true;
 export const metodeAwal = () => '';
 export const metodeSah = metode => ['cash', 'transfer', 'qris'].includes(metode);
 export const PESAN_METODE = 'Pilih dulu: Tunai (Cash) atau Transfer.';
+
+// Baris Tunai/Transfer di jendela rincian. null = tidak ditampilkan. Kolom metode juga berisi 'reguler' dan 'admin'
+// pada banyak catatan; itu bukan cara bayar, jadi dilewati dan tidak pernah ditebak Tunai. Pencairan pinjaman dan
+// penarikan menyimpan pilihannya di data pinjaman/penarikan. Saldo awal dan penyesuaian bukan uang masuk atau keluar.
+const NAMA_METODE = { cash: 'Tunai', transfer: 'Transfer', qris: 'QRIS' };
+const TANPA_UANG = ['SALDO_AWAL', 'PENYESUAIAN_REKONSILIASI'];
+export const labelMetode = (item, { loans = [], withdrawals = [] } = {}) => {
+  if (!item) return null;
+  const meta = normalizeTxnMetadata(item.metadata);
+  if (isFundTransferTransaction({ ...item, metadata: meta }) || item.status === 'DITOLAK' || TANPA_UANG.includes(item.jenis_txn)) return null;
+  const ket = String(item.keterangan || '');
+  const asal = meta.withdrawal_id ? withdrawals?.find(w => w.id === meta.withdrawal_id)
+    : item.loan_id && item.jenis === 'KELUAR' ? loans?.find(l => l.id === item.loan_id) : null;
+  const metode = [item.metode, meta.payment_method, meta.payment?.metode, asal?.metode]
+    .map(m => String(m || '').trim().toLowerCase()).find(metodeSah)
+    || (item.source_report_id || meta.source_report_id || /\[TR:[^\]]+\]/i.test(ket) ? 'transfer' : '')
+    || (ket.match(/\[(cash|transfer)\]/i) || ket.match(/-\s*(cash|transfer)\s*$/i))?.[1].toLowerCase();
+  // Penarikan (punya status) baru dibayar saat APPROVED; DISETUJUI berarti uangnya belum diserahkan.
+  const label = item.status
+    ? (item.status === 'APPROVED' ? 'Dibayar lewat' : 'Diminta lewat')
+    : (item.jenis === 'MASUK' ? 'Diterima lewat' : 'Dibayar lewat');
+  return { label, nilai: NAMA_METODE[metode] || 'Tidak dicatat' };
+};
 
 const PESAN = {
   ditolak: 'Hanya admin dan bendahara yang bisa membuka catatan ini. Jika Anda pengurus, keluar lalu login lagi.',

@@ -2,6 +2,7 @@ import { fmt, fmtTxnWhen, normalizeTxnMetadata, resolveImageUrl, stripBatchMarke
 import KembaliTutup from './KembaliTutup';
 import BagikanBukti from './BagikanBukti';
 import { sumberBukti } from '../lib/linkBukti';
+import BarisCaraBayar from './BarisCaraBayar';
 
 const getTransferReportId = (item = {}) => {
   if (item.source_report_id) return item.source_report_id;
@@ -68,6 +69,7 @@ export default function TxnDetailModal({ item, wName, onClose }) {
               </div>
             )}
 
+            <BarisCaraBayar item={item} />
             <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f8fafc', paddingBottom: 8, gap: 12 }}>
               <span style={{ fontSize: 12, color: '#64748b' }}>Diinput oleh</span>
               <span style={{ fontSize: 13, fontWeight: 700, color: '#1e293b', textAlign: 'right' }}>

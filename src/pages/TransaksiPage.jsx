@@ -1,6 +1,7 @@
 import TipsHalaman from '../components/TipsHalaman';
 import { tipsTransaksi } from '../lib/tipsHalaman';
 import { PESAN_METODE, metodeAwal, metodeSah } from '../lib/kasTunai';
+import BarisCaraBayar from '../components/BarisCaraBayar';
 import PilihCaraCair from '../components/kas/PilihCaraCair';
 import { useState, useMemo, useEffect } from 'react';
 import { useOutletContext, useLocation, useNavigate } from 'react-router-dom';
@@ -248,6 +249,7 @@ function TxnDetailModal({ item, wName, fundNames, onClose, isAdmin }) {
               <span style={{ fontSize: 12, color: '#64748b' }}>Sumber Dana</span>
               <span style={{ fontSize: 13, fontWeight: 700 }}>{fundNames[item.dana] || item.dana}</span>
             </div>
+            <BarisCaraBayar item={item} />
             <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f8fafc', paddingBottom: 8, gap: 12 }}>
               <span style={{ fontSize: 12, color: '#64748b' }}>Diinput oleh</span>
               <span style={{ fontSize: 13, fontWeight: 700, textAlign: 'right' }}>
