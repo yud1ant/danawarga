@@ -67,13 +67,13 @@ export function useSeoHead(path, overrides = {}) {
       setHeadTag('meta[property="og:title"]', 'meta', { property: 'og:title', content: shareTitle }),
       setHeadTag('meta[property="og:description"]', 'meta', { property: 'og:description', content: shareDescription }),
       setHeadTag('meta[property="og:url"]', 'meta', { property: 'og:url', content: canonicalUrl }),
-      setHeadTag('meta[property="og:image"]', 'meta', { property: 'og:image', content: OG_IMAGE_URL }),
+      setHeadTag('meta[property="og:image"]', 'meta', { property: 'og:image', content: base.shareImage || OG_IMAGE_URL }),
       setHeadTag('meta[property="og:image:width"]', 'meta', { property: 'og:image:width', content: OG_IMAGE_WIDTH }),
       setHeadTag('meta[property="og:image:height"]', 'meta', { property: 'og:image:height', content: OG_IMAGE_HEIGHT }),
       setHeadTag('meta[name="twitter:card"]', 'meta', { name: 'twitter:card', content: 'summary_large_image' }),
       setHeadTag('meta[name="twitter:title"]', 'meta', { name: 'twitter:title', content: shareTitle }),
       setHeadTag('meta[name="twitter:description"]', 'meta', { name: 'twitter:description', content: shareDescription }),
-      setHeadTag('meta[name="twitter:image"]', 'meta', { name: 'twitter:image', content: OG_IMAGE_URL }),
+      setHeadTag('meta[name="twitter:image"]', 'meta', { name: 'twitter:image', content: base.shareImage || OG_IMAGE_URL }),
     ];
 
     // Hapus script JSON-LD dinamis lama agar tidak duplikat.

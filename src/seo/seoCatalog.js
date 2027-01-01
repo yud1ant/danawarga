@@ -335,6 +335,7 @@ export const SEO_PAGES = [
       'Aplikasi iuran warga gratis untuk RT/RW, proyek sosial tanpa biaya: catat iuran, QRIS/transfer, kas, arisan, dan laporan PDF. Bisa dipakai pengurus saja.',
     // Hanya untuk pratinjau link (WhatsApp, Facebook, Telegram). Judul dan deskripsi Google tetap yang di atas.
     shareTitle: 'DANAWARGA',
+    shareImage: `${SITE_URL}/og-beranda.jpg`,
     shareDescription: 'Aplikasi Digital RT/RW, Gratis. Keuangan lengkap, data warga, surat dan administrasi lainnya.',
     datePublished: '2026-05-01',
     dateModified: '2026-12-28',

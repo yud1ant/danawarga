@@ -321,7 +321,7 @@ function injectPageSeo(templateHtml, page, isiLama) {
   html = replaceOrInsertTag(
     html,
     /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i,
-    `<meta property="og:image" content="${escapeHtml(OG_IMAGE_URL)}" />`,
+    `<meta property="og:image" content="${escapeHtml(page.shareImage || OG_IMAGE_URL)}" />`,
   );
   html = replaceOrInsertTag(
     html,
@@ -346,7 +346,7 @@ function injectPageSeo(templateHtml, page, isiLama) {
   html = replaceOrInsertTag(
     html,
     /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i,
-    `<meta name="twitter:image" content="${escapeHtml(OG_IMAGE_URL)}" />`,
+    `<meta name="twitter:image" content="${escapeHtml(page.shareImage || OG_IMAGE_URL)}" />`,
   );
   html = replaceOrInsertTag(
     html,

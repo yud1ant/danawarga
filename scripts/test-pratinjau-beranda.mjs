@@ -13,6 +13,8 @@ assert.deepEqual(SEO_PAGES.filter(p => p.shareTitle).map(p => p.path), ['/'], 'h
 const html = baca('index.html');
 const isi = nama => html.match(new RegExp(`<meta (?:property|name)="${nama}" content="([^"]*)"`))[1];
 for (const t of ['og', 'twitter']) assert.deepEqual([isi(`${t}:title`), isi(`${t}:description`)], [b.shareTitle, b.shareDescription]);
+assert.deepEqual([isi('og:image'), isi('twitter:image'), b.shareImage], Array(3).fill('https://danawarga.id/og-beranda.jpg'));
+assert.ok(readFileSync(new URL('../public/og-beranda.jpg', import.meta.url)).length < 300000, 'WhatsApp butuh gambar ringan');
 assert.equal(isi('description'), b.description);
 assert.match(html, /<title>Aplikasi Iuran Warga RT\/RW Gratis: Bendahara Kas &amp; Laporan<\/title>/);
 // Prerender menimpa tag saat dibangun, jadi harus memakai kalimat yang sama.
