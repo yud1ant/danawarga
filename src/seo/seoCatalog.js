@@ -1,3 +1,4 @@
+import { OG_IMAGE_HEIGHT, OG_IMAGE_URL, OG_IMAGE_WIDTH, SITE_URL, pageHref, pageUrl } from './dasarSeo.js';
 import { CONTACT_EMAIL } from '../lib/kontak.js';
 import { ARTIKEL_TAMU } from './artikelTamu.js';
 import { ARTIKEL_DATA_MASJID } from './artikelDataMasjid.js';
@@ -6,6 +7,7 @@ import { ARTIKEL_SURAT } from './artikelSurat.js';
 import { ARTIKEL_VERIFIKASI } from './artikelVerifikasi.js';
 import { ARTIKEL_IPL } from './artikelIpl.js';
 import { ARTIKEL_ARISAN_PKK } from './artikelArisanPkk.js';
+import { ARTIKEL_KAPAN_PINDAH } from './artikelKapanPindah.js';
 import { ARTIKEL_TUTORIAL } from './artikelTutorial.js';
 import { ARTIKEL_UNDUHAN, GAMBAR } from './artikelUnduhan.js';
 
@@ -14,27 +16,11 @@ import { ARTIKEL_UNDUHAN, GAMBAR } from './artikelUnduhan.js';
 // - komponen React (src/pages/*.jsx via useSeoHead)
 // - script post-build (scripts/prerender-seo.mjs untuk dist/<slug>/index.html, sitemap.xml, llms.txt)
 
-export const SITE_URL = 'https://danawarga.id';
+export { SITE_URL, OG_IMAGE_URL, OG_IMAGE_WIDTH, OG_IMAGE_HEIGHT, pageHref, pageUrl };
 export const BRAND_NAME = 'DANAWARGA';
-export const OG_IMAGE_URL = `${SITE_URL}/og-image.png`;
-export const OG_IMAGE_WIDTH = '1200';
-export const OG_IMAGE_HEIGHT = '630';
 export { CONTACT_EMAIL };
 export const DEFAULT_DATE_MODIFIED = '2026-12-23';
 export const YOUTUBE_CHANNEL_URL = 'https://www.youtube.com/@dana-warga';
-
-// Halaman publik di-prerender ke dist/<slug>/index.html, sehingga Netlify melayani
-// versi bergaris miring (/slug/) dan mengalihkan /slug ke sana. Canonical, sitemap,
-// schema, dan link HTML statis harus menunjuk ke alamat final itu agar tidak redirect.
-export function pageHref(path = '/') {
-  const clean = String(path || '/').split(/[?#]/)[0];
-  if (clean === '/' || clean === '') return '/';
-  return `${clean.replace(/\/+$/, '')}/`;
-}
-
-export function pageUrl(path = '/') {
-  return `${SITE_URL}${pageHref(path)}`;
-}
 
 export const INTRO_VIDEO = {
   id: '0OvplMPviiE',
@@ -1223,7 +1209,7 @@ export const SEO_PAGES = [
     description:
       'Cara memindahkan daftar warga dan saldo kas dari Excel ke DANAWARGA: contoh isi kolom, rumus menghitung saldo tiap kas, dan solusi kalau impor gagal.',
     datePublished: DEFAULT_DATE_MODIFIED,
-    dateModified: '2026-12-31',
+    dateModified: '2027-01-01',
     changefreq: 'monthly',
     priority: '0.8',
     eyebrow: 'Panduan dari Excel',
@@ -1336,6 +1322,7 @@ export const SEO_PAGES = [
       ],
     ],
     related: [
+      '/kapan-waktu-tepat-beralih-ke-danawarga',
       '/cara-pindah-catatan-manual-ke-digital',
       '/aplikasi-kas-rt-vs-excel',
       '/buku-kas-rt-excel',
@@ -3088,7 +3075,7 @@ Disepakati di [tempat], tanggal [tanggal].`,
     description:
       'Cara pindah dari buku kas manual ke aplikasi digital: masukkan data warga lewat Excel atau manual, lalu catat saldo akhir buku sebagai Saldo Awal.',
     datePublished: '2026-12-23',
-    dateModified: '2026-12-31',
+    dateModified: '2027-01-01',
     changefreq: 'weekly',
     priority: '0.9',
     eyebrow: 'Pindah ke Digital',
@@ -3197,15 +3184,16 @@ Pengurus RT [05]`,
       ],
       [
         'Bagaimana dengan tunggakan iuran sebelum pindah?',
-        'Simpan daftarnya di catatan lama dan tagih seperti biasa. Kalau dibayar setelah pindah, catat sebagai pemasukan dengan keterangan bulan yang dilunasi.',
+        'Setelah nama warga masuk, isi iurannya sudah lunas sampai bulan apa. Untuk yang menunggak, pilih tunggakannya dimasukkan ke aplikasi atau tetap ditagih lewat buku lama. Saldo kas tidak berubah sampai tunggakannya dibayar.',
       ],
       [
         'Bagaimana dengan arisan atau pinjaman yang sedang berjalan?',
-        'Paling aman diselesaikan dulu di catatan lama. Putaran arisan atau pinjaman berikutnya baru dimulai di aplikasi.',
+        'Bisa dipindah. Tabungan dan sisa pinjaman dicatat per nama warga. Arisan dipindah setelah kocokan terakhir selesai dan uangnya diserahkan, lalu peserta yang sudah dapat ditandai.',
       ],
       [
         'Kapan waktu terbaik untuk pindah?',
         'Awal bulan atau awal tahun, setelah laporan terakhir disampaikan ke warga. Pergantian bendahara juga waktu yang tepat, karena uangnya memang dihitung ulang.',
+        { path: '/kapan-waktu-tepat-beralih-ke-danawarga', label: 'Baca kapan waktu yang tepat' },
       ],
     ],
     ctaPanel: {
@@ -3213,6 +3201,7 @@ Pengurus RT [05]`,
       isi: 'Masuk dengan akun demo dan cobalah mencatat beberapa transaksi. Setelah terbiasa, baru daftarkan komunitas Anda.',
     },
     related: [
+      '/kapan-waktu-tepat-beralih-ke-danawarga',
       '/aplikasi-kas-rt-tanpa-warga-pakai-aplikasi',
       '/panduan-migrasi-excel-ke-danawarga',
       '/aplikasi-kas-rt-vs-excel',
@@ -5231,6 +5220,7 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
   ...ARTIKEL_TUTORIAL,
   ...ARTIKEL_IPL,
   ...ARTIKEL_ARISAN_PKK,
+  ...ARTIKEL_KAPAN_PINDAH,
 ];
 
 export const SEO_PAGE_MAP = Object.fromEntries(SEO_PAGES.map(page => [page.path, page]));

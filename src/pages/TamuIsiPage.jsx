@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom';
 import TamuForm from '../components/TamuForm';
 import { unggahKtp } from '../lib/fotoKtp';
 import { bukaFormTamu, daftarHimbauan, kirimFormTamu, waktu } from '../lib/tamu';
-import { useSeoHead } from '../seo/useSeoHead';
+import { useHeadRingan } from '../seo/pasangHead';
 import './BuktiPage.css';
 
 const SEBAB = {
@@ -15,7 +15,7 @@ const SEBAB = {
 // Halaman publik: tamu mengisi sendiri tanpa akun. Data yang sudah masuk tidak bisa dibaca lagi dari sini.
 export default function TamuIsiPage() {
   const { kode } = useParams();
-  useSeoHead('/tamu', { title: 'Isi Data Tamu | DANAWARGA', description: 'Formulir data tamu menginap.', robots: 'noindex, nofollow', skipSchema: true });
+  useHeadRingan('/tamu', { title: 'Isi Data Tamu | DANAWARGA', description: 'Formulir data tamu menginap.', robots: 'noindex, nofollow', skipSchema: true });
   const [hasil, setHasil] = useState({ status: 'muat' });
   const [setuju, setSetuju] = useState(false);
 

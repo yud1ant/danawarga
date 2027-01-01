@@ -51,6 +51,7 @@ export default function IdentityGate({ accountId, username, isDemo, onVisibleCha
     const intervalId = window.setInterval(check, CHECK_INTERVAL_MS);
     document.addEventListener('visibilitychange', check);
     window.addEventListener('focus', check);
+    window.addEventListener('online', check);
     // Server menolak simpanan karena kartu tidak ada: tampilkan layar password saat itu juga.
     window.addEventListener(EVENT_DITOLAK, check);
     window.addEventListener(EVENT_BACA_DITOLAK, check);
@@ -59,6 +60,7 @@ export default function IdentityGate({ accountId, username, isDemo, onVisibleCha
       window.clearInterval(intervalId);
       document.removeEventListener('visibilitychange', check);
       window.removeEventListener('focus', check);
+      window.removeEventListener('online', check);
       window.removeEventListener(EVENT_DITOLAK, check);
       window.removeEventListener(EVENT_BACA_DITOLAK, check);
     };

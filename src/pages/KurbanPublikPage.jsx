@@ -6,7 +6,7 @@ import { membershipCache } from '../lib/accountMembership';
 import { ringkasKurban, susunSlot, teksIkutKurbanWa } from '../lib/kurban';
 import { lihatKurban } from '../lib/kurbanRpc';
 import { bacaPilihan, tulisPilihan } from '../lib/lelang';
-import { useSeoHead } from '../seo/useSeoHead';
+import { useHeadRingan } from '../seo/pasangHead';
 import { fmt, fmtDate } from '../utils';
 import './BuktiPage.css';
 import './LaporanJumatPublikPage.css';
@@ -17,7 +17,7 @@ export default function KurbanPublikPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const { user, isLoggedIn } = useAuthStore();
-  useSeoHead('/kurban', { title: 'Patungan Kurban Masjid | DANAWARGA', description: 'Slot kurban yang masih tersedia.', robots: 'noindex, nofollow', skipSchema: true });
+  useHeadRingan('/kurban', { title: 'Patungan Kurban Masjid | DANAWARGA', description: 'Slot kurban yang masih tersedia.', robots: 'noindex, nofollow', skipSchema: true });
   const [hasil, setHasil] = useState({ status: 'muat' });
   const [pilih, setPilih] = useState(() => bacaPilihan(params.get('pilih')));
 

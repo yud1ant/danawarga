@@ -133,7 +133,8 @@ export async function identityRequired() {
   }
 }
 
-// Saklar IDENTITY_ENABLED di Edge Function (dicek sekali per buka aplikasi).
+// Saklar IDENTITY_ENABLED di Edge Function. Jawaban pasti diingat selama aplikasi terbuka; kegagalan
+// (sinyal putus, terlalu lama) dianggap mati untuk saat itu saja dan ditanyakan lagi pada pemeriksaan berikutnya.
 let featurePromise = null;
 export function identityFeatureEnabled() {
   if (!isSupabaseConfigured()) return Promise.resolve(false);
@@ -142,8 +143,12 @@ export function identityFeatureEnabled() {
       supabase.functions.invoke(IDENTITY_FUNCTION, { method: 'GET' }),
       FEATURE_TIMEOUT_MS,
     )
-      .then(result => result !== TIMED_OUT && !result?.error && result?.data?.enabled === true)
-      .catch(() => false);
+      .then(result => (result === TIMED_OUT || result?.error ? undefined : result?.data?.enabled))
+      .catch(() => undefined)
+      .then(enabled => {
+        if (typeof enabled !== 'boolean') featurePromise = null;
+        return enabled === true;
+      });
   }
   return featurePromise;
 }

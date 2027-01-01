@@ -154,6 +154,7 @@ export default function IuranWargaPage() {
           overflow: 'hidden',
         }}>
           <div style={{ flex: 1, textAlign: 'left' }}>
+            {totalKontribusiTahun > 0 ? <>
             <p style={{ fontSize: 12, color: '#15803d', lineHeight: 1.4, margin: 0, fontWeight: 700 }}>
               Terima kasih Anda telah berkontribusi ke <b>DANAWARGA {settings?.nama_komunitas}</b> sebesar:
             </p>
@@ -166,6 +167,11 @@ export default function IuranWargaPage() {
             <p style={{ fontSize: 10, color: '#15803d', fontStyle: 'italic', marginTop: 4, fontWeight: 500 }}>
               "Semoga bermanfaat bagi kita semua. Amin."
             </p>
+            </> : (
+              <p style={{ fontSize: 13, color: '#15803d', lineHeight: 1.4, margin: 0, fontWeight: 700 }}>
+                Belum ada pembayaran tercatat untuk tahun {tahun}.
+              </p>
+            )}
           </div>
         </div>
       )}

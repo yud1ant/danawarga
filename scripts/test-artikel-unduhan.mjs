@@ -122,6 +122,16 @@ for (const p of SEO_PAGES) {
   for (const s of (p.sections || []).filter(s => s.tautan)) assert.ok(getSeoPage(s.tautan[1]), `${p.path}: ${s.tautan[1]}`);
   for (const r of p.related || []) assert.ok(getSeoPage(r), `${p.path}: ${r}`);
 }
+// Kapan beralih: judul pas, hitungan simpan pinjam cocok, bergambar, dan saling tertaut dengan dua panduan cara pindah.
+const kapan = getSeoPage('/kapan-waktu-tepat-beralih-ke-danawarga');
+assert.ok(kapan.title.length <= 60 && kapan.description.length <= 160, `${kapan.title.length}/${kapan.description.length}`);
+const pindahSp = kapan.sections.find(s => s.heading === 'Memindahkan Simpan Pinjam').tabel.rows.map(r => rp(r[1]));
+assert.deepEqual([pindahSp[0] - pindahSp[1], pindahSp[3] - pindahSp[2]], [pindahSp[2], pindahSp[4]]);
+assert.equal(gambarArtikel(kapan).length, 6);
+for (const p of ['/cara-pindah-catatan-manual-ke-digital', '/panduan-migrasi-excel-ke-danawarga']) {
+  assert.ok(kapan.related.includes(p) && getSeoPage(p).related.includes(kapan.path), p);
+}
+assert.doesNotMatch(JSON.stringify(kapan), /dompet|csv|amanah|assalam/i);
 // Klaster data warga: tiap halaman punya judul sendiri, dan format Excel hanya diunduh dari panduannya.
 const kluster = ['/aplikasi-pendataan-warga-gratis', '/aplikasi-data-warga-rt-digital', '/panduan/data-warga-rt-excel'].map(getSeoPage);
 assert.deepEqual(kluster.map(p => /gratis/i.test(p.title) && /aplikasi data warga rt gratis/i.test(p.title)), [true, false, false]);

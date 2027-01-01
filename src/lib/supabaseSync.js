@@ -23,8 +23,10 @@ const missingRpc = error => ['PGRST202', '42883'].includes(error?.code);
 // Melempar error bila tidak berhak atau tidak bisa dipastikan.
 async function pastikanBolehBaca(tenantId) {
   const { data, error } = await supabase.rpc('dw_boleh_baca', { p_tenant: tenantId });
-  if (error && !missingRpc(error)) throw error;
-  if (data !== false) return;
+  if (error) throw error;
+  if (data === true) return;
+  // Hanya jawaban "boleh" yang tegas diterima; tanpa kepastian data di HP dipertahankan dan dicoba lagi.
+  if (data !== false) throw new Error('Izin membaca belum bisa dipastikan.');
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(EVENT_BACA_DITOLAK));
   throw Object.assign(new Error('HP ini belum boleh membaca data komunitas.'), { bacaDitolak: true });
 }
@@ -39,7 +41,16 @@ async function checkBalanceGuard(tenantId) {
   return data === true;
 }
 
-export async function loadFinancialRows(tenantId) {
+// adaRiwayat: HP sudah punya transaksi, jadi jawaban tanpa transaksi juga mencurigakan.
+export async function loadFinancialRows(tenantId, { adaRiwayat = false } = {}) {
+  const hasil = await ambilKeuangan(tenantId);
+  if (hasil.funds?.length && (hasil.txns?.length || !adaRiwayat)) return hasil;
+  await pastikanBolehBaca(tenantId);
+  // Izin bisa baru didapat di tengah muatan, jadi jawaban kosong tadi tidak dipakai.
+  return ambilKeuangan(tenantId);
+}
+
+async function ambilKeuangan(tenantId) {
   const token = financialSyncToken(tenantId);
   const { data, error } = await supabase.rpc('get_financial_sync_snapshot', { p_tenant_id: tenantId });
   if (error && !missingRpc(error)) throw error;
@@ -47,14 +58,12 @@ export async function loadFinancialRows(tenantId) {
     if (data?.tenant_id !== tenantId || !Array.isArray(data.funds) || !Array.isArray(data.txns)) {
       throw new Error('Snapshot keuangan tidak lengkap.');
     }
-    if (!data.funds.length) await pastikanBolehBaca(tenantId);
     if (data.guarded === true) guardedTenants.add(tenantId);
     return { ...data, token };
   }
   // Compatibility before SQL installation. A failed fetch must not look like an empty ledger.
   const funds = await db.select('funds', { tenant_id: tenantId });
   const txns = await db.selectAll('transaksi', { tenant_id: tenantId, orderBy: { column: 'created_at' } });
-  if (!funds?.length) await pastikanBolehBaca(tenantId);
   return { funds, txns, token, guarded: false };
 }
 
@@ -199,7 +208,8 @@ export async function loadLoanDataFromSupabase(tenant_id) {
   });
   const [loans, payments, withdrawals, transferReports, loanUnlocks] = await Promise.all([
     safe(db.select('loans', { tenant_id })),
-    safe(db.select('payments', { tenant_id })),
+    // Sekali lagi bila gagal: sisa pinjaman baru dengan pembayaran lama bisa membingungkan.
+    safe(db.select('payments', { tenant_id })).then(rows => rows || safe(db.select('payments', { tenant_id }))),
     safe(db.select('withdrawals', { tenant_id })),
     safe(db.select('transfer_reports', { tenant_id })),
     safe(db.select('loan_unlocks', { tenant_id })),
@@ -216,96 +226,96 @@ export async function loadWargaFromSupabase(tenant_id) {
   return rows;
 }
 
-export async function loadFromSupabase(tenant_id) {
-  if (!canSync()) return null;
-  
-  try {
-    const [
-      warga,
-      settingsData,
-      financialRows,
-      loans,
-      payments,
-      withdrawals,
-      arisans,
-      kataWarga,
-      kataSaya,
-      nomorPenting,
-      broadcasts,
-      broadcastDismissals,
-      pollingList,
-      familyGroups,
-      adminNotifs,
-      transferReports,
-      dawisCollections,
-      inventaris,
-      barangWarga,
-      galleryAlbums,
-      archives,
-      loanUnlocks,
-    ] = await Promise.all([
-      db.select('warga', { tenant_id }).catch(() => []),
-      db.select('settings', { tenant_id }).then(d => d[0] || null).catch(() => null),
-      // Snapshot keuangan gagal (mis. statement timeout 57014) tidak boleh membuang
-      // tabel lain. Token null -> canApplyFinancialSnapshot false -> data keuangan
-      // tidak dipakai sama sekali, dan pemanggil mencoba ulang.
-      loadFinancialRows(tenant_id).catch(error => {
-        console.warn('[Supabase Sync] Financial snapshot failed:', error?.code || '', error?.message || error);
-        return { funds: null, txns: null, token: null, failed: true };
-      }),
-      // null (bukan []) kalau gagal: HP tahu data pinjaman/penarikan belum segar.
-      db.select('loans', { tenant_id }).catch(() => null),
-      db.select('payments', { tenant_id }).catch(() => []),
-      db.select('withdrawals', { tenant_id }).catch(() => null),
-      db.select('arisan', { tenant_id }).catch(() => []),
-      db.select('kata_warga', { tenant_id }).catch(() => []),
-      db.select('kata_saya', { tenant_id }).catch(() => []),
-      db.select('nomor_penting', { tenant_id }).catch(() => []),
-      // null (bukan []) kalau gagal: daftar kosong berarti pengumumannya memang sudah dihapus.
-      db.select('broadcasts', { tenant_id }).catch(() => null),
-      db.select('broadcast_dismissals', { tenant_id }).catch(() => []),
-      db.select('polling', { tenant_id }).catch(() => []),
-      db.select('family_groups', { tenant_id }).catch(() => []),
-      db.select('admin_notifs', { tenant_id }).catch(() => []),
-      db.select('transfer_reports', { tenant_id }).catch(() => []),
-      db.select('dawis_collections', { tenant_id }).catch(() => []),
-      db.select('inventaris', { tenant_id }).catch(() => []),
-      db.select('barang_warga', { tenant_id }).catch(() => []),
-      db.select('gallery_albums', { tenant_id }).catch(() => []),
-      db.select('community_archives', { tenant_id }).catch(() => []),
-      // Catatan buka kunci pinjaman (SQL 16). Bila tabel belum ada, dianggap kosong.
-      db.select('loan_unlocks', { tenant_id }).catch(() => []),
-    ]);
-    if (!warga?.length) await pastikanBolehBaca(tenant_id);
+// Pinjaman baru boleh dianggap segar bila ketiga daftarnya benar-benar terbaca.
+export const dataPinjamanLengkap = data => [data?.loans, data?.payments, data?.withdrawals].every(Array.isArray);
 
-    return {
-      wargaList: warga,
-      settings: settingsData,
-      funds: canApplyFinancialSnapshot(tenant_id, financialRows.token) ? financialRows.funds : null,
-      txns: canApplyFinancialSnapshot(tenant_id, financialRows.token) ? financialRows.txns : null,
-      financialToken: financialRows.token,
-      financialSnapshot: Boolean(canApplyFinancialSnapshot(tenant_id, financialRows.token)),
-      financialFailed: financialRows.failed === true,
-      loans,
-      payments,
-      withdrawals,
-      arisans,
-      kataWarga: (kataWarga || []).map(mapKataWargaRow),
-      kataSaya,
-      nomorPenting,
-      broadcasts,
-      broadcastDismissals: (broadcastDismissals || []).map(mapBroadcastDismissalRow),
-      pollingList,
-      familyGroups,
-      adminNotifs,
-      transferReports,
-      dawisCollections: (dawisCollections || []).map(mapDawisCollectionRow),
-      inventaris,
-      barangWarga,
-      galleryAlbums,
-      archives,
-      loanUnlocks,
-    };
+// Kas dan data yang ikut menentukan hitungannya. Dipasang bersama supaya angkanya selalu cocok.
+async function muatInti(tenant_id, adaRiwayat) {
+  const kosong = () => [];
+  const [
+    warga, settingsData, financialRows, loans, payments, withdrawals, arisans,
+    familyGroups, transferReports, dawisCollections, loanUnlocks,
+  ] = await Promise.all([
+    db.select('warga', { tenant_id }).catch(kosong),
+    db.select('settings', { tenant_id }).then(d => d[0] || null).catch(() => null),
+    // Snapshot keuangan gagal (mis. statement timeout 57014) tidak boleh membuang
+    // tabel lain. Token null -> canApplyFinancialSnapshot false -> data keuangan
+    // tidak dipakai sama sekali, dan pemanggil mencoba ulang.
+    loadFinancialRows(tenant_id, { adaRiwayat }).catch(error => {
+      console.warn('[Supabase Sync] Financial snapshot failed:', error?.code || '', error?.message || error);
+      return { funds: null, txns: null, token: null, failed: true };
+    }),
+    // null (bukan []) kalau gagal: HP tahu data pinjaman/penarikan belum segar.
+    db.select('loans', { tenant_id }).catch(() => null),
+    db.select('payments', { tenant_id }).catch(() => null),
+    db.select('withdrawals', { tenant_id }).catch(() => null),
+    db.select('arisan', { tenant_id }).catch(kosong),
+    db.select('family_groups', { tenant_id }).catch(kosong),
+    db.select('transfer_reports', { tenant_id }).catch(kosong),
+    db.select('dawis_collections', { tenant_id }).catch(kosong),
+    // Catatan buka kunci pinjaman (SQL 16). Bila tabel belum ada, dianggap kosong.
+    db.select('loan_unlocks', { tenant_id }).catch(kosong),
+  ]);
+  if (!warga?.length) await pastikanBolehBaca(tenant_id);
+  return { warga, settingsData, financialRows, loans, payments, withdrawals, arisans, familyGroups, transferReports, dawisCollections, loanUnlocks };
+}
+
+// Dipanggil saat dipakai, bukan saat diterima: perubahan keuangan yang terjadi di antaranya membuatnya batal.
+const susunInti = (tenant_id, r) => {
+  const berlaku = Boolean(canApplyFinancialSnapshot(tenant_id, r.financialRows.token));
+  return {
+    wargaList: r.warga,
+    settings: r.settingsData,
+    funds: berlaku ? r.financialRows.funds : null,
+    txns: berlaku ? r.financialRows.txns : null,
+    financialToken: r.financialRows.token,
+    financialSnapshot: berlaku,
+    financialFailed: r.financialRows.failed === true,
+    loans: r.loans,
+    payments: r.payments,
+    withdrawals: r.withdrawals,
+    arisans: r.arisans,
+    familyGroups: r.familyGroups,
+    transferReports: r.transferReports,
+    dawisCollections: (r.dawisCollections || []).map(mapDawisCollectionRow),
+    loanUnlocks: r.loanUnlocks,
+  };
+};
+
+// Isi lain yang tidak menentukan saldo. Tidak pernah melempar error.
+async function muatTambahan(tenant_id) {
+  const aman = table => db.select(table, { tenant_id }).catch(() => []);
+  const [kataWarga, kataSaya, nomorPenting, broadcasts, broadcastDismissals, pollingList, adminNotifs, inventaris, barangWarga, archives] = await Promise.all([
+    aman('kata_warga'), aman('kata_saya'), aman('nomor_penting'),
+    // null (bukan []) kalau gagal: daftar kosong berarti pengumumannya memang sudah dihapus.
+    db.select('broadcasts', { tenant_id }).catch(() => null),
+    aman('broadcast_dismissals'), aman('polling'), aman('admin_notifs'), aman('inventaris'), aman('barang_warga'), aman('community_archives'),
+  ]);
+  return {
+    kataWarga: (kataWarga || []).map(mapKataWargaRow),
+    kataSaya,
+    nomorPenting,
+    broadcasts,
+    broadcastDismissals: (broadcastDismissals || []).map(mapBroadcastDismissalRow),
+    pollingList,
+    adminNotifs,
+    inventaris,
+    barangWarga,
+    archives,
+  };
+}
+
+// Semua permintaan dimulai bersamaan. saatInti(data) dipanggil begitu kas, warga, dan pinjaman lengkap,
+// tanpa menunggu polling, arsip, inventaris, dan isi lain yang mungkin lambat.
+export async function loadFromSupabase(tenant_id, { adaRiwayat = false, saatInti } = {}) {
+  if (!canSync()) return null;
+
+  try {
+    const tambahan = muatTambahan(tenant_id);
+    const inti = await muatInti(tenant_id, adaRiwayat);
+    saatInti?.(susunInti(tenant_id, inti));
+    const lainnya = await tambahan;
+    return { ...susunInti(tenant_id, inti), ...lainnya };
   } catch (err) {
     console.error('[Supabase Sync] Load error:', err);
     return null;
@@ -1256,9 +1266,9 @@ export const sync = {
 export async function loadLightTablesFromSupabase(tenant_id) {
   if (!canSync()) return null;
   const safe = table => db.select(table, { tenant_id }).catch(() => []);
-  const [kataWarga, kataSaya, nomorPenting, broadcastDismissals, pollingList, familyGroups, inventaris, barangWarga, galleryAlbums, archives] = await Promise.all([
+  const [kataWarga, kataSaya, nomorPenting, broadcastDismissals, pollingList, familyGroups, inventaris, barangWarga, archives] = await Promise.all([
     safe('kata_warga'), safe('kata_saya'), safe('nomor_penting'), safe('broadcast_dismissals'), safe('polling'),
-    safe('family_groups'), safe('inventaris'), safe('barang_warga'), safe('gallery_albums'), safe('community_archives'),
+    safe('family_groups'), safe('inventaris'), safe('barang_warga'), safe('community_archives'),
   ]);
   return {
     kataWarga: (kataWarga || []).map(mapKataWargaRow),
@@ -1269,7 +1279,6 @@ export async function loadLightTablesFromSupabase(tenant_id) {
     familyGroups,
     inventaris,
     barangWarga,
-    galleryAlbums,
     archives,
   };
 }

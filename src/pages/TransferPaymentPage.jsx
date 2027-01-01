@@ -19,6 +19,8 @@ import RupiahInput from '../components/RupiahInput';
 import KembaliTutup from '../components/KembaliTutup';
 import BelumAdaRekening from '../components/BelumAdaRekening';
 import { adaTujuanBayar } from '../lib/tujuanBayar';
+import { labelItem } from '../lib/ringkasBulan';
+import usePenjagaPerubahan from '../lib/usePenjagaPerubahan';
 
 const PaymentIcon = ({ type }) => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}>
@@ -89,7 +91,7 @@ export default function TransferPaymentPage() {
             {item.items?.map((it, i) => (
               <div key={i} style={{ fontSize: 13, display: 'flex', justifyContent: 'space-between', padding: '4px 0', borderBottom: '1px solid #f1f5f9' }}>
                 <span>
-                  {it.label}
+                  {labelItem(it)}
                   {it.meta?.slots > 1 && (
                     <span style={{ display: 'block', fontSize: 10, color: '#64748b', marginTop: 2 }}>
                       {fmt(it.meta.nominal_per_slot || 0)} x {it.meta.slots} slot/nama
@@ -130,6 +132,11 @@ export default function TransferPaymentPage() {
       ? genMonths(getBulanAwalTagihan(settings, wargaList))
       : genMonthsForYear(settings?.iuran_mulai || '2025-01', paymentYear)
   ), [settings, wargaList, paymentYear, currentYear]);
+  // Kedua pilihan periode sekaligus, supaya centang di tahun lain tetap terhitung saat periodenya diganti.
+  const semuaBulan = useMemo(() => [...new Set([
+    ...genMonthsForYear(settings?.iuran_mulai || '2025-01', currentYear + 1),
+    ...genMonths(getBulanAwalTagihan(settings, wargaList)),
+  ])], [settings, wargaList, currentYear]);
 
   const realWargaId = user?.warga_id || user?.id;
   const currentTenantId = authTenantId && authTenantId !== 'default' && authTenantId !== 'local' ? authTenantId : activeCommunityId;
@@ -395,7 +402,7 @@ export default function TransferPaymentPage() {
       // Iuran biasa mulai dari bulan mulai warga; arisan mengikuti putaran.
       const wargaStart = linkedArisan ? '' : getIuranStartMonth(warga, settings, j);
       const lama = linkedArisan ? [] : getTunggakanLama(warga, j);
-      const billingMonths = months.filter(m => (!arisanBillingStart || m >= arisanBillingStart) && (!wargaStart || m >= wargaStart || paid.has(m) || lama.includes(m)));
+      const billingMonths = semuaBulan.filter(m => (!arisanBillingStart || m >= arisanBillingStart) && (!wargaStart || m >= wargaStart || paid.has(m) || lama.includes(m)));
       const unpaid = billingMonths.filter(m => !unavailable.has(m));
       return {
         ...j,
@@ -423,6 +430,7 @@ export default function TransferPaymentPage() {
   });
 
   const [selMonths, setSelMonths] = useState({});
+  const [keluar, setKeluar] = useState(null); // { lanjut } menunggu jawaban: keluar membuang isian
   const payableSelection = payableIuranSelection(iuranItems, selMonths);
   const selectedIuranCount = Object.values(payableSelection).flat().length;
 
@@ -566,6 +574,26 @@ export default function TransferPaymentPage() {
   const hasDonation = parseNominal(donationAmount) > 0;
   const canProceed = hasIuran || hasSimpanan || hasAngsuran || hasDonation;
 
+  // Semua yang masuk ke total, dari kedua tab.
+  const isiSekarang = canProceed ? buildItems() : [];
+  const hapusItem = it => {
+    if (it.jenis === 'iuran') setSelMonths(prev => ({ ...prev, [it.meta.selection_key]: [] }));
+    else if (it.jenis === 'angsuran') setLoanPayments(prev => ({ ...prev, [it.meta.loan_id]: '' }));
+    else if (it.jenis === 'donasi') { setDonationAmount(''); setDonationDescription(''); }
+    else {
+      const kunci = it.jenis === 'tabungan_keluarga' ? 'keluarga' : it.jenis === 'simpanan_goal' ? it.meta.goal_id : it.meta.target_warga_id;
+      setMemberSavings(prev => ({ ...prev, [kunci]: '' }));
+    }
+  };
+
+  // Isian yang belum masuk draf: ditanya dulu sebelum halaman ini ditinggalkan.
+  const cap = daftar => JSON.stringify((daftar || []).map(it => [it.label, it.nominal, [...(it.meta?.bulan || [])].sort()]));
+  const drafTersimpan = draftId ? myDrafts.find(r => r.id === draftId) : null;
+  const belumDisimpan = step === 'pilih' && (
+    drafTersimpan ? cap(isiSekarang) !== cap(drafTersimpan.items) : canProceed || donationDescription.trim() !== ''
+  );
+  usePenjagaPerubahan(belumDisimpan, lanjut => setKeluar({ lanjut }));
+
   // Step 'done' skipped to show game immediately
 
   const hasActiveDraft = myDrafts.length > 0 || myPending.length > 0;
@@ -586,6 +614,16 @@ export default function TransferPaymentPage() {
         onCancel={() => setHapusId(null)}
       />
 
+      <ConfirmActionModal
+        open={Boolean(keluar)}
+        title="Buang isian pembayaran?"
+        message="Isian ini belum disimpan. Kalau keluar sekarang, isinya hilang."
+        confirmLabel="Buang Isian"
+        cancelLabel="Lanjut Isi"
+        onConfirm={() => { const { lanjut } = keluar; setKeluar(null); lanjut(); }}
+        onCancel={() => setKeluar(null)}
+      />
+
       {/* Existing drafts & pending */}
       {hasActiveDraft && !sedangMengisi && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -604,6 +642,9 @@ export default function TransferPaymentPage() {
                     <div style={{ fontSize: 10, fontWeight: 900, color: '#64748b', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 6 }}>Laporan Transfer Aktif</div>
                     <div style={{ fontSize: 20, fontWeight: 900, color: '#1e293b' }}>{fmt(r.total)}</div>
                     <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 2 }}>{r.items.length} item · {fmtDate(r.created_at?.slice(0, 10))}</div>
+                    {r.items.map((it, i) => (
+                      <div key={i} style={{ fontSize: 12, color: '#475569', marginTop: 4, lineHeight: 1.4, overflowWrap: 'anywhere' }}>{labelItem(it)}</div>
+                    ))}
                   </div>
                   <span style={{ 
                     padding: '4px 12px', 
@@ -859,8 +900,8 @@ export default function TransferPaymentPage() {
                             ]}
                             value={paymentYear}
                             onChange={value => {
-                              setPaymentYear(Number(value));
-                              setSelMonths({});
+                              const tahun = Number(value);
+                              if (tahun !== paymentYear) setPaymentYear(tahun);
                             }}
                           />
                         </div>
@@ -1100,9 +1141,24 @@ export default function TransferPaymentPage() {
 
                 <div style={{ padding: '0 4px', marginTop: 12 }}>
                   {canProceed && (
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, padding: '0 12px' }}>
+                    <div style={{ border: '1px solid #e2e8f0', background: '#f8fafc', borderRadius: 14, padding: '10px 12px', marginBottom: 12 }}>
+                      <div style={{ fontSize: 12, fontWeight: 800, color: '#1e293b', marginBottom: 4 }}>Yang akan dibayar</div>
+                      {isiSekarang.map((it, i) => (
+                        <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 40, fontSize: 12, color: '#334155', borderTop: i ? '1px solid #e2e8f0' : 'none' }}>
+                          <span style={{ flex: 1, minWidth: 0, lineHeight: 1.4, overflowWrap: 'anywhere' }}>{labelItem(it)}</span>
+                          <span style={{ fontWeight: 800, whiteSpace: 'nowrap' }}>{fmt(it.nominal)}</span>
+                          {/* Bunga dan biaya admin mengikuti angsurannya, jadi tidak dihapus sendiri. */}
+                          {['bunga', 'biaya_admin'].includes(it.jenis)
+                            ? <span style={{ width: 36 }} />
+                            : <button type="button" aria-label={`Hapus ${labelItem(it)}`} onClick={() => hapusItem(it)} style={{ width: 36, height: 40, border: 'none', background: 'none', color: '#dc2626', fontSize: 18, fontWeight: 800, cursor: 'pointer' }}>×</button>}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {canProceed && (
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 12, padding: '0 12px' }}>
                       <span style={{ fontSize: 11, fontWeight: 800, color: '#64748b', textTransform: 'uppercase' }}>Estimasi Total Transfer:</span>
-                      <span style={{ fontSize: 16, fontWeight: 900, color: '#1e293b' }}>{fmt(buildItems().reduce((s, it) => s + it.nominal, 0))}</span>
+                      <span style={{ fontSize: 16, fontWeight: 900, color: '#1e293b', whiteSpace: 'nowrap' }}>{fmt(isiSekarang.reduce((s, it) => s + it.nominal, 0))}</span>
                     </div>
                   )}
                   <button
@@ -1135,9 +1191,9 @@ export default function TransferPaymentPage() {
         <div className="card" style={{ padding: 20 }}>
           <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 12, textAlign: 'center' }}>📱 Transfer ke Pengurus</div>
           <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 8, padding: 16, marginBottom: 12 }}>
-            {items.map(it => (
-              <div key={it.label} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, padding: '3px 0', borderBottom: '1px solid #f1f5f9' }}>
-                <span>{it.label}</span><span style={{ fontWeight: 600 }}>{fmt(it.nominal)}</span>
+            {items.map((it, i) => (
+              <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, padding: '3px 0', gap: 10, borderBottom: '1px solid #f1f5f9' }}>
+                <span>{labelItem(it)}</span><span style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{fmt(it.nominal)}</span>
               </div>
             ))}
             <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, marginTop: 8, fontSize: 14 }}>

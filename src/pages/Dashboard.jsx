@@ -8,6 +8,8 @@ import { getRingkasanTunggakan } from '../lib/tunggakanPinjaman';
 import TombolDataWarga from '../components/datawarga/TombolDataWarga';
 import KembaliTutup from '../components/KembaliTutup';
 import KasTunaiKartu from '../components/kas/KasTunaiKartu';
+import { AngkaKas } from '../components/StatusKas';
+import { useKasSiap } from '../lib/kasSiap';
 
 function DashIcon({ children, size = 17, bg = '#fff1f2', color = '#dc2626' }) {
   return (
@@ -76,6 +78,7 @@ export default function Dashboard() {
     arisans: s.arisans,
     getFin: s.getFin,
   })));
+  const kasSiap = useKasSiap();
   const navigate = useNavigate();
   const { funds, txns, wargaList = [], familyGroups = [], settings } = store;
   
@@ -207,8 +210,8 @@ export default function Dashboard() {
                     </button>
                   </div>
                 </div>
-                <div style={{ fontSize: 'clamp(16px, 5.2vw, 20px)', fontWeight: 950, color: '#0f172a', letterSpacing: '-0.5px' }}>{s.value}</div>
-                <div style={{ fontSize: 10, fontWeight: 600, color: '#94a3b8', marginTop: 4 }}>{s.sub}</div>
+                <div style={{ fontSize: 'clamp(16px, 5.2vw, 20px)', fontWeight: 950, color: '#0f172a', letterSpacing: '-0.5px' }}><AngkaKas>{s.value}</AngkaKas></div>
+                <div style={{ fontSize: 10, fontWeight: 600, color: '#94a3b8', marginTop: 4 }}>{kasSiap ? s.sub : '…'}</div>
               </div>
             ))}
           </div>
@@ -300,14 +303,14 @@ export default function Dashboard() {
                   Daftar Dana
                 </div>
                 <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, marginTop: 2 }}>
-                  {displayFunds.length} dana tersedia
+                  {kasSiap ? `${displayFunds.length} dana tersedia` : <AngkaKas />}
                 </div>
               </div>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#7c2d12', fontSize: 11, fontWeight: 900, background: '#facc15', border: '1px solid #eab308', borderRadius: 999, padding: '7px 10px', whiteSpace: 'nowrap', boxShadow: '0 6px 14px rgba(234,179,8,0.18)' }}>
                 {showFundBalances ? 'Sembunyikan' : 'Lihat'}
               </span>
             </button>
-            {showFundBalances && (() => {
+            {showFundBalances && kasSiap && (() => {
               const debts = displayFunds.filter(f => f.saldo < 0);
               const richFunds = displayFunds.filter(f => f.saldo > 0 && f.id !== 'SP' && !f.is_arisan).sort((a, b) => b.saldo - a.saldo);
               const mainBailout = richFunds[0];
@@ -457,7 +460,7 @@ export default function Dashboard() {
                       {stat.icon}
                     </div>
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: 22, lineHeight: 1, fontWeight: 950, color: '#0f172a', letterSpacing: '-0.5px' }}>{fmtNum(stat.value)}</div>
+                      <div style={{ fontSize: 22, lineHeight: 1, fontWeight: 950, color: '#0f172a', letterSpacing: '-0.5px' }}>{kasSiap ? fmtNum(stat.value) : '…'}</div>
                       <div style={{ fontSize: 10, fontWeight: 900, color: stat.color, textTransform: 'uppercase', letterSpacing: '0.4px', marginTop: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {stat.label}
                       </div>
@@ -503,7 +506,7 @@ export default function Dashboard() {
                       {stat.icon}
                     </div>
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: 22, lineHeight: 1, fontWeight: 950, color: '#0f172a', letterSpacing: '-0.5px' }}>{fmtNum(stat.value)}</div>
+                      <div style={{ fontSize: 22, lineHeight: 1, fontWeight: 950, color: '#0f172a', letterSpacing: '-0.5px' }}>{kasSiap ? fmtNum(stat.value) : '…'}</div>
                       <div style={{ fontSize: 10, fontWeight: 900, color: stat.color, textTransform: 'uppercase', letterSpacing: '0.4px', marginTop: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {stat.label}
                       </div>

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { labelPeriode, tglPanjang } from '../lib/laporan/laporanJumat';
 import { lihatLaporanJumat } from '../lib/linkLaporanJumat';
-import { useSeoHead } from '../seo/useSeoHead';
+import { useHeadRingan } from '../seo/pasangHead';
 import { fmt, todayStr } from '../utils';
 import './BuktiPage.css';
 import './LaporanJumatPublikPage.css';
@@ -18,7 +18,7 @@ const Rincian = ({ judul, total, kelas, items, kosong }) => (
 // Halaman publik: jamaah membuka laporan kas satu Jumat dari grup WA tanpa login. Tanpa nama donatur.
 export default function LaporanJumatPublikPage() {
   const { kode } = useParams();
-  useSeoHead('/laporan-jumat', { title: 'Laporan Kas Masjid | DANAWARGA', description: 'Laporan kas masjid untuk jamaah.', robots: 'noindex, nofollow', skipSchema: true });
+  useHeadRingan('/laporan-jumat', { title: 'Laporan Kas Masjid | DANAWARGA', description: 'Laporan kas masjid untuk jamaah.', robots: 'noindex, nofollow', skipSchema: true });
   const [hasil, setHasil] = useState({ status: 'muat' });
 
   const muat = useCallback(async () => {

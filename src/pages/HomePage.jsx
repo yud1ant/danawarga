@@ -24,8 +24,10 @@ import JalanPintasHome from '../components/JalanPintasHome';
 import KartuTutorial from '../components/KartuTutorial';
 import { findUserWarga, fmt, fmtMonth, getArisanHistoryMonth, getIuranStartMonth, resolveImageUrl, resolveIuranNominal } from '../utils';
 import KembaliTutup from '../components/KembaliTutup';
-import { adaTujuanBayar } from '../lib/tujuanBayar';
+import { adaTujuanBayar, ajakanTransfer } from '../lib/tujuanBayar';
 import { susunGambarHome } from '../lib/gambarHome';
+import { AngkaKas } from '../components/StatusKas';
+import { useKasSiap } from '../lib/kasSiap';
 
 // Daftar kota baru diunduh bila ajakannya memang perlu tampil.
 const KartuKota = lazy(() => import('../components/KartuKota'));
@@ -269,6 +271,7 @@ export default function HomePage() {
   const showPaymentQuickAction = modeWarga && !kasSaja;
   const now = new Date();
   const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const kasSiap = useKasSiap();
   const homeFinanceSummary = useMemo(() => {
     if (!showPaymentQuickAction) return null;
 
@@ -344,9 +347,10 @@ export default function HomePage() {
       totalTabungan,
       sisaPinjaman,
       totalIuranTerbayar,
-      monthStatus,
+      // Sebelum transaksi datang belum bisa dikatakan belum lunas.
+      monthStatus: kasSiap ? monthStatus : 'Memuat…',
     };
-  }, [showPaymentQuickAction, user, wargaList, activeCommunityId, txns, withdrawals, loans, settings, familyGroups, currentMonth]);
+  }, [showPaymentQuickAction, kasSiap, user, wargaList, activeCommunityId, txns, withdrawals, loans, settings, familyGroups, currentMonth]);
   const arisanWinnerSummary = useMemo(() => {
     // Kartu hanya untuk komunitas yang memakai fitur arisan dan punya arisan.
     if (!showPaymentQuickAction || settings?.arisan_aktif === false) return null;
@@ -441,7 +445,7 @@ export default function HomePage() {
         <div style={{ background: '#fff', border: '1px solid #f1f5f9', borderRadius: 20, padding: 16, boxShadow: '0 1px 2px rgba(15,23,42,.04)' }}>
           <div style={{ fontSize: 12, fontWeight: 800, color: '#64748b' }}>Saldo kas</div>
           <div style={{ fontSize: 26, fontWeight: 900, color: '#0f172a', margin: '2px 0 12px' }}>
-            {fmt((funds || []).filter(bukanTitipan).reduce((sum, f) => sum + Number(f.saldo || 0), 0))}
+            <AngkaKas>{fmt((funds || []).filter(bukanTitipan).reduce((sum, f) => sum + Number(f.saldo || 0), 0))}</AngkaKas>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
             <button type="button" className="btn-success btn-block" style={{ margin: 0, padding: '13px 8px', fontSize: 14 }} onClick={() => setModal({ type: 'lainlain' })}>+ Pemasukan</button>
@@ -497,14 +501,14 @@ export default function HomePage() {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: -2 }}>
             <HomeMiniStat
               label="Tabungan Saya"
-              value={fmt(homeFinanceSummary.totalTabungan)}
+              value={kasSiap ? fmt(homeFinanceSummary.totalTabungan) : 'Memuat…'}
               tone="rose"
               icon={<><path d="M4 7h16v11H4z" /><path d="M7 10h5" /><path d="M7 14h2" /><path d="M16 11v3" /></>}
             />
             {(settings?.pinjaman_aktif !== false || homeFinanceSummary.sisaPinjaman > 0) && (
             <HomeMiniStat
               label="Sisa Pinjaman"
-              value={homeFinanceSummary.sisaPinjaman > 0 ? fmt(homeFinanceSummary.sisaPinjaman) : 'Tidak ada'}
+              value={homeFinanceSummary.sisaPinjaman > 0 ? fmt(homeFinanceSummary.sisaPinjaman) : kasSiap ? 'Tidak ada' : 'Memuat…'}
               tone="amber"
               valueColor={homeFinanceSummary.sisaPinjaman > 0 ? '#92400e' : '#64748b'}
               icon={<><path d="M8 6h8a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h8" /><path d="M12 4v16" /></>}
@@ -512,7 +516,7 @@ export default function HomePage() {
             )}
             <HomeMiniStat
               label="Iuran Terbayar"
-              value={fmt(homeFinanceSummary.totalIuranTerbayar)}
+              value={kasSiap ? fmt(homeFinanceSummary.totalIuranTerbayar) : 'Memuat…'}
               tone="blue"
               icon={<><path d="M5 12l4 4L19 6" /><path d="M4 20h16" /></>}
             />
@@ -531,9 +535,9 @@ export default function HomePage() {
                   padding: '3px 8px',
                   fontSize: 10,
                   fontWeight: 950,
-                  color: homeFinanceSummary.monthStatus === 'Lunas' ? '#166534' : '#be123c',
-                  background: homeFinanceSummary.monthStatus === 'Lunas' ? '#dcfce7' : '#ffe4e6',
-                  border: `1px solid ${homeFinanceSummary.monthStatus === 'Lunas' ? '#bbf7d0' : '#fecdd3'}`,
+                  color: !kasSiap ? '#64748b' : homeFinanceSummary.monthStatus === 'Lunas' ? '#166534' : '#be123c',
+                  background: !kasSiap ? '#f1f5f9' : homeFinanceSummary.monthStatus === 'Lunas' ? '#dcfce7' : '#ffe4e6',
+                  border: `1px solid ${!kasSiap ? '#e2e8f0' : homeFinanceSummary.monthStatus === 'Lunas' ? '#bbf7d0' : '#fecdd3'}`,
                   whiteSpace: 'nowrap',
                 }}
               >
@@ -733,9 +737,14 @@ export default function HomePage() {
              </div>
              <div style={{ fontSize: 12, color: '#64748b', marginTop: 12, lineHeight: 1.5, textAlign: 'center' }}>
                {isMasjid(settings) && settings?.iuran_aktif === false ? (
-                 <>Infaq dan donasi bisa ditransfer ke rekening atau QRIS di atas. {modeWarga ? 'Kirim bukti transfernya lewat tombol Infaq / Donasi.' : 'Jamaah mengirim buktinya lewat tombol Infaq / Donasi di Home.'}</>
+                 <>Untuk infaq dan donasi: {ajakanTransfer(settings) || 'tujuan transfer belum diisi pengurus.'} {modeWarga ? 'Kirim bukti transfernya lewat tombol Infaq / Donasi.' : 'Jamaah mengirim buktinya lewat tombol Infaq / Donasi di Home.'}</>
                ) : (
-                 <>Silakan transfer ke rekening atau <i>scan</i> QRIS di atas untuk melakukan pembayaran.<br/><b>Penting:</b> Simpan bukti transfer untuk dikonfirmasi ke Admin/Bendahara melalui menu Upload.</>
+                 <>
+                   {ajakanTransfer(settings) || 'Tujuan transfer belum diisi pengurus.'}
+                   {ajakanTransfer(settings) && (showPaymentQuickAction
+                     ? <><br />Lalu buka <b>Bayar / Setor</b>, pilih tagihannya, dan tekan <b>Sudah Transfer, Upload Bukti</b>.</>
+                     : !modeWarga && <><br />Warga mengirim bukti transfernya lewat <b>Bayar / Setor</b> di Home mereka.</>)}
+                 </>
                )}
              </div>
           </div>

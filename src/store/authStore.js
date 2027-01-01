@@ -2,6 +2,7 @@ import { buangKas } from '../lib/kasTersimpan';
 import { create } from 'zustand';
 import { EVENT_BACA_DITOLAK } from '../lib/penolakanServer';
 import { ls, uid } from '../utils';
+import { isApprovedActiveMembership, membershipCache } from '../lib/accountMembership';
 import { INIT_SETTINGS, DEFAULT_JENIS_IURAN } from '../constants';
 
 // ── Auth Store ─────────────────────────────────────────────────
@@ -69,7 +70,9 @@ const useAuthStore = create((set, get) => ({
           ]);
 
           if (isSupabaseConfigured()) {
-            const { account, memberships } = await loadAccountIdentityToCache(hp, { accountsDb, membershipsDb });
+            const { account, memberships } = await loadAccountIdentityToCache(hp, {
+              accountsDb, membershipsDb, accountId: serverVerified ? serverCheck.account_id : null,
+            });
             // Password benar tetapi akunnya tidak terbaca: kartu identitas gagal terpasang di HP ini.
             if (!account && serverVerified && serverCheck.account_id) {
               const { identityAccountId } = await import('../lib/identitySession');
@@ -162,8 +165,10 @@ const useAuthStore = create((set, get) => ({
                 }
               }
 
-              await cacheCommunitiesForMemberships(loginMemberships, { komunitasDb });
-              await cacheDiriForMemberships(loginMemberships, { wargaDb });
+              await Promise.all([
+                cacheCommunitiesForMemberships(loginMemberships, { komunitasDb }),
+                cacheDiriForMemberships(loginMemberships, { wargaDb }),
+              ]);
 
               let sessionData = resolveTenantSessionFromCache({
                 accountId: account.id,
@@ -491,9 +496,13 @@ const useAuthStore = create((set, get) => ({
 
     if (session?.isLoggedIn) {
       set(session);
+      // Dibuka di halaman pilih komunitas dan komunitasnya lebih dari satu: tunggu sampai dipilih, sama seperti
+      // sesudah login. Halaman lain (termasuk tautan langsung) tetap memuat seperti biasa.
+      const diPilihan = /^\/(login|hub)\/?$/.test(globalThis.location?.pathname || '');
+      const muat = !diPilihan || membershipCache.findByAccount(sessionAccountId).filter(isApprovedActiveMembership).length <= 1;
       if (session.tenant_id && session.tenant_id !== 'default' && session.tenant_id !== 'local') {
         import('./appStore').then(({ default: useAppStore }) => {
-          useAppStore.getState().setActiveCommunityId(session.tenant_id);
+          useAppStore.getState().setActiveCommunityId(session.tenant_id, { muat });
         });
       }
       get().cekAksesServer();

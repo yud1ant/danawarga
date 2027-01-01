@@ -94,7 +94,7 @@
   </url>
   <url>
     <loc>https://danawarga.id/panduan-migrasi-excel-ke-danawarga/</loc>
-    <lastmod>2026-12-31</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -193,7 +193,7 @@
   </url>
   <url>
     <loc>https://danawarga.id/cara-pindah-catatan-manual-ke-digital/</loc>
-    <lastmod>2026-12-31</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
@@ -612,6 +612,30 @@
     <priority>0.85</priority>
     <image:image>
       <image:loc>https://danawarga.id/panduan-gambar/contoh-buku-arisan-pkk.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://danawarga.id/kapan-waktu-tepat-beralih-ke-danawarga/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://danawarga.id/panduan-gambar/waktu-beralih-ke-danawarga.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://danawarga.id/panduan-gambar/pilih-bulan-mulai-danawarga.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://danawarga.id/panduan-gambar/isi-saldo-awal-kas-rt.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://danawarga.id/panduan-gambar/iuran-lunas-sampai-bulan.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://danawarga.id/panduan-gambar/pindah-simpan-pinjam-warga.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://danawarga.id/panduan-gambar/pindah-arisan-berjalan.webp</image:loc>
     </image:image>
   </url>
   <url>

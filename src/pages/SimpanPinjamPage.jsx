@@ -2,6 +2,7 @@ import { useSearchParams } from 'react-router-dom';
 import SimpananPage from './SimpananPage';
 import PinjamanPage from './PinjamanPage';
 import InfoPrivat from '../components/InfoPrivat';
+import { PerluKas } from '../components/StatusKas';
 import useAppStore from '../store/appStore';
 import { isPinjamanAktif } from '../lib/fiturKomunitas';
 
@@ -80,7 +81,7 @@ export default function SimpanPinjamPage() {
       <InfoPrivat halaman="simpan_pinjam" />
       {/* Render the actual page based on tab */}
       <div>
-        {activeTab === 'simpanan' || !pinjamanOn ? <SimpananPage /> : <PinjamanPage />}
+        <PerluKas>{activeTab === 'simpanan' || !pinjamanOn ? <SimpananPage /> : <PinjamanPage />}</PerluKas>
       </div>
     </div>
   );

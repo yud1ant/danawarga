@@ -5,6 +5,7 @@ import useAppStore from './store/appStore';
 import { initSupabase } from './lib/supabaseInit';
 import PwaUpdatePrompt from './components/PwaUpdatePrompt';
 import ForceUpdateGate from './components/ForceUpdateGate';
+import { PerluKas } from './components/StatusKas';
 import GerbangKomunitas from './components/GerbangKomunitas';
 import { arahSesudahLogin, stateTujuan, tujuanDariLokasi } from './lib/tujuanLogin';
 
@@ -88,6 +89,7 @@ const SeoSuratEdaranIuranPage = lazy(() => import('./pages/SeoPillarPages').then
 const SeoIuranPungliPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoIuranPungliPage })));
 const SeoKasKarangTarunaPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoKasKarangTarunaPage })));
 const SeoTutorialPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoTutorialPage })));
+const SeoKapanPindahPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoKapanPindahPage })));
 const SeoArisanPkkPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoArisanPkkPage })));
 const SeoPanduanIplPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoPanduanIplPage })));
 const SeoIuranKelasPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoIuranKelasPage })));
@@ -347,6 +349,7 @@ export default function App() {
         <Route path="/surat-pengantar-rt-masih-wajib" element={<SeoSuratMasihWajibPage />} />
         <Route path="/administrasi-rt" element={<SeoAdministrasiRtPage />} />
         <Route path="/panduan/arisan-pkk" element={<SeoArisanPkkPage />} />
+        <Route path="/kapan-waktu-tepat-beralih-ke-danawarga" element={<SeoKapanPindahPage />} />
         <Route path="/panduan/ipl-perumahan" element={<SeoPanduanIplPage />} />
         <Route path="/cara-pindah-catatan-manual-ke-digital" element={<SeoPindahDigitalPage />} />
         <Route path="/mengelola-simpan-pinjam-warga-rt" element={<SeoKelolaSimpanPinjamPage />} />
@@ -389,15 +392,15 @@ export default function App() {
         <Route path="/" element={<ProtectedRoute publik={{ '/syarat-ketentuan': <SyaratKetentuanPage publik />, '/surat': <SeoSuratPage /> }}><GerbangKomunitas><AppLayout /></GerbangKomunitas></ProtectedRoute>}>
           <Route path="home" element={<HomePage />} />
           <Route path="dashboard" element={<Dashboard />} />
-          <Route path="transaksi" element={<TransaksiPage />} />
-          <Route path="pinjaman" element={<PinjamanPage />} />
-          <Route path="arisan" element={<ArisanPage />} />
-          <Route path="simpanan" element={<SimpananPage />} />
+          <Route path="transaksi" element={<PerluKas><TransaksiPage /></PerluKas>} />
+          <Route path="pinjaman" element={<PerluKas><PinjamanPage /></PerluKas>} />
+          <Route path="arisan" element={<PerluKas><ArisanPage /></PerluKas>} />
+          <Route path="simpanan" element={<PerluKas><SimpananPage /></PerluKas>} />
           <Route path="simpan-pinjam" element={<SimpanPinjamPage />} />
-          <Route path="iuran" element={<IuranWargaPage />} />
+          <Route path="iuran" element={<PerluKas><IuranWargaPage /></PerluKas>} />
           <Route path="warga" element={<WargaPage />} />
-          <Route path="laporan" element={<LaporanPage />} />
-          <Route path="rencana-keuangan" element={<RencanaKeuanganPage />} />
+          <Route path="laporan" element={<PerluKas><LaporanPage /></PerluKas>} />
+          <Route path="rencana-keuangan" element={<PerluKas><RencanaKeuanganPage /></PerluKas>} />
           <Route path="lelang" element={<LelangPage />} />
           <Route path="kurban" element={<KurbanPage />} />
           <Route path="saweran" element={<SaweranPage />} />
@@ -406,15 +409,15 @@ export default function App() {
           <Route path="surat" element={<SuratPage />} />
           <Route path="backup" element={<BackupPage />} />
           <Route path="shu" element={<SHUPage />} />
-          <Route path="laporan-rt" element={<LaporanRTPage />} />
-          <Route path="tunggakan" element={<TunggakanPage />} />
+          <Route path="laporan-rt" element={<PerluKas><LaporanRTPage /></PerluKas>} />
+          <Route path="tunggakan" element={<PerluKas><TunggakanPage /></PerluKas>} />
           <Route path="broadcast" element={<BroadcastPage />} />
           <Route path="direktori" element={<DirektoriPage />} />
           <Route path="profil" element={<ProfilPage />} />
           <Route path="faq" element={<FAQPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="donasi" element={<DonasiPage />} />
-          <Route path="donasi-warga" element={<DonasiWargaPage />} />
+          <Route path="donasi-warga" element={<PerluKas><DonasiWargaPage /></PerluKas>} />
           <Route path="inventaris" element={<InventarisPage />} />
           <Route path="kata-warga" element={<KataWargaPage />} />
           <Route path="nomor-penting" element={<NomorPentingPage />} />

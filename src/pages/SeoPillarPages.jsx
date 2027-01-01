@@ -106,7 +106,7 @@ function SeoPillarArticle({ path, primaryCta, secondaryCta, audience, topic, ala
           </div>
           <div>
             <span>Diperbarui</span>
-            <strong>Desember 2026</strong>
+            <strong>{page.dateModified >= '2027-01' ? new Date(`${page.dateModified}T12:00:00`).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' }) : 'Desember 2026'}</strong>
           </div>
           <div>
             <span>Ditulis oleh</span>
@@ -238,6 +238,18 @@ export function SeoBukuKasExcelPage() {
       audience="Bendahara & pengurus RT/RW"
       primaryCta={{ unduh: '/unduhan/buku-kas-rt-tahunan.xlsx', label: 'Unduh Template Gratis' }}
       secondaryCta={{ to: '/aplikasi-iuran-kas-rt-rw/', label: 'Lihat Aplikasi Kas RT' }}
+    />
+  );
+}
+
+export function SeoKapanPindahPage() {
+  return (
+    <SeoPillarArticle
+      path="/kapan-waktu-tepat-beralih-ke-danawarga"
+      topic="Waktu pindah serta kas, iuran, simpan pinjam, dan arisan"
+      audience="Ketua, bendahara & pengurus komunitas"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/cara-pindah-catatan-manual-ke-digital/', label: 'Lihat Cara Pindah' }}
     />
   );
 }

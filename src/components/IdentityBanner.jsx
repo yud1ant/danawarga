@@ -35,10 +35,12 @@ export default function IdentityBanner({ accountId, username, isDemo, suppressed
   useEffect(() => {
     if (!eligible) return undefined;
     let cancelled = false;
-    Promise.all([identityFeatureEnabled(), identityAccountId()]).then(([enabled, current]) => {
+    const check = () => Promise.all([identityFeatureEnabled(), identityAccountId()]).then(([enabled, current]) => {
       if (!cancelled) setNeeded(enabled && current !== accountId);
     });
-    return () => { cancelled = true; };
+    check();
+    window.addEventListener('online', check);
+    return () => { cancelled = true; window.removeEventListener('online', check); };
   }, [eligible, accountId]);
 
   // Saat layar wajib (IdentityGate) tampil, banner mengalah.

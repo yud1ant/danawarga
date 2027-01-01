@@ -4,6 +4,7 @@ import useAuthStore from '../../store/authStore';
 import { fmt, fmtDate } from '../../utils';
 import { batalPindah, isKasTunaiAktif, lihatKas, ringkasKas, tandaiKas } from '../../lib/kasTunai';
 import { bacaKas, simpanKas } from '../../lib/kasTersimpan';
+import { useKasSiap } from '../../lib/kasSiap';
 import { LembarBelum, LembarHitung, LembarPindah, LembarRiwayat, LembarSelisih } from './KasTunaiLembar';
 import './KasTunai.css';
 
@@ -61,6 +62,7 @@ function Isi({ fin, tenant }) {
     return () => { jam.forEach(clearTimeout); versi.current += 1; setSegar(false); };
   }, [muat, txns, loans]);
 
+  const kasSiap = useKasSiap();
   const r = useMemo(() => ringkasKas(fin, data), [fin, data]);
   const tutup = () => setLembar('');
   const selesai = async pesan => { await muat(); setToast(pesan, 'success'); };
@@ -77,7 +79,8 @@ function Isi({ fin, tenant }) {
   const tandai = (id, tempat) => jalankan(() => tandaiKas(tenant, id, tempat), `Dicatat sebagai uang ${tempat}`);
   const batal = id => window.confirm('Batalkan pindah uang ini?') && jalankan(() => batalPindah(tenant, id), 'Pindah uang dibatalkan');
 
-  if (data.status === 'muat') return <section className="kb-kartu" aria-busy="true"><h2>Kas &amp; Bank</h2><p className="kb-ket">Memuat…</p></section>;
+  // Tanpa saldo tercatat tidak ada yang bisa dibandingkan, jadi kartunya ikut menunggu.
+  if (data.status === 'muat' || !kasSiap) return <section className="kb-kartu" aria-busy="true"><h2>Kas &amp; Bank</h2><p className="kb-ket">Memuat…</p></section>;
   if (data.status === 'gagal') {
     return (
       <section className="kb-kartu">

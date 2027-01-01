@@ -5,7 +5,7 @@ import PilihBarang, { BatangLelang } from '../components/masjid/PilihBarang';
 import { membershipCache } from '../lib/accountMembership';
 import { bacaPilihan, ringkasLelang, susunPilihan, teksIkutWa, tulisPilihan } from '../lib/lelang';
 import { lihatLelang } from '../lib/lelangRpc';
-import { useSeoHead } from '../seo/useSeoHead';
+import { useHeadRingan } from '../seo/pasangHead';
 import { fmt, fmtDate } from '../utils';
 import './BuktiPage.css';
 import './LaporanJumatPublikPage.css';
@@ -16,7 +16,7 @@ export default function LelangPublikPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const { user, isLoggedIn } = useAuthStore();
-  useSeoHead('/lelang', { title: 'Lelang Amal Masjid | DANAWARGA', description: 'Galang dana kebutuhan masjid.', robots: 'noindex, nofollow', skipSchema: true });
+  useHeadRingan('/lelang', { title: 'Lelang Amal Masjid | DANAWARGA', description: 'Galang dana kebutuhan masjid.', robots: 'noindex, nofollow', skipSchema: true });
   const [hasil, setHasil] = useState({ status: 'muat' });
   const [pilih, setPilih] = useState(() => bacaPilihan(params.get('pilih')));
 

@@ -1,4 +1,5 @@
 import { PESAN_METODE, isKasTunaiAktif, lihatKas, metodeAwal, metodeSah } from '../lib/kasTunai';
+import { PerluKas } from './StatusKas';
 import { simpanTempatUang } from '../lib/tempatUangAwal';
 import { wajibTransferPinjaman } from '../lib/batasCashPinjaman';
 import PilihCaraCair from './kas/PilihCaraCair';
@@ -926,7 +927,32 @@ function FamilyMemberAssignModal({ warga, wargaList, familyGroups, setFamilyGrou
   );
 }
 
+// Formulir uang menghitung saldo, bulan yang sudah lunas, dan sisa pinjaman dari transaksi,
+// jadi baru dibuka sesudah datanya ada. Bila belum, isinya bisa salah (mis. bulan lunas tampak belum dibayar).
+const BUTUH_KAS = new Set([
+  'masuk_pilih', 'multi_dawis', 'multi_admin', 'pengeluaran', 'lainlain', 'iuran', 'iuran_warga', 'simpanan', 'setor_simpanan',
+  'angsuran_pilih', 'saldo_awal_admin', 'penyesuaian_saldo_admin', 'transfer_dana_admin', 'pinjaman_baru', 'pinjaman_atas_nama',
+  'tarik_atas_nama', 'tarik_simpanan', 'pinjaman_edit', 'pinjaman_awal_info', 'pinjaman_awal', 'tabungan_lama', 'pinjaman_detail',
+  'pinjaman_cairkan', 'bayar_transfer', 'arisan_round_confirm',
+]);
+
 export default function Modal() {
+  const tunggu = useAppStore(s => s.kasStatus !== 'siap' && BUTUH_KAS.has(s.modal?.type));
+  const closeModal = useAppStore(s => s.closeModal);
+  if (!tunggu) return <IsiModal />;
+  return (
+    <div className="modal-bg" onClick={closeModal}>
+      <div className="modal" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
+        <KembaliTutupForm key="menunggu" onTutup={closeModal} hitungKlik={false} />
+        <div className="modal-handle" />
+        <PerluKas />
+        <button type="button" className="btn-ghost btn-block" style={{ marginTop: 12 }} onClick={closeModal}>Tutup</button>
+      </div>
+    </div>
+  );
+}
+
+function IsiModal() {
   const { 
     modal, closeModal, setModal, settings, wargaList, activeCommunityId,
     loans, payments, txns, withdrawals, arisans, familyGroups, setFamilyGroups

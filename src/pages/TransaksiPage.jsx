@@ -12,6 +12,7 @@ import { fmt, fmtDate, fmtMonth, fmtTxnWhen, genMonths, resolveImageUrl, getEffe
 import { uploadImage } from '../lib/mediaUpload';
 import { DEFAULT_JENIS_IURAN } from '../constants';
 import TransferPaymentPage from './TransferPaymentPage';
+import { lewatPenjaga } from '../lib/penjagaPerubahan';
 import { kabariWarga } from '../lib/kabarWarga';
 import BelumAdaRekening from '../components/BelumAdaRekening';
 import { adaTujuanBayar } from '../lib/tujuanBayar';
@@ -572,7 +573,7 @@ export default function TransaksiPage() {
     PENYESUAIAN_REKONSILIASI: 'Penyesuaian Saldo',
     TRANSFER_ANTAR_DANA: 'Transfer Antar Kas',
   };
-  const TIPES = ['SEMUA', 'IURAN', 'SIMPANAN', 'ANGSURAN', 'PENARIKAN', 'LAIN_LAIN', 'PENGELUARAN', 'SALDO_AWAL', 'PENYESUAIAN_REKONSILIASI', 'TRANSFER_ANTAR_DANA'];
+  const TIPES = ['SEMUA', 'IURAN', ...(isWarga || isPenabung ? [] : ['PENGELUARAN']), 'SIMPANAN', 'ANGSURAN', 'PENARIKAN', 'LAIN_LAIN', ...(isWarga || isPenabung ? ['PENGELUARAN'] : []), 'SALDO_AWAL', 'PENYESUAIAN_REKONSILIASI', 'TRANSFER_ANTAR_DANA'];
 
   const handlePeriodChange = (key, val) => {
     if (key === 'from') { setPeriodeFrom(val); if (val > periodeTo) setPeriodeTo(val); }
@@ -1223,7 +1224,7 @@ export default function TransaksiPage() {
     if (showWizard) {
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <button className="btn-ghost btn-block" onClick={tutupWizard} style={{ textAlign: 'left', padding: '10px 0', marginTop: 12 }}>← Kembali ke Riwayat</button>
+          <button className="btn-ghost btn-block" onClick={() => lewatPenjaga(tutupWizard)} style={{ textAlign: 'left', padding: '10px 0', marginTop: 12 }}>← Kembali ke Riwayat</button>
           <TransferPaymentPage />
         </div>
       );

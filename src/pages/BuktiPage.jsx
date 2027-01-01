@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { lihatBukti } from '../lib/linkBukti';
-import { useSeoHead } from '../seo/useSeoHead';
+import { useHeadRingan } from '../seo/pasangHead';
 import { fmt, fmtDate, fmtMonth } from '../utils';
 import './BuktiPage.css';
 
@@ -14,7 +14,7 @@ const Ikon = ({ d }) => (
 // Halaman publik: siapa pun yang memegang link bisa mengecek bahwa setoran benar tercatat.
 export default function BuktiPage() {
   const { kode } = useParams();
-  useSeoHead('/bukti', { title: 'Bukti Setoran | DANAWARGA', description: 'Cek keaslian bukti setoran yang dicatat di DANAWARGA.', robots: 'noindex, nofollow', skipSchema: true });
+  useHeadRingan('/bukti', { title: 'Bukti Setoran | DANAWARGA', description: 'Cek keaslian bukti setoran yang dicatat di DANAWARGA.', robots: 'noindex, nofollow', skipSchema: true });
   const [hasil, setHasil] = useState({ status: 'muat' });
 
   const muat = useCallback(async () => {

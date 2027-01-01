@@ -43,10 +43,11 @@ const q = table => {
   return b;
 };
 export const supabase = { from: q, rpc: async (n, p) => {
+  if (n === 'dw_boleh_baca') { server.baca.push('izin'); return { data: true, error: null }; }
   if (n !== 'get_financial_sync_snapshot') return { data: null, error: null };
   server.baca.push('snapshot:' + p.p_tenant_id);
   if (server.tahan) await server.tahan;
-  return { data: { tenant_id: p.p_tenant_id, funds: [], txns: structuredClone(server.rows.transaksi || []).filter(t => t.tenant_id === p.p_tenant_id) }, error: null };
+  return { data: { tenant_id: p.p_tenant_id, funds: [{ id: 'KAS', tenant_id: p.p_tenant_id, nama: 'Kas', saldo: 0 }], txns: structuredClone(server.rows.transaksi || []).filter(t => t.tenant_id === p.p_tenant_id) }, error: null };
 }, channel: () => ({ on() { return this; }, subscribe() { return this; } }), getChannels: () => [], removeChannel() {}, auth: { getSession: async () => ({ data: {} }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) } };
 export const db = { select: (t, o = {}) => hasil(t, o.tenant_id), selectAll: (t, o = {}) => hasil(t, o.tenant_id) };
 export const isSupabaseConfigured = () => true;

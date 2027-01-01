@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+﻿import { useRef, useState } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { arahSesudahLogin } from '../lib/tujuanLogin';
 import useAuthStore from '../store/authStore';
@@ -7,13 +7,13 @@ import { useShallow } from 'zustand/react/shallow';
 import { LOGO_SRC, BRAND_NAME, BRAND_TAGLINE } from '../constants';
 import { cekPendaftaran } from '../lib/saklarPendaftaran';
 import { TUTORIAL_PLAYLIST_URL } from '../lib/tutorial';
-import { useSeoHead } from '../seo/useSeoHead';
+import { useHeadRingan } from '../seo/pasangHead';
 import RegisterTermsModal from '../components/RegisterTermsModal';
 import SebelumDaftar from '../components/SebelumDaftar';
 import { AKUN_DEMO } from '../lib/akunDemo';
 
 export default function LoginPage() {
-  useSeoHead('/login', {
+  useHeadRingan('/login', {
     title: 'Login Aplikasi Iuran RT & Kas Warga | DANAWARGA',
     description:
       'Masuk ke akun DANAWARGA untuk mengelola iuran warga, kas RT/RW, arisan, tabungan, dan laporan komunitas secara gratis dari HP atau laptop.',
@@ -37,6 +37,15 @@ export default function LoginPage() {
 
   const [showRegisterInfo, setShowRegisterInfo] = useState(false);
   const [showRegisterTerms, setShowRegisterTerms] = useState(false);
+
+  // Selagi orang mengetik: siapkan layar berikutnya dan bangunkan server login, supaya "Memproses" lebih singkat.
+  const sudahSiap = useRef(false);
+  const siapkan = () => {
+    if (sudahSiap.current) return;
+    sudahSiap.current = true;
+    import('../lib/identitySession').then(m => m.identityFeatureEnabled()).catch(() => {});
+    import('./HubPage').catch(() => {});
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -72,17 +81,17 @@ export default function LoginPage() {
 
         {demoTerisi && <div className="alert-s" role="status" style={{ marginBottom: 16 }}>Akun demo sudah diisi. Tekan <b>Masuk</b> untuk mencoba.</div>}
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} onFocus={siapkan}>
           <div className="field">
-            <label className="lbl">Username</label>
-            <input type="text" placeholder="Username" value={hp} onChange={e => setHp(e.target.value)} autoFocus />
+            <label className="lbl" htmlFor="login-username">Username</label>
+            <input id="login-username" autoComplete="username" type="text" placeholder="Username" value={hp} onChange={e => setHp(e.target.value)} autoFocus />
           </div>
           <div className="field">
-            <label className="lbl">Password</label>
+            <label className="lbl" htmlFor="login-password">Password</label>
             <div style={{ position: 'relative' }}>
-              <input type={showPass ? 'text' : 'password'} placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} style={{ paddingRight: 40 }} />
-              <button type="button" onClick={() => setShowPass(p => !p)}
-                style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', opacity: 0.6, padding: 0, width: 20, height: 20, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}>
+              <input id="login-password" autoComplete="current-password" type={showPass ? 'text' : 'password'} placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} style={{ paddingRight: 48 }} />
+              <button type="button" onClick={() => setShowPass(p => !p)} aria-label={showPass ? 'Sembunyikan password' : 'Tampilkan password'} aria-controls="login-password"
+                style={{ position: 'absolute', right: 0, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', opacity: 0.6, padding: 0, width: 44, height: 44, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}>
                 {showPass ? (
                   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
                     <path d="M3 3l18 18" />

@@ -257,15 +257,17 @@ export const updateCachedMembershipByAccountTenant = (accountId, tenantId, updat
   return next;
 };
 
-export const loadAccountIdentityToCache = async (username, { accountsDb, membershipsDb } = {}) => {
+export const loadAccountIdentityToCache = async (username, { accountsDb, membershipsDb, accountId = null } = {}) => {
   if (!accountsDb || !membershipsDb) {
     throw new Error('accountsDb and membershipsDb are required');
   }
 
+  // accountId sudah dipastikan server saat login: daftar komunitasnya diminta bersamaan, tidak menunggu akun terbaca.
+  const lebihDulu = accountId ? membershipsDb.getByAccount(accountId).catch(() => null) : null;
   const account = await accountsDb.getByUsername(username);
   if (!account) return { account: null, memberships: [] };
 
-  const memberships = await membershipsDb.getByAccount(account.id);
+  const memberships = (account.id === accountId && await lebihDulu) || await membershipsDb.getByAccount(account.id);
   cacheAccount(account);
   cacheMemberships(memberships);
 

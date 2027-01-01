@@ -54,6 +54,7 @@ const KELOMPOK = [
       '/aplikasi-bendahara-rt-rw-terlengkap',
       '/buku-kas-rt-excel',
       '/aplikasi-kas-rt-vs-excel',
+      '/kapan-waktu-tepat-beralih-ke-danawarga',
       '/cara-pindah-catatan-manual-ke-digital',
       '/panduan-migrasi-excel-ke-danawarga',
     ],
