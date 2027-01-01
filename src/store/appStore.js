@@ -36,6 +36,7 @@ import { applyFinancialRealtimeEvent, mergeFinancialFundDefaults } from '../lib/
 import { canApplyFinancialSnapshot, financialServerError, financialSyncToken, observeFinancialChange, subscribeFinancialWrites, trackFinancialWrite } from '../lib/financialSyncState';
 import { disburseLoan } from '../lib/loanDisbursementRpc';
 import { simpanCaraCair } from '../lib/kasTunai';
+import { kabariWarga } from '../lib/kabarWarga';
 import { postAdminMultiPayment } from '../lib/adminMultiPaymentRpc';
 import { getBatasCashPinjaman, wajibTransferPinjaman } from '../lib/batasCashPinjaman';
 import { cekTargetUbahSkema } from '../lib/aturanPinjaman';
@@ -1044,6 +1045,7 @@ const useAppStore = create((set, get) => ({
       id: uid(), warga_id: loan.warga_id, status: 'DISETUJUI', label: `Pengajuan Pinjaman: ${loan.tujuan || 'Tanpa Tujuan'}`,
       nominal: loan.jumlah, tgl: todayStr(), read: false, type: 'loan_status'
     }, ...p]);
+    kabariWarga('pinjaman_disetujui', { tenantId: loan.tenant_id || get().activeCommunityId, wargaId: loan.warga_id, id: loanId });
   },
 
   loanDisbursements: {},
@@ -1076,6 +1078,7 @@ const useAppStore = create((set, get) => ({
         id: uid(), warga_id: loan.warga_id, status: 'DICAIRKAN', label: `Dana Pinjaman Cair: ${loan.tujuan}`,
         nominal: loan.jumlah, tgl: todayStr(), read: false, type: 'loan_status'
       }, ...p]);
+      if (!result.duplicate) kabariWarga('pinjaman_cair', { tenantId, wargaId: loan.warga_id, id: loanId });
       return { success: true, duplicate: result.duplicate };
     } catch (error) {
       if (get().activeCommunityId === tenantId) Promise.resolve(get().refreshLoanDataFromCloud(tenantId)).catch(() => {});
@@ -1104,6 +1107,7 @@ const useAppStore = create((set, get) => ({
         id: uid(), warga_id: loan.warga_id, status: 'DITOLAK', label: `Pinjaman Ditolak: ${loan.tujuan}`,
         nominal: loan.jumlah, tgl: todayStr(), read: false, type: 'loan_status', alasan
       }, ...p]);
+      kabariWarga('pinjaman_ditolak', { tenantId: loan.tenant_id || get().activeCommunityId, wargaId: loan.warga_id, id: loanId });
     }
   },
 
@@ -1364,6 +1368,8 @@ const useAppStore = create((set, get) => ({
       else if (w.talangan_plan) next.talangan_plan = null;
       return next;
     }));
+    // Mengatur ulang talangan pada penarikan yang sudah disetujui tidak dikabarkan lagi.
+    if (wd.status === 'PENDING') kabariWarga('penarikan_disetujui', { tenantId: wd.tenant_id || get().activeCommunityId, wargaId: wd.warga_id, id: wdId });
     return { success: true, talangan: plan };
   },
 
@@ -1390,6 +1396,7 @@ const useAppStore = create((set, get) => ({
       set({ withdrawals: nextWithdrawals });
       get().applyCommittedFundTransfer(result);
       await get().refreshFinancialFromCloud(tenantId);
+      if (!result.duplicate) kabariWarga('penarikan_cair', { tenantId, wargaId: wd?.warga_id, id: wdId });
       return { success: true, duplicate: result.duplicate };
     } catch (error) {
       const msg = error?.message || 'Pencairan gagal. Muat ulang data dan periksa sebelum mencoba lagi.';
@@ -1466,7 +1473,9 @@ const useAppStore = create((set, get) => ({
       return;
     }
     if (!get().ensureFreshLoanData()) return { success: false, msg: 'Data terbaru sedang dimuat.' };
+    const wd = get().withdrawals.find(w => w.id === wdId);
     get().setWithdrawals(p => p.map(w => w.id === wdId ? { ...w, status: 'DITOLAK', alasan_tolak: alasan, tanggal_ditolak: todayStr() } : w));
+    if (wd) kabariWarga('penarikan_ditolak', { tenantId: wd.tenant_id || get().activeCommunityId, wargaId: wd.warga_id, id: wdId });
   },
 
   // ── Transfer Reports ──────────────────────────────────────────

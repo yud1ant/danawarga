@@ -122,21 +122,21 @@ try {
   let rpcResult = { success: true, duplicate: false, loan: { ...state.loans[0], status: 'AKTIF' }, transactions: [{id:'committed',dana:'SP',jumlah:500000}] };
   let fail = false;
   const storage = new Map();
-  const cara = []; let caraGagal = false;
+  const cara = []; let caraGagal = false; const kabar = [];
   state.refreshLoanDataFromCloud = async () => ({ success: true });
   state.isSpEnabled = () => true;
   state.ensureFreshLoanData = () => true;
   state.applyCommittedFundTransfer = result => { state.txns = result.transactions; };
   state.refreshFinancialFromCloud = async () => ({ success: true });
   state.setTransferReports = fn => { state.reports = fn(state.reports || []); };
-  const action = new Function('get','set','isValidTenantId','ls','disburseLoan','todayStr','getCurrentInputActor','uid','isKasTunaiAktif','simpanCaraCair',`return (${body});`)(
+  const action = new Function('get','set','isValidTenantId','ls','disburseLoan','todayStr','getCurrentInputActor','uid','isKasTunaiAktif','simpanCaraCair','kabariWarga',`return (${body});`)(
     () => state,
     next => Object.assign(state, typeof next === 'function' ? next(state) : next),
     id => id === tenant,
     {s:(key,value)=>storage.set(key,value)},
     async () => { calls++; await new Promise(resolve=>{release=resolve;}); if(fail) throw new Error('test offline'); return rpcResult; },
     ()=>'2026-10-09', ()=>({id:'admin'}), ()=>'report-id',
-    settings => settings?.kas_tunai_aktif === true, async (...isi) => { cara.push(isi); if (caraGagal) throw new Error('uang tunai kurang'); });
+    settings => settings?.kas_tunai_aktif === true, async (...isi) => { cara.push(isi); if (caraGagal) throw new Error('uang tunai kurang'); }, jenis => { kabar.push(jenis); });
   // Cara penyerahan diperiksa dulu, jadi pencairannya terkirim satu putaran kemudian.
   const terkirim = () => new Promise(resolve => setTimeout(resolve));
   const first = action('new','proof');
@@ -145,7 +145,9 @@ try {
   await terkirim();
   assert.equal(calls,1);
   assert.equal(state.txns.length,0,'No optimistic ledger entry before server commit');
+  assert.deepEqual(kabar,[],'Warga belum dikabari sebelum server selesai');
   release(); assert.equal((await first).success,true);
+  assert.deepEqual(kabar,['pinjaman_cair']);
   assert.equal(state.loanDisbursements.new,undefined);
   assert.equal(state.loans[0].status,'AKTIF');
   assert.equal(state.txns.length,1);
@@ -162,6 +164,7 @@ try {
   const switched = action('new','proof'); await terkirim(); state.activeCommunityId='OTHER'; release();
   assert.equal((await switched).success,false);
   assert.equal(state.reports.length,1,'Community switch cannot send notification in another tenant');
+  assert.deepEqual(kabar,['pinjaman_cair'],'Gagal, ulangan, dan pindah komunitas tidak mengabari warga');
   // Kas & Bank nyala: cara penyerahan disimpan dulu; bila ditolak, pinjaman tidak dicairkan.
   assert.ok(cara.length > 0 && cara.every(c => c[1].metode === '' && !c[1].settings?.kas_tunai_aktif),'Tanpa pilihan cara: tidak ada yang ditulis (lihat test-kas-tunai)');
   state.activeCommunityId = tenant; state.settings = { kas_tunai_aktif: true }; state.loans = [{ id: 'new', tenant_id: tenant, jumlah: 500000, admin_fee: 10000, admin_fee_dipotong: true }];

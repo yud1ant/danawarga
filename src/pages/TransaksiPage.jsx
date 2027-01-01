@@ -11,6 +11,7 @@ import { fmt, fmtDate, fmtMonth, fmtTxnWhen, genMonths, resolveImageUrl, getEffe
 import { uploadImage } from '../lib/mediaUpload';
 import { DEFAULT_JENIS_IURAN } from '../constants';
 import TransferPaymentPage from './TransferPaymentPage';
+import { kabariWarga } from '../lib/kabarWarga';
 import BelumAdaRekening from '../components/BelumAdaRekening';
 import { adaTujuanBayar } from '../lib/tujuanBayar';
 import CustomSelect from '../components/CustomSelect';
@@ -521,14 +522,16 @@ export default function TransaksiPage() {
   const [selectedTr, setSelectedTr] = useState(null);
   const [buktiWdUpload, setBuktiWdUpload] = useState({});
   const [caraWd, setCaraWd] = useState({}); // tunai/transfer per penarikan
-  const [showWizard, setShowWizard] = useState(!!(loc.state?.openWizard || loc.state?.mode));
+  const [showWizard, setShowWizard] = useState(!!(loc.state?.openWizard || loc.state?.mode) || new URLSearchParams(loc.search).get('buka') === 'laporan');
   const navigate = useNavigate();
   // Perintah "buka formulir" ikut dilepas, supaya muat ulang tidak membukanya lagi.
   const tutupWizard = () => {
     setShowWizard(false);
-    if (!loc.state?.openWizard && !loc.state?.mode) return;
-    const { openWizard: _buka, mode: _mode, ...sisa } = loc.state;
-    navigate({ pathname: loc.pathname, search: loc.search }, { replace: true, state: Object.keys(sisa).length ? sisa : null });
+    const cari = new URLSearchParams(loc.search);
+    if (!loc.state?.openWizard && !loc.state?.mode && !cari.has('buka')) return;
+    cari.delete('buka');
+    const { openWizard: _buka, mode: _mode, ...sisa } = loc.state || {};
+    navigate({ pathname: loc.pathname, search: cari.toString() }, { replace: true, state: Object.keys(sisa).length ? sisa : null });
   };
   const [dawisDepositForm, setDawisDepositForm] = useState(null);
   const [selectedDawisProof, setSelectedDawisProof] = useState(null);
@@ -1132,7 +1135,18 @@ export default function TransaksiPage() {
   const tawarkanBukti = async (r) => {
     const komunitas = useAppStore.getState().activeCommunityId;
     const bukti = await siapkanBukti({ sumber: 'TR', ref: r.id, tenantId: komunitas, wargaId: r.warga_id, wargaList, coba: 4 });
+    // Link bukti boleh dimatikan di Setting; statusnya tetap dipastikan di server sebelum warga dikabari.
+    if (bukti.teks || bukti.alasan === 'mati') kabariWarga('transfer_dicatat', { tenantId: komunitas, wargaId: r.warga_id, id: r.id });
     if (bukti.teks && useAppStore.getState().activeCommunityId === komunitas) setBuktiSiap({ id: r.id, nama: wargaList.find(w => w.id === r.warga_id)?.nama || r.nama || '', ...bukti });
+  };
+
+  // Alasan kosong tetap ditulis, supaya warga melihatnya sebagai penolakan, bukan draf yang belum dikirim.
+  const tolakTransfer = () => {
+    const r = (transferReports || []).find(x => x.id === tolakTrId);
+    setTransferReports(p => p.map(x => x.id === tolakTrId ? { ...x, status: 'DRAFT', catatan_admin: tolakAlasan.trim() || 'Pengurus tidak menuliskan alasan', read: false } : x));
+    if (r) kabariWarga('transfer_ditolak', { tenantId: r.tenant_id || useAppStore.getState().activeCommunityId, wargaId: r.warga_id, id: r.id });
+    setTolakTrId(null);
+    setTolakAlasan('');
   };
 
   const handleApproveTr = (r) => {
@@ -1839,7 +1853,7 @@ export default function TransaksiPage() {
             <textarea value={tolakAlasan} onChange={e => setTolakAlasan(e.target.value)} placeholder="Alasan penolakan..." rows={3} style={{ width: '100%', padding: '8px', border: '1px solid #e2e8f0', borderRadius: 8, fontSize: 13, fontFamily: 'inherit', boxSizing: 'border-box' }} />
             <div className="g2" style={{ marginTop: 12 }}>
               <button className="btn-ghost" onClick={() => { setTolakTrId(null); setTolakAlasan(''); }}>Batal</button>
-              <button className="btn-primary" style={{ background: '#dc2626' }} onClick={() => { setTransferReports(p => p.map(r => r.id === tolakTrId ? { ...r, status: 'DRAFT', catatan_admin: tolakAlasan, read: false } : r)); setTolakTrId(null); setTolakAlasan(''); }}>Tolak</button>
+              <button className="btn-primary" style={{ background: '#dc2626' }} onClick={tolakTransfer}>Tolak</button>
             </div>
           </div>
         </div>

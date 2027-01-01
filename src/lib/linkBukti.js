@@ -98,7 +98,7 @@ const PESAN = {
 export const siapkanBukti = async ({ sumber, ref, tenantId, wargaId, wargaList, coba = 1 }) => {
   const link = await buatLinkBukti({ tenantId, sumber, ref, coba });
   if (!link.url && sumber === 'ARISAN' && link.alasan === 'tidak_sah') return { pesan: 'Link bukti pencairan arisan belum aktif di server.' };
-  if (!link.url) return { pesan: PESAN[link.alasan] || 'Link bukti belum bisa dibuat. Periksa koneksi, lalu coba lagi.' };
+  if (!link.url) return { alasan: link.alasan, pesan: PESAN[link.alasan] || 'Link bukti belum bisa dibuat. Periksa koneksi, lalu coba lagi.' };
   const penyetor = link.wargaId || wargaId;
   const warga = (wargaList || []).find(w => w.id === penyetor);
   try {
