@@ -306,12 +306,12 @@ function injectPageSeo(templateHtml, page, isiLama) {
   html = replaceOrInsertTag(
     html,
     /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i,
-    `<meta property="og:title" content="${escapeHtml(page.title)}" />`,
+    `<meta property="og:title" content="${escapeHtml(page.shareTitle || page.title)}" />`,
   );
   html = replaceOrInsertTag(
     html,
     /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i,
-    `<meta property="og:description" content="${escapeHtml(page.description)}" />`,
+    `<meta property="og:description" content="${escapeHtml(page.shareDescription || page.description)}" />`,
   );
   html = replaceOrInsertTag(
     html,
@@ -336,12 +336,12 @@ function injectPageSeo(templateHtml, page, isiLama) {
   html = replaceOrInsertTag(
     html,
     /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i,
-    `<meta name="twitter:title" content="${escapeHtml(page.title)}" />`,
+    `<meta name="twitter:title" content="${escapeHtml(page.shareTitle || page.title)}" />`,
   );
   html = replaceOrInsertTag(
     html,
     /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i,
-    `<meta name="twitter:description" content="${escapeHtml(page.description)}" />`,
+    `<meta name="twitter:description" content="${escapeHtml(page.shareDescription || page.description)}" />`,
   );
   html = replaceOrInsertTag(
     html,
