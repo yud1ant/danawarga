@@ -18,8 +18,10 @@ const buatServer = () => {
   s.dep = {
     batasMs: 40,
     accountsDb: {
-      getByUsername: u => langkah('cek', () => [...s.accounts.values()].find(a => a.username === u) || null),
-      upsert: a => langkah('akun', () => { unik(s.accounts, a, x => x.username === a.username); s.accounts.set(a.id, a); }),
+      tambahUntukWarga: a => langkah('akun', () => {
+        if ([...s.accounts.values()].some(x => x.username === a.username && x.id !== a.id)) return 'dipakai';
+        s.accounts.set(a.id, a); return 'ok';
+      }),
     },
     membershipsDb: { upsert: m => langkah('anggota', () => { s.memberships.set(m.account_id + m.tenant_id, m); }) },
     sync: Object.fromEntries(['wargaBaru', 'wargaPatch'].map(n => [n, (w) => langkah('warga', () => {
@@ -44,10 +46,10 @@ const isi = s => [s.accounts.size, s.warga.size, s.memberships.size];
 
 { const s = buatServer();
   assert.deepEqual(await simpanWargaBaru(form(new Map(), 'budi'), s.dep), { success: true });
-  assert.deepEqual(s.panggil, ['cek', 'akun', 'warga', 'anggota']); assert.deepEqual(isi(s), [1, 1, 1]); }
+  assert.deepEqual(s.panggil, ['akun', 'warga', 'anggota']); assert.deepEqual(isi(s), [1, 1, 1]); }
 
 // Putus di tiap langkah, sebelum maupun sesudah tersimpan, atau server diam: pesan jelas, lalu coba lagi tepat satu.
-for (const putus of ['cek', 'akun', 'warga', 'anggota']) for (const mode of ['sebelum', 'sesudah', 'diam']) {
+for (const putus of ['akun', 'warga', 'anggota']) for (const mode of ['sebelum', 'sesudah', 'diam']) {
   const s = buatServer(), catatan = new Map();
   s.putus = putus; s.mode = mode;
   assert.deepEqual(await simpanWargaBaru(form(catatan, 'budi'), s.dep), { success: false, msg: PESAN_BELUM_TERSIMPAN }, `${putus}/${mode}`);
@@ -69,7 +71,7 @@ for (const putus of ['cek', 'akun', 'warga', 'anggota']) for (const mode of ['se
   await simpanWargaBaru(form(catatan, 'budi'), s.dep); s.putus = null;
   await simpanWargaBaru(form(catatan, 'budi', 'Budi', 'baru12345'), s.dep);
   assert.equal([...s.accounts.values()][0].password, 'baru12345');
-  s.dep.accountsDb.upsert = async () => { throw Object.assign(new Error('Perlu konfirmasi password'), { code: '42501', hint: 'kunci_uang' }); };
+  s.dep.accountsDb.tambahUntukWarga = async () => { throw Object.assign(new Error('Perlu konfirmasi password'), { code: '42501', hint: 'kunci_uang' }); };
   assert.equal((await simpanWargaBaru(form(new Map(), 'siti'), s.dep)).msg, 'Perlu konfirmasi password'); }
 
 console.log('Simpan warga baru: OK');

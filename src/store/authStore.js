@@ -1,5 +1,6 @@
 import { buangKas } from '../lib/kasTersimpan';
 import { create } from 'zustand';
+import { EVENT_BACA_DITOLAK } from '../lib/penolakanServer';
 import { ls, uid } from '../utils';
 import { INIT_SETTINGS, DEFAULT_JENIS_IURAN } from '../constants';
 
@@ -69,6 +70,14 @@ const useAuthStore = create((set, get) => ({
 
           if (isSupabaseConfigured()) {
             const { account, memberships } = await loadAccountIdentityToCache(hp, { accountsDb, membershipsDb });
+            // Password benar tetapi akunnya tidak terbaca: kartu identitas gagal terpasang di HP ini.
+            if (!account && serverVerified && serverCheck.account_id) {
+              const { identityAccountId } = await import('../lib/identitySession');
+              if (!(await identityAccountId())) {
+                set({ isLoading: false });
+                return { error: 'Password benar, tetapi sambungan aman ke server belum berhasil. Periksa sinyal, lalu coba masuk lagi.' };
+              }
+            }
 
             if (account) {
               if (!serverVerified) {
@@ -563,6 +572,18 @@ if (typeof document !== 'undefined') {
     if (document.visibilityState === 'visible') useAuthStore.getState().cekAksesServer();
   });
   window.addEventListener('online', () => useAuthStore.getState().cekAksesServer());
+  // Tidak boleh membaca dan tidak punya kartu. Warga biasa diminta password oleh IdentityGate;
+  // akun demo dan sesi lama tanpa akun tidak melewati layar itu, jadi diminta masuk lagi.
+  window.addEventListener(EVENT_BACA_DITOLAK, async () => {
+    const { isLoggedIn, account, user, logout } = useAuthStore.getState();
+    const username = String(user?.username || user?.hp || '').trim().toLowerCase();
+    if (!isLoggedIn || (user?.account_id && user?.username && username !== 'demo')) return;
+    const { identityAccountId } = await import('../lib/identitySession');
+    if (await identityAccountId()) return;
+    if ((useAuthStore.getState().account || null) !== (account || null) || !useAuthStore.getState().isLoggedIn) return;
+    logout();
+    useAuthStore.setState({ pesanKeluar: 'Demi keamanan data, silakan masuk lagi.' });
+  });
 }
 
 export default useAuthStore;

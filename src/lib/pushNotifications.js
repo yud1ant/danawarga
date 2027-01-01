@@ -2,8 +2,6 @@ import { supabase, isSupabaseConfigured } from './supabase';
 
 export const VAPID_PUBLIC_KEY = 'BBCw-JXLMgdXVHaIAULj4XHlkwnsG7OH4M9pzXjZoaUS3jolD9jbbqaVSUk3TRNkrF37nBHoqw800w2B2np9huQ';
 
-const SUBSCRIPTION_TABLE = 'push_subscriptions';
-
 function urlBase64ToUint8Array(base64String) {
   const padding = '='.repeat((4 - base64String.length % 4) % 4);
   const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
@@ -76,16 +74,14 @@ export async function enablePushNotifications({ tenantId, user, role }) {
   });
 
   const payload = subscription.toJSON();
-  const { error } = await supabase.from(SUBSCRIPTION_TABLE).upsert({
-    tenant_id: tenantId,
-    user_id: user.id,
-    role: resolvePushRole(user, role),
-    endpoint: payload.endpoint,
-    subscription: payload,
-    user_agent: navigator.userAgent,
-    aktif: true,
-    last_seen_at: new Date().toISOString(),
-  }, { onConflict: 'endpoint' });
+  // Lewat fungsi server (SQL 74): langganan orang lain tidak perlu bisa dibaca dari HP.
+  const { error } = await supabase.rpc('dw_langganan_notif', {
+    p_tenant: tenantId,
+    p_warga_id: user.id,
+    p_role: resolvePushRole(user, role),
+    p_langganan: payload,
+    p_perangkat: navigator.userAgent,
+  });
 
   if (error) throw error;
   return payload;

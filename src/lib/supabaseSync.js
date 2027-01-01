@@ -1,4 +1,5 @@
 import { supabase, db, isSupabaseConfigured } from './supabase';
+import { EVENT_BACA_DITOLAK } from './penolakanServer';
 import { denganBatasWaktu, tulisLaporanWarga } from './laporanTransfer';
 import { createOrderedWriter } from './orderedWrites';
 import { financialSyncToken, canApplyFinancialSnapshot, trackFinancialWrite } from './financialSyncState';
@@ -16,6 +17,17 @@ const WARGA_COLS = ['id','tenant_id','account_id','nama','hp','hp2','password','
 const enqueueTransactionWrite = createOrderedWriter();
 const guardedTenants = new Set();
 const missingRpc = error => ['PGRST202', '42883'].includes(error?.code);
+
+// Bila HP tidak berhak membaca, server menjawab daftar KOSONG, bukan galat. Jawaban kosong yang
+// mencurigakan ditanyakan dulu, supaya data di HP tidak tertimpa (kas tampak Rp 0).
+// Melempar error bila tidak berhak atau tidak bisa dipastikan.
+async function pastikanBolehBaca(tenantId) {
+  const { data, error } = await supabase.rpc('dw_boleh_baca', { p_tenant: tenantId });
+  if (error && !missingRpc(error)) throw error;
+  if (data !== false) return;
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(EVENT_BACA_DITOLAK));
+  throw Object.assign(new Error('HP ini belum boleh membaca data komunitas.'), { bacaDitolak: true });
+}
 
 export const isGuardedTenant = tenantId => guardedTenants.has(tenantId);
 
@@ -35,12 +47,14 @@ export async function loadFinancialRows(tenantId) {
     if (data?.tenant_id !== tenantId || !Array.isArray(data.funds) || !Array.isArray(data.txns)) {
       throw new Error('Snapshot keuangan tidak lengkap.');
     }
+    if (!data.funds.length) await pastikanBolehBaca(tenantId);
     if (data.guarded === true) guardedTenants.add(tenantId);
     return { ...data, token };
   }
   // Compatibility before SQL installation. A failed fetch must not look like an empty ledger.
   const funds = await db.select('funds', { tenant_id: tenantId });
   const txns = await db.selectAll('transaksi', { tenant_id: tenantId, orderBy: { column: 'created_at' } });
+  if (!funds?.length) await pastikanBolehBaca(tenantId);
   return { funds, txns, token, guarded: false };
 }
 
@@ -190,11 +204,17 @@ export async function loadLoanDataFromSupabase(tenant_id) {
     safe(db.select('transfer_reports', { tenant_id })),
     safe(db.select('loan_unlocks', { tenant_id })),
   ]);
+  // Keduanya kosong: pastikan memang belum ada, bukan karena tidak berhak membaca.
+  if (loans && withdrawals && !loans.length && !withdrawals.length && await safe(pastikanBolehBaca(tenant_id).then(() => true)) !== true) return null;
   return { loans, payments, withdrawals, transferReports, loanUnlocks };
 }
 
 // Daftar warga saja. Melempar error bila gagal (dipakai untuk mencoba ulang).
-export const loadWargaFromSupabase = tenant_id => db.select('warga', { tenant_id });
+export async function loadWargaFromSupabase(tenant_id) {
+  const rows = await db.select('warga', { tenant_id });
+  if (!rows?.length) await pastikanBolehBaca(tenant_id);
+  return rows;
+}
 
 export async function loadFromSupabase(tenant_id) {
   if (!canSync()) return null;
@@ -256,6 +276,7 @@ export async function loadFromSupabase(tenant_id) {
       // Catatan buka kunci pinjaman (SQL 16). Bila tabel belum ada, dianggap kosong.
       db.select('loan_unlocks', { tenant_id }).catch(() => []),
     ]);
+    if (!warga?.length) await pastikanBolehBaca(tenant_id);
 
     return {
       wargaList: warga,

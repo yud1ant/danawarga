@@ -12,7 +12,8 @@ const isValidTenantId = (tenantId = '') => {
   return !!clean && clean !== 'default' && clean !== 'local';
 };
 
-// Initialize: pastikan baris komunitas ada (kebutuhan foreign key).
+// Initialize: catat komunitas aktif. Baris komunitas dibuat server saat pendaftaran, jadi tidak
+// dikirim lagi setiap aplikasi dibuka (1 Jan 2027).
 //
 // Catatan (7 Nov 2026): fungsi ini DULU juga memanggil loadFromSupabase(), menimpa
 // store, lalu menghapus cache lokal komunitas (cleanupLargeLocalCaches). Itu
@@ -34,20 +35,7 @@ export async function initSupabase(store, tenantId = 'default') {
 
   currentTenantId = tenantId;
 
-  try {
-    // Hanya INSERT kalau belum ada (ON CONFLICT DO NOTHING). Dulu upsert biasa
-    // menimpa komunitas.nama dengan ID komunitas setiap kali aplikasi dibuka.
-    const { error: tenantError } = await supabase
-      .from('komunitas')
-      .upsert({ id: tenantId, nama: tenantId }, { onConflict: 'id', ignoreDuplicates: true });
-    if (tenantError) {
-      console.error('[Supabase] Tenant creation failed:', tenantError.message);
-    }
-    return true;
-  } catch (err) {
-    console.error('[Supabase] Init error:', err);
-    return false;
-  }
+  return true;
 }
 
 // Batch sync all local data to Supabase (for initial migration)

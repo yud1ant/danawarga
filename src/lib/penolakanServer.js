@@ -2,6 +2,9 @@
 // belakang tanpa menunggu jawaban, jadi penolakan ditangkap di satu tempat: fetch milik Supabase.
 export const EVENT_DITOLAK = 'dw-ditolak-server';
 
+// Server menjawab kosong karena HP ini belum/tidak berhak membaca (SQL 74, fungsi dw_boleh_baca).
+export const EVENT_BACA_DITOLAK = 'dw-baca-ditolak';
+
 export const bacaPenolakan = (body) => {
   if (body?.code !== '42501' || body?.hint !== 'kunci_uang') return null;
   return {

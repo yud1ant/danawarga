@@ -369,6 +369,7 @@ export const cacheDiriForMemberships = async (memberships = [], { wargaDb } = {}
   } catch {
     return; // gagal membaca: salinan di HP dibiarkan
   }
+  if (!rows?.length) return; // tidak satu pun terbaca: belum boleh membaca, bukan dihapus
 
   milikSaya.forEach(({ tenant_id: tenantId, warga_id: wargaId }) => {
     const saya = withoutPassword((rows || []).find(row => row.id === wargaId && row.tenant_id === tenantId));

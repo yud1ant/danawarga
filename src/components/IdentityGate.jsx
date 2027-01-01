@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { identityAccountId, identityFeatureEnabled, identityRequired } from '../lib/identitySession';
-import { EVENT_DITOLAK } from '../lib/penolakanServer';
+import { EVENT_BACA_DITOLAK, EVENT_DITOLAK } from '../lib/penolakanServer';
 import useIdentityConfirm from './useIdentityConfirm';
 
 // Fase B: layar wajib "ketik password sekali" (ANALISIS-FASE-B-PAKSA-KARTU-2026-12-21.md).
@@ -53,12 +53,14 @@ export default function IdentityGate({ accountId, username, isDemo, onVisibleCha
     window.addEventListener('focus', check);
     // Server menolak simpanan karena kartu tidak ada: tampilkan layar password saat itu juga.
     window.addEventListener(EVENT_DITOLAK, check);
+    window.addEventListener(EVENT_BACA_DITOLAK, check);
     return () => {
       mounted = false;
       window.clearInterval(intervalId);
       document.removeEventListener('visibilitychange', check);
       window.removeEventListener('focus', check);
       window.removeEventListener(EVENT_DITOLAK, check);
+      window.removeEventListener(EVENT_BACA_DITOLAK, check);
     };
   }, [eligible, accountId]);
 

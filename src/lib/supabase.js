@@ -126,8 +126,11 @@ export const wargaDb = {
 };
 
 export const accountsDb = {
-  async upsert(data) {
-    return db.upsert('accounts', data, 'username');
+  // Akun untuk warga baru (SQL 74): 'ok' atau 'dipakai' (username milik orang lain).
+  async tambahUntukWarga(akun, tenantId) {
+    const { data, error } = await supabase.rpc('dw_tambah_akun_warga', { p_tenant: tenantId, p_akun: akun });
+    if (error) throw error;
+    return data;
   },
 
   async getByUsername(username) {

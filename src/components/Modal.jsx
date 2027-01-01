@@ -1862,12 +1862,13 @@ export default function Modal() {
                   const { accountsDb, isSupabaseConfigured, supabase } = await import('../lib/supabase');
                   if (usernameChanged) {
                     if (isSupabaseConfigured()) {
-                      const existingAccount = await accountsDb.getByUsername(cleanUsername);
-                      if (existingAccount && existingAccount.id !== modal.data.account_id) {
-                        alert('Username sudah terdaftar di sistem.');
+                      try {
+                        await accountsDb.updateUsername(modal.data.account_id, cleanUsername);
+                      } catch (err) {
+                        if (err?.code !== '23505') throw err;
+                        alert('Username sudah terdaftar di sistem.'); // dijaga server: satu username satu akun
                         return;
                       }
-                      await accountsDb.updateUsername(modal.data.account_id, cleanUsername);
                       await supabase
                         .from('warga')
                         .update({ hp: cleanUsername })

@@ -27,7 +27,7 @@ const denganBatas = (janji, ms) => {
 // Id dan percobaan per username, disimpan selama form terbuka.
 export const idPercobaan = (catatan, username, buatId) => {
   const kunci = username || '';
-  if (!catatan.has(kunci)) catatan.set(kunci, { ...buatId(), wargaDicoba: false, passwordTerkirim: null });
+  if (!catatan.has(kunci)) catatan.set(kunci, { ...buatId(), wargaDicoba: false });
   return catatan.get(kunci);
 };
 
@@ -36,13 +36,10 @@ export async function simpanWargaBaru({ account, membership, warga, tenantId, pe
   const tunggu = (janji) => denganBatas(janji, batasMs);
   try {
     if (account) {
-      const ada = await tunggu(accountsDb.getByUsername(account.username));
-      if (ada && ada.id !== account.id) return { success: false, msg: PESAN_USERNAME_BENTROK };
-      // Sudah tersimpan pada percobaan sebelumnya: kirim lagi hanya bila password-nya diganti.
-      if (!ada || percobaan.passwordTerkirim !== account.password) {
-        percobaan.passwordTerkirim = account.password;
-        await tunggu(accountsDb.upsert(account));
-      }
+      // Aman diulang: akun yang sudah tersimpan pada percobaan sebelumnya dijawab 'ok'.
+      const jawaban = await tunggu(accountsDb.tambahUntukWarga(account, tenantId));
+      if (jawaban === 'dipakai') return { success: false, msg: PESAN_USERNAME_BENTROK };
+      if (jawaban !== 'ok') throw new Error('Akun belum tersimpan');
     }
 
     // Percobaan ulang mengirim isi form terbaru; baris yang belum ada di server dibuat utuh.

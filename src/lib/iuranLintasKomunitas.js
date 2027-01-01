@@ -74,6 +74,8 @@ export async function loadLintasKomunitas({ supabase, accountId }) {
     .select('tenant_id, warga_id, aktif, status')
     .eq('account_id', accountId);
   if (mErr) throw mErr;
+  // Akun yang login pasti punya keanggotaan: kosong berarti belum boleh membaca, cache dibiarkan.
+  if (!memberships?.length) return null;
 
   const pairs = myMembershipPairs(memberships);
   const tenants = [...new Set(pairs.map(p => p.tenantId))];
