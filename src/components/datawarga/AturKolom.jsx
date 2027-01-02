@@ -8,7 +8,7 @@ const pecah = teks => [...new Set(teks.split(/[,\n]/).map(x => x.trim()).filter(
 function IsianKolom({ awal, lama, onSimpan, onBatal }) {
   const [f, setF] = useState(awal);
   const simpan = () => {
-    if (!f.label.trim()) return alert('Isi nama kolomnya');
+    if (!f.label.trim()) return alert('Isi nama isiannya');
     const pilihan = pecah(f.pilihan);
     if (f.jenis === 'pilihan' && !pilihan.length) return alert('Isi pilihannya, pisahkan dengan koma');
     if (pilihan.length > 40 || pilihan.some(p => p.length > 60)) return alert('Paling banyak 40 pilihan, masing-masing 60 huruf.');
@@ -16,7 +16,7 @@ function IsianKolom({ awal, lama, onSimpan, onBatal }) {
   };
   return (
     <div className="tm-form" style={{ padding: '14px 0', borderTop: '1px solid #f1f5f9' }}>
-      <div className="tm-isian"><label htmlFor="kolom-nama">Nama kolom</label><input id="kolom-nama" maxLength={60} placeholder="Contoh: Daya listrik PLN" value={f.label} onChange={e => setF({ ...f, label: e.target.value })} /></div>
+      <div className="tm-isian"><label htmlFor="kolom-nama">Nama isian</label><input id="kolom-nama" maxLength={60} placeholder="Contoh: Daya listrik PLN" value={f.label} onChange={e => setF({ ...f, label: e.target.value })} /></div>
       {!lama && (
         <div className="tm-dua">
           <div className="tm-isian"><label htmlFor="kolom-jenis">Jenis isian</label><select id="kolom-jenis" value={f.jenis} onChange={e => setF({ ...f, jenis: e.target.value })}>{JENIS_KOLOM.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
@@ -38,15 +38,15 @@ export default function AturKolom({ data, sibuk, onSimpan, onBatal }) {
   const ganti = (id, isi) => setKolom(s => s.map(k => (k.id === id ? { ...k, ...isi } : k)));
   const buang = k => {
     if (data.kolom.some(x => x.id === k.id)) {
-      if (!window.confirm(`Hapus kolom "${k.label}" beserta semua isinya? Setelah Anda menekan Simpan, isinya tidak bisa dikembalikan. Kalau hanya ingin menyembunyikan, cukup hilangkan centangnya.`)) return;
+      if (!window.confirm(`Hapus isian "${k.label}" beserta semua isinya? Setelah Anda menekan Simpan, isinya tidak bisa dikembalikan. Kalau hanya ingin menyembunyikan, cukup hilangkan centangnya.`)) return;
       setHapus(h => [...h, k.id]);
     }
     setKolom(s => s.filter(x => x.id !== k.id));
   };
   const simpan = aktif => {
-    if (ubah) return alert('Selesaikan dulu kolom yang sedang diisi.');
-    if (aktif && !kolom.some(k => k.aktif)) return alert('Pilih minimal satu kolom.');
-    if (!aktif && !window.confirm('Matikan Data Warga? Menunya hilang dari semua warga. Data yang sudah diisi tetap tersimpan dan muncul lagi saat dinyalakan.')) return undefined;
+    if (ubah) return alert('Selesaikan dulu isian yang sedang diisi.');
+    if (aktif && !kolom.some(k => k.aktif)) return alert('Centang minimal satu data.');
+    if (!aktif && !window.confirm('Sembunyikan menu Data Warga? Menunya hilang dari semua warga dan pengurus. Data yang sudah diisi tetap tersimpan dan muncul lagi saat ditampilkan lewat Pengaturan.')) return undefined;
     return onSimpan({ aktif, kolom, hapus });
   };
   const kelompok = (untuk, judul) => {
@@ -70,7 +70,7 @@ export default function AturKolom({ data, sibuk, onSimpan, onBatal }) {
   return (
     <>
       <section className="dw-panel">
-        <h2 className="dw-sec" style={{ marginTop: 0 }}>{nyala ? 'Kolom yang dipakai' : 'Pengaturan Data Warga'}</h2>
+        <h2 className="dw-sec" style={{ marginTop: 0 }}>{nyala ? 'Centang yang ingin diminta' : 'Pengaturan Data Warga'}</h2>
         <p style={{ marginTop: 4 }}>Warga mengisi datanya sendiri lewat aplikasi, dan admin bisa mengisikan untuk yang tidak memakai aplikasi.</p>
         <div className="dt-aman">
           <b>Keamanan data</b>
@@ -78,7 +78,7 @@ export default function AturKolom({ data, sibuk, onSimpan, onBatal }) {
           {data.admin?.length > 1 && <p>Admin komunitas ini ada {data.admin.length}: {data.admin.join(', ')}. Semuanya bisa melihat data ini.</p>}
           <p>Keamanan data sepenuhnya menjadi tanggung jawab Anda (admin), termasuk file Excel yang diunduh.</p>
         </div>
-        {!nyala && data.kolom_lama?.length > 0 && <p style={{ marginTop: 8 }}>Kolom lama <b>{data.kolom_lama.join(', ')}</b> beserta isinya otomatis dipindah ke sini.</p>}
+        {!nyala && data.kolom_lama?.length > 0 && <p style={{ marginTop: 8 }}>Isian lama <b>{data.kolom_lama.join(', ')}</b> beserta isinya otomatis dipindah ke sini.</p>}
         <p style={{ marginTop: 8 }}>Centang data yang ingin Anda minta dari warga. Nama, hubungan, dan status tinggal pasti diminta, jadi tidak ada di daftar.</p>
       </section>
       {kelompok('keluarga', 'Diisi sekali saja')}
@@ -86,13 +86,18 @@ export default function AturKolom({ data, sibuk, onSimpan, onBatal }) {
       <section className="dw-panel">
         {ubah === 'baru'
           ? <IsianKolom awal={KOSONG} onBatal={() => setUbah('')} onSimpan={b => { setKolom(s => [...s, { ...b, id: `x_${idBaru().replace(/-/g, '').slice(0, 16)}`, aktif: true, bawaan: false }]); setUbah(''); }} />
-          : <button type="button" className="tm-tambah" style={{ width: '100%' }} onClick={() => setUbah('baru')}>+ Tambah kolom sendiri</button>}
+          : <button type="button" className="tm-tambah" style={{ width: '100%' }} onClick={() => setUbah('baru')}>+ Tambah isian sendiri</button>}
       </section>
       <div className="tm-aksi tm-form" style={{ flexDirection: 'row' }}>
         <button type="button" className="tm-tombol tepi" disabled={sibuk} onClick={onBatal}>Batal</button>
         <button type="button" className="tm-tombol" disabled={sibuk} onClick={() => simpan(true)}>{sibuk ? 'Menyimpan…' : nyala ? 'Simpan' : 'Mulai pakai'}</button>
       </div>
-      {nyala && <button type="button" className="dt-tautan buang" disabled={sibuk} onClick={() => simpan(false)}>Matikan Data Warga</button>}
+      {nyala && (
+        <div className="dt-sembunyi">
+          <button type="button" className="dt-tautan" disabled={sibuk} onClick={() => simpan(false)}>Sembunyikan menu Data Warga</button>
+          <p>Kalau belum ingin dipakai. Data yang sudah diisi tidak hilang.</p>
+        </div>
+      )}
     </>
   );
 }

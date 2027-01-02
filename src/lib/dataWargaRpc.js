@@ -6,7 +6,7 @@ const PESAN = {
   ditolak: 'Akun ini tidak boleh membuka data itu. Jika Anda admin, keluar lalu login lagi.',
   mati: 'Data Warga sedang tidak diaktifkan admin.',
   belum_setuju: 'Centang dulu pernyataan menjaga kerahasiaan data.',
-  tidak_sah: 'Daftar kolomnya belum benar. Periksa nama dan pilihannya.',
+  tidak_sah: 'Daftar isiannya belum benar. Periksa nama dan pilihannya.',
   berubah: 'Data ini baru saja diubah dari HP lain. Buka lagi supaya isian terbaru tidak tertimpa.',
   hilang: 'Data ini sudah dihapus. Muat ulang halamannya.',
   pemilik: 'Warga pemilik data ini tidak boleh dikeluarkan dari datanya sendiri.',

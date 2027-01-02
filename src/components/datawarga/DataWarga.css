@@ -14,6 +14,9 @@
 .dt-nomor button { flex: none; min-height: 48px; padding: 0 12px; border: 1px solid #cbd5e1; border-radius: 12px; background: #fff; color: #1d4ed8; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
 .dt-tautan { min-height: 44px; padding: 0; border: none; background: none; color: #1d4ed8; font: inherit; font-size: 14px; font-weight: 700; text-align: left; cursor: pointer; }
 .dt-tautan.buang { color: #b91c1c; }
+.dt-sembunyi { text-align: center; }
+.dt-sembunyi .dt-tautan { text-align: center; }
+.dt-sembunyi p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--dw-teks-3); }
 .dt-kolom { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid #f1f5f9; font-size: 14px; color: #0f172a; }
 .dt-kolom label { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; min-height: 44px; font-weight: 700; cursor: pointer; }
 .dt-kolom label span { min-width: 0; overflow-wrap: anywhere; }

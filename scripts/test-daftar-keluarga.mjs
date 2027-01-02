@@ -22,6 +22,6 @@ try {
   assert.match(b, /href="https:\/\/[^"]*6281234567890/);
   const habis = isi({ lihat: 'belum', belum: [] }); assert.match(habis, /Semua sudah mengisi/); assert.doesNotMatch(habis, /Ajak isi/);
   assert.match(isi({ keluarga: [] }), /Belum ada yang mengisi/);
-  assert.match(renderToStaticMarkup(h(KepalaDaftar, { judul: 'Data Jamaah', ket: '1 orang', atur: 'Atur kolom' })), /<h1>Data Jamaah<\/h1><p>1 orang<\/p>.*Atur kolom/);
+  assert.match(renderToStaticMarkup(h(KepalaDaftar, { judul: 'Data Jamaah', ket: '1 orang', atur: 'Atur isian' })), /<h1>Data Jamaah<\/h1><p>1 orang<\/p>.*Atur isian/);
   console.log('OK test-daftar-keluarga');
 } finally { await vite.close(); }

@@ -99,10 +99,10 @@ function KeluargaSaya({ tenant, wargaList, setToast }) {
 // Selama belum menyala, admin melihat petunjuk dan pernyataan menjaga kerahasiaan dulu, baru ke pengaturan.
 const Petunjuk = ({ pernah, setuju, setSetuju, onAtur }) => (
   <section className="dw-panel">
-    <h2 className="dw-sec" style={{ marginTop: 0 }}>{pernah ? 'Sedang dimatikan' : 'Masih kosong, atur dulu sebentar'}</h2>
+    <h2 className="dw-sec" style={{ marginTop: 0 }}>{pernah ? 'Sedang disembunyikan' : 'Masih kosong, atur dulu sebentar'}</h2>
     <p style={{ marginTop: 4 }}>Tempat menyimpan data warga untuk administrasi: alamat, pekerjaan, dan data lain yang Anda perlukan.</p>
     <ol className="dt-langkah">
-      <li><b>Atur datanya.</b> Pilih data yang diperlukan, atau tambah kolom sendiri.</li>
+      <li><b>Atur datanya.</b> Pilih data yang diperlukan, atau tambah isian sendiri.</li>
       <li><b>Isi datanya.</b> Warga mengisi sendiri lewat aplikasi, atau Anda isikan untuk mereka.</li>
       <li><b>Lihat hasilnya.</b> Ada statistik, pencarian, dan unduhan Excel.</li>
     </ol>
@@ -147,7 +147,7 @@ function KelolaData({ tenant, settings, wargaList, setToast }) {
       const h = await aturDataWarga(tenant, d.aktif ? isi : { ...isi, setuju });
       if (h.ok) {
         await Promise.all([muat(), useAppStore.getState().refreshCommunityFromCloud(tenant).catch(() => {})]);
-        setToast(!isi.aktif ? 'Data Warga dimatikan. Isinya tetap tersimpan.' : h.dipindah ? `Data Warga siap dipakai. ${h.dipindah} isian lama sudah dipindah.` : d.aktif ? 'Kolom tersimpan' : 'Data Warga siap dipakai', 'success');
+        setToast(!isi.aktif ? 'Menu Data Warga disembunyikan. Isinya tetap tersimpan.' : h.dipindah ? `Data Warga siap dipakai. ${h.dipindah} isian lama sudah dipindah.` : d.aktif ? 'Isian tersimpan' : 'Data Warga siap dipakai', 'success');
         if (isi.aktif) setParams({}, { replace: true }); else navigate('/settings', { replace: true });
         if (diminta.length) {
           const teks = teksDiminta({ pertama, diminta });
@@ -159,7 +159,7 @@ function KelolaData({ tenant, settings, wargaList, setToast }) {
       } else setToast(h.pesan, 'error');
       setSibuk(false);
     };
-    return <><Kepala judul={d.aktif ? 'Atur kolom' : labelMasjid('Data Warga', settings)} /><AturKolom data={d} sibuk={sibuk} onSimpan={simpan} onBatal={() => (d.aktif ? setParams({}, { replace: true }) : navigate(-1))} /></>;
+    return <><Kepala judul={d.aktif ? 'Data yang diminta dari warga' : labelMasjid('Data Warga', settings)} /><AturKolom data={d} sibuk={sibuk} onSimpan={simpan} onBatal={() => (d.aktif ? setParams({}, { replace: true }) : navigate(-1))} /></>;
   }
 
   if (form === 'pilih') {
@@ -202,7 +202,7 @@ function KelolaData({ tenant, settings, wargaList, setToast }) {
         onConfirm={() => setKabar(null)} onCancel={() => setKabar(null)}
       />
       {tab === 'keluarga'
-        ? <KepalaDaftar judul={labelMasjid('Data Warga', settings)} ket={`${daftarOrang(d.keluarga).length} orang di ${d.keluarga.length} keluarga`} atur="Atur kolom" onAtur={() => setParams({ atur: '1' })} />
+        ? <KepalaDaftar judul={labelMasjid('Data Warga', settings)} ket={`${daftarOrang(d.keluarga).length} orang di ${d.keluarga.length} keluarga`} atur="Atur isian" onAtur={() => setParams({ atur: '1' })} />
         : <><KembaliTutup onTutup={tutupTab} /><Kepala judul={tab === 'cari' ? 'Cari & unduh' : 'Statistik'} onKembali={tutupTab} /></>}
       {tab === 'keluarga' && <DaftarKeluarga keluarga={d.keluarga} belum={belum} komunitas={komunitas} labelIsi={labelMasjid('Isi data Warga', settings).replace('Warga', 'warga')} lihat={lihat} setLihat={setLihat} onStatistik={() => bukaTab('statistik')} onCari={() => bukaTab('cari')} onIsi={w => setForm(w === 'pilih' ? w : { id: idBaru(), versi: null, warga: w.id, awal: isianAwal(w), nama: w.nama })} onBuka={k => setForm({ id: k.id, versi: k.versi, warga: k.warga_id, awal: lengkapi(k.isi, k.warga_id), nama: kepala(k).nama })} />}
       {tab === 'statistik' && <StatistikWarga keluarga={d.keluarga} kolom={d.kolom} komunitas={komunitas} belum={belum.length} setToast={setToast} onBuka={s => { setSaringan([s]); bukaTab('cari'); }} />}

@@ -717,7 +717,7 @@ function SettingsForm() {
           </SettingsMenuGroup>
 
           <SettingsMenuGroup title={f.sebutan_anggota || 'Anggota'}>
-            <SettingsMenuRow icon="🪪" tint="purple" title="Data Warga" desc="KK, NIK, anggota keluarga, dan kolom sendiri" status={settings?.data_warga_aktif === true ? 'Aktif' : settings?.data_warga_aktif == null && settings?.jenis_komunitas === 'RT/RW' ? 'Belum diatur' : 'Mati'} onClick={() => navigate('/data-warga?atur=1')} />
+            <SettingsMenuRow icon="🪪" tint="purple" title="Data Warga" desc="KK, NIK, anggota keluarga, dan isian sendiri" status={settings?.data_warga_aktif === true ? 'Aktif' : settings?.data_warga_aktif == null && settings?.jenis_komunitas === 'RT/RW' ? 'Belum diatur' : settings?.data_warga_aktif === false ? 'Disembunyikan' : 'Mati'} onClick={() => navigate('/data-warga?atur=1')} />
             {customFields.length > 0 && (
               <SettingsMenuRow icon="📋" tint="purple" title={`Data tambahan ${String(f.sebutan_anggota || 'anggota').toLowerCase()}`} desc="Kolom isian tambahan, misalnya pekerjaan" status={customFields.length ? `${customFields.length} kolom` : ''} onClick={() => openSection('data')} />
             )}
