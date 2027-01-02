@@ -29,7 +29,7 @@ for (const [roles, pinjam, ambil] of [
   assert.equal(bisaAjukanPinjamanWarga({ roles }), pinjam, `pinjaman ${roles}`);
   assert.equal(bisaAjukanPenarikanWarga({ roles }), ambil, `penarikan ${roles}`);
 }
-assert.match(readFileSync(new URL('../src/pages/PinjamanPage.jsx', import.meta.url), 'utf8'),
+assert.match(readFileSync(new URL('../src/components/simpin/PinjamanAdmin.jsx', import.meta.url), 'utf8'),
   /\{isAdmin && settings\?\.pinjaman_aktif !== false && \(\s*<button[^>]*onClick=\{\(\) => setModal\(\{ type: 'pinjaman_atas_nama'/);
 
 // Pilihan warga

@@ -5,13 +5,14 @@ import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { fmt, fmtDate, isLoanAdminFeePaid, todayStr } from '../utils';
 import KartuPinjamanModal, { KartuPinjamanContent, TunggakanBadge } from '../components/KartuPinjaman';
-import { getRingkasanTunggakan, getTanggalTampilPinjaman, getTunggakan } from '../lib/tunggakanPinjaman';
-import { getKartuPinjaman, getRekapPinjamanPerWarga } from '../lib/kartuPinjaman';
+import { getTanggalTampilPinjaman, getTunggakan } from '../lib/tunggakanPinjaman';
+import { getKartuPinjaman } from '../lib/kartuPinjaman';
 import { getSaldoTabunganGabungan } from '../lib/bukuTabungan';
-import { KunciBadge, KunciPinjamanPopup } from '../components/KunciPinjaman';
-import { getStatusKunci, getWargaTerkunci } from '../lib/kunciPinjaman';
+import { KunciPinjamanPopup } from '../components/KunciPinjaman';
+import { getStatusKunci } from '../lib/kunciPinjaman';
 import { bungaJatuhTempo, sisaBunga } from '../lib/bungaPinjaman';
 import { readOnboardingFlags, writeOnboardingFlags } from '../lib/onboardingFlags';
+import PinjamanAdmin from '../components/simpin/PinjamanAdmin';
 import { SpLamaSheet } from '../components/OnboardingCard';
 
 const PILL_CLS = {
@@ -36,11 +37,8 @@ export default function PinjamanPage() {
     : { type: 'pinjaman_awal_info' });
   const [fs, setFs] = useState('SEMUA');
   const [loanPage, setLoanPage] = useState(1);
-  const [viewMode, setViewMode] = useState('pinjaman');
   const [kartuWarga, setKartuWarga] = useState(null);
   const [kunciPopup, setKunciPopup] = useState(false);
-  const [cariWarga, setCariWarga] = useState('');
-  const [wargaPage, setWargaPage] = useState(1);
   const activeCommunity = (communities || []).find((community) => community.id === activeCommunityId);
   const rawCommunityName = String(settings?.nama_komunitas || '').trim();
   const communityName = rawCommunityName && rawCommunityName.toUpperCase() !== 'DANAWARGA'
@@ -179,6 +177,28 @@ export default function PinjamanPage() {
     ? loans.find(l => l.warga_id === realWargaId && BLOCKING_LOAN_STATUSES.includes(l.status))
     : null;
 
+  if (isAdmin || isBendahara) {
+    return (
+      <div className="sim">
+        <PinjamanAdmin loans={loans} payments={payments} loanUnlocks={loanUnlocks} settings={settings} today={today} statuses={statuses} isAdmin={isAdmin} isBendahara={isBendahara} setModal={setModal} onKartu={setKartuWarga} />
+        {/* Hanya untuk memindahkan pinjaman dari buku, jadi sengaja kecil dan di bawah daftar. */}
+        {isAdmin && <button type="button" className="sim-lama" onClick={bukaCatatanLama}>{pindahBuku ? 'Catat tabungan atau pinjaman lama dari buku' : 'Catat pinjaman lama dari buku'}</button>}
+        <KartuPinjamanModal
+          warga={kartuWarga}
+          loans={loans}
+          payments={payments}
+          txns={txns}
+          today={today}
+          kunci={kartuWarga ? kunciOf(kartuWarga.warga_id || kartuWarga.id) : null}
+          canBukaKunci={isAdmin}
+          onBukaKunci={alasan => bukaKunciPinjaman(kartuWarga?.warga_id || kartuWarga?.id, alasan)}
+          onOpenLoan={id => setModal({ type: 'pinjaman_detail', id })}
+          onClose={() => setKartuWarga(null)}
+        />
+      </div>
+    );
+  }
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       {isWarga && (
@@ -241,30 +261,8 @@ export default function PinjamanPage() {
         )
       )}
 
-      {isAdmin && settings?.pinjaman_aktif !== false && (
-        <button className="btn-primary btn-block" onClick={() => setModal({ type: 'pinjaman_atas_nama' })}>
-          + Ajukan Pinjaman Atas Nama Warga
-        </button>
-      )}
-
-      {/* Saklar tampilan (admin/bendahara) */}
-      {(isAdmin || isBendahara) && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, background: '#f1f5f9', padding: 4, borderRadius: 12 }}>
-          {[['pinjaman', 'Per Pinjaman'], ['warga', 'Per Warga']].map(([mode, label]) => (
-            <button
-              key={mode}
-              type="button"
-              onClick={() => setViewMode(mode)}
-              style={{ border: 'none', borderRadius: 10, padding: '8px', fontSize: 12, fontWeight: 800, cursor: 'pointer', background: viewMode === mode ? '#fff' : 'transparent', color: viewMode === mode ? '#b91c1c' : '#64748b', boxShadow: viewMode === mode ? '0 1px 3px rgba(15,23,42,0.12)' : 'none' }}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
-
       {/* Kartu pinjaman milik warga sendiri */}
-      {isWarga && !isAdmin && !isBendahara && myLoans.length > 0 && (
+      {isWarga && myLoans.length > 0 && (
         <div className="card">
           <div className="sec-title">🤝 Kartu Pinjaman Saya</div>
           <div style={{ padding: '4px 0' }}>
@@ -287,7 +285,6 @@ export default function PinjamanPage() {
             onClick={() => {
               setFs(s);
               setLoanPage(1);
-              setWargaPage(1);
             }}
           >
             {s}
@@ -295,110 +292,19 @@ export default function PinjamanPage() {
         ))}
       </div>
 
-      {(isAdmin || isBendahara) && viewMode === 'warga' ? (() => {
-        const rekap = getRekapPinjamanPerWarga(loans, fs === 'NUNGGAK' ? 'SEMUA' : fs);
-        const tunggakan = getRingkasanTunggakan(loans, payments, today);
-        const tunggakanByWarga = new Map(tunggakan.warga.map(row => [row.warga_id, row]));
-        const terkunciByWarga = getWargaTerkunci({ loans, payments, unlocks: loanUnlocks, settings, today });
-        const baseRows = fs === 'NUNGGAK'
-          ? rekap.rows.filter(row => tunggakanByWarga.has(row.warga_id))
-            .sort((a, b) => tunggakanByWarga.get(b.warga_id).nominal - tunggakanByWarga.get(a.warga_id).nominal)
-          : rekap.rows;
-        const keyword = cariWarga.trim().toLowerCase();
-        const rows = keyword ? baseRows.filter(row => row.nama.toLowerCase().includes(keyword)) : baseRows;
-        const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-        const page = Math.min(wargaPage, totalPages);
-        const pagedRows = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-        return (
-          <div className="card">
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 8, marginBottom: 10 }}>
-              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, padding: '10px 12px', minWidth: 0 }}>
-                <div style={{ fontSize: 10, fontWeight: 800, color: '#64748b', textTransform: 'uppercase' }}>Total Pernah Dipinjam</div>
-                <div style={{ fontSize: 15, fontWeight: 900, overflowWrap: 'anywhere' }}>{fmt(rekap.ringkasan.totalDipinjam)}</div>
-                <div style={{ fontSize: 10, color: '#94a3b8' }}>{rekap.ringkasan.countDipinjam} pinjaman</div>
-              </div>
-              <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 12, padding: '10px 12px', minWidth: 0 }}>
-                <div style={{ fontSize: 10, fontWeight: 800, color: '#b91c1c', textTransform: 'uppercase' }}>Sisa Pinjaman Aktif</div>
-                <div style={{ fontSize: 15, fontWeight: 900, color: '#b91c1c', overflowWrap: 'anywhere' }}>{fmt(rekap.ringkasan.totalSisa)}</div>
-                <div style={{ fontSize: 10, color: '#94a3b8' }}>{rekap.ringkasan.countAktif} pinjaman · {rekap.ringkasan.countPeminjamAktif} peminjam</div>
-              </div>
-              <div
-                role="button"
-                tabIndex={0}
-                title="Tampilkan yang nunggak"
-                onClick={() => { setFs('NUNGGAK'); setWargaPage(1); setLoanPage(1); }}
-                onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setFs('NUNGGAK'); setWargaPage(1); setLoanPage(1); } }}
-                style={{ background: tunggakan.countPenunggak > 0 ? '#fff7ed' : '#f0fdf4', border: `1px solid ${tunggakan.countPenunggak > 0 ? '#fed7aa' : '#bbf7d0'}`, borderRadius: 12, padding: '10px 12px', minWidth: 0, cursor: 'pointer' }}
-              >
-                <div style={{ fontSize: 10, fontWeight: 800, color: tunggakan.countPenunggak > 0 ? '#c2410c' : '#15803d', textTransform: 'uppercase' }}>Tunggakan</div>
-                <div style={{ fontSize: 15, fontWeight: 900, color: tunggakan.countPenunggak > 0 ? '#c2410c' : '#15803d', overflowWrap: 'anywhere' }}>{fmt(tunggakan.totalNominal)}</div>
-                <div style={{ fontSize: 10, color: '#94a3b8' }}>{tunggakan.countPenunggak > 0 ? `${tunggakan.countPenunggak} penunggak · ${tunggakan.countPinjaman} pinjaman` : 'Semua lancar'}</div>
-              </div>
-            </div>
-            <input
-              type="search"
-              value={cariWarga}
-              placeholder="Cari nama warga..."
-              onChange={e => { setCariWarga(e.target.value); setWargaPage(1); }}
-              style={{ width: '100%', padding: '9px 12px', fontSize: 13, marginBottom: 6 }}
-            />
-            {rows.length === 0 ? <div className="empty">Tidak ada data</div> : pagedRows.map(row => (
-              <div
-                key={row.warga_id}
-                className="list-item"
-                role="button"
-                tabIndex={0}
-                title="Lihat kartu pinjaman"
-                onClick={() => setKartuWarga(row)}
-                onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setKartuWarga(row); } }}
-                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, cursor: 'pointer' }}
-              >
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: 13, fontWeight: 700, overflowWrap: 'anywhere' }}>{row.nama || '-'}</div>
-                  <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
-                    {row.countPinjaman} pinjaman · {row.countAktif} aktif · {row.countLunas} lunas{row.countDitolak > 0 ? ` · ${row.countDitolak} ditolak` : ''}
-                  </div>
-                  <div style={{ fontSize: 11, color: '#94a3b8' }}>Total dipinjam {fmt(row.totalDipinjam)}</div>
-                  {tunggakanByWarga.has(row.warga_id) && (
-                    <TunggakanBadge tunggakan={{ nunggak: true, ...tunggakanByWarga.get(row.warga_id) }} style={{ marginTop: 4 }} />
-                  )}
-                  <KunciBadge status={terkunciByWarga.get(row.warga_id)} style={{ marginTop: 4, marginLeft: tunggakanByWarga.has(row.warga_id) ? 4 : 0 }} />
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-                  <span style={{ fontSize: 13, fontWeight: 800, color: row.totalSisa > 0 ? '#dc2626' : '#15803d' }}>
-                    {row.totalSisa > 0 ? `Sisa ${fmt(row.totalSisa)}` : 'Lunas ✓'}
-                  </span>
-                  <span style={{ color: '#cbd5e1', fontSize: 14 }}>›</span>
-                </div>
-              </div>
-            ))}
-            {totalPages > 1 && (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: 8, alignItems: 'center', padding: '12px 0 2px' }}>
-                <button className="btn-sm btn-ghost" disabled={page <= 1} onClick={() => setWargaPage(Math.max(1, page - 1))} style={{ opacity: page <= 1 ? 0.45 : 1 }}>Sebelumnya</button>
-                <div style={{ fontSize: 12, fontWeight: 800, color: '#64748b', whiteSpace: 'nowrap' }}>{page} / {totalPages}</div>
-                <button className="btn-sm btn-ghost" disabled={page >= totalPages} onClick={() => setWargaPage(Math.min(totalPages, page + 1))} style={{ opacity: page >= totalPages ? 0.45 : 1 }}>Berikutnya</button>
-              </div>
-            )}
-          </div>
-        );
-      })() : (
-      /* Loan list */
+      {/* Loan list */}
       <div className="card">
         {filtered.length === 0 ? <div className="empty">Tidak ada data</div> : (
           <>
           {pagedLoans.map(l => {
             const pct = l.jumlah > 0 ? Math.round((l.jumlah - l.sisa) / l.jumlah * 100) : 100;
             const isAktif = ['AKTIF', 'TERLAMBAT'].includes(l.status);
-            const canApproveInitial = l.status === 'PENDING' && (isAdmin || (!settings?.approval_2tahap && isBendahara));
-            const canApproveSecond = settings?.approval_2tahap && isBendahara && l.status === 'MENUNGGU_BENDAHARA';
-            const canDisburse = l.status === 'DISETUJUI' && (settings?.approval_2tahap ? isBendahara : (isAdmin || isBendahara));
             return (
               <div key={l.id} className="list-item">
                 <div style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 4 }}
                   onClick={() => setModal({ type: 'pinjaman_detail', id: l.id })}>
                   <div>
-                    {(isAdmin || isBendahara) && <div style={{ fontSize: 13, fontWeight: 700 }}>{l.nama_peminjam}</div>}
-                    <div style={{ fontSize: 12, color: '#64748b', marginTop: (isAdmin || isBendahara) ? 2 : 0 }}>{getTanggalTampilPinjaman(l).label} {fmtDate(getTanggalTampilPinjaman(l).tanggal)} | {fmt(l.jumlah)}</div>
+                    <div style={{ fontSize: 12, color: '#64748b' }}>{getTanggalTampilPinjaman(l).label} {fmtDate(getTanggalTampilPinjaman(l).tanggal)} | {fmt(l.jumlah)}</div>
                     <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 2 }}>{l.tujuan}</div>
                     {l.alasan_tolak && <div style={{ fontSize: 11, color: '#b91c1c', marginTop: 2, fontStyle: 'italic' }}>Ditolak: {l.alasan_tolak}</div>}
                   </div>
@@ -418,23 +324,6 @@ export default function PinjamanPage() {
                 )}
 
                 <TunggakanBadge tunggakan={tunggakanOf(l)} style={{ marginTop: 6 }} />
-
-                {/* Admin/Bendahara action: Go to detail first */}
-                {canApproveInitial || canApproveSecond ? (
-                  <button 
-                    className="btn-primary btn-block" 
-                    style={{ marginTop: 8, background: '#1e293b', fontSize: 12, fontWeight: 700 }}
-                    onClick={e => { e.stopPropagation(); setModal({ type: 'pinjaman_detail', id: l.id }); }}
-                  >
-                    🔍 Lihat Detail & Approval
-                  </button>
-                ) : null}
-
-                {/* Cairkan pinjaman */}
-                {canDisburse && (
-                  <button style={{ marginTop: 8, width: '100%', padding: '7px', borderRadius: 8, border: 'none', background: '#15803d', color: '#fff', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}
-                    onClick={e => { e.stopPropagation(); setModal({ type: 'pinjaman_cairkan', id: l.id }); }}>💸 Cairkan Pinjaman</button>
-                )}
 
                 {/* Warga bayar angsuran */}
                 {isWarga && l.status === 'AKTIF' && (
@@ -528,31 +417,7 @@ export default function PinjamanPage() {
           </>
         )}
       </div>
-      )}
 
-      {/* Hanya untuk memindahkan pinjaman dari buku, jadi sengaja kecil dan di bawah daftar. */}
-      {isAdmin && (
-        <button
-          type="button"
-          onClick={bukaCatatanLama}
-          style={{ alignSelf: 'center', display: 'block', margin: '0 auto', padding: '12px 16px', minHeight: 44, border: 'none', background: 'transparent', color: '#64748b', fontSize: 12, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer' }}
-        >
-          {pindahBuku ? 'Catat tabungan atau pinjaman lama dari buku' : 'Catat pinjaman lama dari buku'}
-        </button>
-      )}
-
-      <KartuPinjamanModal
-        warga={kartuWarga}
-        loans={loans}
-        payments={payments}
-        txns={txns}
-        today={today}
-        kunci={kartuWarga ? kunciOf(kartuWarga.warga_id || kartuWarga.id) : null}
-        canBukaKunci={isAdmin}
-        onBukaKunci={alasan => bukaKunciPinjaman(kartuWarga?.warga_id || kartuWarga?.id, alasan)}
-        onOpenLoan={id => setModal({ type: 'pinjaman_detail', id })}
-        onClose={() => setKartuWarga(null)}
-      />
       <KunciPinjamanPopup status={kunciSaya} open={kunciPopup} onClose={() => setKunciPopup(false)} />
     </div>
   );

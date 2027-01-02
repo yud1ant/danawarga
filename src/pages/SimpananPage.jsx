@@ -6,6 +6,7 @@ import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { fmt, fmtDate, stripBatchMarker } from '../utils';
 import TxnDetailModal from '../components/TxnDetailModal';
+import SimpananAdmin from '../components/simpin/SimpananAdmin';
 import BukuTabunganModal, { BukuTabunganList } from '../components/BukuTabungan';
 import { getBukuTabungan, getRingkasanTabungan, penarikanMenyangkut } from '../lib/bukuTabungan';
 import { ADMIN_MULTI_PAYMENT_ENABLED } from '../config/featureFlags';
@@ -17,14 +18,11 @@ const WDPILL = {
   DITOLAK: 'pill pill-red'
 };
 
-const PAGE_SIZE = 10;
-
 export default function SimpananPage() {
   const navigate = useNavigate();
   const { txns, withdrawals, wargaList, setModal, settings, familyGroups, funds, communities, activeCommunityId } = useAppStore(useShallow(s => ({ txns: s.txns, withdrawals: s.withdrawals, wargaList: s.wargaList, setModal: s.setModal, settings: s.settings, familyGroups: s.familyGroups, funds: s.funds, communities: s.communities, activeCommunityId: s.activeCommunityId })));
   const { user } = useAuthStore();
   const [selectedItem, setSelectedItem] = useState(null);
-  const [rekapPage, setRekapPage] = useState(1);
   const [bukuWarga, setBukuWarga] = useState(null);
   const { isAdmin, isBendahara } = useOutletContext() || {};
   const canManageSimpanan = isAdmin || isBendahara;
@@ -276,85 +274,18 @@ export default function SimpananPage() {
     return { ...w, totalMasuk, totalTarik, saldo: totalMasuk - totalTarik };
   }).filter(w => w.saldo > 0 || w.totalMasuk > 0).sort((a, b) => b.saldo - a.saldo);
   const totalSaldoSimpanan = rekapSimpanan.reduce((total, warga) => total + warga.saldo, 0);
-  const totalRekapPages = Math.max(1, Math.ceil(rekapSimpanan.length / PAGE_SIZE));
-  const safeRekapPage = Math.min(rekapPage, totalRekapPages);
-  const pagedRekapSimpanan = rekapSimpanan.slice((safeRekapPage - 1) * PAGE_SIZE, safeRekapPage * PAGE_SIZE);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <>
       {/* Satu pintu: setoran tabungan admin/bendahara lewat Multi Payment (form lama bila flag mati). */}
-      {ADMIN_MULTI_PAYMENT_ENABLED && canManageSimpanan ? (
-        <button className="btn-success btn-block" onClick={() => setModal({ type: 'multi_admin' })}>+ Input Simpanan</button>
-      ) : (
-        <button className="btn-success btn-block" onClick={() => setModal({ type: 'simpanan' })}>+ Input Simpanan</button>
-      )}
-      <button className="btn-danger btn-block" onClick={() => setModal({ type: 'tarik_atas_nama' })}>− Tarik Simpanan</button>
-
-      <div className="card">
-        <div className="sec-title">Rekap Simpanan per Warga</div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '16px 20px', background: '#f0fdf4', borderBottom: '1px solid #dcfce7' }}>
-          <span style={{ fontSize: 13, fontWeight: 700, color: '#166534' }}>Total Simpanan</span>
-          <strong style={{ fontSize: 20, color: '#15803d', overflowWrap: 'anywhere', minWidth: 0 }}>{fmt(totalSaldoSimpanan)}</strong>
-        </div>
-        {rekapSimpanan.length === 0 ? <div className="empty">Belum ada simpanan</div> : (
-          <>
-          {pagedRekapSimpanan.map(w => (
-            <div
-              key={w.id}
-              className="list-item"
-              role="button"
-              tabIndex={0}
-              title="Lihat buku tabungan"
-              onClick={() => setBukuWarga(w)}
-              onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setBukuWarga(w); } }}
-              style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer' }}
-            >
-              <div>
-                <div style={{ fontSize: 13, fontWeight: 600 }}>{w.nama}</div>
-                <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>Setor: {fmt(w.totalMasuk)} · Tarik: {fmt(w.totalTarik)}</div>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontSize: 13, fontWeight: 700, color: '#15803d' }}>{fmt(w.saldo)}</span>
-                <span style={{ color: '#cbd5e1', fontSize: 14 }}>›</span>
-              </div>
-            </div>
-          ))}
-          {totalRekapPages > 1 && (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: 8, alignItems: 'center', padding: '12px 0 2px' }}>
-              <button className="btn-sm btn-ghost" disabled={safeRekapPage <= 1} onClick={() => setRekapPage(p => Math.max(1, p - 1))} style={{ opacity: safeRekapPage <= 1 ? 0.45 : 1 }}>
-                Sebelumnya
-              </button>
-              <div style={{ fontSize: 12, fontWeight: 800, color: '#64748b', whiteSpace: 'nowrap' }}>
-                {safeRekapPage} / {totalRekapPages}
-              </div>
-              <button className="btn-sm btn-ghost" disabled={safeRekapPage >= totalRekapPages} onClick={() => setRekapPage(p => Math.min(totalRekapPages, p + 1))} style={{ opacity: safeRekapPage >= totalRekapPages ? 0.45 : 1 }}>
-                Berikutnya
-              </button>
-            </div>
-          )}
-          </>
-        )}
-      </div>
-
-      {/* Pending withdrawals */}
-      {withdrawals.filter(w => w.status === 'PENDING').length > 0 && (
-        <div className="card">
-          <div className="sec-title" style={{ color: '#854d0e', background: '#fefce8' }}>⏳ Pengajuan Penarikan ({withdrawals.filter(w => w.status === 'PENDING').length})</div>
-          {withdrawals.filter(w => w.status === 'PENDING').map(w => (
-            <div key={w.id} className="list-item" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div>
-                <div style={{ fontSize: 13, fontWeight: 600 }}>{w.nama}</div>
-                <div style={{ fontSize: 11, color: '#64748b' }}>{fmt(w.jumlah)} · {fmtDate(w.tanggal)}</div>
-              </div>
-              <div style={{ display: 'flex', gap: 6 }}>
-                <span className="pill pill-yellow">Pending</span>
-              </div>
-            </div>
-          ))}
-          <div className="alert-i" style={{ fontSize: 11, margin: '8px 14px' }}>Kelola penarikan dari halaman Transaksi.</div>
-        </div>
-      )}
-
+      <SimpananAdmin
+        rekap={rekapSimpanan}
+        total={totalSaldoSimpanan}
+        menunggu={withdrawals.filter(w => w.status === 'PENDING')}
+        onSetor={() => setModal({ type: ADMIN_MULTI_PAYMENT_ENABLED ? 'multi_admin' : 'simpanan' })}
+        onTarik={() => setModal({ type: 'tarik_atas_nama' })}
+        onBuka={setBukuWarga}
+      />
       <BukuTabunganModal
         warga={bukuWarga}
         txns={txns}
@@ -363,7 +294,7 @@ export default function SimpananPage() {
         fundNames={Object.fromEntries([...(funds || []).map(f => [f.id, f.nama]), ['SP', 'Simpan Pinjam']])}
         onClose={() => setBukuWarga(null)}
       />
-    </div>
+    </>
   );
 }
 
