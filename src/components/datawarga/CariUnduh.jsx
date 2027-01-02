@@ -10,8 +10,8 @@ function Saringan({ s, daftar, onUbah, onBuang }) {
   return (
     <div className="dt-saring tm-form">
       <div className="dt-atas">
-        <select aria-label="Data yang disaring" value={s.kolom} onChange={e => onUbah({ kolom: e.target.value })}>{daftar.map(x => <option key={x.id} value={x.id}>{x.label}</option>)}</select>
-        <button type="button" className="tm-buang" aria-label={`Hapus saringan ${k.label}`} onClick={onBuang}>×</button>
+        <select aria-label="Data yang dicari" value={s.kolom} onChange={e => onUbah({ kolom: e.target.value })}>{daftar.map(x => <option key={x.id} value={x.id}>{x.label}</option>)}</select>
+        <button type="button" className="tm-buang" aria-label={`Hapus kriteria ${k.label}`} onClick={onBuang}>×</button>
       </div>
       {(k.jenis === 'pilihan' || k.jenis === 'yatidak') && (
         <select aria-label={`Isi ${k.label}`} value={s.nilai || ''} onChange={e => onUbah({ kolom: s.kolom, nilai: e.target.value })}>
@@ -51,10 +51,10 @@ export default function CariUnduh({ keluarga, kolom, komunitas, saringan, setSar
   return (
     <>
       <section className="dw-panel">
-        <h2 className="dw-sec" style={{ marginTop: 0 }}>Saring</h2>
-        {!saringan.length && <p>Tanpa saringan, semua orang ditampilkan. Tambahkan saringan untuk mencari, misalnya daya listrik 450 VA.</p>}
+        <h2 className="dw-sec" style={{ marginTop: 0 }}>Cari siapa?</h2>
+        {!saringan.length && <p>Sekarang semua warga tampil. Tambah kriteria untuk mencari yang tertentu, misalnya {daftar.some(k => k.id === '_umur') ? 'umur di atas 60 tahun' : 'menurut status tinggal'}.</p>}
         {saringan.map((s, i) => daftar.some(k => k.id === s.kolom) && <Saringan key={i} s={s} daftar={daftar} onUbah={x => ubah(i, x)} onBuang={() => setSaringan(saringan.filter((_, n) => n !== i))} />)}
-        <button type="button" className="tm-tambah" style={{ width: '100%', marginTop: 10 }} onClick={() => setSaringan([...saringan, { kolom: daftar.find(k => !k.id.startsWith('_') && k.jenis === 'pilihan')?.id || '_hubungan' }])}>+ Tambah saringan</button>
+        <button type="button" className="tm-tambah" style={{ width: '100%', marginTop: 10 }} onClick={() => setSaringan([...saringan, { kolom: daftar.find(k => !k.id.startsWith('_') && k.jenis === 'pilihan')?.id || '_hubungan' }])}>+ Tambah kriteria</button>
       </section>
       <div className="dt-tab" style={{ gridTemplateColumns: '1fr 1fr' }} role="group" aria-label="Bentuk daftar">
         {[['orang', 'Per orang'], ['keluarga', 'Per keluarga']].map(([k, label]) => <button key={k} type="button" aria-pressed={per === k} onClick={() => { setPer(k); setPilih(null); }}>{label}</button>)}
@@ -68,7 +68,7 @@ export default function CariUnduh({ keluarga, kolom, komunitas, saringan, setSar
           {baris.slice(0, 100).map(b => <li key={b.o.id}><b>{isi(daftar.find(k => k.id === utama), b)}</b>{dipilih.filter(k => k.id !== utama).map(k => `${k.label}: ${isi(k, b) || '-'}`).join(' · ')}</li>)}
         </ul>
         {baris.length > 100 && <p>Menampilkan 100 baris pertama. Berkas Excel memuat semuanya.</p>}
-        {!baris.length && <p>Tidak ada yang cocok dengan saringan ini.</p>}
+        {!baris.length && <p>Tidak ada yang cocok dengan kriteria ini.</p>}
       </section>
     </>
   );
