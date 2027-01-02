@@ -1,0 +1,15 @@
+/* Halaman Undang Warga. Tombolnya memakai HalamanDaftar.css. Nilai baku: CLAUDE.md. */
+.undang { max-width: 420px; margin: 0 auto; }
+.undang h1 { margin: 0; font-size: 22px; line-height: 1.25; font-weight: 900; letter-spacing: -0.5px; color: var(--dw-teks); }
+.undang-ket { margin: 4px 0 14px; font-size: 14px; line-height: 1.45; color: var(--dw-teks-3); }
+.undang-kartu { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--dw-garis); border-radius: var(--dw-sudut-l); background: var(--dw-kartu); }
+.undang-kartu h2 { margin: 0 2px; font-size: 13px; line-height: 1.4; font-weight: 500; color: var(--dw-teks-3); }
+.undang-pesan { margin: 0 0 4px; padding: 12px 14px; border-radius: 4px var(--dw-sudut-s) var(--dw-sudut-s); background: #dcfce7; color: var(--dw-teks); font-size: 14px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+.undang-pesan span { color: var(--dw-biru); text-decoration: underline; }
+.undang-kirim { display: flex; align-items: center; justify-content: center; box-sizing: border-box; text-decoration: none; }
+.undang-kartu .tersalin { border-color: var(--dw-hijau); background: #f0fdf4; color: var(--dw-hijau); }
+.undang-langkah { margin-top: 20px; padding: 0 2px; }
+.undang-langkah h2 { margin: 0; font-size: 15px; font-weight: 800; color: var(--dw-teks); }
+.undang-langkah ol { margin: 0; padding: 0; list-style: none; counter-reset: langkah; }
+.undang-langkah li { display: flex; align-items: center; gap: 12px; margin-top: 11px; font-size: 14px; line-height: 1.4; color: var(--dw-teks-2); counter-increment: langkah; }
+.undang-langkah li::before { content: counter(langkah); flex-shrink: 0; width: 26px; border-radius: var(--dw-sudut-penuh); background: var(--dw-merah-muda); color: var(--dw-merah-tua); font-size: 13px; line-height: 26px; font-weight: 900; text-align: center; }
