@@ -3,7 +3,7 @@ import CustomSelect from './CustomSelect';
 import { buatIdKas, iuranSekas, namaKasIuran, pilihanKasIuran, sudahAdaPembayaran } from '../lib/kasIuran';
 
 const OTOMATIS = '__otomatis__';
-const tautan = { padding: '6px 0', minHeight: 32, border: 'none', background: 'none', color: '#e11d48', fontSize: 12, fontWeight: 800, cursor: 'pointer', textAlign: 'left' };
+const tautan = { padding: '6px 0', minHeight: 44, border: 'none', background: 'none', color: 'var(--dw-biru)', fontSize: 13, fontWeight: 800, cursor: 'pointer', textAlign: 'left' };
 
 // Keterangan ke kas mana uang iuran masuk. Setelah ada pembayaran, kasnya tidak bisa diganti dari sini:
 // pembayaran lama tercatat di kas lama dan akan terbaca belum lunas.
@@ -18,7 +18,7 @@ export default function KasIuran({ iuran, jenisIuran, funds, txns, onChange }) {
   const pisah = () => { onChange(buatIdKas()); setPilih(false); };
 
   return (
-    <div style={{ fontSize: 12, color: '#64748b', lineHeight: 1.5 }}>
+    <div style={{ fontSize: 13, color: 'var(--dw-teks-3)', lineHeight: 1.5 }}>
       <div>Uangnya masuk ke <strong style={{ color: '#334155' }}>{kas?.nama || namaKasIuran(iuran.nama, funds)}</strong>{kas ? '.' : ', dibuat otomatis.'}</div>
       {sekas.length > 0 && (
         <div role="note" style={{ marginTop: 6, padding: '8px 10px', borderRadius: 12, background: '#fffbeb', border: '1px solid #fde68a', color: '#78350f' }}>
@@ -27,7 +27,7 @@ export default function KasIuran({ iuran, jenisIuran, funds, txns, onChange }) {
         </div>
       )}
       {bisaPilih && !pilih && sekas.length === 0 && (
-        <button type="button" style={{ ...tautan, color: '#64748b', textDecoration: 'underline' }} onClick={() => setPilih(true)}>Pakai kas yang sudah ada</button>
+        <button type="button" style={tautan} onClick={() => setPilih(true)}>Pakai kas yang sudah ada</button>
       )}
       {bisaPilih && pilih && (
         <div style={{ marginTop: 8 }}>

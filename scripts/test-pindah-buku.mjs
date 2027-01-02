@@ -17,7 +17,7 @@ assert.equal(batasBuku(tanggalPindah('2026-12', tgl10)), '2026-12-09');
 assert.deepEqual([tanggalPindah('2027-01', tgl10), tanggalPindah('2026-11', tgl10), tanggalPindah('', tgl10)], ['2027-01-01', '2026-11-01', '']);
 assert.equal(batasBuku(tanggalPindah('2026-12', new Date(2026, 11, 1))), '2026-11-30');
 const kartuMulai = readFileSync('src/components/OnboardingCard.jsx', 'utf8');
-assert.match(kartuMulai, /Mau beralih dicatat di DANAWARGA mulai bulan apa\?/);
+assert.match(kartuMulai, /Mulai dicatat di sini sejak/);
 assert.match(kartuMulai, /const tanyaBulan = !adaIuranDibayar\(txns\) && !saranBulan;/, 'yang pindah buku tidak ditanya bulannya dua kali');
 assert.ok(mulaiSah('2027-01-01', new Date(2026, 11, 31)));
 assert.ok(!mulaiSah('2072-01-01', new Date(2026, 11, 31)) && !mulaiSah('', new Date()));

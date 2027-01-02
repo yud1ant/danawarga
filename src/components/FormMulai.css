@@ -1,0 +1,18 @@
+/* Langkah awal komunitas baru, dibuka dari Kartu Mulai. Kerangkanya HalamanForm (hf-). Nilai baku: CLAUDE.md. */
+.fm-pilih { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px 16px; box-sizing: border-box; border: 1.5px solid var(--dw-garis-kolom); border-radius: var(--dw-sudut-m); background: var(--dw-kartu); color: var(--dw-teks); font: inherit; text-align: left; cursor: pointer; }
+.fm-pilih[aria-pressed="true"] { border-color: var(--dw-merah); background: #fff1f2; }
+.fm-pilih:disabled { background: var(--dw-garis); cursor: not-allowed; }
+.fm-baris { padding: 13px 16px; }
+.fm-baris + .fm-baris { border-top: 1px solid var(--dw-garis); }
+.hf .fm-baris .hd-isi small.nanti { color: var(--dw-kuning); font-weight: 600; }
+.fm-jawab { display: grid; grid-template-columns: 1fr 1.15fr 1.1fr; gap: 8px; margin-top: 10px; }
+.fm-jawab button { min-height: 44px; padding: 4px; border: 1.5px solid var(--dw-garis-kolom); border-radius: var(--dw-sudut-penuh); background: var(--dw-kartu); color: var(--dw-teks-2); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.fm-jawab button[aria-pressed="true"] { border-color: var(--dw-merah); background: #fff1f2; color: var(--dw-merah-tua); }
+.fm-langkah { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+button.fm-langkah { cursor: pointer; }
+.fm-langkah > i { display: flex; align-items: center; justify-content: center; flex: 0 0 28px; height: 28px; border-radius: 50%; background: var(--dw-garis); color: var(--dw-teks-2); font-size: 14px; font-style: normal; font-weight: 800; }
+.fm-langkah > i.ok { background: #dcfce7; color: var(--dw-hijau); }
+.fm-langkah.kunci .hd-isi b { color: var(--dw-teks-3); }
+.fm-baris > .hd-garis { width: calc(100% - 40px); min-height: 44px; margin: 10px 0 0 40px; }
+.fm-dua { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fm-total { border-top: 1px solid var(--dw-garis); font-weight: 800; }

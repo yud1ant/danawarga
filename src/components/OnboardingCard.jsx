@@ -11,7 +11,12 @@ import { bukanTitipan } from '../lib/saweran';
 import { isIuranAktif } from '../lib/fiturKomunitas';
 import { danaMasjid, isMasjid } from '../lib/masjid';
 import DanaMasjidSheet from './masjid/DanaMasjidSheet';
-import HalamanForm from './HalamanForm';
+import HalamanForm, { Angka, Kolom, Salah } from './HalamanForm';
+import { Panah } from './HalamanDaftar';
+import KembaliTutup from './KembaliTutup';
+import KembaliTutupForm from './KembaliTutupForm';
+import './FormWarga.css';
+import './FormMulai.css';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAppStore from '../store/appStore';
@@ -57,76 +62,36 @@ const kasFunds = (funds, settings) => {
   });
 };
 
-function SheetHeader({ title, onClose }) {
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}>
-      <div style={{ fontSize: 17, fontWeight: 800, color: '#0f172a' }}>{title}</div>
-      <button type="button" className="btn-sm btn-ghost" onClick={onClose} aria-label="Tutup" style={{ minWidth: 36 }}>✕</button>
-    </div>
-  );
-}
-
 const hintStyle = { fontSize: 13, color: '#64748b', lineHeight: 1.5 };
 const tautanStyle = { display: 'block', width: '100%', textAlign: 'center', minHeight: 40, padding: '8px 0', border: 'none', background: 'none', color: RED, fontSize: 13, fontWeight: 800, cursor: 'pointer' };
-const errorStyle = { fontSize: 13, color: '#dc2626', minHeight: 18, marginTop: 6 };
 
-function FiturOption({ on, onClick, icon, title, desc, locked }) {
-  return (
-  <button
-    type="button"
-    onClick={onClick}
-    disabled={locked}
-    style={{
-      display: 'flex', alignItems: 'center', gap: 12, width: '100%', textAlign: 'left',
-      padding: '12px 14px', marginBottom: 10, borderRadius: 16, background: on ? '#fff1f2' : '#fff',
-      border: on ? `2px solid ${RED}` : '1px solid #e2e8f0', cursor: locked ? 'default' : 'pointer',
-    }}
-  >
-    <span style={{ fontSize: 26 }} aria-hidden="true">{icon}</span>
-    <span style={{ flex: 1 }}>
-      <span style={{ display: 'block', fontSize: 15, fontWeight: 800, color: '#0f172a' }}>
-        {title}
-      </span>
-      <span style={{ display: 'block', ...hintStyle }}>{desc}</span>
-    </span>
-    <span style={{
-      width: 26, height: 26, borderRadius: 8, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
-      background: on ? RED : '#fff', border: on ? 'none' : '2px solid #cbd5e1', color: '#fff', fontWeight: 900,
-    }}>{on ? '✓' : ''}</span>
+// Jawaban yang dipilih lalu disimpan lewat tombol di bawah.
+const Opsi = ({ nilai, judul, ket, mati, onClick }) => (
+  <button type="button" className="fm-pilih" aria-pressed={nilai} disabled={mati} onClick={onClick}>
+    <span className="hd-isi"><b>{judul}</b><small>{ket}</small></span><span className="hf-tanda" aria-hidden="true">{nilai && '✓'}</span>
   </button>
 );
-}
+// Jawaban yang langsung berlaku begitu ditekan.
+const DuaJalan = ({ judul, daftar }) => (
+  <HalamanForm judul={judul} ket="Pilih salah satu">
+    <ul className="hd-kartu hd-daftar">{daftar.map(([nama, ket, onClick]) => (
+      <li key={nama}><button type="button" className="hd-baris" onClick={onClick}><span className="hd-isi"><b>{nama}</b><small>{ket}</small></span><Panah /></button></li>
+    ))}</ul>
+  </HalamanForm>
+);
 
 // Bulan mulai penagihan (settings.iuran_mulai). Tidak ditawarkan lagi bila iuran sudah pernah dibayar.
 const bulanIni = () => localDateStr(new Date()).slice(0, 7);
-const bulanDepan = () => {
-  const now = new Date();
-  return localDateStr(new Date(now.getFullYear(), now.getMonth() + 1, 1)).slice(0, 7);
-};
 const batasBulan = () => `${new Date().getFullYear() + 1}-12`;
 const bulanSah = value => /^\d{4}-(0[1-9]|1[0-2])$/.test(String(value || '')) && value <= batasBulan();
 const adaIuranDibayar = txns => (txns || []).some(t => t?.jenis_txn === 'IURAN');
 
-function BulanMulai({ value, onChange }) {
-  return (
-    <div style={{ border: '1px solid #e2e8f0', borderRadius: 16, padding: 12, background: '#f8fafc' }}>
-      <label htmlFor="onb-bulan-mulai" style={{ display: 'block', fontSize: 14, fontWeight: 800, color: '#0f172a' }}>Iuran ditagih mulai bulan apa?</label>
-      <div style={{ display: 'flex', gap: 8, margin: '8px 0', flexWrap: 'wrap' }}>
-        {[bulanIni(), bulanDepan()].map(bulan => (
-          <button
-            key={bulan} type="button" aria-pressed={value === bulan}
-            className={`btn-sm ${value === bulan ? 'btn-primary' : 'btn-ghost'}`}
-            onClick={() => onChange(bulan)}
-          >
-            {fmtMonth(bulan)}
-          </button>
-        ))}
-      </div>
-      <input id="onb-bulan-mulai" type="month" value={value} max={batasBulan()} onChange={e => onChange(e.target.value)} style={{ width: '100%' }} />
-      <div style={{ fontSize: 12, color: '#64748b', marginTop: 6 }}>Bulan sebelumnya tidak dihitung sebagai tunggakan.</div>
-    </div>
-  );
-}
+const pilihanBulan = nilai => {
+  const now = new Date();
+  const akhir = batasBulan();
+  const daftar = Array.from({ length: 36 }, (_, i) => localDateStr(new Date(now.getFullYear(), now.getMonth() - 12 + i, 1)).slice(0, 7)).filter(b => b <= akhir);
+  return [...new Set([...daftar, nilai])].filter(Boolean).sort();
+};
 
 // ── Pop-up 0: mulai dari nol atau lanjut dari catatan lama ────────────────
 function AsalSheet({ onDone, awal, adaSaldoAwal, mulaiAwal }) {
@@ -152,40 +117,27 @@ function AsalSheet({ onDone, awal, adaSaldoAwal, mulaiAwal }) {
   const pilihMulai = value => { setMulai(mulaiAwal && value.slice(0, 7) === mulaiAwal.slice(0, 7) ? mulaiAwal : value); setError(''); };
 
   return (
-    <div>
-      <SheetHeader title="Sudah punya catatan kas?" onClose={closeModal} />
-      <FiturOption on={asal === 'nol'} locked={adaSaldoAwal} onClick={() => { setAsal('nol'); setError(''); }} icon="🌱" title="Mulai dari nol" desc={adaSaldoAwal ? 'Tidak bisa dipilih lagi karena saldo awal sudah dicatat' : 'Belum ada uang kas dan belum ada catatan'} />
-      <FiturOption on={asal === 'lama'} onClick={() => { setAsal('lama'); setError(''); }} icon="📒" title="Lanjut dari catatan lama" desc="Sudah ada uang kas, buku, Excel, atau aplikasi lain" />
+    <HalamanForm judul="Sudah punya catatan kas?" ket="Supaya langkah berikutnya pas" kaki={<button type="button" className="hd-buat" disabled={!asal || (asal === 'lama' && !mulaiSah(mulai))} onClick={save}>{!asal ? 'Pilih salah satu' : asal === 'lama' && !mulaiSah(mulai) ? 'Pilih bulannya' : 'Simpan'}</button>}>
+      <Opsi nilai={asal === 'nol'} mati={adaSaldoAwal} onClick={() => { setAsal('nol'); setError(''); }} judul="Mulai dari nol" ket={adaSaldoAwal ? 'Tidak bisa dipilih lagi karena saldo awal sudah dicatat' : 'Belum ada uang kas dan belum ada catatan'} />
+      <Opsi nilai={asal === 'lama'} onClick={() => { setAsal('lama'); setError(''); }} judul="Lanjut dari catatan lama" ket="Ada buku, Excel, atau aplikasi lain" />
       {asal === 'lama' && (
-        <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 16, padding: 12, marginBottom: 10, fontSize: 13, lineHeight: 1.5, color: '#78350f' }}>
-          <strong>Catatan lama tidak perlu diketik ulang.</strong> Cukup isi saldo akhirnya di langkah berikutnya. Warga yang masih menunggak iuran ditandai belakangan, setelah namanya masuk.
-        </div>
+        <section className="hf-kartu">
+          <Kolom label="Mulai dicatat di sini sejak" ket={mulaiSah(mulai) ? '' : 'Catatan lama tidak perlu diketik ulang, cukup saldo akhirnya.'}>{id => (
+            <select id={id} className={mulai ? undefined : 'kosong'} value={mulai.slice(0, 7)} onChange={e => pilihMulai(tanggalPindah(e.target.value))}>
+              <option value="">Pilih bulan</option>
+              {mulai && !bulanPindah.includes(mulai.slice(0, 7)) && <option value={mulai.slice(0, 7)}>{fmtMonth(mulai.slice(0, 7))}</option>}
+              {bulanPindah.map((b, n) => <option key={b} value={b}>{fmtMonth(b)}{n === 12 ? ' (bulan ini)' : n === 13 ? ' (bulan depan)' : ''}</option>)}
+            </select>
+          )}</Kolom>
+          {mulaiSah(mulai) && <p className="hf-teks">
+            Buku lama ditutup <b>{fmtDateLong(batasBuku(mulai))}</b>. Uang masuk dan keluar sejak <b>{fmtDateLong(mulai)}</b> dicatat di sini. Catatan lama tidak perlu diketik ulang, cukup saldo akhirnya.
+            {!mulai.endsWith('-01') && <> Warga yang sudah bayar iuran {fmtMonth(mulai.slice(0, 7))} di buku lama ditandai lunas setelah namanya masuk.</>}
+          </p>}
+        </section>
       )}
-      {asal === 'lama' && (
-        <div style={{ border: '1px solid #e2e8f0', borderRadius: 16, padding: 12, background: '#f8fafc', marginBottom: 10 }}>
-          <label htmlFor="onb-bulan-pindah" style={{ display: 'block', fontSize: 14, fontWeight: 800, color: '#0f172a' }}>Mau beralih dicatat di DANAWARGA mulai bulan apa?</label>
-          <div style={{ display: 'flex', gap: 8, margin: '8px 0', flexWrap: 'wrap' }}>
-            {[['Bulan ini', bulanPindah[12]], ['Bulan depan', bulanPindah[13]]].map(([label, b]) => (
-              <button key={b} type="button" aria-pressed={mulai.slice(0, 7) === b} className={`btn-sm ${mulai.slice(0, 7) === b ? 'btn-primary' : 'btn-ghost'}`} style={{ minHeight: 44 }} onClick={() => pilihMulai(tanggalPindah(b))}>{label}, {fmtMonth(b)}</button>
-            ))}
-          </div>
-          <select id="onb-bulan-pindah" value={mulai.slice(0, 7)} onChange={e => pilihMulai(tanggalPindah(e.target.value))} style={{ width: '100%', minHeight: 46, fontSize: 16 }}>
-            <option value="">Pilih bulan</option>
-            {mulai && !bulanPindah.includes(mulai.slice(0, 7)) && <option value={mulai.slice(0, 7)}>{fmtMonth(mulai.slice(0, 7))}</option>}
-            {bulanPindah.map(b => <option key={b} value={b}>{fmtMonth(b)}</option>)}
-          </select>
-          {mulaiSah(mulai) && (
-            <div style={{ fontSize: 13, color: '#334155', lineHeight: 1.5, marginTop: 8 }}>
-              Buku lama ditutup <strong>{fmtDateLong(batasBuku(mulai))}</strong>. Uang masuk dan keluar sejak <strong>{fmtDateLong(mulai)}</strong> dicatat di sini.
-              {!mulai.endsWith('-01') && <> Yang sebelumnya tidak perlu dicatat ulang. Warga yang sudah bayar iuran {fmtMonth(mulai.slice(0, 7))} di buku lama ditandai lunas setelah namanya masuk.</>}
-              {adaSaldoAwal && mulaiAwal && mulai !== mulaiAwal && <div role="alert" style={{ marginTop: 6, color: '#92400e', fontWeight: 700 }}>Saldo awal sudah dicatat memakai buku sampai {fmtDateLong(batasBuku(mulaiAwal))} dan tidak ikut berubah.</div>}
-            </div>
-          )}
-        </div>
-      )}
-      <div style={errorStyle} role="alert">{error}</div>
-      <button type="button" className="btn-primary btn-block" onClick={save}>Simpan</button>
-    </div>
+      {asal === 'lama' && mulaiSah(mulai) && adaSaldoAwal && mulaiAwal && mulai !== mulaiAwal && <p className="hf-ingat" role="alert">Saldo awal sudah dicatat memakai buku sampai {fmtDateLong(batasBuku(mulaiAwal))} dan tidak ikut berubah.</p>}
+      <Salah>{error}</Salah>
+    </HalamanForm>
   );
 }
 
@@ -256,65 +208,31 @@ function IuranSheet() {
   };
 
   return (
-    <div>
-      <SheetHeader title="Atur iuran bulanan" onClose={closeModal} />
-      <p style={{ ...hintStyle, margin: '0 0 12px' }}>
-        Tulis semua iuran yang ditarik tiap bulan. Nominal masih bisa dibedakan per warga nanti.
-      </p>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {rows.map((row, index) => {
-          const isSaved = savedIds.has(row.id) && !row._new;
-          return (
-            <div key={row.id} style={{ border: '1px solid #e2e8f0', borderRadius: 16, padding: 12, background: '#f8fafc' }}>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <input
-                  type="text"
-                  value={row.nama}
-                  placeholder="Iuran Sampah"
-                  aria-label="Nama iuran"
-                  onChange={e => update(index, 'nama', e.target.value)}
-                  style={{ flex: 1 }}
-                />
-                {!isSaved && rows.length > 1 && (
-                  <button type="button" className="btn-sm btn-ghost" aria-label="Hapus iuran" onClick={() => removeRow(index)}>🗑️</button>
-                )}
-              </div>
-              <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
-                <div style={{ flex: '1 1 120px' }}>
-                  <div style={{ fontSize: 12, color: '#64748b', marginBottom: 4 }}>Per bulan (Rp)</div>
-                  <RupiahInput
-                    value={row.nominal_default || ''}
-                    placeholder="20.000"
-                    aria-label="Nominal per bulan"
-                    onChange={e => update(index, 'nominal_default', Number(e.target.value) || 0)}
-                  />
-                </div>
-                <div style={{ flex: '1.3 1 150px', alignSelf: 'center' }}>
-                  <KasIuran iuran={row} jenisIuran={rows} funds={funds} txns={txns} onChange={id => update(index, 'fund_id', id)} />
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      <button type="button" className="btn-ghost btn-block" style={{ marginTop: 10 }} onClick={addRow}>+ Tambah jenis iuran</button>
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 10, fontSize: 14 }}>
-        <span style={{ color: '#64748b' }}>Total per warga per bulan</span>
-        <strong>{fmt(total)}</strong>
-      </div>
-      {tanyaBulan && <div style={{ marginTop: 12 }}><BulanMulai value={bulan} onChange={v => { setBulan(v); setError(''); }} /></div>}
-      {saranBulan && !adaIuranDibayar(txns) && <p style={{ ...hintStyle, margin: '12px 0 0' }}>Ditagih mulai {fmtMonth(settings?.iuran_mulai || saranBulan)}. Yang menunggak atau bayar di muka diatur setelah nama warganya masuk.</p>}
-      <div style={errorStyle}>{error}</div>
-      <button type="button" className="btn-primary btn-block" onClick={save}>Simpan</button>
-      <button
-        type="button"
-        className="btn-ghost btn-block"
-        style={{ marginTop: 8, fontSize: 13 }}
-        onClick={() => { closeModal(); navigateTo?.('/settings?tab=finansial'); }}
-      >
-        Pengaturan lengkap →
-      </button>
-    </div>
+    <HalamanForm judul="Iuran bulanan" ket="Yang ditarik tiap bulan" kaki={<>
+      <div><small>Per warga tiap bulan</small><b>{fmt(total)}</b></div>
+      <button type="button" className="hd-buat" onClick={save}>Simpan</button>
+    </>}>
+      {rows.map((row, index) => (
+        <section key={row.id} className="hf-kartu">
+          <Kolom label="Nama iuran">{id => <input id={id} type="text" autoComplete="off" value={row.nama} placeholder="Iuran Sampah" onChange={e => update(index, 'nama', e.target.value)} />}</Kolom>
+          <Kolom label="Jumlah per bulan">{id => <RupiahInput id={id} className="hf-besar" value={row.nominal_default || ''} placeholder="20.000" onChange={e => update(index, 'nominal_default', Number(e.target.value) || 0)} />}</Kolom>
+          <KasIuran iuran={row} jenisIuran={rows} funds={funds} txns={txns} onChange={id => update(index, 'fund_id', id)} />
+          {!(savedIds.has(row.id) && !row._new) && rows.length > 1 && <button type="button" className="hf-taut hf-kiri hf-hapus" onClick={() => removeRow(index)}>Hapus iuran ini</button>}
+        </section>
+      ))}
+      <button type="button" className="hd-garis" onClick={addRow}>+ Tambah jenis iuran</button>
+      {tanyaBulan && (
+        <section className="hf-kartu">
+          <Kolom label="Ditagih mulai bulan" ket="Bulan sebelumnya tidak dihitung sebagai tunggakan.">{id => (
+            <select id={id} value={bulan} onChange={e => { setBulan(e.target.value); setError(''); }}>{pilihanBulan(bulan).map(b => <option key={b} value={b}>{fmtMonth(b)}</option>)}</select>
+          )}</Kolom>
+        </section>
+      )}
+      {saranBulan && !adaIuranDibayar(txns) && <p className="hf-teks">Ditagih mulai {fmtMonth(settings?.iuran_mulai || saranBulan)}. Yang menunggak atau bayar di muka diatur setelah nama warganya masuk.</p>}
+      <p className="hf-teks">Jumlahnya masih bisa dibedakan per warga nanti.</p>
+      <Salah>{error}</Salah>
+      <button type="button" className="hf-taut hf-kiri" data-kembali onClick={() => { closeModal(); navigateTo?.('/settings?tab=finansial'); }}>Pengaturan lengkap</button>
+    </HalamanForm>
   );
 }
 
@@ -332,7 +250,7 @@ function TambahDompet({ tanggal = '' }) {
   const [id] = useState(() => 'F' + Date.now().toString(36).toUpperCase());
 
   if (!buka) {
-    return <button type="button" className="btn-ghost btn-block" style={{ marginTop: 4 }} onClick={() => setBuka(true)}>+ Tambah kas lain</button>;
+    return <button type="button" className="hd-garis" aria-expanded="false" onClick={() => setBuka(true)}>+ Tambah kas lain</button>;
   }
   const simpan = async () => {
     if (menyimpan) return;
@@ -346,15 +264,11 @@ function TambahDompet({ tanggal = '' }) {
     setModal({ type: 'saldo_awal_admin', data: { fundId: id, tanggal, kembali: useAppStore.getState().modal } });
   };
   return (
-    <div data-sibuk={menyimpan} style={{ border: '1px solid #e2e8f0', borderRadius: 16, padding: 12, background: '#f8fafc', marginTop: 4 }}>
-      <label htmlFor="onb-nama-dompet" style={{ display: 'block', fontSize: 14, fontWeight: 800, color: '#0f172a', marginBottom: 6 }}>Nama kas baru</label>
-      <input id="onb-nama-dompet" type="text" value={nama} maxLength={40} placeholder="Kas Sosial" onChange={e => { setNama(e.target.value); setError(''); }} style={{ width: '100%' }} />
-      <div style={{ ...hintStyle, fontSize: 12, marginTop: 6 }}>Untuk uang di luar iuran bulanan, misalnya Kas Sosial atau dana 17-an.</div>
-      <div style={errorStyle} role="alert">{error}</div>
-      <button type="button" className="btn-primary btn-block" disabled={menyimpan} style={{ opacity: menyimpan ? 0.6 : 1 }} onClick={simpan}>
-        {menyimpan ? 'Menyimpan…' : 'Buat dan isi saldonya'}
-      </button>
-    </div>
+    <section className="hf-kartu" data-sibuk={menyimpan}>
+      <KembaliTutupForm onTutup={() => { setBuka(false); setNama(''); setError(''); }} />
+      <Kolom label="Nama kas baru" salah={error} ket="Untuk uang di luar iuran bulanan, misalnya Kas Sosial atau dana 17-an.">{id => <input id={id} type="text" autoComplete="off" value={nama} maxLength={40} placeholder="Kas Sosial" onChange={e => { setNama(e.target.value); setError(''); }} />}</Kolom>
+      <button type="button" className="hd-garis" disabled={menyimpan} onClick={simpan}>{menyimpan ? 'Menyimpan...' : 'Buat dan isi saldonya'}</button>
+    </section>
   );
 }
 
@@ -393,23 +307,19 @@ function TempatKas({ tenant }) {
   if (data?.siap) {
     const beda = total - Number(data.tunai) - Number(data.bank);
     return (
-      <div style={{ marginTop: 12, padding: '10px 12px', borderRadius: 14, background: '#f0fdf4', border: '1px solid #bbf7d0', fontSize: 13, lineHeight: 1.6, color: '#14532d' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}><span>💵 Tunai di tangan</span><strong>{fmt(data.tunai)}</strong></div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}><span>🏦 Di bank</span><strong>{fmt(data.bank)}</strong></div>
-        <div style={{ fontSize: 12 }}>
-          {beda > 0 ? `${fmt(beda)} belum disebut tempatnya. Lengkapi di Dashboard, Kas & Bank, Kelola, lalu Cocokkan.` : 'Samakan dengan uang dan rekening Anda. Rinciannya di Dashboard, Kas & Bank.'}
-        </div>
-      </div>
+      <section className="hf-kartu">
+        <Angka baris={[['Tunai di tangan', fmt(data.tunai)], ['Di bank', fmt(data.bank)]]} />
+        <p className="hf-teks">{beda > 0 ? `${fmt(beda)} belum disebut tempatnya. Lengkapi di Dashboard, Kas & Bank, Kelola, lalu Cocokkan.` : 'Samakan dengan uang dan rekening Anda. Rinciannya di Dashboard, Kas & Bank.'}</p>
+      </section>
     );
   }
   if (total <= 0 || (aktif && (!data || data.gagal))) return null;
 
   if (!buka) {
     return (
-      <button type="button" aria-expanded="false" onClick={() => setBuka(true)} style={{ display: 'block', width: '100%', textAlign: 'left', minHeight: 48, marginTop: 12, padding: '10px 12px', borderRadius: 14, border: '1px dashed #cbd5e1', background: '#fff', cursor: 'pointer' }}>
-        <span style={{ display: 'block', fontSize: 14, fontWeight: 700, color: '#334155' }}>Pisahkan uang tunai dan bank ›</span>
-        <span style={{ display: 'block', fontSize: 12, color: '#64748b', marginTop: 2 }}>Tidak wajib, boleh nanti.</span>
-      </button>
+      <section className="hd-kartu hd-daftar"><button type="button" className="hd-baris" aria-expanded="false" onClick={() => setBuka(true)}>
+        <span className="hd-isi"><b>Pisahkan uang tunai dan bank</b><small>Tidak wajib, boleh nanti</small></span><Panah />
+      </button></section>
     );
   }
   const sah = tempatSah(total, nilai);
@@ -426,14 +336,14 @@ function TempatKas({ tenant }) {
     setToast('Tersimpan. Kas & Bank aktif di Dashboard');
   };
   return (
-    <div data-sibuk={sibuk} style={{ border: '1px solid #e2e8f0', borderRadius: 16, padding: 12, background: '#f8fafc', marginTop: 12 }}>
-      <div style={{ fontSize: 15, fontWeight: 800, color: '#0f172a' }}>Uangnya sekarang di mana?</div>
-      <div style={{ ...hintStyle, margin: '2px 0 10px' }}>Total semua kas {fmt(total)}. Setelah diisi, setiap uang masuk dan keluar perlu dipilih tunai atau transfer.</div>
-      <TempatUang total={total} nilai={nilai} onChange={v => { setNilai(v); setError(''); }} idAwalan="onb-uang" />
-      {error && <div style={errorStyle} role="alert">{error}</div>}
-      <button type="button" className="btn-primary btn-block" style={{ marginTop: 10, opacity: sah && !sibuk ? 1 : 0.5 }} disabled={!sah || sibuk} onClick={simpan}>{sibuk ? 'Menyimpan…' : 'Simpan tunai dan bank'}</button>
-      <button type="button" className="btn-ghost btn-block" style={{ marginTop: 8 }} disabled={sibuk} onClick={() => setBuka(false)}>Nanti saja</button>
-    </div>
+    <section className="hf-kartu" data-sibuk={sibuk}>
+      <KembaliTutupForm onTutup={() => { setBuka(false); setNilai({ tunai: '', bank: '' }); setError(''); }} />
+      <div className="wf-nama"><b>Uangnya sekarang di mana?</b><span>Total semua kas {fmt(total)}</span></div>
+      <TempatUang total={total} nilai={nilai} onChange={v => { setNilai(v); setError(''); }} />
+      <p className="hf-teks">Setelah diisi, setiap uang masuk dan keluar perlu dipilih tunai atau transfer.</p>
+      <Salah>{error}</Salah>
+      <button type="button" className="hd-garis" disabled={!sah || sibuk} onClick={simpan}>{sibuk ? 'Menyimpan...' : 'Simpan tunai dan bank'}</button>
+    </section>
   );
 }
 
@@ -455,61 +365,54 @@ function KasSheet({ onDone, lama }) {
   const jawab = (id, nilai) => ingat({ kasStatus: { ...status, [id]: nilai } });
   const isi = id => setModal({ type: 'saldo_awal_admin', data: { fundId: id, tanggal: batas, kembali: useAppStore.getState().modal } });
 
+  const selesai = ringkas.lengkap || !list.some(f => f.id !== 'SP');
+
   return (
-    <div>
-      <SheetHeader title={lama ? 'Isi saldo akhir buku lama' : 'Catat uang kas saat ini'} onClose={closeModal} />
-      {batas ? (
-        <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 14, padding: '10px 12px', marginBottom: 6, fontSize: 13, lineHeight: 1.5, color: '#78350f' }}>
-          <strong>Pakai saldo buku sampai {fmtDateLong(batas)}.</strong>{' '}
-          {belumTutup
-            ? 'Bukunya belum ditutup. Isi saldonya setelah tanggal itu, atau ubah bulannya di langkah "Sudah punya catatan kas?".'
-            : `Transaksi mulai ${fmtDateLong(catatan.mulaiTanggal)} dicatat di sini, sekali saja.`}
-        </div>
-      ) : (
-        <p style={{ ...hintStyle, margin: '0 0 8px' }}>{lama ? 'Isi saldo akhir di buku untuk tiap kas.' : 'Isi uang yang sudah ada di tiap kas.'}</p>
-      )}
-      {list.filter(f => f.id !== 'SP').length > 1 && <p style={{ ...hintStyle, margin: '0 0 8px' }}>Kalau di buku cuma ada satu saldo, isi di satu kas saja.</p>}
-      <div>
+    <HalamanForm
+      judul={lama ? 'Saldo akhir buku lama' : 'Uang kas saat ini'}
+      ket={batas ? `Pakai saldo sampai ${fmtDateLong(batas)}` : lama ? 'Isi saldo akhir di buku untuk tiap kas' : 'Isi uang yang sudah ada di tiap kas'}
+      kaki={<>
+        {ringkas.kas.length > 0 && <div><small>Sudah jelas</small><b>{ringkas.kas.length - ringkas.belum.length} dari {ringkas.kas.length} kas</b></div>}
+        {selesai ? <button type="button" className="hd-buat" onClick={() => { onDone({ kas: true }); closeModal(); }}>Selesai</button>
+          : <button type="button" className="hd-garis" onClick={closeModal}>Lanjutkan nanti</button>}
+      </>}
+    >
+      {belumTutup && <p className="hf-ingat">Bukunya belum ditutup. Isi saldonya setelah tanggal itu, atau ubah bulannya di langkah &quot;Sudah punya catatan kas?&quot;.</p>}
+      {batas && !belumTutup && <p className="hf-teks">Transaksi mulai {fmtDateLong(catatan.mulaiTanggal)} dicatat di sini, sekali saja.</p>}
+      {list.filter(f => f.id !== 'SP').length > 1 && <p className="hf-teks">Kalau di buku cuma ada satu saldo, isi di satu kas saja.</p>}
+      <section className="hd-kartu">
         {list.map(fund => {
           const opening = openingByFund.get(fund.id);
           const sp = fund.id === 'SP';
           const jawaban = status[fund.id];
-          const bolehKosong = kasBolehKosong(fund.id, list);
-          const teks = opening !== undefined ? `✓ Saldo awal ${fmt(opening)}`
+          const teks = opening !== undefined ? `Saldo awal ${fmt(opening)}`
             : sp ? 'Tidak diisi totalnya di sini. Tabungan dan pinjaman dicatat per nama warga.'
-              : jawaban === 'nol' ? '✓ Memang nol' : jawaban === 'tunggu' ? 'Belum tahu, diisi nanti' : bolehKosong ? 'Boleh dikosongkan' : 'Belum diisi';
+              : jawaban === 'nol' ? 'Memang nol' : jawaban === 'tunggu' ? 'Belum tahu, diisi nanti' : kasBolehKosong(fund.id, list) ? 'Boleh dikosongkan' : 'Belum diisi';
           const beres = opening !== undefined || jawaban === 'nol';
           return (
-            <div key={fund.id} style={{ padding: '12px 0', borderTop: '1px solid #f1f5f9' }}>
-              <div style={{ fontSize: 14, fontWeight: 700, color: '#0f172a' }}>{fund.nama || fund.id}</div>
-              {fund.utama && <div style={{ ...hintStyle, fontSize: 12 }}>Kas utama. Uang masuk biasa tercatat di sini.</div>}
-              <div style={{ fontSize: 12, lineHeight: 1.45, color: beres ? '#15803d' : sp || jawaban === 'tunggu' ? '#92400e' : '#64748b', fontWeight: beres ? 700 : 400 }}>{teks}</div>
+            <div key={fund.id} className="fm-baris">
+              <span className="hd-isi"><b>{fund.nama || fund.id}</b><small className={beres ? 'hf-beres' : jawaban === 'tunggu' ? 'nanti' : undefined}>{teks}</small>{fund.utama && !beres && <small>Kas utama. Uang masuk biasa tercatat di sini.</small>}</span>
               {opening === undefined && !sp && !belumTutup && (
-                <div role="group" aria-label={`Saldo ${fund.nama || fund.id}`} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-                  {FINANCIAL_BALANCE_ADMIN_ENABLED && <button type="button" className={`btn-sm ${jawaban || bolehKosong ? 'btn-ghost' : 'btn-primary'}`} onClick={() => isi(fund.id)}>Isi jumlah</button>}
+                <div className="fm-jawab" role="group" aria-label={`Saldo ${fund.nama || fund.id}`}>
+                  {FINANCIAL_BALANCE_ADMIN_ENABLED && <button type="button" onClick={() => isi(fund.id)}>Isi jumlah</button>}
                   {[['nol', 'Memang nol'], ['tunggu', 'Belum tahu']].map(([nilai, label]) => (
-                    <button key={nilai} type="button" aria-pressed={jawaban === nilai} className={`btn-sm ${jawaban === nilai ? 'btn-primary' : 'btn-ghost'}`} onClick={() => jawab(fund.id, jawaban === nilai ? '' : nilai)}>{label}</button>
+                    <button key={nilai} type="button" aria-pressed={jawaban === nilai} onClick={() => jawab(fund.id, jawaban === nilai ? '' : nilai)}>{label}</button>
                   ))}
                 </div>
               )}
             </div>
           );
         })}
-      </div>
+      </section>
       {FINANCIAL_BALANCE_ADMIN_ENABLED && !isMasjid(settings) && !belumTutup && <TambahDompet tanggal={batas} />}
       {!belumTutup && <TempatKas tenant={activeCommunityId} />}
-      <p style={{ ...hintStyle, fontSize: 12, margin: '10px 0 12px' }}>🔒 Saldo awal hanya bisa dicatat sekali per kas.</p>
-      {ringkas.lengkap || !list.some(f => f.id !== 'SP') ? (
-        <button type="button" className="btn-primary btn-block" onClick={() => { onDone({ kas: true }); closeModal(); }}>Selesai</button>
-      ) : (
-        <button type="button" className="btn-ghost btn-block" onClick={closeModal}>Lanjutkan nanti</button>
-      )}
-    </div>
+      <p className="hf-teks">Saldo awal hanya bisa dicatat sekali per kas.</p>
+    </HalamanForm>
   );
 }
 
 // ── "Apakah ada simpan pinjam?" dijawab Ada: baru mulai atau sudah berjalan. Memilih langsung menyalakan fiturnya ──
-function SpSheet({ onDone, asal }) {
+function SpSheet({ onDone }) {
   const { setSettings, closeModal, setToast } = useAppStore(useShallow(s => ({ setSettings: s.setSettings, closeModal: s.closeModal, setToast: s.setToast })));
   const pilih = sp => {
     setSettings(prev => ({ ...prev, sp_aktif: true }));
@@ -517,51 +420,34 @@ function SpSheet({ onDone, asal }) {
     closeModal();
     setToast('Simpan Pinjam aktif');
   };
-  return (
-    <div>
-      <SheetHeader title="Simpan pinjamnya bagaimana?" onClose={closeModal} />
-      <FiturOption on={asal === 'baru'} onClick={() => pilih('baru')} icon="🌱" title="Baru mulai" desc="Belum ada tabungan atau pinjaman warga" />
-      <FiturOption on={asal === 'lama'} onClick={() => pilih('lama')} icon="📒" title="Sudah berjalan" desc="Ada tabungan atau pinjaman di buku lama" />
-    </div>
-  );
+  return <DuaJalan judul="Simpan pinjamnya bagaimana?" daftar={[
+    ['Baru mulai', 'Belum ada tabungan atau pinjaman warga', () => pilih('baru')],
+    ['Sudah berjalan', 'Ada tabungan atau pinjaman di buku lama', () => pilih('lama')],
+  ]} />;
 }
 
 // ── Memindahkan simpan pinjam yang sudah berjalan: warga, tabungan, pinjaman, lalu uangnya dicocokkan ──
 // Daftar untuk dicocokkan dengan buku sebelum tabungan atau pinjaman dinyatakan sudah semua.
-function PeriksaSp({ jenis, daftar, selesai, onClose, onKembali, onYakin }) {
-  const atas = useRef(null);
-  useEffect(() => { atas.current?.scrollIntoView({ block: 'start' }); }, []);
+function PeriksaSp({ jenis, daftar, selesai, onKembali, onYakin }) {
   const { sudah, belum, total } = daftar;
-  const punya = sudah.filter(x => x.jumlah > 0).length;
-  const baris = { display: 'flex', justifyContent: 'space-between', gap: 10, padding: '8px 0', borderTop: '1px solid #f1f5f9', fontSize: 14, color: '#0f172a' };
+  const punya = sudah.some(x => x.jumlah > 0);
   return (
-    <div ref={atas}>
-      <SheetHeader title={`Periksa ${jenis}`} onClose={onClose} />
-      <p style={{ ...hintStyle, margin: '0 0 12px' }}>Cocokkan nama dan jumlahnya dengan buku lama.</p>
-      <div style={{ fontSize: 14, fontWeight: 800, color: '#0f172a', marginBottom: 6 }}>Sudah dicatat: {sudah.length} warga</div>
-      {sudah.map(x => (
-        <div key={x.id} style={baris}>
-          <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{x.nama}</span>
-          <span style={{ fontWeight: 700, whiteSpace: 'nowrap', color: x.jumlah > 0 ? '#0f172a' : '#64748b' }}>{x.jumlah > 0 ? fmt(x.jumlah) : 'Tidak punya'}</span>
-        </div>
-      ))}
-      {sudah.length > 0 && <div style={{ ...baris, fontWeight: 800 }}><span>{jenis === 'tabungan' ? 'Total tabungan' : 'Total sisa pinjaman'}</span><span style={{ whiteSpace: 'nowrap' }}>{fmt(total)}</span></div>}
-      {belum.length > 0 && (
-        <div style={{ marginTop: 14 }}>
-          <div style={{ fontSize: 14, fontWeight: 800, color: '#92400e' }}>Belum dicatat: {belum.length} warga</div>
-          <div style={{ fontSize: 13, color: '#475569', lineHeight: 1.6, marginTop: 4, overflowWrap: 'anywhere' }}>{belum.join(', ')}</div>
-        </div>
-      )}
-      {selesai ? <button type="button" className="btn-ghost btn-block" style={{ marginTop: 16 }} onClick={onKembali}>Kembali</button> : (
-        <div style={{ marginTop: 16, padding: 12, borderRadius: 14, background: '#fffbeb', border: '1px solid #fde68a' }}>
-          <div style={{ fontSize: 15, fontWeight: 800, color: '#92400e' }}>{punya ? 'Yakin sudah semua?' : `Yakin tidak ada ${jenis}?`}</div>
-          {belum.length > 0 && <div style={{ fontSize: 13, color: '#78350f', lineHeight: 1.5, marginTop: 2 }}>{belum.length} warga yang belum dicatat dianggap tidak punya {jenis}.</div>}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 10 }}>
-            <button type="button" className="btn-ghost" onClick={onKembali}>Belum</button>
-            <button type="button" className="btn-primary" onClick={onYakin}>Ya, yakin</button>
-          </div>
-        </div>
-      )}
+    <div className="hf-bungkus">
+      <KembaliTutup onTutup={onKembali} />
+      <HalamanForm judul={`Periksa ${jenis}`} ket="Cocokkan dengan buku lama" kaki={!selesai && <>
+        <button type="button" className="hd-garis" onClick={onKembali}>Belum semua</button>
+        <button type="button" className="hd-buat" onClick={onYakin}>{punya ? 'Sudah semua' : `Tidak ada ${jenis}`}</button>
+      </>}>
+        {sudah.length > 0 ? (
+          <ul className="hd-kartu hd-daftar">
+            {sudah.map(x => <li key={x.id}><div className="hd-baris"><span className="hd-isi"><b>{x.nama}</b></span><span className="hd-uang sisa">{x.jumlah > 0 ? fmt(x.jumlah) : 'Tidak punya'}</span></div></li>)}
+            <li><div className="hd-baris fm-total"><span className="hd-isi"><b>{jenis === 'tabungan' ? 'Total tabungan' : 'Total sisa pinjaman'}</b></span><span className="hd-uang sisa">{fmt(total)}</span></div></li>
+          </ul>
+        ) : <div className="hd-kartu hd-kosong">Belum ada {jenis} yang dicatat.</div>}
+        {belum.length > 0 && (
+          <p className="hf-ingat">{belum.length} warga belum dicatat: {belum.join(', ')}.{!selesai && ` Kalau dilanjutkan, mereka dianggap tidak punya ${jenis}.`}</p>
+        )}
+      </HalamanForm>
     </div>
   );
 }
@@ -578,6 +464,7 @@ export function SpLamaSheet({ onDone }) {
   const [siap, setSiap] = useState(false); // tunai dan bank komunitas ini sudah pernah diisi
   const [id, setId] = useState(() => crypto.randomUUID());
   const [hitungLagi, setHitungLagi] = useState(false);
+  const [menghitung, setMenghitung] = useState(false); // halaman langkah 4 terbuka
   const [yakin, setYakin] = useState(''); // penanda yang daftarnya sedang diperiksa
   const [error, setError] = useState('');
   const [sibuk, setSibuk] = useState(false);
@@ -603,6 +490,8 @@ export function SpLamaSheet({ onDone }) {
   const bisa = ada !== '' && (pernah || selisih >= 0) && (!perluTempat || tempatSah(Number(ada), tempat));
   const buka = type => setModal({ type, data: { tanggal, kembali: useAppStore.getState().modal } });
 
+  const tutupHitung = () => { setMenghitung(false); setHitungLagi(false); setAda(''); setTempat({ tunai: '', bank: '' }); setError(''); };
+
   const simpan = async () => {
     if (!bisa || sibuk) return;
     setSibuk(true);
@@ -614,119 +503,96 @@ export function SpLamaSheet({ onDone }) {
     setSibuk(false);
     if (!h.ok) return setError(h.pesan);
     tandai({ spCocok: true, spTabungan: true, spPinjaman: true, spLama: lihatSpLama().lama });
-    setHitungLagi(false);
-    setAda('');
+    tutupHitung();
     setId(crypto.randomUUID());
     setError(h.pesan || '');
   };
 
   if (batas > todayStr()) return (
-    <div>
-      <SheetHeader title="Pindahkan simpan pinjam" onClose={closeModal} />
-      <p style={{ ...hintStyle, margin: '0 0 14px' }}>Buku lamanya belum ditutup. Pindahkan setelah {fmtDateLong(batas)}, supaya tabungan dan pinjamannya tidak berubah lagi.</p>
-      <button type="button" className="btn-primary btn-block" onClick={closeModal}>Paham</button>
-    </div>
-  );
-
-  // penanda = nama tanda "Sudah semua" langkah itu; langkah 4 terbuka setelah tabungan dan pinjaman sama-sama ditandai.
-  const langkah = (no, judul, ket, tombol, onClick, penanda, label) => {
-    const beres = penanda && (pernah || flags[penanda]);
-    return (
-      <div style={{ padding: '12px 0', borderTop: '1px solid #f1f5f9' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ width: 26, height: 26, borderRadius: '50%', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 800, background: beres ? '#dcfce7' : '#f1f5f9', color: beres ? '#15803d' : '#334155' }}>{beres ? '✓' : no}</span>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 14, fontWeight: 700, color: '#0f172a' }}>{judul}</div>
-            <div style={{ fontSize: 12, color: '#64748b', lineHeight: 1.45 }}>{ket}</div>
-          </div>
-          <button type="button" className="btn-sm btn-ghost" style={{ flexShrink: 0 }} onClick={onClick}>{tombol}</button>
-        </div>
-        {penanda && (
-          <button type="button" className="btn-sm btn-ghost btn-block" style={{ marginTop: 10, minHeight: 44 }} onClick={() => setYakin(penanda)}>{beres ? 'Lihat daftarnya' : label}</button>
-        )}
-      </div>
-    );
-  };
-  const hitungan = (label, nilai, tebal) => (
-    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 13, padding: '2px 0', color: '#334155' }}>
-      <span>{label}</span><span style={{ fontWeight: tebal ? 800 : 600, whiteSpace: 'nowrap' }}>{fmt(nilai)}</span>
-    </div>
+    <HalamanForm judul="Pindahkan simpan pinjam" kaki={<button type="button" className="hd-buat" onClick={closeModal}>Paham</button>}>
+      <p className="hf-ingat">Buku lamanya belum ditutup. Pindahkan setelah {fmtDateLong(batas)}, supaya tabungan dan pinjamannya tidak berubah lagi.</p>
+    </HalamanForm>
   );
 
   if (yakin) {
     const jenis = yakin === 'spTabungan' ? 'tabungan' : 'pinjaman';
     return (
       <PeriksaSp key={yakin} jenis={jenis} daftar={daftarPeriksaSp(jenis, { wargaList, txns, loans, nol: flags.spNol })}
-        selesai={pernah || !!flags[yakin]} onClose={closeModal} onKembali={() => setYakin('')}
+        selesai={pernah || !!flags[yakin]} onKembali={() => setYakin('')}
         onYakin={() => { setYakin(''); tandai({ [yakin]: true }); }} />
     );
   }
 
-  return (
-    <div data-sibuk={sibuk}>
-      <SheetHeader title="Pindahkan simpan pinjam" onClose={closeModal} />
-      <p style={{ ...hintStyle, margin: '0 0 8px' }}>Kerjakan berurutan. Boleh dicicil, yang sudah dicatat tidak hilang.</p>
-      {langkah(1, 'Masukkan semua warga', `${warga} orang sudah masuk`, 'Buka', () => { closeModal(); navigateTo?.('/warga'); })}
-      {langkah(2, 'Catat tabungan tiap warga', <>
-        {r.penabung ? `${r.penabung} warga, total ${fmt(r.tabungan)}` : 'Saldo terakhir di buku'}
-        {!pernah && !flags.spTabungan && (r.penabung > 0 || flags.spNol?.length > 0) && belumTabung.length > 0 && (
-          <span style={{ display: 'block', color: '#92400e' }}>Belum dicatat: {belumTabung.slice(0, 5).join(', ')}{belumTabung.length > 5 ? `, dan ${belumTabung.length - 5} lainnya` : ''}</span>
-        )}
-      </>, 'Catat', () => buka('tabungan_lama'), 'spTabungan', r.penabung || flags.spNol?.length ? (belumTabung.length ? 'Sudah semua, yang lain tidak punya tabungan' : 'Sudah semua') : 'Tidak ada tabungan')}
-      {langkah(3, 'Catat pinjaman yang belum lunas', r.peminjam ? `${r.peminjam} warga, sisa ${fmt(r.dipinjam)}` : 'Yang masih punya sisa pinjaman', 'Catat', () => buka('pinjaman_awal'), 'spPinjaman', r.peminjam ? 'Sudah semua' : 'Tidak ada pinjaman')}
-      <div style={{ borderTop: '1px solid #f1f5f9', padding: '12px 0' }}>
-        <div style={{ fontSize: 14, fontWeight: 700, color: '#0f172a' }}>4. Hitung uang yang dipegang</div>
-        {!hitung && !pernah && (
-          <>
-            <div style={{ ...hintStyle, marginTop: 4 }}>🔒 Terbuka setelah semua tabungan dan pinjaman selesai dicatat.</div>
-            <button type="button" className="btn-ghost btn-block" style={{ marginTop: 12 }} onClick={closeModal}>Lanjutkan nanti</button>
-          </>
-        )}
-        {!hitung && pernah && (
-          <>
-            <div style={{ fontSize: 13, color: '#15803d', fontWeight: 700, marginTop: 4 }}>✓ Sudah dihitung. Uang simpan pinjam {fmt(r.menurut)}</div>
-            {error && <div style={{ ...errorStyle, color: '#92400e' }} role="status">{error}</div>}
-            {!sibuk && <TempatKas tenant={tenant} />}
-            <button type="button" className="btn-primary btn-block" style={{ marginTop: 12 }} onClick={closeModal}>Selesai</button>
-            <button type="button" className="btn-ghost btn-block" style={{ marginTop: 8 }} onClick={() => { setHitungLagi(true); setError(''); }}>Hitung ulang</button>
-          </>
-        )}
-        {hitung && (
-          <>
-            {status === 'terlewat' && <div style={{ fontSize: 13, color: '#92400e', fontWeight: 700, marginTop: 4 }}>Ada catatan lama yang baru masuk. Hitung ulang uangnya.</div>}
-            <div style={{ ...hintStyle, marginTop: 4 }}>
-              {!pernah && r.menurut === r.tabungan - r.dipinjam ? `Tabungan ${fmt(r.tabungan)}, dipinjam ${fmt(r.dipinjam)}. ` : ''}
-              {r.menurut >= 0 ? <>{pernah ? 'Menurut catatan sekarang' : 'Seharusnya'} ada <b style={{ color: '#0f172a' }}>{fmt(r.menurut)}</b>.</> : 'Pinjamannya lebih besar dari tabungannya. Itu wajar kalau sebagian uangnya dari kas atau jasa.'}
-            </div>
-            <label htmlFor="onb-sp-ada" style={{ display: 'block', fontSize: 14, fontWeight: 700, color: '#0f172a', lineHeight: 1.45, margin: '10px 0 8px' }}>Berapa uang simpan pinjam yang benar-benar dipegang sekarang? Tunai ditambah bank.</label>
-            <RupiahInput id="onb-sp-ada" value={ada} placeholder="0" onChange={e => { setAda(e.target.value); setTempat({ tunai: '', bank: '' }); setError(''); }} />
-            {ada !== '' && (
-              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 14, padding: 12, marginTop: 10 }}>
-                {hitungan('Uang yang dipegang', Number(ada))}
-                {hitungan('Menurut catatan', r.menurut)}
-                {hitungan(selisih < 0 ? 'Kurang' : 'Selisih', Math.abs(selisih), true)}
-                <div style={{ fontSize: 12, lineHeight: 1.5, marginTop: 6, color: selisih < 0 && !pernah ? '#b91c1c' : '#475569' }}>
-                  {pernah && selisih !== 0 ? `Catatan kas simpan pinjam ${selisih < 0 ? 'dikurangi' : 'ditambah'} ${fmt(Math.abs(selisih))} supaya sama dengan uangnya. Tercatat sebagai penyesuaian saldo.`
-                    : selisih < 0 ? 'Uangnya kurang dari catatan. Periksa lagi tabungan dan pinjamannya di buku lama.'
-                    : selisih > 0 ? 'Selisih ini dicatat sebagai saldo awal kas simpan pinjam, misalnya dari jasa atau bunga yang terkumpul.'
-                      : 'Sudah cocok. Tidak ada yang perlu ditambahkan.'}
-                </div>
-              </div>
-            )}
-            {perluTempat && selisih >= 0 && (
-              <div style={{ marginTop: 12 }}>
-                <div style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', marginBottom: 6 }}>Uangnya sekarang di mana?</div>
-                <TempatUang total={Number(ada)} nilai={tempat} onChange={setTempat} idAwalan="onb-sp" />
-              </div>
-            )}
-            <div style={errorStyle} role="alert">{error}</div>
-            <button type="button" className="btn-primary btn-block" style={{ opacity: bisa && !sibuk ? 1 : 0.5 }} disabled={!bisa || sibuk} onClick={simpan}>{sibuk ? 'Menyimpan…' : 'Simpan'}</button>
-            {!pernah && <button type="button" className="btn-ghost btn-block" style={{ marginTop: 8 }} disabled={sibuk} onClick={() => { tandai({ spTabungan: false, spPinjaman: false }); setAda(''); }}>Masih ada yang belum dicatat</button>}
-            <button type="button" className="btn-ghost btn-block" style={{ marginTop: 8 }} disabled={sibuk} onClick={closeModal}>Lanjutkan nanti</button>
-          </>
-        )}
-      </div>
+  if (hitung && menghitung) return (
+    <div className="hf-bungkus" data-sibuk={sibuk}>
+      <KembaliTutupForm onTutup={tutupHitung} terisi={ada !== ''} />
+      <HalamanForm judul="Hitung uang yang dipegang" ket="Simpan pinjam" kaki={<>
+        <div><small>Uang dipegang</small><b>{fmt(Number(ada) || 0)}</b></div>
+        <button type="button" className="hd-buat" disabled={!bisa || sibuk} onClick={simpan}>{sibuk ? 'Menyimpan...' : bisa ? 'Simpan' : 'Lengkapi data'}</button>
+      </>}>
+        {status === 'terlewat' && <p className="hf-ingat">Ada catatan lama yang baru masuk. Hitung ulang uangnya.</p>}
+        <section className="hf-kartu">
+          <Angka baris={[
+            !pernah && r.menurut === r.tabungan - r.dipinjam && ['Tabungan warga', fmt(r.tabungan)],
+            !pernah && r.menurut === r.tabungan - r.dipinjam && ['Sedang dipinjam', fmt(r.dipinjam)],
+            r.menurut >= 0 && [pernah ? 'Menurut catatan sekarang' : 'Seharusnya ada', fmt(r.menurut), 'jumlah'],
+          ]} />
+          {r.menurut < 0 && <p className="hf-teks">Pinjamannya lebih besar dari tabungannya. Itu wajar kalau sebagian uangnya dari kas atau jasa.</p>}
+        </section>
+        <section className="hf-kartu">
+          <Kolom label="Uang yang benar-benar dipegang sekarang" ket="Tunai ditambah bank.">{kolom => <RupiahInput id={kolom} className="hf-besar" value={ada} placeholder="0" onChange={e => { setAda(e.target.value); setTempat({ tunai: '', bank: '' }); setError(''); }} />}</Kolom>
+          {perluTempat && selisih >= 0 && <TempatUang total={Number(ada)} nilai={tempat} onChange={setTempat} />}
+        </section>
+        {ada !== '' && (selisih < 0 && !pernah
+          ? <p className="hf-ingat hf-bahaya" role="alert">Uangnya kurang {fmt(-selisih)} dari catatan. Periksa lagi tabungan dan pinjamannya di buku lama.</p>
+          : (
+            <section className="hf-kartu">
+              {selisih !== 0 && <Angka baris={[[selisih < 0 ? 'Kurang' : 'Selisih', fmt(Math.abs(selisih))]]} />}
+              <p className="hf-teks">{pernah && selisih !== 0 ? `Catatan kas simpan pinjam ${selisih < 0 ? 'dikurangi' : 'ditambah'} ${fmt(Math.abs(selisih))} supaya sama dengan uangnya. Tercatat sebagai penyesuaian saldo.`
+                : selisih > 0 ? 'Dicatat sebagai saldo awal kas simpan pinjam, misalnya dari jasa atau bunga yang terkumpul.'
+                  : 'Sudah cocok. Tidak ada yang perlu ditambahkan.'}</p>
+            </section>
+          ))}
+        <Salah>{error}</Salah>
+        {!pernah && <button type="button" className="hf-taut hf-kiri" disabled={sibuk} onClick={() => { tandai({ spTabungan: false, spPinjaman: false }); tutupHitung(); }}>Masih ada yang belum dicatat</button>}
+      </HalamanForm>
     </div>
+  );
+
+  // penanda = nama tanda "Sudah semua" langkah itu; langkah 4 terbuka setelah tabungan dan pinjaman sama-sama ditandai.
+  const langkah = (no, judul, ket, onClick, { beres, lain, onLain } = {}) => {
+    const isi = <><i className={beres ? 'ok' : undefined}>{beres ? '✓' : no}</i><span className="hd-isi"><b>{judul}</b><small>{ket}</small></span></>;
+    return (
+      <div className="fm-baris">
+        {onClick ? <button type="button" className="fm-langkah" onClick={onClick}>{isi}<Panah /></button> : <div className={`fm-langkah ${beres ? '' : 'kunci'}`}>{isi}</div>}
+        {lain && <button type="button" className="hd-garis" onClick={onLain}>{lain}</button>}
+      </div>
+    );
+  };
+  const tabunganBeres = pernah || !!flags.spTabungan;
+  const pinjamanBeres = pernah || !!flags.spPinjaman;
+  const adaTabungan = r.penabung || flags.spNol?.length;
+  const bukaHitung = () => { setMenghitung(true); setError(''); };
+  return (
+    <HalamanForm judul="Pindahkan simpan pinjam" ket="Berurutan, boleh dicicil" kaki={
+      hitung ? <button type="button" className="hd-buat" onClick={bukaHitung}>Hitung uangnya</button>
+        : pernah ? <button type="button" className="hd-buat" onClick={closeModal}>Selesai</button>
+          : <button type="button" className="hd-garis" onClick={closeModal}>Lanjutkan nanti</button>
+    }>
+      <section className="hd-kartu">
+        {langkah(1, 'Masukkan semua warga', `${warga} orang sudah masuk`, () => { closeModal(); navigateTo?.('/warga'); }, { beres: warga > 1 })}
+        {langkah(2, 'Catat tabungan tiap warga', <>
+          {r.penabung ? `${r.penabung} warga, total ${fmt(r.tabungan)}` : 'Saldo terakhir di buku'}
+          {!tabunganBeres && adaTabungan > 0 && belumTabung.length > 0 && `. Belum dicatat: ${belumTabung.slice(0, 5).join(', ')}${belumTabung.length > 5 ? `, dan ${belumTabung.length - 5} lainnya` : ''}`}
+        </>, () => buka('tabungan_lama'), { beres: tabunganBeres, lain: tabunganBeres ? 'Lihat daftarnya' : adaTabungan ? 'Sudah semua' : 'Tidak ada tabungan', onLain: () => setYakin('spTabungan') })}
+        {langkah(3, 'Catat pinjaman yang belum lunas', r.peminjam ? `${r.peminjam} warga, sisa ${fmt(r.dipinjam)}` : 'Yang masih punya sisa pinjaman', () => buka('pinjaman_awal'),
+          { beres: pinjamanBeres, lain: pinjamanBeres ? 'Lihat daftarnya' : r.peminjam ? 'Sudah semua' : 'Tidak ada pinjaman', onLain: () => setYakin('spPinjaman') })}
+        {langkah(4, 'Hitung uang yang dipegang', hitung ? (status === 'terlewat' ? 'Ada catatan lama yang baru masuk. Hitung ulang.' : 'Dicocokkan dengan catatan') : pernah ? `Sudah dihitung, ${fmt(r.menurut)}` : 'Terbuka setelah langkah 2 dan 3 selesai',
+          hitung ? bukaHitung : null, { beres: pernah && !hitung, lain: pernah && !hitung ? 'Hitung ulang' : '', onLain: () => { setHitungLagi(true); bukaHitung(); } })}
+      </section>
+      {error && <p className="hf-ingat" role="status">{error}</p>}
+      {!hitung && pernah && <TempatKas tenant={tenant} />}
+    </HalamanForm>
   );
 }
 
@@ -739,13 +605,10 @@ function ArisanSheet({ onDone }) {
     closeModal();
     if (arisan === 'baru') navigateTo?.('/arisan'); else setToast('Arisan aktif');
   };
-  return (
-    <div>
-      <SheetHeader title="Arisannya bagaimana?" onClose={closeModal} />
-      <FiturOption on={false} onClick={() => pilih('baru')} icon="🌱" title="Baru mulai" desc="Belum ada yang pernah dapat" />
-      <FiturOption on={false} onClick={() => pilih('lama')} icon="🔄" title="Sudah berjalan" desc="Sebagian peserta sudah pernah dapat" />
-    </div>
-  );
+  return <DuaJalan judul="Arisannya bagaimana?" daftar={[
+    ['Baru mulai', 'Belum ada yang pernah dapat', () => pilih('baru')],
+    ['Sudah berjalan', 'Sebagian peserta sudah pernah dapat', () => pilih('lama')],
+  ]} />;
 }
 
 const layarMulaiArisan = nama => {
@@ -766,28 +629,10 @@ function PinjamanSheet({ onDone }) {
   })));
   const maxCicilan = Number(settings?.pinjaman_max_cicilan) || 12;
   return (
-    <div>
-      <SheetHeader title="Atur aturan pinjaman" onClose={closeModal} />
-      <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 16, padding: 14, marginBottom: 14 }}>
-        <div style={{ fontSize: 13, fontWeight: 800, color: '#334155', marginBottom: 6 }}>Aturan bawaan</div>
-        <ul style={{ margin: 0, paddingLeft: 18, ...hintStyle }}>
-          <li>Warga mengajukan pinjaman lewat aplikasi</li>
-          <li>Pinjaman baru cair setelah disetujui admin</li>
-          <li>Cicilan paling lama {maxCicilan} bulan</li>
-        </ul>
-      </div>
-      <button type="button" className="btn-primary btn-block" onClick={() => { onDone({ pinjaman: true }); closeModal(); }}>
-        Pakai aturan bawaan
-      </button>
-      <button
-        type="button"
-        className="btn-ghost btn-block"
-        style={{ marginTop: 8 }}
-        onClick={() => { onDone({ pinjaman: true }); closeModal(); navigateTo?.('/settings?tab=pinjaman'); }}
-      >
-        Atur sendiri di Setting
-      </button>
-    </div>
+    <HalamanForm judul="Aturan pinjaman" ket="Bisa diubah kapan saja" kaki={<button type="button" className="hd-buat" onClick={() => { onDone({ pinjaman: true }); closeModal(); }}>Pakai aturan ini</button>}>
+      <section className="hf-kartu"><Angka baris={[['Cara mengajukan', 'Lewat aplikasi'], ['Dicairkan', 'Setelah disetujui admin'], ['Cicilan paling lama', `${maxCicilan} bulan`]]} /></section>
+      <button type="button" className="hf-taut hf-kiri" onClick={() => { onDone({ pinjaman: true }); closeModal(); navigateTo?.('/settings?tab=pinjaman'); }}>Atur sendiri di Pengaturan</button>
+    </HalamanForm>
   );
 }
 
@@ -961,7 +806,7 @@ function IsiKartuMulai({ kartuRef }) {
   steps.push({
     key: 'sp', title: 'Apakah ada simpan pinjam?', done: spOn || flags.sp === 'tidak',
     desc: spOn ? `Ada${spJawab === 'lama' ? ', sudah berjalan' : ''}` : flags.sp === 'tidak' ? 'Tidak ada. Bisa dinyalakan kapan saja.' : 'Warga menabung atau meminjam dari kas',
-    action: spOn ? 'Ubah' : 'Ada', onClick: () => openSheet(SpSheet, 'onboarding_sp', { asal: spJawab }),
+    action: spOn ? 'Ubah' : 'Ada', onClick: () => openSheet(SpSheet, 'onboarding_sp'),
     // Salah menekan Ada masih bisa dibatalkan selama belum ada catatannya.
     tidak: spOn ? (adaDataSp ? null : () => { setSettings(prev => ({ ...prev, sp_aktif: false })); mark({ sp: 'tidak' }); }) : flags.sp ? null : () => mark({ sp: 'tidak' }),
   });
