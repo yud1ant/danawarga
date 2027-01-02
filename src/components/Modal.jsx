@@ -931,12 +931,14 @@ function FamilyMemberAssignModal({ warga, wargaList, familyGroups, setFamilyGrou
 const BUTUH_KAS = new Set([
   'masuk_pilih', 'multi_dawis', 'multi_admin', 'pengeluaran', 'lainlain', 'iuran', 'iuran_warga', 'simpanan', 'setor_simpanan',
   'angsuran_pilih', 'saldo_awal_admin', 'penyesuaian_saldo_admin', 'transfer_dana_admin', 'pinjaman_baru', 'pinjaman_atas_nama',
-  'tarik_atas_nama', 'tarik_simpanan', 'pinjaman_edit', 'pinjaman_awal_info', 'pinjaman_awal', 'tabungan_lama', 'pinjaman_detail',
+  'tarik_atas_nama', 'tarik_simpanan', 'pinjaman_edit', 'pinjaman_awal', 'tabungan_lama', 'pinjaman_detail',
   'pinjaman_cairkan', 'bayar_transfer', 'arisan_round_confirm',
 ]);
 
 // Formulir satu layar penuh (HalamanForm): punya kepala dan tombol bawahnya sendiri.
-const LAYAR_PENUH = new Set(['pinjaman_baru', 'pinjaman_edit', 'pinjaman_atas_nama', 'tarik_simpanan', 'tarik_atas_nama', 'pinjaman_detail', 'pinjaman_cairkan', 'bayar_transfer']);
+const LAYAR_PENUH = new Set(['pinjaman_baru', 'pinjaman_edit', 'pinjaman_atas_nama', 'tarik_simpanan', 'tarik_atas_nama', 'pinjaman_detail', 'pinjaman_cairkan', 'bayar_transfer', 'pinjaman_awal', 'tabungan_lama']);
+// Mulai dari daftar warga: menekan nama bukan isian, dan formulirnya punya penjaga sendiri.
+const PILIH_WARGA = new Set(['pinjaman_atas_nama', 'tarik_atas_nama', 'pinjaman_awal', 'tabungan_lama']);
 
 export default function Modal() {
   const tunggu = useAppStore(s => s.kasStatus !== 'siap' && BUTUH_KAS.has(s.modal?.type));
@@ -1272,6 +1274,8 @@ function IsiModal() {
   };
   const mobileSafeTypes = new Set(['iuran', 'simpanan', 'pinjaman_atas_nama', 'tarik_atas_nama', 'setor_simpanan', 'angsuran_pilih', 'pengeluaran', 'lainlain', 'saldo_awal_admin', 'penyesuaian_saldo_admin', 'transfer_dana_admin', 'tarik_simpanan', 'pinjaman_detail', 'pinjaman_awal', 'tabungan_lama']);
   const penuh = LAYAR_PENUH.has(modal.type);
+  // Yang dibuka dari lembar "Mulai di sini" kembali ke lembar itu.
+  const tutupForm = PILIH_WARGA.has(modal.type) && modal.data?.kembali ? () => setModal(modal.data.kembali) : closeModal;
   const modalClassName = penuh ? 'hf-kotak' : [
     'modal',
     modal.type === 'iuran' ? 'modal-iuran' : '',
@@ -1286,7 +1290,7 @@ function IsiModal() {
   return (
     <div className={modalBgClassName} onClick={closeFromBackdrop}>
       <div className={modalClassName} data-sibuk={menyimpan} onClick={e => e.stopPropagation()}>
-        <KembaliTutupForm key={modal.type || 'isi'} onTutup={closeModal} hitungKlik={explicitCloseTypes.has(modal.type) && modal.type !== 'pinjaman_detail' && !modal.type.endsWith('_atas_nama')} />
+        <KembaliTutupForm key={modal.type || 'isi'} onTutup={tutupForm} hitungKlik={explicitCloseTypes.has(modal.type) && modal.type !== 'pinjaman_detail' && !PILIH_WARGA.has(modal.type)} />
         {!penuh && <div className="modal-handle" />}
 
         {/* Generic Content Support */}
@@ -1580,28 +1584,6 @@ function IsiModal() {
           />
         )}
 
-        {modal.type === 'pinjaman_awal_info' && (
-          <div>
-            <h2 style={{ fontSize: 16, fontWeight: 900, marginBottom: 8, color: '#0f172a' }}>
-              Input Pinjaman Awal
-            </h2>
-            <p style={{ fontSize: 13, color: '#475569', lineHeight: 1.65, margin: '0 0 12px' }}>
-              Menu ini hanya untuk mencatat pinjaman yang sudah aktif sebelum komunitas mulai memakai DANAWARGA.
-              Untuk pinjaman baru setelah aplikasi digunakan, gunakan alur Pengajuan Pinjaman agar approval,
-              pencairan, angsuran, dan riwayatnya tercatat rapi.
-            </p>
-            <div style={{ background: '#fff7ed', border: '1px solid #fed7aa', color: '#9a3412', borderRadius: 12, padding: 12, fontSize: 12, lineHeight: 1.55, fontWeight: 700, marginBottom: 16 }}>
-              Gunakan hanya untuk migrasi data awal atau koreksi saldo pinjaman sebelum sistem dipakai.
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-              <button className="btn-ghost" onClick={closeModal}>Batal</button>
-              <button className="btn-primary" onClick={() => setModal({ type: 'pinjaman_awal' })}>
-                Lanjut Input
-              </button>
-            </div>
-          </div>
-        )}
-
         {modal.type === 'pinjaman_awal' && (
           <PinjamanAwalForm
             wargaList={wargaList}
@@ -1613,7 +1595,6 @@ function IsiModal() {
               if (modal.data?.kembali) setModal(modal.data.kembali); else closeModal();
               return res;
             }}
-            onClose={modal.data?.kembali ? () => setModal(modal.data.kembali) : closeModal}
           />
         )}
 
@@ -1635,7 +1616,6 @@ function IsiModal() {
               }
               return h;
             }}
-            onClose={modal.data?.kembali ? () => setModal(modal.data.kembali) : closeModal}
           />
         )}
 

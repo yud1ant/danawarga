@@ -43,7 +43,7 @@ try {
   ada(keluarga, 'Tabungan keluarga', 'Kantong: Kurban', 'Ahmad (Anda)', 'Budi');
 
   for (const x of ['PinjamanForm', 'TarikSimpananForm']) assert.match(baca(`src/components/${x}.jsx`), /if \(!f\.metode\) return alert/);
-  assert.match(baca('src/components/Modal.jsx'), /LAYAR_PENUH = new Set\(\['pinjaman_baru', 'pinjaman_edit', 'pinjaman_atas_nama', 'tarik_simpanan', 'tarik_atas_nama', 'pinjaman_detail', 'pinjaman_cairkan', 'bayar_transfer'\]\)/);
+  assert.match(baca('src/components/Modal.jsx'), /LAYAR_PENUH = new Set\(\['pinjaman_baru', 'pinjaman_edit', 'pinjaman_atas_nama', 'tarik_simpanan', 'tarik_atas_nama', 'pinjaman_detail', 'pinjaman_cairkan', 'bayar_transfer', 'pinjaman_awal', 'tabungan_lama'\]\)/);
 
   // Cairkan: jumlah yang diserahkan sudah dikurangi biaya admin, cara penyerahan kosong, foto wajib.
   const [Cair, Detail, Bayar] = [await muat('CairkanPinjaman'), await muat('PinjamanDetail'), await muat('BayarTransferForm')];
@@ -75,6 +75,19 @@ try {
   ada(b(200000, rek), 'Langkah 1 dari 2', 'value="200.000"', '>Lunasi<', '1234567890', '>Salin<', fmt(200000)); assert.doesNotMatch(b(200000, rek), /Biaya admin|class="hd-buat" disabled/);
   ada(b(1400000, rek), 'Biaya admin pelunasan', fmt(1450000)); ada(b(1500000, rek), 'Melebihi sisa pinjaman'); assert.match(b(1500000, rek), /class="hd-buat" disabled/);
   assert.match(b(200000, {}), /class="hd-buat" disabled/);
+
+  // Dari buku lama: daftar warga dulu, yang sudah tercatat tidak bisa dipilih lagi.
+  const [Tabungan, Lama, Buku, Kartu] = [await muat('TabunganLamaForm'), await muat('PinjamanAwalForm'), await muat('BukuTabungan'), await muat('KartuPinjaman')];
+  const tl = r(Tabungan, { wargaList: [...wargaList, { id: 'c', nama: 'Citra' }], txns: [{ ...setor('a', 750000), metadata: { buku_lama: true } }], nolAwal: ['c'], tanggal: '2026-12-31' });
+  ada(tl, 'Sudah dicatat 2 dari 3 warga', `Sudah, ${fmt(750000)}`, 'Tidak punya tabungan', 'Belum dicatat'); assert.ok(tl.indexOf('Budi') < tl.indexOf('Ahmad'), 'yang belum dicatat di atas');
+  assert.match(tl, /<li><div class="hd-baris"><span class="hd-isi"><b>Ahmad/); assert.match(tl, /<button type="button" class="hd-baris"><span class="hd-isi"><b>Budi/); assert.doesNotMatch(tl, /Xena/);
+  const pl = r(Lama, { wargaList }); ada(pl, 'Hanya untuk pinjaman sebelum memakai DANAWARGA.', 'Ahmad', 'Budi'); assert.doesNotMatch(pl, /Xena|<footer/);
+  assert.doesNotMatch(baca('src/components/Modal.jsx') + baca('src/pages/PinjamanPage.jsx'), /pinjaman_awal_info/);
+
+  const bk = r(Buku, { warga: wargaList[0], txns, withdrawals: [], wName: () => '-', fundNames: {} });
+  ada(bk, 'hf-halaman', 'Saldo tabungan', fmt(900000), 'Total setor, 1 kali');
+  const kp = r(Kartu, { warga: wargaList[0], loans: [loan(jalan), loan({ id: 'M', status: 'LUNAS', sisa: 0, tujuan: 'Sekolah' })], payments: [], txns: [], today: '2026-09-15', onOpenLoan() {} });
+  ada(kp, 'Ahmad, 2 pinjaman', 'Sisa semua pinjaman', fmt(1400000), 'Lihat jadwal cicilan', '>Lunas<');
   console.log('OK test-form-penuh');
 } catch (e) { console.error(e); process.exitCode = 1; } finally { await vite.close(); }
 process.exit();

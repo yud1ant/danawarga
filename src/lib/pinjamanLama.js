@@ -15,8 +15,8 @@ export const susunPinjamanLama = (f = {}) => {
   const sudah = angka(f.sudah_bayar);
   const n = cicilan(f.cicilan);
   if (!f.warga_id) return { error: 'Pilih warga peminjam' };
-  if (jumlah <= 0) return { error: 'Isi pokok awal pinjaman' };
-  if (sudah > jumlah) return { error: 'Pokok yang sudah dibayar tidak boleh melebihi pokok awal' };
+  if (jumlah <= 0) return { error: 'Isi jumlah pinjaman awal' };
+  if (sudah > jumlah) return { error: 'Yang sudah dibayar tidak boleh melebihi jumlah pinjaman awal' };
   if (!f.tanggal) return { error: 'Isi tanggal pinjaman' };
   if (f.admin === 'ada' && !f.admin_status) return { error: 'Pilih biaya adminnya sudah dibayar atau belum' };
   const admin = f.admin === 'ada' && f.admin_status === 'belum' ? angka(f.admin_jumlah) : 0;

@@ -52,6 +52,6 @@ export const cekTargetUbahSkema = ({ jenis_pelunasan, tgl_lunas } = {}, hariIni)
   if (!tgl_lunas) return 'Masukkan target pelunasan.';
   if (tgl_lunas < hariIni) return 'Target pelunasan sudah lewat. Pilih mulai hari ini.';
   return tgl_lunas > batasSekaligus(hariIni)
-    ? `Sekali lunas maksimal ${MAKS_HARI_SEKALIGUS} hari dari hari ini. Kalau perlu lebih lama, pilih Diangsur.`
+    ? `Sekali lunas maksimal ${MAKS_HARI_SEKALIGUS} hari dari hari ini. Kalau perlu lebih lama, pilih Dicicil.`
     : '';
 };

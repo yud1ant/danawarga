@@ -102,3 +102,6 @@ export function FotoBukti({ label, ket, bukti, mengunggah, galat, mati, onPilih 
     </div>
   );
 }
+
+// Pesan gagal simpan di akhir isian; digulir ke layar supaya terlihat walau formulirnya panjang.
+export const Salah = ({ children }) => (children ? <p className="hf-ingat hf-bahaya" role="alert" ref={el => el?.scrollIntoView?.({ block: 'nearest' })}>{children}</p> : null);

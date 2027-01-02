@@ -1,53 +1,76 @@
 import { useMemo, useState } from 'react';
 import { fmt, fmtDateLong } from '../utils';
-import CustomSelect from './CustomSelect';
+import HalamanForm, { Kolom, OrangDipilih, Salah } from './HalamanForm';
+import KembaliTutupForm from './KembaliTutupForm';
+import PilihWarga from './PilihWarga';
 import RupiahInput from './RupiahInput';
 
-// Saldo tabungan terakhir di buku lama, satu warga satu kali.
-export default function TabunganLamaForm({ wargaList = [], txns = [], nolAwal = [], tanggal, onSubmit, onClose }) {
-  const [warga, setWarga] = useState('');
+const JUDUL = 'Tabungan dari buku lama';
+
+// Saldo tabungan terakhir di buku lama, satu warga satu kali. Selesai satu warga kembali ke daftarnya.
+export default function TabunganLamaForm({ wargaList = [], txns = [], nolAwal = [], tanggal, onSubmit }) {
+  const [wargaId, setWargaId] = useState('');
+  const [nol, setNol] = useState(nolAwal); // tidak punya tabungan: tidak ada transaksi yang dicatat
+  const sudah = useMemo(() => new Map((txns || []).filter(t => t?.metadata?.buku_lama && t.jenis_txn === 'SIMPANAN').map(t => [t.warga_id, Number(t.jumlah) || 0])), [txns]);
+  const daftar = useMemo(() => (wargaList || [])
+    .filter(w => w.aktif !== false && !['pending', 'pending_join'].includes(w.status))
+    .map(w => {
+      const tercatat = sudah.has(w.id);
+      const beres = tercatat || nol.includes(w.id);
+      return { id: w.id, nama: w.nama, alamat: w.alamat, beres, mati: tercatat, ket: tercatat ? `Sudah, ${fmt(sudah.get(w.id))}` : beres ? 'Tidak punya tabungan' : 'Belum dicatat' };
+    })
+    .sort((a, b) => a.beres - b.beres || String(a.nama || '').localeCompare(String(b.nama || ''))), [wargaList, sudah, nol]);
+  const warga = daftar.find(w => w.id === wargaId && !w.mati);
+
+  if (!warga) return <PilihWarga judul={JUDUL} ket={`Sudah dicatat ${daftar.filter(w => w.beres).length} dari ${daftar.length} warga`} daftar={daftar} onPilih={setWargaId} />;
+  return (
+    <IsiSaldo
+      key={warga.id} warga={warga} tanggal={tanggal} onKembali={() => setWargaId('')}
+      onSubmit={async jumlah => {
+        const h = await onSubmit({ warga_id: warga.id, jumlah });
+        if (h?.ok) {
+          setNol(l => (jumlah === 0 ? [...new Set([...l, warga.id])] : l.filter(x => x !== warga.id)));
+          setWargaId('');
+        }
+        return h;
+      }}
+    />
+  );
+}
+
+function IsiSaldo({ warga, tanggal, onSubmit, onKembali }) {
   const [jumlah, setJumlah] = useState('');
   const [error, setError] = useState('');
   const [sibuk, setSibuk] = useState(false);
-  const [nol, setNol] = useState(nolAwal); // diisi 0: tidak punya tabungan, tidak ada transaksi yang dicatat
-  const sudah = useMemo(() => new Map((txns || []).filter(t => t?.metadata?.buku_lama && t.jenis_txn === 'SIMPANAN').map(t => [t.warga_id, Number(t.jumlah) || 0])), [txns]);
-  const opsi = useMemo(() => (wargaList || [])
-    .filter(w => w.aktif !== false && !['pending', 'pending_join'].includes(w.status))
-    .map(w => ({ id: w.id, nama: sudah.has(w.id) ? `✓ ${w.nama} · ${fmt(sudah.get(w.id))}` : nol.includes(w.id) ? `✓ ${w.nama} · tidak punya` : w.nama }))
-    .sort((a, b) => a.nama.localeCompare(b.nama)), [wargaList, sudah, nol]);
 
-  const simpan = async () => {
+  const simpan = async nilai => {
     if (sibuk) return;
-    if (!warga) return setError('Pilih warga');
-    if (sudah.has(warga)) return setError('Tabungan lama warga ini sudah dicatat');
-    if (jumlah === '' || !(Number(jumlah) >= 0)) return setError('Isi saldo tabungannya. Isi 0 kalau tidak punya.');
     setSibuk(true);
     setError('');
-    const h = await onSubmit({ warga_id: warga, jumlah: Number(jumlah) });
+    const h = await onSubmit(nilai);
+    if (h?.ok) return; // layar ini sudah berganti ke daftar warga
     setSibuk(false);
-    if (!h?.ok) return setError(h?.pesan || 'Belum tersimpan. Periksa sinyal lalu tekan simpan lagi.');
-    setNol(l => (Number(jumlah) === 0 ? [...new Set([...l, warga])] : l.filter(x => x !== warga)));
-    setWarga('');
-    setJumlah('');
+    setError(h?.pesan || 'Belum tersimpan. Periksa sinyal lalu tekan simpan lagi.');
   };
-  const ganti = (set, v) => { set(v); setError(''); };
 
   return (
-    <div data-sibuk={sibuk}>
-      <h2 style={{ fontSize: 17, fontWeight: 800, marginBottom: 4 }}>Tabungan dari buku lama</h2>
-      <p style={{ fontSize: 13, color: '#64748b', lineHeight: 1.5, marginBottom: 14 }}>
-        Isi saldo terakhir tiap warga di buku, per {fmtDateLong(tanggal)}. Sudah dicatat: {sudah.size} warga.
-      </p>
-      <CustomSelect label="Penabung" placeholder="-- Pilih warga --" searchable searchPlaceholder="Cari nama warga..." options={opsi} value={warga} onChange={v => ganti(setWarga, v)} />
-      <div className="field">
-        <label className="lbl" htmlFor="tl-jumlah">Saldo tabungan</label>
-        <RupiahInput id="tl-jumlah" inputMode="numeric" value={jumlah} onChange={e => ganti(setJumlah, e.target.value)} placeholder="Isi 0 kalau tidak punya" />
-      </div>
-      {error && <div role="alert" style={{ fontSize: 13, color: '#dc2626', marginBottom: 10 }}>{error}</div>}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-        <button type="button" className="btn-ghost" onClick={onClose} disabled={sibuk}>Selesai</button>
-        <button type="button" className="btn-primary" disabled={sibuk} onClick={simpan}>{sibuk ? 'Menyimpan...' : 'Simpan'}</button>
-      </div>
+    <div className="hf-bungkus" data-sibuk={sibuk}>
+      <KembaliTutupForm onTutup={onKembali} />
+      <HalamanForm
+        judul={JUDUL} ket={`Saldo per ${fmtDateLong(tanggal)}`}
+        kaki={<>
+          <button type="button" className="hd-garis" disabled={sibuk} onClick={() => simpan(0)}>Tidak punya</button>
+          <button type="button" className="hd-buat" disabled={sibuk || !(Number(jumlah) > 0)} onClick={() => simpan(Number(jumlah))}>{sibuk ? 'Menyimpan...' : 'Simpan'}</button>
+        </>}
+      >
+        <OrangDipilih nama={warga.nama} ket={warga.alamat} />
+        <section className="hf-kartu">
+          <Kolom label="Saldo tabungan di buku" ket="Isi saldo terakhirnya saja.">{id => (
+            <RupiahInput id={id} className="hf-besar" value={jumlah} onChange={e => { setJumlah(e.target.value); setError(''); }} placeholder="0" />
+          )}</Kolom>
+        </section>
+        <Salah>{error}</Salah>
+      </HalamanForm>
     </div>
   );
 }

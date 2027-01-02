@@ -4,6 +4,8 @@ import { getKartuPinjaman } from '../lib/kartuPinjaman';
 import { KunciPinjamanAdmin } from './KunciPinjaman';
 import { MASA_TENGGANG_HARI, getJadwalCicilan, getTanggalMulaiCicilan, getTanggalTampilPinjaman, getTunggakan } from '../lib/tunggakanPinjaman';
 import KembaliTutup from './KembaliTutup';
+import HalamanForm from './HalamanForm';
+import { Panah } from './HalamanDaftar';
 
 // Keterangan status satu cicilan di jadwal: [teks, warna].
 const labelJadwal = (item) => {
@@ -21,12 +23,13 @@ const labelJadwal = (item) => {
   }
 };
 
+const teksTunggakan = t => `Nunggak ${t.kali} kali, ${fmt(t.nominal)}, ${t.hariTerlambat} hari${t.lewatAkhir ? ', lewat jatuh tempo akhir' : ''}`;
+
 export function TunggakanBadge({ tunggakan, style }) {
   if (!tunggakan?.nunggak) return null;
   return (
-    <div style={{ display: 'inline-block', fontSize: 11, fontWeight: 800, color: '#b91c1c', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 8, padding: '3px 8px', ...style }}>
-      ⚠️ Nunggak {tunggakan.kali}× · {fmt(tunggakan.nominal)} · {tunggakan.hariTerlambat} hari
-      {tunggakan.lewatAkhir && ' · lewat jatuh tempo akhir'}
+    <div style={{ display: 'inline-block', fontSize: 13, fontWeight: 800, color: '#b91c1c', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 8, padding: '3px 8px', ...style }}>
+      {teksTunggakan(tunggakan)}
     </div>
   );
 }
@@ -60,28 +63,16 @@ export function JadwalCicilan({ loan, jadwal }) {
   );
 }
 
-const PILL_CLS = {
-  PENDING: 'pill pill-yellow', MENUNGGU_BENDAHARA: 'pill pill-blue',
-  DISETUJUI: 'pill pill-blue', AKTIF: 'pill pill-green',
-  TERLAMBAT: 'pill pill-red', LUNAS: 'pill pill-gray', DITOLAK: 'pill pill-gray',
-};
+const PROSES = { PENDING: 'Menunggu', MENUNGGU_BENDAHARA: 'Menunggu bendahara', DISETUJUI: 'Disetujui, belum cair', DITOLAK: 'Ditolak' };
 
 const dateOf = (value) => (value ? fmtDate(String(value).slice(0, 10)) : '-');
 const tanggalLoan = (loan) => {
   const t = getTanggalTampilPinjaman(loan);
   return `${t.label} ${dateOf(t.tanggal)}`;
 };
-const loanLabel = (loan) => `${tanggalLoan(loan)} (${fmt(loan?.jumlah || 0)})`;
+const NAMA_METODE = { cash: 'Tunai', transfer: 'Transfer', qris: 'QRIS' };
 
-const Stat = ({ label, value, note, color = '#0f172a' }) => (
-  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, padding: '10px 8px', minWidth: 0 }}>
-    <div style={{ fontSize: 10, fontWeight: 800, color: '#64748b', textTransform: 'uppercase' }}>{label}</div>
-    <div style={{ fontSize: 13, fontWeight: 900, color, overflowWrap: 'anywhere' }}>{value}</div>
-    {note && <div style={{ fontSize: 10, color: '#94a3b8' }}>{note}</div>}
-  </div>
-);
-
-// Isi kartu pinjaman satu warga: ringkasan, daftar pinjaman, riwayat cicilan.
+// Isi kartu pinjaman satu warga: ringkasan, daftar pinjaman, riwayat cicilan (terbaru di atas).
 export function KartuPinjamanContent({ kartu, payments = [], today = todayStr(), onOpenLoan }) {
   const [openCicilan, setOpenCicilan] = useState('');
   const [openJadwal, setOpenJadwal] = useState('');
@@ -96,120 +87,79 @@ export function KartuPinjamanContent({ kartu, payments = [], today = todayStr(),
     `${kartu.countLunas} lunas`,
     kartu.countProses > 0 ? `${kartu.countProses} diproses` : '',
     kartu.countDitolak > 0 ? `${kartu.countDitolak} ditolak (tidak dihitung)` : '',
-  ].filter(Boolean).join(' · ');
+  ].filter(Boolean).join(', ');
 
-  if (kartu.loans.length === 0) return <div className="empty">Belum ada pinjaman</div>;
+  if (kartu.loans.length === 0) return <div className="hd-kartu hd-kosong">Belum ada pinjaman.</div>;
 
   return (
-    <div style={{ display: 'grid', gap: 12 }}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
-        <Stat label="Total Dipinjam" value={fmt(kartu.totalDipinjam)} />
-        <Stat label="Sudah Dibayar" value={fmt(kartu.totalDibayar)} color="#15803d" />
-        <Stat label="Sisa" value={fmt(kartu.totalSisa)} color={kartu.totalSisa > 0 ? '#dc2626' : '#15803d'} />
-      </div>
-      <div style={{ fontSize: 12, color: '#475569', lineHeight: 1.6 }}>
-        <b>{kartu.loans.length} pinjaman:</b> {countText}
-        {kartu.countJasa > 0 && <div>Jasa/admin dibayar: <b>{fmt(kartu.totalJasa)}</b> ({kartu.countJasa}×)</div>}
-      </div>
-      {totalTunggakan.nunggak && <TunggakanBadge tunggakan={totalTunggakan} style={{ display: 'block', fontSize: 12, padding: '8px 10px' }} />}
+    <>
+      <section className="hf-kartu">
+        <div className="hf-nominal"><small>Sisa semua pinjaman</small><b>{fmt(kartu.totalSisa)}</b></div>
+        <div className="hf-dua">
+          <div><small>Total dipinjam</small><b>{fmt(kartu.totalDipinjam)}</b></div>
+          <div><small>Sudah dibayar</small><b>{fmt(kartu.totalDibayar)}</b></div>
+        </div>
+        <p className="hf-teks">{countText}.{kartu.countJasa > 0 && ` Jasa/admin dibayar ${fmt(kartu.totalJasa)} (${kartu.countJasa} kali).`}</p>
+      </section>
+      {totalTunggakan.nunggak && <p className="hf-ingat hf-bahaya">{teksTunggakan(totalTunggakan)}</p>}
 
-      <div>
-        <div style={{ fontSize: 11, fontWeight: 800, color: '#64748b', textTransform: 'uppercase', marginBottom: 4 }}>Pinjaman</div>
-        {kartu.loans.map(({ loan, jumlah, sisa, pct }) => (
-          <div
-            key={loan.id}
-            className="list-item"
-            role={onOpenLoan ? 'button' : undefined}
-            tabIndex={onOpenLoan ? 0 : undefined}
-            onClick={onOpenLoan ? () => onOpenLoan(loan.id) : undefined}
-            onKeyDown={onOpenLoan ? e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpenLoan(loan.id); } } : undefined}
-            style={{ cursor: onOpenLoan ? 'pointer' : 'default' }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 13, fontWeight: 700 }}>{tanggalLoan(loan)} · {fmt(jumlah)}</div>
-                <div style={{ fontSize: 11, color: '#94a3b8', overflowWrap: 'anywhere' }}>{loan.tujuan || 'Pinjaman'}</div>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-                <span className={PILL_CLS[loan.status] || 'pill pill-gray'}>{loan.status}</span>
-                {onOpenLoan && <span style={{ color: '#cbd5e1', fontSize: 14 }}>›</span>}
-              </div>
-            </div>
-            {['AKTIF', 'TERLAMBAT', 'LUNAS'].includes(loan.status) && (
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: '#94a3b8', marginTop: 4 }}>
-                <span>Terbayar {pct}%</span>
-                <span>{loan.status === 'LUNAS' ? 'Lunas ✓' : `Sisa ${fmt(sisa)}`}</span>
-              </div>
-            )}
-            <TunggakanBadge tunggakan={tunggakanByLoan.get(loan.id)} style={{ marginTop: 6 }} />
-            {['AKTIF', 'TERLAMBAT'].includes(loan.status) && (
-              <>
-                <button
-                  type="button"
-                  onClick={e => { e.stopPropagation(); setOpenJadwal(openJadwal === loan.id ? '' : loan.id); }}
-                  onKeyDown={e => e.stopPropagation()}
-                  style={{ display: 'block', marginTop: 6, background: 'none', border: 'none', padding: 0, fontSize: 11, fontWeight: 700, color: '#2563eb', cursor: 'pointer' }}
-                >
-                  {openJadwal === loan.id ? 'Tutup jadwal cicilan ▴' : 'Lihat jadwal cicilan ▾'}
-                </button>
-                {openJadwal === loan.id && <JadwalCicilan loan={loan} jadwal={getJadwalCicilan(loan, payments, today)} />}
-              </>
-            )}
-          </div>
-        ))}
-      </div>
+      <section className="hd-kartu">
+        <h3 className="hf-judul">Daftar pinjaman</h3>
+        <ul className="hd-daftar">
+          {[...kartu.loans].reverse().map(({ loan, jumlah, sisa }) => {
+            const tunggakan = tunggakanByLoan.get(loan.id);
+            const isi = <>
+              <span className="hd-isi"><b>{loan.tujuan || 'Pinjaman'}</b><small>{tanggalLoan(loan)}</small></span>
+              <span className="hf-kanan"><span className="hd-uang sisa">{fmt(jumlah)}</span>{loan.status === 'LUNAS' ? <small className="hf-beres">Lunas</small> : <small>{PROSES[loan.status] || `Sisa ${fmt(sisa)}`}</small>}</span>
+            </>;
+            return (
+              <li key={loan.id}>
+                {onOpenLoan ? <button type="button" className="hd-baris" onClick={() => onOpenLoan(loan.id)}>{isi}<Panah /></button> : <div className="hd-baris">{isi}</div>}
+                {tunggakan?.nunggak && kartu.loans.length > 1 && <div className="hf-rinci"><TunggakanBadge tunggakan={tunggakan} style={{ fontSize: 13 }} /></div>}
+                {['AKTIF', 'TERLAMBAT'].includes(loan.status) && <>
+                  <button type="button" className="hf-buka" aria-expanded={openJadwal === loan.id} onClick={() => setOpenJadwal(openJadwal === loan.id ? '' : loan.id)}>
+                    {openJadwal === loan.id ? 'Tutup jadwal cicilan' : 'Lihat jadwal cicilan'}
+                  </button>
+                  {openJadwal === loan.id && <div className="hf-rinci"><JadwalCicilan loan={loan} jadwal={getJadwalCicilan(loan, payments, today)} /></div>}
+                </>}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
 
-      <div>
-        <div style={{ fontSize: 11, fontWeight: 800, color: '#64748b', textTransform: 'uppercase', marginBottom: 4 }}>Riwayat Cicilan</div>
-        {kartu.cicilan.length === 0 ? <div className="empty">Belum ada cicilan</div> : (
-          <>
-            {kartu.cicilan.map(row => {
-              const isOpen = openCicilan === row.id;
+      {kartu.cicilan.length === 0 ? <div className="hd-kartu hd-kosong">Belum ada cicilan.</div> : (
+        <section className="hd-kartu">
+          <h3 className="hf-judul">Riwayat cicilan</h3>
+          <ul className="hd-daftar">
+            {[...kartu.cicilan].reverse().map(row => {
               const p = row.payment;
+              const isOpen = openCicilan === row.id;
+              const isi = <>
+                <span className="hd-isi"><b>{row.sebelumAplikasi ? 'Dibayar sebelum aplikasi' : dateOf(row.tanggal)}</b><small>{row.loan?.tujuan || 'Pinjaman'}</small></span>
+                <span className="hf-kanan"><span className="hd-uang">{fmt(row.jumlah)}</span>{row.sisa > 0 ? <small>Sisa {fmt(row.sisa)}</small> : <small className="hf-beres">Lunas</small>}</span>
+              </>;
               return (
-                <div
-                  key={row.id}
-                  className="list-item"
-                  onClick={p ? () => setOpenCicilan(isOpen ? '' : row.id) : undefined}
-                  style={{ cursor: p ? 'pointer' : 'default' }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: 11, color: '#64748b' }}>
-                        {row.sebelumAplikasi ? 'Dibayar sebelum aplikasi' : dateOf(row.tanggal)}
-                      </div>
-                      <div style={{ fontSize: 12, fontWeight: 700, color: '#1e293b' }}>Pinjaman {loanLabel(row.loan)}</div>
-                    </div>
-                    <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                      <div style={{ fontSize: 13, fontWeight: 800, color: '#16a34a' }}>{fmt(row.jumlah)}</div>
-                      <div style={{ fontSize: 10, color: '#64748b' }}>{row.sisa > 0 ? `Sisa ${fmt(row.sisa)}` : 'Lunas ✓'}</div>
-                    </div>
-                  </div>
+                <li key={row.id}>
+                  {p ? <button type="button" className="hd-baris" aria-expanded={isOpen} onClick={() => setOpenCicilan(isOpen ? '' : row.id)}>{isi}</button> : <div className="hd-baris">{isi}</div>}
                   {isOpen && p && (
-                    <div style={{ marginTop: 8, padding: 10, background: '#f8fafc', borderRadius: 8, fontSize: 12, color: '#475569', display: 'grid', gap: 4 }}>
-                      <div>Metode: <b>{p.metode || '-'}</b></div>
-                      {stripBatchMarker(p.keterangan) && <div style={{ overflowWrap: 'anywhere' }}>Keterangan: {stripBatchMarker(p.keterangan)}</div>}
-                      {(p.bukti || p.bukti_url) && (
-                        <img src={resolveImageUrl(p.bukti || p.bukti_url)} alt="Bukti cicilan" style={{ width: '100%', borderRadius: 8, marginTop: 4 }} />
-                      )}
+                    <div className="hf-rinci">
+                      <div>Dibayar lewat: <b>{NAMA_METODE[p.metode] || p.metode || '-'}</b></div>
+                      {stripBatchMarker(p.keterangan) && <div>Keterangan: {stripBatchMarker(p.keterangan)}</div>}
+                      {(p.bukti || p.bukti_url) && <img src={resolveImageUrl(p.bukti || p.bukti_url)} alt="Bukti cicilan" />}
                     </div>
                   )}
-                </div>
+                </li>
               );
             })}
-            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 4px 4px', borderTop: '2px solid #e2e8f0', fontSize: 12, fontWeight: 800, color: '#334155' }}>
-              <span>Jumlah dibayar</span>
-              <span style={{ color: '#16a34a' }}>{fmt(kartu.totalDibayar)}</span>
-            </div>
-          </>
-        )}
-      </div>
-    </div>
+          </ul>
+        </section>
+      )}
+    </>
   );
 }
 
-// Jendela kartu pinjaman (admin/bendahara). Di bawah lapisan modal aplikasi (z-index 100),
-// supaya detail pinjaman yang dibuka dari kartu tampil di atasnya.
+// Kartu pinjaman satu warga (admin/bendahara). Detail pinjaman yang dibuka dari sini tampil di atasnya.
 export default function KartuPinjamanModal({ warga, loans, payments, txns, today, kunci, canBukaKunci = false, onBukaKunci, onOpenLoan, onClose }) {
   const kartu = useMemo(
     () => getKartuPinjaman(loans, payments, txns, warga?.warga_id || warga?.id),
@@ -217,29 +167,12 @@ export default function KartuPinjamanModal({ warga, loans, payments, txns, today
   );
   if (!warga) return null;
   return (
-    <div
-      role="dialog"
-      aria-label={`Kartu pinjaman ${warga.nama || ''}`}
-      className="kartu-sheet-bg"
-        style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(6px)', zIndex: 90, display: 'flex', justifyContent: 'center' }}
-    >
+    <div className="hf-latar hf-halaman">
       <KembaliTutup onTutup={onClose} />
-      <div
-        className="card"
-        style={{ width: '100%', maxWidth: 520, maxHeight: '100%', display: 'flex', flexDirection: 'column', padding: 0, overflow: 'hidden', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}
-      >
-        <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, background: '#fff', flexShrink: 0 }}>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 11, fontWeight: 800, color: '#dc2626', textTransform: 'uppercase' }}>🤝 Kartu Pinjaman</div>
-            <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, overflowWrap: 'anywhere' }}>{warga.nama || '-'}</h3>
-          </div>
-          <button type="button" aria-label="Tutup" onClick={onClose} style={{ background: '#f1f5f9', border: 'none', borderRadius: '50%', width: 32, height: 32, cursor: 'pointer', fontSize: 18, color: '#64748b', flexShrink: 0 }}>×</button>
-        </div>
-        <div style={{ padding: 16, flex: 1, minHeight: 0, overflowY: 'auto', background: '#fff', display: 'grid', gap: 12 }}>
-          <KunciPinjamanAdmin status={kunci} canBukaKunci={canBukaKunci} onBukaKunci={onBukaKunci} />
-          <KartuPinjamanContent kartu={kartu} payments={payments} today={today || todayStr()} onOpenLoan={onOpenLoan} />
-        </div>
-      </div>
+      <HalamanForm judul="Kartu pinjaman" ket={`${warga.nama || '-'}, ${kartu.loans.length} pinjaman`}>
+        <KunciPinjamanAdmin status={kunci} canBukaKunci={canBukaKunci} onBukaKunci={onBukaKunci} />
+        <KartuPinjamanContent kartu={kartu} payments={payments} today={today || todayStr()} onOpenLoan={onOpenLoan} />
+      </HalamanForm>
     </div>
   );
 }

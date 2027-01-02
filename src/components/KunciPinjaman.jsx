@@ -20,7 +20,7 @@ const teksRincian = (item) => {
 export function RincianTelat({ rincian = [], color = '#7f1d1d' }) {
   if (rincian.length === 0) return null;
   return (
-    <ul style={{ margin: '6px 0 0', paddingLeft: 18, fontSize: 12, color, lineHeight: 1.6, textAlign: 'left' }}>
+    <ul style={{ margin: '6px 0 0', paddingLeft: 18, fontSize: 13, color, lineHeight: 1.6, textAlign: 'left' }}>
       {rincian.map(item => <li key={`${item.loan?.id}:${item.ke}`}>{teksRincian(item)}</li>)}
     </ul>
   );
@@ -113,33 +113,33 @@ export function KunciPinjamanAdmin({ status, canBukaKunci = false, onBukaKunci }
     <div style={{ display: 'grid', gap: 8 }}>
       {status.terkunci && (
         <div style={{ background: '#fef2f2', border: '1px solid #fca5a5', borderRadius: 12, padding: '10px 12px' }}>
-          <div style={{ fontSize: 13, fontWeight: 800, color: '#7f1d1d' }}>
-            🔒 Pengajuan pinjaman terkunci · telat {status.kali}× (batas {status.batas}×)
+          <div style={{ fontSize: 14, fontWeight: 800, color: '#7f1d1d' }}>
+            Pengajuan pinjaman terkunci · telat {status.kali}× (batas {status.batas}×)
           </div>
           <RincianTelat rincian={status.rincian} />
           {canBukaKunci && !form && (
             <button type="button" className="btn-ghost" onClick={() => { setForm(true); setPesan(''); }}
-              style={{ marginTop: 10, border: '1.5px solid #b91c1c', color: '#b91c1c', background: '#fff', fontSize: 12, fontWeight: 800, padding: '6px 12px' }}>
-              🔓 Buka Kunci
+              style={{ marginTop: 10, border: '1.5px solid #b91c1c', color: '#b91c1c', background: '#fff', fontSize: 14, minHeight: 44, fontWeight: 800, padding: '6px 16px' }}>
+              Buka Kunci
             </button>
           )}
           {canBukaKunci && form && (
             <div style={{ marginTop: 10, display: 'grid', gap: 6 }}>
-              <label className="lbl" style={{ fontSize: 11 }}>Alasan membuka kunci (wajib)</label>
+              <label className="lbl" style={{ fontSize: 13 }}>Alasan membuka kunci (wajib)</label>
               <textarea
                 value={alasan}
                 onChange={e => setAlasan(e.target.value)}
                 rows={2}
                 placeholder="Contoh: Sudah dinasihati dan berjanji tertib membayar."
-                style={{ fontSize: 13, padding: '8px 10px' }}
+                style={{ fontSize: 16, padding: '10px 12px' }}
               />
-              <div style={{ fontSize: 11, color: '#64748b' }}>Setelah dibuka, hitungan telat warga ini mulai dari nol.</div>
-              {pesan && <div style={{ fontSize: 12, color: '#b91c1c', fontWeight: 700 }}>{pesan}</div>}
+              <div style={{ fontSize: 13, color: '#64748b' }}>Setelah dibuka, hitungan telat warga ini mulai dari nol.</div>
+              {pesan && <div style={{ fontSize: 13, color: '#b91c1c', fontWeight: 700 }}>{pesan}</div>}
               <div style={{ display: 'flex', gap: 8 }}>
-                <button type="button" className="btn-primary" disabled={simpan} onClick={kirim} style={{ fontSize: 12, padding: '6px 12px' }}>
+                <button type="button" className="btn-primary" disabled={simpan} onClick={kirim} style={{ fontSize: 14, minHeight: 44, padding: '6px 16px' }}>
                   {simpan ? 'Menyimpan…' : 'Buka Kunci'}
                 </button>
-                <button type="button" className="btn-ghost" disabled={simpan} onClick={() => { setForm(false); setPesan(''); }} style={{ fontSize: 12, padding: '6px 12px' }}>
+                <button type="button" className="btn-ghost" disabled={simpan} onClick={() => { setForm(false); setPesan(''); }} style={{ fontSize: 14, minHeight: 44, padding: '6px 16px' }}>
                   Batal
                 </button>
               </div>
@@ -148,7 +148,7 @@ export function KunciPinjamanAdmin({ status, canBukaKunci = false, onBukaKunci }
         </div>
       )}
       {riwayat.length > 0 && (
-        <div style={{ fontSize: 11, color: '#64748b', lineHeight: 1.6 }}>
+        <div style={{ fontSize: 13, color: '#64748b', lineHeight: 1.6 }}>
           <b>Riwayat buka kunci:</b>
           {riwayat.map(row => (
             <div key={row.id}>{dateOf(row.tanggal)} · {row.created_by_nama || 'Admin'} · {row.alasan}</div>

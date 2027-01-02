@@ -3,7 +3,6 @@ import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { fmt, fmtDate, todayStr, isLoanAdminFeePaid, stripBatchMarker } from '../utils';
 import useAppStore from '../store/appStore';
-import CustomSelect from './CustomSelect';
 import TransactionProofUpload from './TransactionProofUpload';
 import { getPaymentAmount } from '../lib/kartuPinjaman';
 import { getStatusKunci } from '../lib/kunciPinjaman';
@@ -75,81 +74,29 @@ function RestructureModal({ loan, settings, onConfirm, onClose }) {
   const maxCicilan = Math.max(1, Number(settings?.pinjaman_max_cicilan) || 12);
   const cicilan = Math.max(1, Number(form.jumlah_cicilan) || 1);
   const saran = isAngsur ? Math.ceil((Number(loan?.sisa) || 0) / cicilan) : Number(loan?.sisa) || 0;
-  // Di luar jendela detail: backdrop-filter di .modal membuat position fixed ikut tergulung.
+  const diisi = Number(form.jumlah_cicilan) || 0;
+  const cicilanSalah = diisi <= 0 ? 'Isi jumlah cicilan.' : diisi > maxCicilan ? `Paling banyak ${maxCicilan} kali.` : '';
+  // Di luar layar detail, supaya penjaga tombol Kembali masing-masing terpisah.
   return createPortal(
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.5)', zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+    <div className="hf-latar hf-atas">
       <KembaliTutupForm onTutup={onClose} hitungKlik />
-      <div style={{ background: '#fff', borderRadius: 16, padding: 20, width: '100%', maxWidth: 380, maxHeight: '100%', overflowY: 'auto', boxSizing: 'border-box' }}>
-        <div style={{ fontWeight: 900, fontSize: 15, marginBottom: 4, color: '#0f172a' }}>Ubah cara melunasi</div>
-        <div style={{ fontSize: 12, color: '#64748b', marginBottom: 14 }}>Perubahan ini hanya mengatur komitmen pembayaran ke depan. Sisa pinjaman dan riwayat pembayaran tidak diubah.</div>
-
-        <CustomSelect
-          label="Cara melunasi"
-          options={[
-            { id: 'sekaligus', nama: 'Sekali Lunas' },
-            { id: 'angsur', nama: 'Diangsur' },
-          ]}
-          value={form.jenis_pelunasan}
-          onChange={val => setForm(p => ({ ...p, jenis_pelunasan: val }))}
-        />
-
-        {isAngsur && (
-          <>
-            <div className="field">
-              <label className="lbl">Jumlah Cicilan Sisa</label>
-              <input
-                type="number"
-                inputMode="numeric"
-                min="1"
-                max={maxCicilan}
-                value={form.jumlah_cicilan}
-                onChange={e => setForm(p => ({ ...p, jumlah_cicilan: e.target.value }))}
-              />
-              <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>Maksimal {maxCicilan} kali, dibayar tiap bulan.</div>
-            </div>
-          </>
-        )}
-
-        <div className="field">
-          <label className="lbl">Target Pelunasan</label>
-          <input
-            type="date"
-            value={form.tgl_lunas}
-            min={isAngsur ? undefined : hariIni}
-            max={isAngsur ? undefined : batasSekaligus(hariIni)}
-            onChange={e => setForm(p => ({ ...p, tgl_lunas: e.target.value }))}
-          />
-          {targetError
-            ? <div role="alert" style={{ fontSize: 12, color: '#dc2626', fontWeight: 700, marginTop: 4 }}>{targetError}</div>
-            : !isAngsur && <div style={{ fontSize: 12, color: '#64748b', marginTop: 4 }}>Paling lambat {fmtDate(batasSekaligus(hariIni))}.</div>}
-        </div>
-
-        <div className="field">
-          <label className="lbl">Catatan Perubahan</label>
-          <textarea
-            value={form.catatan}
-            onChange={e => setForm(p => ({ ...p, catatan: e.target.value }))}
-            rows={3}
-            placeholder="Contoh: Disetujui karena warga meminta keringanan pembayaran."
-            style={{ width: '100%', padding: 10, border: '1px solid #e2e8f0', borderRadius: 10, fontFamily: 'inherit', fontSize: 12, boxSizing: 'border-box' }}
-          />
-        </div>
-
-        <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, padding: 12, fontSize: 12, marginBottom: 14 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}><span>Sisa pinjaman</span><b>{fmt(loan?.sisa || 0)}</b></div>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>{isAngsur ? 'Saran per cicilan' : 'Komitmen bayar'}</span><b style={{ color: '#2563eb' }}>{fmt(saran)}</b></div>
-        </div>
-
-        <div className="g2">
-          <button className="btn-ghost" onClick={onClose}>Batal</button>
-          <button className="btn-primary" onClick={() => {
-            if (isAngsur && cicilan <= 0) return alert('Masukkan jumlah cicilan');
-            if (isAngsur && cicilan > maxCicilan) return alert(`Jumlah cicilan maksimal ${maxCicilan} kali.`);
-            if (targetError) return alert(targetError);
-            onConfirm({ ...form, jumlah_cicilan: cicilan });
-          }}>Simpan perubahan</button>
-        </div>
-      </div>
+      <HalamanForm
+        judul="Ubah cara melunasi" ket={`${loan.nama_peminjam}, sisa ${fmt(loan.sisa)}`}
+        kaki={<>
+          <div><small>{isAngsur ? 'Tiap cicilan' : 'Dibayar sekaligus'}</small><b>{fmt(saran)}</b></div>
+          <button type="button" className="hd-buat" disabled={Boolean(targetError || (isAngsur && cicilanSalah))} onClick={() => onConfirm({ ...form, jumlah_cicilan: cicilan })}>Simpan perubahan</button>
+        </>}
+      >
+        <section className="hf-kartu">
+          <Pilihan label="Cara melunasi sisa pinjaman" nilai={form.jenis_pelunasan} daftar={[['angsur', 'Dicicil'], ['sekaligus', 'Sekaligus']]} onPilih={jenis_pelunasan => setForm(p => ({ ...p, jenis_pelunasan }))} />
+          {isAngsur && <Kolom label="Jumlah cicilan" salah={cicilanSalah} ket={`Paling banyak ${maxCicilan} kali, dibayar tiap bulan.`}>{id => <input id={id} type="number" inputMode="numeric" min="1" max={maxCicilan} value={form.jumlah_cicilan} onChange={e => setForm(p => ({ ...p, jumlah_cicilan: e.target.value }))} />}</Kolom>}
+          <Kolom label="Lunas paling lambat" salah={targetError} ket={isAngsur ? '' : `Paling lambat ${fmtDate(batasSekaligus(hariIni))}.`}>{id => <input id={id} type="date" value={form.tgl_lunas} min={isAngsur ? undefined : hariIni} max={isAngsur ? undefined : batasSekaligus(hariIni)} onChange={e => setForm(p => ({ ...p, tgl_lunas: e.target.value }))} />}</Kolom>
+        </section>
+        <section className="hf-kartu">
+          <Kolom label="Catatan (boleh kosong)">{id => <textarea id={id} rows={2} value={form.catatan} placeholder="Contoh: warga minta keringanan" onChange={e => setForm(p => ({ ...p, catatan: e.target.value }))} />}</Kolom>
+        </section>
+        <p className="hf-teks">Sisa pinjaman dan riwayat pembayaran tidak berubah.</p>
+      </HalamanForm>
     </div>,
     document.body
   );

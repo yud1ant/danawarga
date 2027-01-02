@@ -133,7 +133,7 @@ try {
   const html = renderToStaticMarkup(createElement(Modal, {
     warga: { warga_id: 'W1', nama: 'Warga Satu' }, loans: [rydo], payments: payR, txns: [], today: '2026-12-06', onClose: () => {},
   }));
-  has(html, 'Nunggak 1× · Rp 750.000 · 33 hari', 'label tunggakan di kartu');
+  has(html, 'Nunggak 1 kali, Rp 750.000, 33 hari', 'label tunggakan di kartu');
   has(html, 'Lihat jadwal cicilan', 'tombol jadwal');
   const { fmtDate } = await vite.ssrLoadModule('/src/utils.js');
   has(html, `Cair ${fmtDate('2026-09-03')}`, 'kartu menampilkan tanggal cair');

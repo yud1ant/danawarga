@@ -27,7 +27,7 @@ export default function PinjamanPage() {
   const pindahBuku = readOnboardingFlags(activeCommunityId).sp === 'lama';
   const bukaCatatanLama = () => setModal(pindahBuku
     ? { type: 'onboarding_sp_lama', data: { navigate }, content: <SpLamaSheet onDone={patch => writeOnboardingFlags(activeCommunityId, patch)} /> }
-    : { type: 'pinjaman_awal_info' });
+    : { type: 'pinjaman_awal' });
   const [kartuWarga, setKartuWarga] = useState(null);
   const [kunciPopup, setKunciPopup] = useState(false);
   const activeCommunity = (communities || []).find((community) => community.id === activeCommunityId);

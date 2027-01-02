@@ -83,15 +83,15 @@ try {
   const html = renderToStaticMarkup(createElement(Modal, {
     warga: { warga_id: 'A', nama: 'Warga A' }, loans, payments, txns, onOpenLoan: () => {}, onClose: () => {},
   }));
-  has(html, 'Kartu Pinjaman', 'judul');
+  has(html, 'Kartu pinjaman', 'judul');
   has(html, 'Rp 12.000.000', 'total dipinjam');
   has(html, 'Rp 8.000.000', 'sudah dibayar');
   has(html, 'Rp 4.000.000', 'sisa');
   has(html, '1 ditolak (tidak dihitung)', 'ditolak disebut tapi tidak dihitung');
   has(html, 'Dibayar sebelum aplikasi', 'baris migrasi');
   has(html, 'Jasa/admin dibayar', 'jasa admin');
-  has(html, 'Lunas ✓', 'cicilan pelunasan');
-  assert.ok(html.indexOf('Dibayar sebelum aplikasi') < html.indexOf('1 Des 2026</div><div style="font-size:12px'), 'urutan cicilan lama di atas'); passed++;
+  has(html, '>Lunas<', 'cicilan pelunasan');
+  assert.ok(html.indexOf('<b>1 Des 2026</b>') > 0 && html.indexOf('<b>1 Des 2026</b>') < html.indexOf('Dibayar sebelum aplikasi'), 'cicilan terbaru di atas'); passed++;
   eq(renderToStaticMarkup(createElement(Modal, { warga: null, loans, payments, txns, onClose: () => {} })), '', 'tanpa warga tidak tampil');
   has(renderToStaticMarkup(createElement(KartuPinjamanContent, { kartu: getKartuPinjaman([], [], [], 'Z') })), 'Belum ada pinjaman', 'kartu kosong');
 } finally {

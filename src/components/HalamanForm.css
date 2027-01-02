@@ -1,5 +1,7 @@
 /* Formulir satu layar penuh: kepala dengan panah kembali, isi yang digulir, tombol utama menempel di bawah. Nilai baku: CLAUDE.md. */
 .hf-latar { position: fixed; inset: 0; z-index: 1150; background: var(--dw-latar); }
+.hf-latar.hf-halaman { z-index: 1040; } /* dibuka dari halaman: di atas menu (1000), di bawah rincian transaksi (1050) dan modal (1150) */
+.hf-latar.hf-atas { z-index: 1200; }
 .hf-kotak, .hf-bungkus { display: contents; }
 .hf { display: flex; flex-direction: column; height: 100%; background: var(--dw-latar); color: var(--dw-teks); }
 .hf-kepala { display: flex; align-items: center; gap: 12px; padding: 12px 14px; padding-top: max(12px, env(safe-area-inset-top)); border-bottom: 1px solid var(--dw-garis); background: var(--dw-kartu); }
@@ -67,6 +69,13 @@
 .hf-selesai svg { color: var(--dw-hijau); }
 .hf-selesai b { font-size: 20px; font-weight: 800; }
 .hf-selesai p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--dw-teks-2); }
+.hf .hd-isi small.hf-beres, .hf-kanan small.hf-beres { color: var(--dw-hijau); font-weight: 700; }
+.hf-dua { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-top: 12px; border-top: 1px solid var(--dw-garis); }
+.hf-dua small { display: block; font-size: 13px; line-height: 1.45; color: var(--dw-teks-3); }
+.hf-dua b { display: block; font-size: 16px; line-height: 1.35; font-weight: 800; overflow-wrap: anywhere; }
+.hf-buka { display: block; width: 100%; border-radius: 0; min-height: 48px; padding: 0 16px; border: 0; border-top: 1px solid var(--dw-garis); background: none; color: var(--dw-biru); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.hf-rinci { padding: 0 16px 14px; font-size: 13px; line-height: 1.5; color: var(--dw-teks-2); overflow-wrap: anywhere; }
+.hf-rinci img { display: block; width: 100%; margin-top: 6px; border-radius: var(--dw-sudut-s); }
 .hf-judul { margin: 0; padding: 13px 16px; border-bottom: 1px solid var(--dw-garis); font-size: 16px; line-height: 1.35; font-weight: 800; }
 .hf-kanan { flex-shrink: 0; text-align: right; }
 .hf-kanan small { display: block; font-size: 13px; line-height: 1.45; color: var(--dw-teks-3); }

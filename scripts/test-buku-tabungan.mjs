@@ -98,13 +98,13 @@ try {
   const html = renderToStaticMarkup(createElement(Modal, {
     warga: { id: 'A', nama: 'Warga Contoh' }, txns, withdrawals, wName: () => '-', fundNames: {}, onClose: () => {},
   }));
-  has(html, 'Buku Tabungan', 'judul');
+  has(html, 'Buku tabungan', 'judul');
   has(html, 'Warga Contoh', 'nama warga');
   has(html, 'Rp 2.100.000', 'total setor');
-  has(html, '4×', 'jumlah setoran');
+  has(html, '4 kali', 'jumlah setoran');
   has(html, 'Saldo Rp 1.800.000', 'saldo berjalan akhir');
   has(html, '−Rp 300.000', 'penarikan merah');
-  has(html, '🏠 KELUARGA', 'tanda keluarga');
+  has(html, 'tabungan keluarga', 'tanda keluarga');
   has(html, 'Penarikan menunggu pencairan', 'catatan menunggu');
   has(html, 'Rp 350.000', 'nominal menunggu');
   lacks(html, 'Rp 250.000', 'angsuran tidak tampil');
@@ -115,7 +115,7 @@ try {
   const periode = renderToStaticMarkup(createElement(Modal, {
     warga: { id: 'A', nama: 'Warga Contoh' }, txns, withdrawals, sampaiBulan: '2026-02', wName: () => '-', fundNames: {}, onClose: () => {},
   }));
-  has(periode, 'Sampai akhir Feb 2026', 'keterangan periode di Laporan');
+  has(periode, 'sampai akhir Feb 2026', 'keterangan periode di Laporan');
   lacks(periode, 'Penarikan menunggu pencairan', 'periode tanpa catatan menunggu');
   lacks(periode, '20 Apr 2026', 'transaksi setelah periode tidak tampil');
 
