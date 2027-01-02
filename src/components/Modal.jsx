@@ -568,7 +568,7 @@ const BUTUH_KAS = new Set([
 const LAYAR_PENUH = new Set(['pinjaman_baru', 'pinjaman_edit', 'pinjaman_atas_nama', 'tarik_simpanan', 'tarik_atas_nama', 'pinjaman_detail', 'pinjaman_cairkan', 'bayar_transfer', 'pinjaman_awal', 'tabungan_lama',
   'masuk_pilih', 'angsuran_pilih', 'lainlain', 'saldo_awal_admin', 'penyesuaian_saldo_admin', 'transfer_dana_admin', 'dana_masjid',
   'warga_form', 'tempel_warga', 'lunas_sampai', 'ganti_password',
-  'arisan_participants', 'mulai_arisan', 'onboarding_arisan_lama', 'bukti_cair_arisan']);
+  'arisan_participants', 'mulai_arisan', 'onboarding_arisan_lama', 'bukti_cair_arisan', 'pengingat_otomatis']);
 // Mulai dari daftar warga: menekan nama bukan isian, dan formulirnya punya penjaga sendiri.
 const PILIH_WARGA = new Set(['pinjaman_atas_nama', 'tarik_atas_nama', 'pinjaman_awal', 'tabungan_lama']);
 // Kembali ke lembar atau pilihan yang membukanya.
@@ -903,6 +903,7 @@ function IsiModal() {
     'tempel_warga',
     'lunas_sampai',
     'mulai_arisan',
+    'pengingat_otomatis',
     'onboarding_arisan_lama',
     'bayar_transfer',
   ]);

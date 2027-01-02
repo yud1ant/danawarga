@@ -43,7 +43,7 @@ try {
   ada(keluarga, 'Tabungan keluarga', 'Kantong: Kurban', 'Ahmad (Anda)', 'Budi');
 
   for (const x of ['PinjamanForm', 'TarikSimpananForm']) assert.match(baca(`src/components/${x}.jsx`), /if \(!f\.metode\) return alert/);
-  assert.match(baca('src/components/Modal.jsx'), /LAYAR_PENUH = new Set\(\['pinjaman_baru', 'pinjaman_edit', 'pinjaman_atas_nama', 'tarik_simpanan', 'tarik_atas_nama', 'pinjaman_detail', 'pinjaman_cairkan', 'bayar_transfer', 'pinjaman_awal', 'tabungan_lama',\s+'masuk_pilih', 'angsuran_pilih', 'lainlain', 'saldo_awal_admin', 'penyesuaian_saldo_admin', 'transfer_dana_admin', 'dana_masjid',\s+'warga_form', 'tempel_warga', 'lunas_sampai', 'ganti_password',\s+'arisan_participants', 'mulai_arisan', 'onboarding_arisan_lama', 'bukti_cair_arisan'\]\)/);
+  assert.match(baca('src/components/Modal.jsx'), /LAYAR_PENUH = new Set\(\['pinjaman_baru', 'pinjaman_edit', 'pinjaman_atas_nama', 'tarik_simpanan', 'tarik_atas_nama', 'pinjaman_detail', 'pinjaman_cairkan', 'bayar_transfer', 'pinjaman_awal', 'tabungan_lama',\s+'masuk_pilih', 'angsuran_pilih', 'lainlain', 'saldo_awal_admin', 'penyesuaian_saldo_admin', 'transfer_dana_admin', 'dana_masjid',\s+'warga_form', 'tempel_warga', 'lunas_sampai', 'ganti_password',\s+'arisan_participants', 'mulai_arisan', 'onboarding_arisan_lama', 'bukti_cair_arisan', 'pengingat_otomatis'\]\)/);
 
   // Cairkan: jumlah yang diserahkan sudah dikurangi biaya admin, cara penyerahan kosong, foto wajib.
   const [Cair, Detail, Bayar] = [await muat('CairkanPinjaman'), await muat('PinjamanDetail'), await muat('BayarTransferForm')];

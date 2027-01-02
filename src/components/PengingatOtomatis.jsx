@@ -11,27 +11,9 @@ import {
 } from '../lib/pengingatTagihan';
 import { fmtMonth, todayStr } from '../utils';
 import { Ikon, Panah } from './HalamanDaftar';
+import HalamanForm, { Kolom, Saklar } from './HalamanForm';
 
 const PILIHAN_TANGGAL = Array.from({ length: TANGGAL_TERAKHIR }, (_, i) => i + 1);
-
-function Saklar({ judul, keterangan, checked, onChange }) {
-  return (
-    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14 }}>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 15, fontWeight: 800, color: '#0f172a' }}>{judul}</div>
-        <div style={{ fontSize: 13, color: '#64748b', marginTop: 2, lineHeight: 1.5 }}>{keterangan}</div>
-      </div>
-      <button
-        type="button" role="switch" aria-checked={checked} aria-label={judul} onClick={() => onChange(!checked)}
-        style={{ width: 50, height: 28, borderRadius: 14, border: 'none', padding: 0, position: 'relative', flexShrink: 0, background: checked ? '#e11d48' : '#cbd5e1', cursor: 'pointer' }}
-      >
-        <span style={{ position: 'absolute', top: 3, left: checked ? 25 : 3, width: 22, height: 22, borderRadius: '50%', background: '#fff', boxShadow: '0 1px 3px rgba(0,0,0,.25)', transition: 'left .15s' }} />
-      </button>
-    </div>
-  );
-}
-
-const kotak = { border: '1px solid #e2e8f0', borderRadius: 14, padding: 14 };
 
 export function PengingatForm({ onClose }) {
   const { settings, wargaList, familyGroups, arisans, txns, transferReports, activeCommunityId, setToast } = useAppStore(useShallow(s => ({
@@ -81,62 +63,31 @@ export function PengingatForm({ onClose }) {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div>
-        <h3 style={{ fontSize: 17, fontWeight: 900, color: '#0f172a', margin: 0 }}>Pengingat otomatis</h3>
-        <p style={{ fontSize: 13, color: '#64748b', margin: '4px 0 0', lineHeight: 1.55 }}>
-          Muncul di Beranda {sebutan}, dan di HP yang notifikasinya menyala. Nominal tidak ditampilkan.
-        </p>
-      </div>
-
-      {iuranOn && (
-        <div style={kotak}>
-          <Saklar
-            judul="Iuran bulanan"
-            keterangan={`Hanya untuk ${sebutan} yang wajib iuran dan belum bayar bulan itu.`}
-            checked={f.iuran} onChange={iuran => setF(prev => ({ ...prev, iuran }))}
-          />
-          {f.iuran && (
-            <>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 12 }}>
-                <label style={{ fontSize: 12, fontWeight: 700, color: '#475569' }}>
-                  Tiap tanggal
-                  <select value={f.tanggal[0]} onChange={e => setTanggal(0, e.target.value)} style={{ marginTop: 4, width: '100%' }}>
-                    {PILIHAN_TANGGAL.map(d => <option key={d} value={d}>{d}</option>)}
-                  </select>
-                </label>
-                <label style={{ fontSize: 12, fontWeight: 700, color: '#475569' }}>
-                  Ingatkan lagi
-                  <select value={f.tanggal[1] || ''} onChange={e => setTanggal(1, e.target.value)} style={{ marginTop: 4, width: '100%' }}>
-                    <option value="">Tidak</option>
-                    {PILIHAN_TANGGAL.filter(d => d !== f.tanggal[0]).map(d => <option key={d} value={d}>Tanggal {d}</option>)}
-                  </select>
-                </label>
-              </div>
-              <div style={{ fontSize: 12, color: '#64748b', marginTop: 10, lineHeight: 1.5 }}>
-                {fmtMonth(month)}: {jumlahBelum} {sebutan} belum bayar.
-              </div>
-            </>
-          )}
-        </div>
-      )}
-
-      {spOn && (
-        <div style={kotak}>
-          <Saklar
-            judul="Cicilan pinjaman"
-            keterangan={`Tanggalnya ikut jadwal tiap pinjaman: ${HARI_SEBELUM_CICILAN} hari sebelum dan saat jatuh tempo.`}
-            checked={f.cicilan} onChange={cicilan => setF(prev => ({ ...prev, cicilan }))}
-          />
-        </div>
-      )}
-
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-        <button type="button" className="btn-ghost btn-block" style={{ margin: 0, padding: 12 }} onClick={onClose} disabled={saving}>Batal</button>
-        <button type="button" className="btn-primary btn-block" style={{ margin: 0, padding: 12 }} onClick={simpan} disabled={saving}>
-          {saving ? 'Menyimpan...' : 'Simpan'}
-        </button>
-      </div>
+    <div className="hf-bungkus" data-sibuk={saving}>
+      <HalamanForm judul="Pengingat otomatis" ket={`Muncul di Beranda dan notifikasi HP ${sebutan}`} kaki={<button type="button" className="hd-buat" disabled={saving} onClick={simpan}>{saving ? 'Menyimpan...' : 'Simpan'}</button>}>
+        {iuranOn && (
+          <section className="hf-kartu">
+            <Saklar judul="Iuran bulanan" ket={`Hanya untuk ${sebutan} yang wajib iuran dan belum bayar bulan itu.`} nilai={f.iuran} onUbah={iuran => setF(prev => ({ ...prev, iuran }))} />
+            {f.iuran && <>
+              <Kolom label="Diingatkan tiap tanggal">{id => (
+                <select id={id} value={f.tanggal[0]} onChange={e => setTanggal(0, e.target.value)}>{PILIHAN_TANGGAL.map(d => <option key={d} value={d}>{d}</option>)}</select>
+              )}</Kolom>
+              <Kolom label="Ingatkan lagi" ket={`${fmtMonth(month)}: ${jumlahBelum} ${sebutan} belum bayar.`}>{id => (
+                <select id={id} value={f.tanggal[1] || ''} onChange={e => setTanggal(1, e.target.value)}>
+                  <option value="">Tidak</option>
+                  {PILIHAN_TANGGAL.filter(d => d !== f.tanggal[0]).map(d => <option key={d} value={d}>Tanggal {d}</option>)}
+                </select>
+              )}</Kolom>
+            </>}
+          </section>
+        )}
+        {spOn && (
+          <section className="hf-kartu">
+            <Saklar judul="Cicilan pinjaman" ket={`Ikut jadwal tiap pinjaman: ${HARI_SEBELUM_CICILAN} hari sebelum dan saat jatuh tempo.`} nilai={f.cicilan} onUbah={cicilan => setF(prev => ({ ...prev, cicilan }))} />
+          </section>
+        )}
+        <p className="hf-teks">Notifikasi HP hanya sampai ke yang sudah menyalakannya. Jumlah uangnya tidak ditampilkan.</p>
+      </HalamanForm>
     </div>
   );
 }
@@ -147,7 +98,7 @@ export default function PengingatOtomatisCard() {
   const { settings, setModal, closeModal } = useAppStore(useShallow(s => ({ settings: s.settings, setModal: s.setModal, closeModal: s.closeModal })));
   if (!siap || (!isIuranAktif(settings) && settings?.sp_aktif !== true)) return null;
   return (
-    <button type="button" className="hd-buku" onClick={() => setModal({ content: <PengingatForm onClose={closeModal} /> })}>
+    <button type="button" className="hd-buku" onClick={() => setModal({ type: 'pengingat_otomatis', content: <PengingatForm onClose={closeModal} /> })}>
       <span className="hd-ikon"><Ikon nama="lonceng" /></span>
       <span className="hd-isi"><b>Pengingat otomatis</b><small>{ringkasanPengingat(settings)}</small></span>
       <Panah />

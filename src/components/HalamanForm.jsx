@@ -111,5 +111,12 @@ export const Centang = ({ nilai, onUbah, polos, children }) => (
   </button>
 );
 
+// Hidup atau mati; seluruh barisnya bisa ditekan.
+export const Saklar = ({ judul, ket, nilai, onUbah }) => (
+  <button type="button" role="switch" aria-checked={nilai} aria-label={judul} className="hf-saklar" onClick={() => onUbah(!nilai)}>
+    <span className="hd-isi"><b>{judul}</b><small>{ket}</small></span><i aria-hidden="true" />
+  </button>
+);
+
 // Pesan gagal simpan di akhir isian; digulir ke layar supaya terlihat walau formulirnya panjang.
 export const Salah = ({ children }) => (children ? <p className="hf-ingat hf-bahaya" role="alert" ref={el => el?.scrollIntoView?.({ block: 'nearest' })}>{children}</p> : null);

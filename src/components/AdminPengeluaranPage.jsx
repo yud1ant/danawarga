@@ -1,5 +1,5 @@
 import { PESAN_METODE, cekKasCukup, metodeAwal, metodeSah } from '../lib/kasTunai';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { fmt, fmtDate, resolveImageUrl, todayStr } from '../utils';
 import { uploadImage } from '../lib/mediaUpload';
 import { parseNominal } from '../lib/adminMultiPayment';
@@ -16,6 +16,7 @@ import {
 import './AdminMultiPaymentPage.css';
 import './AdminPengeluaranPage.css';
 import KembaliTutupForm from './KembaliTutupForm';
+import HalamanForm, { Kolom } from './HalamanForm';
 
 // Dana Keluar halaman penuh, gaya sama dengan Multi Payment (Dana Masuk).
 // Penyimpanan tetap lewat onSave → store.addTxn('PENGELUARAN', …) seperti form lama.
@@ -28,6 +29,7 @@ const METODE = [{ id: 'cash', nama: 'Cash' }, { id: 'transfer', nama: 'Transfer'
 function KelolaJenis({ types, contoh, onAdd, onUpdate, onDelete, onClose }) {
   const [name, setName] = useState('');
   const [editingId, setEditingId] = useState('');
+  const isian = useRef(null);
   const save = () => {
     const nama = name.trim();
     const id = normalizeExpenseTypeId(nama);
@@ -38,35 +40,39 @@ function KelolaJenis({ types, contoh, onAdd, onUpdate, onDelete, onClose }) {
     setEditingId('');
     setName('');
   };
+  const batal = () => { setEditingId(''); setName(''); };
+  const ubah = t => {
+    setEditingId(t.id); setName(t.nama);
+    isian.current?.focus();
+    isian.current?.scrollIntoView?.({ block: 'center' });
+  };
+  const semula = types.find(t => t.id === editingId)?.nama || '';
+  const siap = Boolean(name.trim()) && name.trim() !== semula;
   return (
-    <div className="apg-sheet-bg" onClick={onClose}>
-      <KembaliTutupForm onTutup={onClose} terisi={Boolean(name.trim())} />
-      <div className="apg-sheet" role="dialog" aria-modal="true" aria-labelledby="apg-kelola-title" onClick={e => e.stopPropagation()}>
-        <h3 id="apg-kelola-title">Kelola jenis pengeluaran</h3>
-        <p className="amp-note">Daftar ini tersedia untuk pengeluaran berikutnya.</p>
+    <div className="hf-latar hf-atas">
+      <KembaliTutupForm onTutup={onClose} terisi={siap} />
+      <HalamanForm judul="Jenis pengeluaran" ket="Pilihan saat mencatat dana keluar">
+        <form className="hf-kartu" onSubmit={e => { e.preventDefault(); save(); }}>
+          <Kolom label={editingId ? `Ubah nama ${semula}` : 'Tambah jenis baru'}>{id => <input id={id} ref={isian} type="text" autoComplete="off" value={name} placeholder={contoh} onChange={e => setName(e.target.value)} />}</Kolom>
+          {editingId
+            ? <div className="hf-pilih"><button type="button" onClick={batal}>Batal</button><button type="submit" disabled={!siap}>Simpan nama</button></div>
+            : <button type="submit" className="hd-garis" disabled={!siap}>Tambah</button>}
+        </form>
         {types.length > 0 && (
-          <div className="apg-type-list">
-            {types.map(t => (
-              <div className="apg-type-row" key={t.id}>
-                <span>{t.nama}</span>
-                <button type="button" onClick={() => { setEditingId(t.id); setName(t.nama); }}>Edit</button>
-                <button type="button" className="danger" onClick={() => {
-                  if (!window.confirm(`Hapus jenis pengeluaran "${t.nama}" dari daftar pilihan?`)) return;
-                  onDelete?.(t);
-                  if (editingId === t.id) { setEditingId(''); setName(''); }
-                }}>Hapus</button>
-              </div>
-            ))}
-          </div>
+          <ul className="hd-kartu hd-daftar">{types.map(t => (
+            <li key={t.id}><div className="hd-baris">
+              <span className="hd-isi"><b>{t.nama}</b></span>
+              <button type="button" className="hf-taut apg-rapat" aria-label={`Ubah ${t.nama}`} onClick={() => ubah(t)}>Ubah</button>
+              <button type="button" className="hf-taut apg-rapat hf-hapus" aria-label={`Hapus ${t.nama}`} onClick={() => {
+                if (!window.confirm(`Hapus jenis pengeluaran "${t.nama}" dari daftar pilihan?`)) return;
+                onDelete?.(t);
+                if (editingId === t.id) batal();
+              }}>Hapus</button>
+            </div></li>
+          ))}</ul>
         )}
-        <label className="apg-label" htmlFor="apg-type-name">{editingId ? 'Ubah nama jenis' : 'Nama jenis baru'}</label>
-        <input id="apg-type-name" className="amp-text apg-full" type="text" value={name} placeholder={contoh}
-          onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') save(); }} />
-        <div className="amp-footer-row apg-sheet-actions">
-          <button type="button" className="amp-secondary" onClick={() => (editingId ? (setEditingId(''), setName('')) : onClose())}>{editingId ? 'Batal edit' : 'Tutup'}</button>
-          <button type="button" className="amp-primary" disabled={!name.trim()} onClick={save}>{editingId ? 'Simpan perubahan' : 'Tambah jenis'}</button>
-        </div>
-      </div>
+        <p className="hf-teks">Berlaku untuk pengeluaran berikutnya.</p>
+      </HalamanForm>
     </div>
   );
 }

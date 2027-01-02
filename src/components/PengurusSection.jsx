@@ -1,15 +1,21 @@
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import useAppStore from '../store/appStore';
 import useAuthStore from '../store/authStore';
 import { useShallow } from 'zustand/react/shallow';
 import { callPengurus, isPengurusReady, pengurusCandidates } from '../lib/pengurusRpc';
+import KembaliTutup from './KembaliTutup';
 import KembaliTutupForm from './KembaliTutupForm';
+import HalamanForm, { Angka, Kolom, OrangDipilih, Salah } from './HalamanForm';
+import PilihWarga from './PilihWarga';
 
 const AKSI = {
   tambah: {
     judul: 'Tambah admin',
     ikon: '➕',
     desc: 'Warga terpilih ikut jadi admin. Anda tetap admin.',
+    pilih: 'Pilih warga yang ikut jadi admin',
+    akibat: 'Anda tetap admin',
     tombol: 'Jadikan admin',
     kosong: 'Belum ada warga lain yang punya akun di komunitas ini.',
   },
@@ -17,6 +23,8 @@ const AKSI = {
     judul: 'Serahkan admin',
     ikon: '🤝',
     desc: 'Warga terpilih jadi admin, lalu peran admin Anda dilepas. Peran lain Anda (warga, bendahara) tetap; akun yang hanya admin dinonaktifkan dari komunitas ini.',
+    pilih: 'Pilih warga yang akan jadi admin',
+    akibat: 'Setelah ini Anda bukan admin lagi',
     tombol: 'Serahkan admin',
     kosong: 'Belum ada warga lain yang punya akun di komunitas ini.',
   },
@@ -24,10 +32,15 @@ const AKSI = {
     judul: 'Cabut admin',
     ikon: '➖',
     desc: 'Lepas peran admin dari admin lain. Peran warga/bendahara/koordinatornya tetap.',
+    pilih: 'Pilih admin yang dicabut',
+    akibat: 'Peran lainnya tetap',
     tombol: 'Cabut admin',
     kosong: 'Tidak ada admin lain di komunitas ini.',
   },
 };
+
+const PERAN = { admin: 'Admin', bendahara: 'Bendahara', koordinator: 'Koordinator', kolektor: 'Kolektor', warga: 'Warga' };
+const namaPeran = w => (w.roles || []).map(r => PERAN[r] || r).join(', ') || 'Warga';
 
 export default function PengurusSection() {
   const { wargaList, activeCommunityId, setWargaListLocal, setToast } = useAppStore(useShallow(s => ({
@@ -60,6 +73,8 @@ export default function PengurusSection() {
     [wargaList, aksi, user?.warga_id, user?.id, user?.account_id, account?.id],
   );
   const target = candidates.find(w => w.id === wargaId) || null;
+  const saya = (wargaList || []).find(w => w.id === user?.warga_id || w.id === user?.id);
+  const hanyaAdmin = !(saya?.roles || []).some(r => r !== 'admin');
 
   const open = next => { setAksi(next); setWargaId(''); setPassword(''); setError(''); };
   const close = () => { if (!busy) open(null); };
@@ -151,71 +166,36 @@ export default function PengurusSection() {
         </button>
       ))}
 
-      {cfg && (
-        <div className="modal-bg" onClick={close}>
-          <KembaliTutupForm onTutup={close} />
-          <div className="modal" onClick={e => e.stopPropagation()} style={{ maxWidth: 440 }}>
-            <h3 style={{ fontSize: 17, fontWeight: 900, color: '#0f172a', margin: '0 0 4px' }}>{cfg.ikon} {cfg.judul}</h3>
-            <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 14px', lineHeight: 1.6 }}>{cfg.desc}</p>
-
-            {candidates.length === 0 ? (
-              <div style={{ fontSize: 13, color: '#64748b', padding: 12, background: '#f8fafc', borderRadius: 12, marginBottom: 14 }}>{cfg.kosong}</div>
-            ) : (
-              <div className="field">
-                <label className="lbl">Pilih warga</label>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 240, overflowY: 'auto' }}>
-                  {candidates.map(w => (
-                    <button
-                      key={w.id}
-                      type="button"
-                      onClick={() => setWargaId(w.id)}
-                      style={{
-                        textAlign: 'left', padding: '10px 12px', borderRadius: 12, cursor: 'pointer',
-                        border: wargaId === w.id ? '2px solid #e11d48' : '1px solid #e2e8f0',
-                        background: wargaId === w.id ? '#fff1f2' : '#fff', fontSize: 14, fontWeight: 700, color: '#0f172a',
-                      }}
-                    >
-                      {w.nama}
-                      <span style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#94a3b8' }}>
-                        {(w.roles || []).join(', ') || 'warga'}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {candidates.length > 0 && (
-              <div className="field">
-                <label className="lbl">Password Anda</label>
-                <input
-                  type="password"
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={e => setPassword(e.target.value)}
-                  placeholder="Untuk konfirmasi"
-                />
-              </div>
-            )}
-
-            {error && <div style={{ fontSize: 13, color: '#be123c', fontWeight: 700, marginBottom: 10 }}>{error}</div>}
-
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button type="button" className="btn-ghost" style={{ flex: 1, margin: 0 }} onClick={close} disabled={busy}>Batal</button>
-              {candidates.length > 0 && (
-                <button
-                  type="button"
-                  className="btn-primary"
-                  style={{ flex: 1, margin: 0, opacity: target && password && !busy ? 1 : 0.5 }}
-                  disabled={!target || !password || busy}
-                  onClick={submit}
-                >
-                  {busy ? 'Menyimpan…' : cfg.tombol}
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
+      {cfg && createPortal(
+        <div className="hf-latar hf-halaman" data-sibuk={busy}>
+          <KembaliTutup onTutup={close} />
+          {!target ? (
+            <PilihWarga
+              judul={cfg.judul} ket={cfg.pilih} kosong={cfg.kosong} catatan={aksi === 'cabut' ? '' : 'Hanya warga yang sudah punya akun.'}
+              daftar={candidates.map(w => ({ id: w.id, nama: w.nama, ket: namaPeran(w) }))} onPilih={setWargaId}
+            />
+          ) : (
+            <form className="hf-bungkus" onSubmit={e => { e.preventDefault(); submit(); }}>
+              <KembaliTutupForm onTutup={() => { if (!busy) { setWargaId(''); setPassword(''); setError(''); } }} />
+              <HalamanForm judul={cfg.judul} ket={cfg.akibat} kaki={<button type="submit" className="hd-buat" disabled={!password || busy}>{busy ? 'Menyimpan...' : cfg.tombol}</button>}>
+                <OrangDipilih nama={target.nama} ket={namaPeran(target)} />
+                <section className="hf-kartu"><Angka baris={[
+                  [target.nama, aksi === 'cabut' ? 'Peran admin dilepas' : 'Jadi admin'],
+                  ['Anda', aksi === 'serahkan' ? 'Peran admin dilepas' : 'Tetap admin'],
+                ]} /></section>
+                {aksi === 'serahkan' && (hanyaAdmin
+                  ? <p className="hf-ingat">Peran Anda di sini hanya admin. Setelah diserahkan, akun Anda tidak aktif lagi di komunitas ini.</p>
+                  : <p className="hf-teks">Peran Anda yang lain tidak berubah.</p>)}
+                {aksi === 'cabut' && <p className="hf-teks">Peran {target.nama} yang lain tidak berubah.</p>}
+                <section className="hf-kartu">
+                  <Kolom label="Password Anda" ket="Untuk memastikan ini memang Anda.">{id => <input id={id} type="password" autoComplete="current-password" value={password} disabled={busy} onChange={e => setPassword(e.target.value)} />}</Kolom>
+                </section>
+                <Salah>{error}</Salah>
+              </HalamanForm>
+            </form>
+          )}
+        </div>,
+        document.body,
       )}
     </div>
   );

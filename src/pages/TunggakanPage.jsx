@@ -1,6 +1,7 @@
 import TipsHalaman from '../components/TipsHalaman';
 import { tipsTunggakan } from '../lib/tipsHalaman';
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useOutletContext } from 'react-router-dom';
 import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
@@ -12,51 +13,23 @@ import { sendPushBroadcast } from '../lib/pushNotifications';
 import DaftarTunggakan from '../components/tunggakan/DaftarTunggakan';
 import PengingatOtomatisCard from '../components/PengingatOtomatis';
 import KembaliTutupForm from '../components/KembaliTutupForm';
+import HalamanForm, { Kolom } from '../components/HalamanForm';
 import { LunasSampaiSheet } from '../components/PindahWarga';
 
-function ReminderConfirmModal({ count, message, onMessageChange, onClose, onConfirm, loading }) {
-  return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', backdropFilter: 'blur(4px)', zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+function KirimPengingat({ count, message, onMessageChange, onClose, onConfirm, loading }) {
+  return createPortal(
+    <div className="hf-latar hf-halaman" data-sibuk={loading}>
       <KembaliTutupForm onTutup={onClose} />
-      <div className="card" style={{ width: '100%', maxWidth: 380, padding: 20, borderRadius: 20, boxShadow: '0 20px 40px rgba(15,23,42,0.18)' }}>
-        <div style={{ fontSize: 18, fontWeight: 900, color: '#0f172a', marginBottom: 6 }}>Kirim Pengingat Iuran</div>
-        <div style={{ fontSize: 13, color: '#64748b', lineHeight: 1.55, marginBottom: 18 }}>
-          Pengingat akan dikirim ke <strong style={{ color: '#0f172a' }}>{count} warga</strong> yang masih memiliki tunggakan iuran.
-        </div>
-
-        <div style={{ marginBottom: 18 }}>
-          <div style={{ fontSize: 12, fontWeight: 800, color: '#475569', marginBottom: 8 }}>Isi notifikasi</div>
-          <textarea
-            value={message}
-            onChange={e => onMessageChange(e.target.value)}
-            rows={4}
-            maxLength={220}
-            style={{
-              width: '100%',
-              boxSizing: 'border-box',
-              background: '#f8fafc',
-              border: '1px solid #e2e8f0',
-              borderRadius: 14,
-              padding: '12px 14px',
-              fontSize: 12,
-              color: '#475569',
-              lineHeight: 1.55,
-              resize: 'vertical',
-              fontFamily: 'inherit',
-            }}
-          />
-        </div>
-
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-          <button className="btn-ghost btn-block" onClick={onClose} disabled={loading} style={{ padding: 11 }}>
-            Batal
-          </button>
-          <button className="btn-primary btn-block" onClick={onConfirm} disabled={loading} style={{ padding: 11, background: '#dc2626', borderColor: '#dc2626', opacity: loading ? 0.7 : 1 }}>
-            {loading ? 'Mengirim...' : 'Kirim'}
-          </button>
-        </div>
-      </div>
-    </div>
+      <HalamanForm
+        judul="Kirim pengingat iuran" ket={`Ke ${count} warga yang masih menunggak`}
+        kaki={<button type="button" className="hd-buat" disabled={loading || !message.trim()} onClick={onConfirm}>{loading ? 'Mengirim...' : message.trim() ? `Kirim ke ${count} warga` : 'Isi pesannya dulu'}</button>}
+      >
+        <section className="hf-kartu">
+          <Kolom label="Isi pesan" ket="Muncul sebagai notifikasi di aplikasi warga.">{id => <textarea id={id} rows={5} maxLength={220} value={message} disabled={loading} onChange={e => onMessageChange(e.target.value)} />}</Kolom>
+        </section>
+      </HalamanForm>
+    </div>,
+    document.body,
   );
 }
 
@@ -167,7 +140,7 @@ export default function TunggakanPage() {
   return (
     <div className="tgk">
       {showConfirm && (
-        <ReminderConfirmModal
+        <KirimPengingat
           count={rekap.length}
           message={reminderMessage}
           onMessageChange={setReminderMessage}

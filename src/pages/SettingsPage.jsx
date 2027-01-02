@@ -29,7 +29,8 @@ import { ringkasanPengingat } from '../lib/pengingatTagihan';
 import usePengingatSiap from '../lib/usePengingatSiap';
 import usePenjagaPerubahan from '../lib/usePenjagaPerubahan';
 import { showIuranFamilyScope } from '../lib/familySavings';
-import { BUNGA_FUND_NAMA, hitungBunga, normalisasiPersen, setaraSisaPinjaman } from '../lib/bungaPinjaman';
+import { BUNGA_FUND_NAMA, hitungBunga, normalisasiPersen } from '../lib/bungaPinjaman';
+import BungaInfo from '../components/BungaInfo';
 import KembaliTutup from '../components/KembaliTutup';
 import { serverKtpSiap } from '../lib/fotoKtp';
 import { HIMBAUAN_BAWAAN, himbauanUntukSimpan } from '../lib/tamu';
@@ -699,7 +700,7 @@ function SettingsForm() {
             <SettingsMenuRow icon="👛" tint="red" title="Daftar kas" desc="Ganti nama kas, dana cadangan, bisa dipinjam" status={`${(myFunds || []).filter(fd => !String(fd.nama || '').toLowerCase().startsWith('arsip -')).length} kas`} onClick={() => openSection('dompet')} />
             <SettingsMenuRow icon="🏦" tint="red" title="Cara bayar" desc="Rekening bank dan QRIS untuk transfer" status={f.rek_aktif ? 'Aktif' : 'Mati'} onClick={() => openSection('bayar')} />
             {pengingatSiap && (f.iuran_aktif !== false || f.sp_aktif) && (
-              <SettingsMenuRow icon="🔔" tint="red" title="Pengingat otomatis" desc="Ingatkan iuran dan cicilan lewat aplikasi" status={ringkasanPengingat(settings)} onClick={() => setModal({ content: <PengingatForm onClose={closeModal} /> })} />
+              <SettingsMenuRow icon="🔔" tint="red" title="Pengingat otomatis" desc="Ingatkan iuran dan cicilan lewat aplikasi" status={ringkasanPengingat(settings)} onClick={() => setModal({ type: 'pengingat_otomatis', content: <PengingatForm onClose={closeModal} /> })} />
             )}
           </SettingsMenuGroup>
 
@@ -1834,50 +1835,16 @@ function SettingsForm() {
         </>
       )}
 
-      {bungaInfo && (() => {
-        const persen = normalisasiPersen(f.bunga_persen) || 1;
-        const contoh = hitungBunga(1000000, persen, 5);
-        const sudahAktif = f.bunga_aktif;
-        return (
-          <div className="modal-bg" onClick={() => setBungaInfo(false)}>
-            <KembaliTutup onTutup={() => setBungaInfo(false)} />
-            <div className="modal" onClick={e => e.stopPropagation()} style={{ maxWidth: 460, maxHeight: '88vh', overflowY: 'auto', fontSize: 13, color: '#334155', lineHeight: 1.6 }}>
-              <h3 style={{ fontSize: 17, fontWeight: 900, color: '#0f172a', margin: '0 0 8px' }}>Tentang bunga pinjaman</h3>
-              <p style={{ margin: '0 0 10px' }}>
-                Aplikasi memakai <b>bunga flat</b>, metode yang umum dipakai koperasi dan simpan pinjam warga. Bunga dihitung dari <b>pokok awal</b>, bukan dari sisa pinjaman, jadi angsuran sama setiap bulan.
-              </p>
-              <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 10, padding: '10px 12px', margin: '0 0 10px' }}>
-                <b>Contoh:</b> pinjam Rp 1.000.000, bunga {persen}%/bulan, 5× angsuran
-                <div>• Bunga per bulan: {fmt(contoh.bunga_per_bulan)}</div>
-                <div>• Angsuran per bulan: {fmt(200000 + contoh.bunga_per_bulan)} (pokok {fmt(200000)} + bunga {fmt(contoh.bunga_per_bulan)})</div>
-                <div>• Total bunga: {fmt(contoh.bunga_total)}</div>
-              </div>
-              <b>Aturan:</b>
-              <ul style={{ margin: '4px 0 10px', paddingLeft: 18 }}>
-                <li>Hanya berlaku untuk <b>pinjaman baru</b>. Pinjaman yang sudah berjalan tidak berubah.</li>
-                <li>Bunga per bulan <b>dibulatkan ke atas ke Rp 100</b>.</li>
-                <li>Bunga <b>tetap dibayar penuh</b> walaupun pinjaman dilunasi lebih cepat.</li>
-                <li>Setiap pembayaran melunasi <b>bunga dulu</b>, sisanya untuk pokok. Bunga ikut ditagih otomatis saat bayar angsuran.</li>
-                <li>Bunga terpisah dari Jasa Admin; keduanya bisa dipakai bersamaan.</li>
-                <li>Mematikan bunga hanya berlaku untuk pengajuan berikutnya.</li>
-                <li>Bunga flat {persen}%/bulan untuk 12 bulan setara sekitar {setaraSisaPinjaman(persen, 12)}%/bulan bila dihitung dari sisa pinjaman. Sebaiknya dicantumkan di Syarat &amp; Ketentuan agar transparan.</li>
-              </ul>
-              <p style={{ margin: '0 0 14px' }}>
-                <b>Pendapatan bunga</b> dicatat di kas <b>{BUNGA_FUND_NAMA}</b>. Pemanfaatannya diserahkan ke <b>kebijakan masing-masing komunitas</b>. Bila ingin dijadikan kas komunitas atau dana lain, pindahkan lewat <b>Transfer Antar Kas</b>.
-              </p>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button type="button" className="btn-ghost" style={{ flex: 1, margin: 0 }} onClick={() => setBungaInfo(false)}>{sudahAktif ? 'Tutup' : 'Batal'}</button>
-                {!sudahAktif && (
-                  <button type="button" className="btn-primary" style={{ flex: 1, margin: 0 }} onClick={() => {
-                    setF({ ...f, bunga_aktif: true, bunga_persen: f.bunga_persen === '' ? '1' : f.bunga_persen });
-                    setBungaInfo(false);
-                  }}>Saya mengerti, aktifkan</button>
-                )}
-              </div>
-            </div>
-          </div>
-        );
-      })()}
+      {bungaInfo && (
+        <BungaInfo
+          persen={normalisasiPersen(f.bunga_persen) || 1}
+          onTutup={() => setBungaInfo(false)}
+          onAktifkan={f.bunga_aktif ? null : () => {
+            setF({ ...f, bunga_aktif: true, bunga_persen: f.bunga_persen === '' ? '1' : f.bunga_persen });
+            setBungaInfo(false);
+          }}
+        />
+      )}
 
       {keluar && (
         <div className="modal-bg">

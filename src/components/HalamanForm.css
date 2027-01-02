@@ -85,6 +85,14 @@
 .hf-centang:not(.hf-kartu) { align-items: center; min-height: 44px; padding: 0; border: 0; background: none; }
 .hf-kirim { display: grid; gap: 4px; }
 .hf-kirim a { display: flex; align-items: center; justify-content: center; box-sizing: border-box; text-decoration: none; }
+.hf-saklar { display: flex; align-items: flex-start; gap: 14px; width: 100%; min-height: 44px; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.hf-saklar > i { position: relative; flex: 0 0 52px; height: 30px; border-radius: var(--dw-sudut-penuh); background: var(--dw-garis-kolom); transition: background .15s; }
+.hf-saklar > i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--dw-kartu); transition: left .15s; }
+.hf-saklar[aria-checked="true"] > i { background: var(--dw-merah); }
+.hf-saklar[aria-checked="true"] > i::after { left: 25px; }
+.hf-aturan { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.55; color: var(--dw-teks-2); }
+.hf-kiri { justify-self: start; align-self: flex-start; margin: -6px 4px 0; }
+.hf .hf-hapus { color: var(--dw-bahaya); }
 .hf-lebar { width: 100%; }
 .hf-utama { border: 1.5px solid var(--dw-merah); }
 .hf-utama b { display: block; margin-bottom: 3px; font-size: 16px; line-height: 1.35; font-weight: 800; }
