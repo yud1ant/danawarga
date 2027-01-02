@@ -166,6 +166,9 @@ export default function WargaPage() {
   const daftarRef = useRef(null);
   const contoh = tampil.slice(0, limit).find(x => statusWarga(x.w) === 'aktif' && !diriSendiri(x.w))?.w;
   const tampilTips = isAdmin && !!contoh && !panel && !adaSaringan;
+  // Komunitas baru biasanya hanya berisi adminnya sendiri: tunjukkan langsung cara mengisi daftarnya.
+  const baruMulai = isAdmin && !panel && !adaSaringan && status === 'aktif' && dasar.filter(x => x.status === 'aktif').length <= 1;
+  const tempelNama = () => setModal({ type: 'tempel_warga', content: <TempelWargaSheet tanyaLunas hanyaBaru /> });
   const cobaLihat = () => {
     setTerbuka(contoh.id);
     requestAnimationFrame(() => daftarRef.current?.querySelector('.dw-row-actions')?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
@@ -194,7 +197,7 @@ export default function WargaPage() {
                   <KembaliTutup onTutup={() => setMenu(false)} />
                   <button type="button" className="dw-menu-bg" aria-label="Tutup menu" tabIndex={-1} onClick={() => setMenu(false)} />
                   <div className="dw-menu">
-                    <button type="button" onClick={() => { setMenu(false); setModal({ type: 'tempel_warga', content: <TempelWargaSheet tanyaLunas hanyaBaru /> }); }}>Tempel daftar nama</button>
+                    <button type="button" onClick={() => { setMenu(false); tempelNama(); }}>Tempel daftar nama</button>
                     <button type="button" onClick={() => { setPanel('import'); setMenu(false); }}>Import / Export</button>
                     <button type="button" onClick={() => { setPanel('panduan'); setMenu(false); }}>Panduan</button>
                   </div>
@@ -219,6 +222,19 @@ export default function WargaPage() {
         </section>
       )}
       {tampilTips && <TipsHalaman halaman="warga" judul="Ketuk nama untuk mengaturnya" isi={isiTips(opsiKelola)} tombol="Coba lihat" onTombol={cobaLihat} tautan={false} />}
+
+      {baruMulai && (
+        <section className="dw-panel dw-mulai" aria-label={`Isi daftar ${sebutan.toLowerCase()}`}>
+          <h2>Isi daftar {sebutan.toLowerCase()}</h2>
+          <p>Cukup isi namanya. Mereka tidak harus memakai aplikasi.</p>
+          <div>
+            <button type="button" className="dw-btn ghost" onClick={tempelNama}>Tempel daftar nama</button>
+            <button type="button" className="dw-btn ghost" onClick={() => setPanel('import')}>Impor dari Excel</button>
+            <button type="button" className="dw-btn ghost" onClick={() => setModal({ type: 'warga_form', data: null })}>Tambah satu nama</button>
+            <Link to="/invite" className="dw-btn ghost">Kirim undangan</Link>
+          </div>
+        </section>
+      )}
 
       <KotakCari value={search} onChange={ubah(setSearch)} placeholder="Cari nama atau no HP" />
 

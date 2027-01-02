@@ -119,7 +119,13 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <div style={{ marginTop: 24 }}>
+        <div style={{ marginTop: 14, fontSize: 13, lineHeight: 1.55, color: '#475569' }}>
+          <p style={{ margin: 0 }}><b>Lupa password?</b> Minta pengurus komunitas mengatur ulang.</p>
+          <p style={{ margin: '6px 0 0' }}><b>Warga baru?</b> Buka link undangan dari pengurus. Belum punya? Minta ke pengurus.</p>
+        </div>
+
+        <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid #e2e8f0' }}>
+          <p style={{ margin: '0 0 8px', fontSize: 13, color: '#475569', textAlign: 'center' }}>Anda pengurus dan belum punya komunitas di sini?</p>
           <button
             type="button"
             onClick={() => setShowRegisterInfo(true)}

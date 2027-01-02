@@ -271,7 +271,7 @@ export default function AdminMultiPaymentPage({
   ].filter(Boolean).join(' · ') : '';
 
   return (
-    <div className="amp-page" data-sibuk={busy} role="dialog" aria-modal="true" aria-label={isDawis ? "Iuran warga ke Kas Dawis" : "Setoran gabungan warga"}>
+    <div className="amp-page" data-sibuk={busy} role="dialog" aria-modal="true" aria-label={isDawis ? "Iuran warga ke Kas Dawis" : "Catat pembayaran warga"}>
       <KembaliTutupForm
         key={step}
         onTutup={step === 'form' ? () => setStep('warga') : step === 'review' ? () => setStep('form') : onClose}
@@ -282,7 +282,7 @@ export default function AdminMultiPaymentPage({
         <>
           <header className="amp-bar">
             <button type="button" className="amp-icon" onClick={onClose} aria-label="Tutup">←</button>
-            <div className="amp-title"><strong>{isDawis ? 'Iuran ke Kas Dawis' : 'Setoran gabungan'}</strong><small>Pilih warga</small></div>
+            <div className="amp-title"><strong>{isDawis ? 'Iuran ke Kas Dawis' : 'Catat pembayaran warga'}</strong><small>Pilih warga</small></div>
           </header>
           <div className="amp-filters">
             <input className="amp-search" type="search" autoFocus value={query} onChange={e => setQuery(e.target.value)} placeholder="Cari nama, no. rumah, atau HP" />
@@ -402,7 +402,7 @@ export default function AdminMultiPaymentPage({
             )}
 
             {llAktif && (
-              <Section title="Lain-lain / donasi" subtotal={subtotal(['lain_lain'])} defaultOpen={false}>
+              <Section title="Sumbangan / lain-lain" subtotal={subtotal(['lain_lain'])} defaultOpen={false}>
                 <div className="amp-line">
                   <input className="amp-text" type="text" value={form.other.keterangan} placeholder="Keterangan, misal sumbangan 17an" onChange={e => setNested('other', 'keterangan', e.target.value)} />
                   <MoneyInput value={form.other.nominal} onChange={v => setNested('other', 'nominal', v)} ariaLabel="Nominal lain-lain" />

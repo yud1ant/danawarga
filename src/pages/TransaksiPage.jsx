@@ -15,6 +15,7 @@ import TransferPaymentPage from './TransferPaymentPage';
 import { lewatPenjaga } from '../lib/penjagaPerubahan';
 import { kabariWarga } from '../lib/kabarWarga';
 import BelumAdaRekening from '../components/BelumAdaRekening';
+import StatusLaporan from '../components/StatusLaporan';
 import { adaTujuanBayar } from '../lib/tujuanBayar';
 import CustomSelect from '../components/CustomSelect';
 import ConfirmActionModal from '../components/ConfirmActionModal';
@@ -428,15 +429,18 @@ function TransferDetailModal({ report, loans = [], onApprove, onReject, onClose 
           </div>
 
           <div style={{ marginBottom: 16 }}>
+            <p style={{ margin: '0 0 12px', fontSize: 12, lineHeight: 1.5, color: '#475569' }}>
+              <b>Cocokkan</b> nominal dan tanggalnya dengan uang yang masuk di rekening atau QRIS. Setelah disetujui, pembayaran langsung tercatat, jadi tidak perlu dicatat lagi lewat Dana Masuk.
+            </p>
             <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, marginBottom: 8 }}>📷 BUKTI TRANSFER</div>
             <div style={{ borderRadius: 12, overflow: 'hidden', border: '2px solid #e2e8f0' }}>
               <img src={resolveImageUrl(report.bukti)} style={{ width: '100%', display: 'block' }} />
             </div>
           </div>
         </div>
-        <div style={{ padding: 16, background: '#f8fafc', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+        <div style={{ padding: 16, background: '#f8fafc', display: 'grid', gridTemplateColumns: '2fr 3fr', gap: 12 }}>
           <button className="btn-danger" onClick={() => onReject(report.id)}>Tolak</button>
-          <button className="btn-success" onClick={() => onApprove(report)}>Approve</button>
+          <button className="btn-success" onClick={() => onApprove(report)}>Setujui & catat</button>
         </div>
       </div>
     </div>
@@ -1252,6 +1256,7 @@ export default function TransaksiPage() {
         <button className="btn-success btn-block" onClick={() => setShowWizard(true)}>
           💳 Lapor Bayar / Transfer
         </button>
+        <StatusLaporan onLihat={() => setShowWizard(true)} />
         
         <PeriodFilter periodeFrom={periodeFrom} periodeTo={periodeTo} onChange={handlePeriodChange} startMonth={transactionStartMonth} />
         

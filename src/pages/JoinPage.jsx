@@ -218,11 +218,11 @@ function JoinBiasa() {
     return (
       <div style={{ minHeight: '100vh', background: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
         <div className="card" style={{ maxWidth: 400, textAlign: 'center', padding: 40 }}>
-          <div style={{ fontSize: 48, marginBottom: 16 }}>🎉</div>
-          <h2 style={{ fontSize: 20, fontWeight: 800, marginBottom: 8 }}>Pendaftaran Berhasil!</h2>
+          <div style={{ fontSize: 48, marginBottom: 16 }}>⏳</div>
+          <h2 style={{ fontSize: 20, fontWeight: 800, marginBottom: 8 }}>Menunggu persetujuan pengurus</h2>
           <p style={{ fontSize: 14, color: '#64748b', lineHeight: 1.5, marginBottom: 24 }}>
-            Permintaan bergabung Anda telah dikirim ke Admin <strong>{targetSettings?.nama_komunitas}</strong> untuk verifikasi.
-            Anda bisa login setelah akun disetujui.
+            Permintaan Anda sudah dikirim ke pengurus <strong>{targetSettings?.nama_komunitas}</strong>.
+            Anda <b>belum bisa masuk</b> sampai disetujui. Kalau lama, kabari pengurusnya.
             {adaPilihanLelang && (kodeKurban
               ? ' Slot kurban pilihan Anda ikut dikirim. Slotnya menjadi milik Anda setelah akun disetujui, selama belum penuh.'
               : ' Pilihan lelang amal Anda ikut dikirim, dan dihitung setelah akun disetujui.')}
