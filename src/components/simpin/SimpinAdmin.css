@@ -12,18 +12,6 @@
 .sim-total .besar { font-size: 26px; color: var(--dw-hijau); }
 .sim-total .telat { color: var(--dw-bahaya); }
 
-.sim-dua { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.sim-garis { min-height: 48px; padding: 0 10px; border: 1px solid var(--dw-garis-kolom); border-radius: var(--dw-sudut-s); background: var(--dw-kartu); color: var(--dw-teks-2); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
-.sim-garis:active { background: var(--dw-latar); }
-.sim-garis:disabled { background: var(--dw-latar); color: var(--dw-teks-3); opacity: 0.6; cursor: default; }
-.sim-uang { flex-shrink: 0; font-size: 15px; font-weight: 900; color: var(--dw-hijau); white-space: nowrap; }
-.sim-uang.sisa { color: var(--dw-teks); }
-
-.sim-status { display: flex; align-items: center; gap: 8px; margin: 12px 12px 4px; padding-left: 14px; border: 1px solid var(--dw-garis-kolom); border-radius: var(--dw-sudut-s); font-size: 16px; color: var(--dw-teks-3); }
-.sim-status select { flex: 1; min-width: 0; min-height: 48px; margin: 0; padding: 0 12px 0 0; border: 0; background-color: transparent; color: var(--dw-teks); font: inherit; font-weight: 800; }
-.sim-status:focus-within { outline: 2px solid var(--dw-biru); outline-offset: 2px; }
-.sim-status select:focus { outline: none; box-shadow: none; }
-
 .hd-daftar .sim-pinjam { flex-wrap: wrap; align-items: flex-start; }
 .sim-tanda { flex-shrink: 0; padding: 3px 10px; border-radius: var(--dw-sudut-penuh); background: var(--dw-garis); color: var(--dw-teks-2); font-size: 12px; line-height: 18px; font-weight: 800; }
 .sim-tanda.jalan { background: #dbeafe; color: var(--dw-biru); }
@@ -35,10 +23,8 @@
 .sim-batang { grid-column: 1 / -1; height: 5px; overflow: hidden; border-radius: var(--dw-sudut-penuh); background: var(--dw-garis); }
 .sim-batang i { display: block; height: 100%; background: var(--dw-hijau); }
 .sim-aksi { padding: 0 16px 14px; }
-.sim-aksi .sim-garis { width: 100%; }
+.sim-aksi .hd-garis { width: 100%; }
 .hd-isi .alasan { color: var(--dw-bahaya); }
 .sim-catatan { margin: 0; padding: 10px 16px; font-size: 13px; line-height: 1.5; color: var(--dw-teks-3); }
 .sim-judul { margin: 0; padding: 14px 16px 4px; font-size: 15px; font-weight: 800; color: var(--dw-teks); }
-.sim-halaman { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; padding: 12px; border-top: 1px solid var(--dw-garis); font-size: 13px; font-weight: 800; color: var(--dw-teks-2); }
-.sim-halaman .sim-garis { font-size: 14px; }
 .sim-lama { align-self: center; min-height: 44px; padding: 0 16px; border: 0; background: none; color: var(--dw-teks-3); font: inherit; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

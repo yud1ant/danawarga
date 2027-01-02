@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { fmt, fmtDate } from '../../utils';
 import { KotakCari } from '../DaftarWargaParts';
-import { Panah } from '../HalamanDaftar';
-import GantiHalaman from './GantiHalaman';
+import { GantiHalaman, Panah } from '../HalamanDaftar';
 import '../../pages/DaftarWarga.css';
 import './SimpinAdmin.css';
 
@@ -19,9 +18,9 @@ export default function SimpananAdmin({ rekap, total, menunggu, onSetor, onTarik
   return (
     <div className="sim">
       <section className="sim-total"><div><small>Total simpanan warga</small><b className="besar">{fmt(total)}</b></div></section>
-      <div className="sim-dua">
+      <div className="hd-dua">
         <button type="button" className="hd-buat" onClick={onSetor}>+ Catat setoran</button>
-        <button type="button" className="sim-garis" onClick={onTarik}>Tarik simpanan</button>
+        <button type="button" className="hd-garis" onClick={onTarik}>Tarik simpanan</button>
       </div>
 
       {menunggu.length > 0 && (
@@ -41,7 +40,7 @@ export default function SimpananAdmin({ rekap, total, menunggu, onSetor, onTarik
             <li key={w.id}>
               <button type="button" className="hd-baris" onClick={() => onBuka(w)}>
                 <span className="hd-isi"><b>{w.nama}</b><small>Setor {fmt(w.totalMasuk)}</small>{w.totalTarik > 0 && <small>Tarik {fmt(w.totalTarik)}</small>}</span>
-                <span className="sim-uang">{fmt(w.saldo)}</span><Panah />
+                <span className="hd-uang">{fmt(w.saldo)}</span><Panah />
               </button>
             </li>
           ))}</ul>

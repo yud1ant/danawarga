@@ -1,4 +1,5 @@
 import TipsHalaman from '../components/TipsHalaman';
+import DaftarTransaksi, { RingkasanPeriode } from '../components/transaksi/DaftarTransaksi';
 import { tipsTransaksi } from '../lib/tipsHalaman';
 import { PESAN_METODE, metodeAwal, metodeSah } from '../lib/kasTunai';
 import BarisCaraBayar from '../components/BarisCaraBayar';
@@ -100,11 +101,8 @@ function Pagination({ page, totalPages, onPageChange, totalItems, perPage }) {
 }
 
 // ── Period Filter Component ───────────────────────────────────
-function PeriodFilter({ periodeFrom, periodeTo, onChange, startMonth, months: suppliedMonths }) {
-  const mths = useMemo(
-    () => suppliedMonths?.length ? suppliedMonths : genMonths(startMonth || '2024-01'),
-    [startMonth, suppliedMonths]
-  );
+function PeriodFilter({ periodeFrom, periodeTo, onChange, startMonth }) {
+  const mths = useMemo(() => genMonths(startMonth || '2024-01'), [startMonth]);
   const opts = mths.map(m => ({ id: m, nama: fmtMonth(m) }));
   const selectStyle = { width: '100%', minWidth: 0, height: 42, padding: '8px 10px', boxSizing: 'border-box', border: '1px solid #e2e8f0', borderRadius: 8, background: '#f8fafc', color: '#0f172a', fontSize: 13, fontWeight: 600 };
 
@@ -125,10 +123,14 @@ function PeriodFilter({ periodeFrom, periodeTo, onChange, startMonth, months: su
 }
 
 // ── Summary Stats ─────────────────────────────────────────────
-function PeriodSummary({ filtered }) {
+const arusKas = filtered => {
   const cashFlowItems = filtered.filter(item => !isFundTransferTransaction(item));
   const totalMasuk = cashFlowItems.filter(i => i.jenis === 'MASUK').reduce((s, i) => s + i.jumlah, 0);
   const totalKeluar = cashFlowItems.filter(i => i.jenis === 'KELUAR').reduce((s, i) => s + i.jumlah, 0);
+  return { masuk: totalMasuk, keluar: totalKeluar };
+};
+function PeriodSummary({ filtered }) {
+  const { masuk: totalMasuk, keluar: totalKeluar } = arusKas(filtered);
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 16px', fontSize: 11, color: '#64748b', fontWeight: 600, flexWrap: 'wrap', gap: 4 }}>
       <span>{filtered.length} transaksi</span>
@@ -142,48 +144,22 @@ function PeriodSummary({ filtered }) {
 }
 
 // ── Transaction Detail Modal ──────────────────────────────────
-function IuranFundFilter({ value, options = [], onChange, periodBasis, onPeriodBasisChange }) {
+function IuranFundFilter({ value, options = [], onChange }) {
   if (!options.length) return null;
-  const showPeriodBasis = !!onPeriodBasisChange;
   return (
-    <div style={{ display: 'flex', alignItems: showPeriodBasis ? 'flex-end' : 'center', gap: showPeriodBasis ? 14 : 10, flexWrap: showPeriodBasis ? 'wrap' : 'nowrap', overflowX: showPeriodBasis ? 'visible' : 'auto', padding: '0 4px 2px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-        <span style={{ flex: '0 0 auto', fontSize: 11, fontWeight: 900, color: '#64748b', textTransform: 'uppercase' }}>Jenis Iuran</span>
-        <select
-          className="inp"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          style={{ flex: showPeriodBasis ? '0 1 260px' : '0 0 auto', width: showPeriodBasis ? 'min(260px, 62vw)' : 'min(260px, 70vw)', height: 38, padding: '0 12px', fontSize: 13, fontWeight: 800, borderRadius: 999 }}
-        >
-          <option value="SEMUA">Semua Jenis</option>
-          {options.map(option => (
-            <option key={option.id} value={option.id}>{option.nama}</option>
-          ))}
-        </select>
-      </div>
-      {showPeriodBasis && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-          <span style={{ flex: '0 0 auto', fontSize: 11, fontWeight: 900, color: '#64748b', textTransform: 'uppercase' }}>Dasar Periode</span>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', minWidth: 236, padding: 3, border: '1px solid #e2e8f0', borderRadius: 11, background: '#f8fafc' }}>
-            {[
-              { id: 'PAYMENT', label: 'Bulan Pembayaran' },
-              { id: 'IURAN', label: 'Bulan Iuran' },
-            ].map(option => {
-              const active = periodBasis === option.id;
-              return (
-                <button
-                  key={option.id}
-                  type="button"
-                  onClick={() => onPeriodBasisChange(option.id)}
-                  style={{ minHeight: 32, padding: '5px 9px', border: 'none', borderRadius: 8, background: active ? '#fff' : 'transparent', color: active ? '#be123c' : '#64748b', boxShadow: active ? '0 1px 4px rgba(15,23,42,0.12)' : 'none', fontSize: 11, fontWeight: 800, cursor: 'pointer', whiteSpace: 'nowrap' }}
-                >
-                  {option.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10, overflowX: 'auto', padding: '0 4px 2px' }}>
+      <span style={{ flex: '0 0 auto', fontSize: 11, fontWeight: 900, color: '#64748b', textTransform: 'uppercase' }}>Jenis Iuran</span>
+      <select
+        className="inp"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        style={{ flex: '0 0 auto', width: 'min(260px, 70vw)', height: 38, padding: '0 12px', fontSize: 13, fontWeight: 800, borderRadius: 999 }}
+      >
+        <option value="SEMUA">Semua Jenis</option>
+        {options.map(option => (
+          <option key={option.id} value={option.id}>{option.nama}</option>
+        ))}
+      </select>
     </div>
   );
 }
@@ -1544,27 +1520,19 @@ export default function TransaksiPage() {
     );
   }
 
+  const pengurusKas = isAdmin || isBendahara;
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <div style={{ display: 'grid', gridTemplateColumns: FUND_TRANSFER_ENABLED && (isAdmin || isBendahara) ? 'repeat(3, minmax(0, 1fr))' : '1fr 1fr', gap: 10 }}>
-        <button className="btn-success btn-block" style={{ padding: '14px 10px', fontSize: 13 }} onClick={() => setModal({ type: 'masuk_pilih' })}>+ Dana Masuk</button>
-        {(isAdmin || isBendahara) && <button className="btn-danger btn-block" style={{ padding: '14px 10px', fontSize: 13 }} onClick={() => setModal({ type: 'pengeluaran' })}>− Dana Keluar</button>}
-        {FUND_TRANSFER_ENABLED && (isAdmin || isBendahara) && (
-          <button className="btn-primary btn-block" style={{ padding: '14px 8px', fontSize: 12, fontWeight: 800, background: '#2563eb', borderColor: '#2563eb', color: '#fff' }} onClick={() => setModal({ type: 'transfer_dana_admin' })}>
-            Transfer Antar Kas
-          </button>
-        )}
+    <div className="trx">
+      <div className={pengurusKas ? 'hd-dua' : undefined}>
+        <button type="button" className="hd-buat" onClick={() => setModal({ type: 'masuk_pilih' })}>+ Dana masuk</button>
+        {pengurusKas && <button type="button" className="hd-garis" onClick={() => setModal({ type: 'pengeluaran' })}>− Dana keluar</button>}
       </div>
-      {(isAdmin || isBendahara) && <TipsHalaman halaman="transaksi" judul="Mau mencatat apa?" isi={tipsTransaksi(settings)} tombol="Catat uang masuk" onTombol={() => setModal({ type: 'masuk_pilih' })} />}
-
-      {/* Period Filter */}
-      <PeriodFilter
-        periodeFrom={periodeFrom}
-        periodeTo={periodeTo}
-        onChange={handlePeriodChange}
-        startMonth={transactionStartMonth}
-        months={tipe === 'IURAN' && iuranPeriodBasis === 'IURAN' ? iuranPeriodMonths : undefined}
-      />
+      {pengurusKas && (
+        <div className="trx-taut">
+          {FUND_TRANSFER_ENABLED && <button type="button" onClick={() => setModal({ type: 'transfer_dana_admin' })}>Transfer antar kas ›</button>}
+          <TipsHalaman halaman="transaksi" judul="Mau mencatat apa?" isi={tipsTransaksi(settings)} tombol="Catat uang masuk" onTombol={() => setModal({ type: 'masuk_pilih' })} />
+        </div>
+      )}
 
       {/* Duplicate iuran cleanup */}
       {(isAdmin || isBendahara) && duplicateIuranGroups.length > 0 && (
@@ -1948,78 +1916,29 @@ export default function TransaksiPage() {
         isAdmin={isAdmin}
       />
 
-      {/* Filter chips */}
-      <div className="chips">
-        {TIPES.map(s => <button key={s} className={'chip' + (tipe === s ? ' active' : '')} onClick={() => handleTypeChange(s)}>{s === 'SEMUA' ? 'Semua' : JENIS_LABEL[s] || s}</button>)}
-      </div>
-      {tipe === 'IURAN' && (
-        <IuranFundFilter
-          value={iuranFundFilter}
-          options={iuranFundOptions}
-          onChange={(value) => { setIuranFundFilter(value); setPage(1); }}
-          periodBasis={iuranPeriodBasis}
-          onPeriodBasisChange={handleIuranPeriodBasisChange}
-        />
-      )}
-
-      {(isAdmin || isBendahara) && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'end' }}>
-          <label style={{ flex: '1 1 240px', minWidth: 0, fontSize: 12, color: '#64748b', fontWeight: 700 }}>
-            Cari Transaksi
-            <input type="search" aria-label="Cari nama warga atau keterangan" placeholder="Nama warga atau keterangan" maxLength={120} value={searchText}
-              onChange={event => { setSearchText(event.target.value); setPage(1); }}
-              style={{ display: 'block', width: '100%', boxSizing: 'border-box', marginTop: 6 }} />
-          </label>
-          <label style={{ flex: '0 1 200px', fontSize: 12, color: '#64748b', fontWeight: 700 }}>
-            Cakupan Pencarian
-            <select value={searchAllPeriods ? 'ALL' : 'PERIOD'} onChange={event => { setSearchAllPeriods(event.target.value === 'ALL'); setPage(1); }} style={{ display: 'block', width: '100%', marginTop: 6 }}>
-              <option value="PERIOD">Periode terpilih</option>
-              <option value="ALL">Semua periode</option>
-            </select>
-          </label>
-        </div>
-      )}
-
-      {/* Period Summary */}
-      {searchActive ? (
-        <div role="status" style={{ padding: '8px 12px', fontSize: 12, color: '#64748b', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 }}>
-          <span>{searchMessage || `${resultCount} transaksi ditemukan`} · {searchAllPeriods ? 'Semua periode' : `${fmtMonth(periodeFrom)} - ${fmtMonth(periodeTo)}`}</span>
-          {currentSearch?.data && <span>Masuk: {fmt(Number(currentSearch.data.total_masuk))} · Keluar: {fmt(Number(currentSearch.data.total_keluar))}</span>}
-        </div>
-      ) : <PeriodSummary filtered={filtered} />}
-
-      {/* Transaction list */}
-      <div className="card">
-        {searchActive && searchMessage ? <div className="empty">{searchMessage}</div> : resultCount === 0 ? <div className="empty">{searchActive ? 'Tidak ada transaksi yang cocok dengan pencarian dan filter ini' : 'Tidak ada transaksi di periode ini'}</div> :
-          <>
-            {paged.map(item => {
-              const isIn = item.jenis === 'MASUK';
-              const subtitle = fmtDate(item._date) + ' · ' + (allFundNames[item.dana] || item.dana) + (item.warga_id ? ' · ' + (item.search_warga_name || wName(item.warga_id)) : '');
-              return (
-                <div key={item.id} className="list-item" onClick={() => setSelectedTxn(item)} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer' }}>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 13, fontWeight: 500 }}>{displayTxnKet(item)}</div>
-                    {item.talangan && (
-                      <div style={{ fontSize: 10, fontWeight: 800, color: item.talangan.type === 'BAILOUT' ? '#e11d48' : '#3b82f6', marginTop: 2, textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: 4 }}>
-                        {item.talangan.type === 'BAILOUT' ? '🛡️ Ditalangi Oleh:' : '🔄 Pelunasan Ke:'} 
-                        <span style={{ background: item.talangan.type === 'BAILOUT' ? '#fef2f2' : '#eff6ff', padding: '1px 6px', borderRadius: 4 }}>{item.talangan.source}</span>
-                      </div>
-                    )}
-                    <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>{subtitle}</div>
-                  </div>
-                  <div style={{ textAlign: 'right', display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ fontSize: 13, fontWeight: 700, color: isIn ? '#16a34a' : '#dc2626', whiteSpace: 'nowrap' }}>
-                      {(isIn ? '+' : '−') + fmt(item.jumlah)}
-                    </span>
-                    <span style={{ color: '#cbd5e1', fontSize: 14 }}>›</span>
-                  </div>
-                </div>
-              );
-            })}
-            <Pagination page={safePage} totalPages={totalPages} onPageChange={setPage} totalItems={resultCount} perPage={PER_PAGE} />
-          </>
-        }
-      </div>
+      <RingkasanPeriode
+        dari={periodeFrom}
+        sampai={periodeTo}
+        bulan={tipe === 'IURAN' && iuranPeriodBasis === 'IURAN' && iuranPeriodMonths.length ? iuranPeriodMonths : genMonths(transactionStartMonth || '2024-01')}
+        semuaBulan={searchActive && searchAllPeriods}
+        total={!searchActive ? arusKas(filtered) : currentSearch?.data ? { masuk: Number(currentSearch.data.total_masuk), keluar: Number(currentSearch.data.total_keluar) } : null}
+        onGanti={handlePeriodChange}
+      />
+      <DaftarTransaksi
+        cari={pengurusKas ? { teks: searchText, onTeks: teks => { setSearchText(teks.slice(0, 120)); setPage(1); }, semuaBulan: searchAllPeriods, onSemuaBulan: semua => { setSearchAllPeriods(semua); setPage(1); } } : null}
+        jenis={{ nilai: tipe, onPilih: handleTypeChange, pilihan: TIPES.map(id => ({ id, label: id === 'SEMUA' ? 'Semua' : JENIS_LABEL[id] || id })) }}
+        iuran={tipe === 'IURAN' ? { nilai: iuranFundFilter, pilihan: iuranFundOptions, onPilih: nilai => { setIuranFundFilter(nilai); setPage(1); }, dasar: iuranPeriodBasis, onDasar: handleIuranPeriodBasisChange } : null}
+        pesan={searchActive ? searchMessage : ''}
+        jumlah={resultCount}
+        items={paged}
+        namaKas={allFundNames}
+        namaWarga={wName}
+        keterangan={displayTxnKet}
+        onBuka={setSelectedTxn}
+        halaman={safePage}
+        totalHalaman={totalPages}
+        onHalaman={setPage}
+      />
     </div>
   );
 }

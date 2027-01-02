@@ -5,10 +5,9 @@ import { getRekapPinjamanPerWarga } from '../../lib/kartuPinjaman';
 import { getWargaTerkunci } from '../../lib/kunciPinjaman';
 import { getRingkasanTunggakan, getTanggalTampilPinjaman, getTunggakan } from '../../lib/tunggakanPinjaman';
 import { KotakCari } from '../DaftarWargaParts';
-import { Panah, TabDaftar } from '../HalamanDaftar';
+import { GantiHalaman, Panah, PilihSaring, TabDaftar } from '../HalamanDaftar';
 import { TunggakanBadge } from '../KartuPinjaman';
 import { KunciBadge } from '../KunciPinjaman';
-import GantiHalaman from './GantiHalaman';
 import '../../pages/DaftarWarga.css';
 import './SimpinAdmin.css';
 
@@ -78,8 +77,8 @@ export default function PinjamanAdmin({ loans, payments, loanUnlocks, settings, 
             </span>
           )}
         </button>
-        {perluSetuju && <div className="sim-aksi"><button type="button" className="sim-garis" onClick={buka}>Periksa pengajuan</button></div>}
-        {bisaCair && <div className="sim-aksi"><button type="button" className="sim-garis" onClick={() => setModal({ type: 'pinjaman_cairkan', id: l.id })}>Cairkan pinjaman</button></div>}
+        {perluSetuju && <div className="sim-aksi"><button type="button" className="hd-garis" onClick={buka}>Periksa pengajuan</button></div>}
+        {bisaCair && <div className="sim-aksi"><button type="button" className="hd-garis" onClick={() => setModal({ type: 'pinjaman_cairkan', id: l.id })}>Cairkan pinjaman</button></div>}
       </li>
     );
   };
@@ -93,7 +92,7 @@ export default function PinjamanAdmin({ loans, payments, loanUnlocks, settings, 
           {nunggak.has(row.warga_id) && <TunggakanBadge tunggakan={{ nunggak: true, ...nunggak.get(row.warga_id) }} style={{ marginTop: 6, marginRight: 4, fontSize: 13 }} />}
           <KunciBadge status={terkunci.get(row.warga_id)} style={{ marginTop: 6, fontSize: 13 }} />
         </span>
-        <span className={`sim-uang${row.totalSisa > 0 ? ' sisa' : ''}`}>{row.totalSisa > 0 ? fmt(row.totalSisa) : row.countLunas > 0 ? 'Lunas' : '-'}</span><Panah />
+        <span className={`hd-uang${row.totalSisa > 0 ? ' sisa' : ''}`}>{row.totalSisa > 0 ? fmt(row.totalSisa) : row.countLunas > 0 ? 'Lunas' : '-'}</span><Panah />
       </button>
     </li>
   );
@@ -111,9 +110,7 @@ export default function PinjamanAdmin({ loans, payments, loanUnlocks, settings, 
       )}
       <section className="hd-kartu" aria-label="Daftar pinjaman">
         <TabDaftar label="Bentuk daftar" nilai={mode} onPilih={ganti(setMode)} pilihan={[{ id: 'pinjaman', label: 'Per pinjaman' }, { id: 'warga', label: 'Per warga' }]} />
-        <label className="sim-status">Status
-          <select value={fs} onChange={e => pilihStatus(e.target.value)}>{statuses.map(s => <option key={s} value={s}>{STATUS[s]?.[0] || s}</option>)}</select>
-        </label>
+        <PilihSaring label="Status" nilai={fs} onPilih={pilihStatus} pilihan={statuses.map(id => ({ id, label: STATUS[id]?.[0] || id }))} />
         {mode === 'warga' && <div className="hd-cari"><KotakCari value={cari} onChange={ganti(setCari)} placeholder="Cari nama warga" /></div>}
         {tampil.length ? <ul className="hd-daftar">{tampil.map(mode === 'warga' ? barisWarga : barisPinjaman)}</ul> : <Kosong q={mode === 'warga' && q} />}
         <GantiHalaman halaman={kini} total={jumlah} onGanti={setHalaman} />

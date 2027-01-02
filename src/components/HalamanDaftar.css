@@ -1,4 +1,4 @@
-/* Halaman berisi daftar: Surat, Data Warga, dan Simpan Pinjam. Nilai baku: CLAUDE.md. */
+/* Halaman berisi daftar: Surat, Data Warga, Simpan Pinjam, dan Transaksi. Nilai baku: CLAUDE.md. */
 .hd-kepala { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .hd-kepala h1 { margin: 0; font-size: 22px; line-height: 1.25; font-weight: 900; letter-spacing: -0.5px; color: var(--dw-teks); }
 .hd-kepala p { margin: 2px 0 0; font-size: 13px; line-height: 1.4; color: var(--dw-teks-3); }
@@ -42,3 +42,17 @@
 .hd-daftar div.hd-baris .hd-isi { min-width: 120px; }
 .hd-aksi { display: flex; gap: 8px; margin-left: auto; }
 .hd-aksi > * { display: inline-flex; align-items: center; min-height: 44px; padding: 0 11px; border: 1px solid var(--dw-garis-kolom); border-radius: var(--dw-sudut-s); background: var(--dw-kartu); color: var(--dw-teks-2); font: inherit; font-size: 13px; font-weight: 800; text-decoration: none; cursor: pointer; }
+
+.hd-dua { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.hd-garis { min-height: 48px; padding: 0 10px; border: 1px solid var(--dw-garis-kolom); border-radius: var(--dw-sudut-s); background: var(--dw-kartu); color: var(--dw-teks-2); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+.hd-garis:active { background: var(--dw-latar); }
+.hd-garis:disabled { background: var(--dw-latar); color: var(--dw-teks-3); opacity: 0.6; cursor: default; }
+.hd-uang { flex-shrink: 0; font-size: 15px; font-weight: 900; color: var(--dw-hijau); white-space: nowrap; }
+.hd-uang.sisa { color: var(--dw-teks); }
+.hd-pilih { display: flex; align-items: center; gap: 8px; margin: 8px 12px 4px; padding-left: 14px; border: 1px solid var(--dw-garis-kolom); border-radius: var(--dw-sudut-s); font-size: 16px; color: var(--dw-teks-3); }
+.hd-pilih select { flex: 1; min-width: 0; min-height: 48px; margin: 0; padding: 0 12px 0 0; border: 0; background-color: transparent; color: var(--dw-teks); font: inherit; font-weight: 800; }
+.hd-pilih:focus-within { outline: 2px solid var(--dw-biru); outline-offset: 2px; }
+.hd-pilih select:focus { outline: none; box-shadow: none; }
+.hd-halaman { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; padding: 12px; border-top: 1px solid var(--dw-garis); font-size: 13px; font-weight: 800; color: var(--dw-teks-2); }
+.hd-halaman .hd-garis { font-size: 14px; }
+.hd-uang.keluar { color: var(--dw-bahaya); }

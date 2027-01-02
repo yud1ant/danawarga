@@ -8,7 +8,7 @@ const panduan = new Set([...baca('CLAUDE.md').matchAll(/`(--dw-[\w-]+)`/g)].map(
 assert.deepEqual([...panduan].sort(), [...ada].sort(), 'variabel di panduan dan di index.css harus sama');
 assert.match(baca('AGENTS.md'), /CLAUDE\.md/);
 
-for (const f of ['src/pages/LoginPage.css', 'src/components/DaftarHub.css', 'src/components/HalamanDaftar.css', 'src/components/simpin/SimpinAdmin.css']) {
+for (const f of ['src/pages/LoginPage.css', 'src/components/DaftarHub.css', 'src/components/HalamanDaftar.css', 'src/components/simpin/SimpinAdmin.css', 'src/components/transaksi/DaftarTransaksi.css']) {
   const isi = baca(f);
   for (const [, v] of isi.matchAll(/var\((--dw-[\w-]+)/g)) assert.ok(ada.has(v), `${f}: ${v} tidak dikenal`);
   for (const [, px] of isi.matchAll(/font-size: ([\d.]+)px/g)) assert.ok(Number(px) >= 12, `${f}: huruf ${px} terlalu kecil`);

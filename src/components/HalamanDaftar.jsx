@@ -29,3 +29,24 @@ export function TabDaftar({ pilihan, nilai, onPilih, label }) {
 }
 
 export const Panah = () => <span className="hd-panah" aria-hidden="true">›</span>;
+
+// Saringan berupa daftar pilihan HP. pilihan: [{ id, label }].
+export function PilihSaring({ label, nilai, pilihan, onPilih }) {
+  return (
+    <label className="hd-pilih">{label}
+      <select value={nilai} onChange={e => onPilih(e.target.value)}>{pilihan.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}</select>
+    </label>
+  );
+}
+
+// Tidak tampil bila isinya cukup satu halaman.
+export function GantiHalaman({ halaman, total, onGanti }) {
+  if (total <= 1) return null;
+  return (
+    <div className="hd-halaman">
+      <button type="button" className="hd-garis" disabled={halaman <= 1} onClick={() => onGanti(halaman - 1)}>Sebelumnya</button>
+      <span>{halaman} / {total}</span>
+      <button type="button" className="hd-garis" disabled={halaman >= total} onClick={() => onGanti(halaman + 1)}>Berikutnya</button>
+    </div>
+  );
+}

@@ -1,0 +1,25 @@
+/* Halaman Transaksi untuk admin dan bendahara. Daftarnya memakai HalamanDaftar.css. */
+.trx { display: flex; flex-direction: column; gap: 12px; }
+.trx-taut { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; margin: -6px 0; }
+.trx-taut > button { min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--dw-biru); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.trx-taut > .dw-tips-buka { margin-left: auto; }
+.trx-taut > section { flex: 1 0 100%; box-sizing: border-box; margin: 4px 0 8px; }
+
+.trx-ringkas { padding: 12px 14px 14px; border: 1px solid var(--dw-garis); border-radius: var(--dw-sudut-l); background: var(--dw-kartu); }
+.trx-bulan { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; margin: 0 0 10px; padding-bottom: 12px; border-bottom: 1px solid var(--dw-garis); }
+.trx-bulan select { width: 100%; min-width: 0; min-height: 46px; margin: 0; padding: 0 10px; border: 1px solid var(--dw-garis-kolom); border-radius: var(--dw-sudut-s); background-color: var(--dw-kartu); color: var(--dw-teks); font: inherit; font-size: 16px; font-weight: 700; }
+.trx-bulan span { font-size: 13px; color: var(--dw-teks-3); }
+.trx-bulan.semua { display: flex; min-height: 46px; font-size: 16px; font-weight: 700; color: var(--dw-teks); }
+.trx-uang { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.trx-uang div { min-width: 0; }
+.trx-uang small { display: block; font-size: 13px; color: var(--dw-teks-3); }
+.trx-uang b { display: block; font-size: 20px; line-height: 1.3; font-weight: 900; letter-spacing: -0.4px; overflow-wrap: anywhere; }
+.trx-uang .masuk { color: var(--dw-hijau); }
+.trx-uang .keluar { color: var(--dw-bahaya); }
+
+.trx-cek { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; padding: 0 16px; font-size: 14px; font-weight: 600; color: var(--dw-teks); cursor: pointer; }
+.trx-cek input { width: 22px; height: 22px; min-height: 0; margin: 0; padding: 0; accent-color: var(--dw-merah); }
+.trx-jumlah { margin: 0; padding: 6px 16px 10px; font-size: 13px; color: var(--dw-teks-3); }
+.trx-tanggal { margin: 0; padding: 7px 16px; border-bottom: 1px solid var(--dw-garis); background: var(--dw-latar); font-size: 13px; line-height: 1.4; font-weight: 800; color: var(--dw-teks-2); }
+.hd-daftar > .trx-baru:first-child { border-top: 1px solid var(--dw-garis); }
+.hd-isi .trx-talangan { color: var(--dw-kuning); font-weight: 700; }
