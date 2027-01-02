@@ -3,7 +3,8 @@ import RupiahInput from '../RupiahInput';
 import { fmt, todayStr } from '../../utils';
 import { belumCair, namaBulan } from '../../lib/arisanView';
 import { Lembar } from './ArisanParts';
-import TransactionProofUpload from '../TransactionProofUpload';
+import useUnggahBukti from '../../lib/useUnggahBukti';
+import { FotoBukti, Kolom, Pilihan } from '../HalamanForm';
 
 // Mencairkan jatah pemenang. Nominal dibatasi saldo arisan dan sisa jatah pemenang.
 export default function ArisanCairkan({ arisan, baris, saldo, keyAwal = '', onSubmit, onClose }) {
@@ -15,60 +16,56 @@ export default function ArisanCairkan({ arisan, baris, saldo, keyAwal = '', onSu
   const [tanggal, setTanggal] = useState(todayStr());
   const [ket, setKet] = useState('');
   const [metode, setMetode] = useState('');
-  const [bukti, setBukti] = useState('');
-  const [mengunggah, setMengunggah] = useState(false);
+  const { bukti, mengunggah, galatUnggah, pilihFoto, pasangBukti } = useUnggahBukti('danawarga/arisan');
+  const [sibuk, setSibuk] = useState(false);
   const row = bisa.find(r => r.key === key) || awal;
   const nilai = Number(jumlah || 0);
   const salah = !row ? '' : nilai > saldo ? `Saldo arisan hanya ${fmt(saldo)}.` : nilai > row.sisa ? `Sisa jatah pemenang hanya ${fmt(row.sisa)}.` : '';
-  const siap = Boolean(row && nilai > 0 && !salah && tanggal && metode && !mengunggah);
+  const siap = Boolean(row && nilai > 0 && !salah && tanggal && metode && !mengunggah && !sibuk);
 
-  const kirim = () => {
+  const kirim = async () => {
     if (!siap) return;
-    onSubmit({
-      warga_id: row.winner_id, nama: row.nama, history_id: row.history_id, jumlah: nilai, tanggal, ket: ket.trim(), metode, bukti,
-      payout_due: row.due, payout_paid_before: row.paid, payout_remaining_before: row.sisa,
-    });
+    setSibuk(true);
+    try {
+      await onSubmit({
+        warga_id: row.winner_id, nama: row.nama, history_id: row.history_id, jumlah: nilai, tanggal, ket: ket.trim(), metode, bukti: bukti?.url || '',
+        payout_due: row.due, payout_paid_before: row.paid, payout_remaining_before: row.sisa,
+      });
+    } finally {
+      setSibuk(false);
+    }
   };
+  const rincian = r => `${r.bulan ? namaBulan(r.bulan) : 'Putaran ini'}${r.manual ? ', ditandai manual' : ''}${r.paid > 0 ? `, sudah cair ${fmt(r.paid)}` : ''}`;
 
   return (
-    <Lembar label="Cairkan dana arisan" onSubmit={kirim} onClose={onClose}>
-      <h2>Cairkan ke pemenang</h2>
-      <p className="ar-ket">{arisan.nama}, saldo arisan {fmt(saldo)}</p>
-      {bisa.length > 1 ? bisa.map(r => (
-        <button key={r.key} type="button" className="ar-pilih" aria-pressed={r.key === row?.key} onClick={() => { setKey(r.key); setJumlah(String(batas(r) || '')); }}>
-          <span><b>{r.nama}</b><small>{r.bulan ? namaBulan(r.bulan) : 'Putaran ini'}{r.manual ? ', ditandai manual' : ''}{r.paid > 0 ? `, sudah cair ${fmt(r.paid)}` : ''}</small></span>
-          <strong>{fmt(r.sisa)}</strong>
-        </button>
-      )) : row && (
-        <p className="ar-ket">Penerima <b>{row.nama}</b>, sisa jatah {fmt(row.sisa)}.</p>
-      )}
-      <div className="field">
-        <label className="lbl" htmlFor="ar-jumlah">Nominal yang diserahkan (Rp)</label>
-        <RupiahInput id="ar-jumlah" value={jumlah} onChange={e => setJumlah(e.target.value)} placeholder="0" />
-        {salah ? <p className="ar-salah" role="alert">{salah}</p>
-          : row && saldo < row.sisa && <p className="ar-ket awas">Saldo belum cukup untuk jatah penuh. Sisanya bisa dicairkan setelah setoran masuk.</p>}
-      </div>
-      <div className="field">
-        <label className="lbl" htmlFor="ar-tanggal">Tanggal cair</label>
-        <input id="ar-tanggal" type="date" value={tanggal} onChange={e => setTanggal(e.target.value)} required />
-      </div>
-      <div className="field" role="group" aria-label="Diserahkan lewat">
-        <span className="lbl">Diserahkan lewat{!metode && ' (pilih dulu)'}</span>
-        <div className="dw-actions" style={{ marginTop: 4 }}>
-          {[['cash', 'Tunai'], ['transfer', 'Transfer']].map(([id, nama]) => (
-            <button key={id} type="button" className={`dw-btn ${metode === id ? 'main' : 'ghost'}`} aria-pressed={metode === id} onClick={() => setMetode(id)}>{nama}</button>
-          ))}
-        </div>
-      </div>
-      <div className="field">
-        <label className="lbl" htmlFor="ar-ket">Keterangan (boleh kosong)</label>
-        <input id="ar-ket" value={ket} onChange={e => setKet(e.target.value)} placeholder={`Pencairan arisan ${row?.nama || ''}`} />
-      </div>
-      <TransactionProofUpload value={bukti} onChange={setBukti} onUploadingChange={setMengunggah} folder="danawarga/arisan" />
-      <div className="dw-actions">
-        <button type="button" className="dw-btn ghost" onClick={onClose}>Batal</button>
-        <button type="submit" className="dw-btn main" disabled={!siap}>Cairkan {nilai > 0 ? fmt(nilai) : ''}</button>
-      </div>
+    <Lembar
+      judul="Cairkan ke pemenang" ket={`${arisan.nama}, saldo ${fmt(saldo)}`} sibuk={sibuk} onSubmit={kirim} onClose={onClose}
+      kaki={<>
+        <div><small>Diserahkan</small><b>{fmt(nilai)}</b></div>
+        <button type="submit" className="hd-buat" disabled={!siap}>{sibuk ? 'Menyimpan...' : mengunggah ? 'Menunggu foto...' : siap ? 'Cairkan' : 'Lengkapi data'}</button>
+      </>}
+    >
+      {!row ? <div className="hd-kartu hd-kosong">Belum ada jatah pemenang yang perlu dicairkan.</div> : <>
+        <section className="hf-kartu">
+          <div className="hf-kolom" role="group" aria-label="Diserahkan ke">
+            <span className="hf-label">Diserahkan ke</span>
+            <div className="fa-terima">{bisa.map(r => (
+              <button key={r.key} type="button" aria-pressed={r.key === row.key} onClick={() => { setKey(r.key); setJumlah(String(batas(r) || '')); }}>
+                <span className="hd-isi"><b>{r.nama}</b><small>{rincian(r)}</small></span><strong>{fmt(r.sisa)}</strong>
+              </button>
+            ))}</div>
+          </div>
+        </section>
+        <section className="hf-kartu">
+          <Kolom label="Jumlah yang diserahkan" salah={salah} ket={saldo < row.sisa ? 'Saldo belum cukup untuk jatah penuh. Sisanya bisa dicairkan setelah setoran masuk.' : ''}>{id => <RupiahInput id={id} className="hf-besar" value={jumlah} onChange={e => setJumlah(e.target.value)} placeholder="0" />}</Kolom>
+          <Pilihan label="Diserahkan lewat" nilai={metode} daftar={[['cash', 'Tunai'], ['transfer', 'Transfer']]} onPilih={setMetode} />
+          <Kolom label="Tanggal">{id => <input id={id} type="date" value={tanggal} onChange={e => setTanggal(e.target.value)} />}</Kolom>
+        </section>
+        <section className="hf-kartu">
+          <Kolom label="Keterangan (boleh kosong)">{id => <input id={id} type="text" value={ket} onChange={e => setKet(e.target.value)} placeholder={`Pencairan arisan ${row.nama || ''}`} />}</Kolom>
+          <FotoBukti label="Foto bukti (boleh kosong)" bukti={bukti} mengunggah={mengunggah} galat={galatUnggah} onPilih={pilihFoto} onHapus={() => pasangBukti('')} />
+        </section>
+      </>}
     </Lembar>
   );
 }

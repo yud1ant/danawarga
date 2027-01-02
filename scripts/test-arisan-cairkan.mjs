@@ -10,7 +10,7 @@ process.env.VITE_SUPABASE_ANON_KEY ||= 'palsu';
 const bingkai = {
   name: 'bingkai-tiruan', enforce: 'pre',
   resolveId: id => (id === './ArisanParts' ? '\0bingkai' : null),
-  load: id => (id === '\0bingkai' ? 'export const Lembar = ({ children }) => children;' : null),
+  load: id => (id === '\0bingkai' ? 'export const Lembar = ({ kaki, children }) => [children, kaki];' : null),
 };
 const vite = await createServer({
   plugins: [bingkai],
@@ -27,9 +27,8 @@ try {
   }));
   const tombol = (isi, nama) => isi.match(new RegExp(`<button[^>]*>${nama}`))[0];
   for (const nama of ['Tunai', 'Transfer']) assert.match(tombol(html, nama), /aria-pressed="false"/);
-  assert.match(tombol(html, 'Cairkan'), /disabled/);
-  assert.match(html, /pilih dulu/);
-  assert.match(html, /Upload foto bukti/);
+  assert.match(tombol(html, 'Lengkapi data'), /disabled/);
+  assert.match(html, /Foto bukti \(boleh kosong\)/);
 
   const { teksCair } = await vite.ssrLoadModule('/src/lib/linkBukti.js');
   const { default: BuktiCairArisan } = await vite.ssrLoadModule('/src/components/arisan/BuktiCairArisan.jsx');
@@ -38,7 +37,7 @@ try {
   for (const isi of [/Jenzen/, /Transfer/, /150\.000/, /Sisa jatah: .*50\.000/, /PKK Melati/]) assert.match(teks, isi);
   assert.doesNotMatch(teksCair({ ...cair, sisa: 0 }), /Sisa jatah/);
   const hasil = renderToStaticMarkup(createElement(BuktiCairArisan, { cair, nomor: '628123456789', onClose() {} }));
-  assert.match(hasil, /Transfer · ada bukti/);
+  assert.match(hasil, /Transfer, ada foto bukti/);
   assert.match(hasil, /Menyiapkan link bukti/);
   console.log('OK test-arisan-cairkan');
 } finally {

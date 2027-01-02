@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import RupiahInput from '../RupiahInput';
 import { STATUS_ARISAN, bulanMulaiArisan, geserBulan, mulaiArisan, namaBulan } from '../../lib/arisanView';
 import KembaliTutupForm from '../KembaliTutupForm';
+import HalamanForm, { Kolom } from '../HalamanForm';
+import './FormArisan.css';
 import { todayStr } from '../../utils';
 
 export function PilStatus({ status }) {
@@ -48,12 +50,13 @@ export function RiwayatPemenang({ grup, wargaId = '' }) {
   );
 }
 
-export function Lembar({ label, onSubmit, onClose, children }) {
+// Form satu layar penuh yang dibuka langsung dari halaman atau dari atas modal.
+export function Lembar({ judul, ket, kaki, sibuk = false, onSubmit, onClose, children }) {
   return createPortal(
-    <div className="ar-lembar dw-lembar" role="dialog" aria-modal="true" aria-label={label}>
-      <KembaliTutupForm onTutup={onClose} />
-      <form onSubmit={e => { e.preventDefault(); onSubmit(); }}>{children}</form>
-    </div>,
+    <form className="hf-latar hf-atas" data-sibuk={sibuk} onSubmit={e => { e.preventDefault(); onSubmit(); }}>
+      <KembaliTutupForm onTutup={onClose} hitungKlik />
+      <HalamanForm judul={judul} ket={ket} kaki={kaki}>{children}</HalamanForm>
+    </form>,
     document.body,
   );
 }
@@ -87,48 +90,34 @@ export function FormGrup({ awal = null, jumlah = 0, adaSetoran = false, berjalan
       ...(tanyaMulai && f.mulai && f.mulai !== mulaiAwal ? { round_started_at: mulaiArisan(f.mulai) } : {}),
     });
   };
+  const tgl = Math.floor(Number(f.tgl_kocok));
+  const orangSalah = jumlah > 0 && f.orang !== '' && Number(f.orang) < 2;
+  const siap = Boolean(f.nama.trim() && Number(f.nominal) > 0 && tgl >= 1 && tgl <= 31 && Number(f.winners_per_draw) >= 1 && !orangSalah);
   return (
-    <Lembar label={awal ? 'Edit grup arisan' : 'Buat grup arisan'} onSubmit={simpan} onClose={onClose}>
-      <h2>{awal ? 'Edit grup arisan' : 'Buat grup arisan'}</h2>
-      <div className="field">
-        <label className="lbl" htmlFor="ar-nama">Nama grup</label>
-        <input id="ar-nama" value={f.nama} onChange={isi('nama')} placeholder="Misal: Arisan Ibu-Ibu RT 01" required />
-      </div>
-      <div className="field">
-        <label className="lbl" htmlFor="ar-nominal">Setoran per slot/nama setiap bulan (Rp)</label>
-        <RupiahInput id="ar-nominal" value={f.nominal} onChange={isi('nominal')} placeholder="50.000" required />
-        {nominalBerubah && <p className="ar-salah">Sudah ada setoran di grup ini. Bila nominal diubah, bulan yang sudah lunas bisa kembali terhitung kurang.</p>}
-      </div>
-      <div className="field">
-        <label className="lbl" htmlFor="ar-tgl">Tanggal kocokan setiap bulan (1-31)</label>
-        <input id="ar-tgl" type="number" inputMode="numeric" min="1" max="31" value={f.tgl_kocok} onChange={isi('tgl_kocok')} required />
-      </div>
-      {jumlah > 0 && (
-        <div className="field">
-          <label className="lbl" htmlFor="ar-orang">Jumlah orang yang ikut</label>
-          <input id="ar-orang" type="number" inputMode="numeric" min="2" value={f.orang} onChange={isi('orang')} />
-          <p className="ar-ket">Peserta tidak bisa lebih dari ini. Kosongkan bila tidak mau dibatasi.</p>
+    <Lembar
+      judul={awal ? 'Edit grup arisan' : 'Buat grup arisan'} ket={awal ? awal.nama : 'Bisa diubah lagi nanti'} onSubmit={() => { if (siap) simpan(); }} onClose={onClose}
+      kaki={<button type="submit" className="hd-buat" disabled={!siap}>{!siap ? 'Lengkapi data' : awal ? 'Simpan perubahan' : 'Buat grup'}</button>}
+    >
+      <section className="hf-kartu">
+        <Kolom label="Nama arisan">{id => <input id={id} type="text" autoComplete="off" value={f.nama} onChange={isi('nama')} placeholder="Contoh: Arisan PKK Melati" />}</Kolom>
+        <div>
+          <Kolom label="Setoran tiap bulan" ket="Per slot. Yang ikut 2 slot setor dua kali lipat.">{id => <RupiahInput id={id} className="hf-besar" value={f.nominal} onChange={isi('nominal')} placeholder="50.000" />}</Kolom>
+          {nominalBerubah && <p className="hf-ingat fa-atas">Sudah ada setoran di grup ini. Bila nominal diubah, bulan yang sudah lunas bisa kembali terhitung kurang.</p>}
         </div>
-      )}
-      {tanyaMulai && (
-        <div className="field">
-          <label className="lbl" htmlFor="ar-mulai">{berjalan ? 'Kocokan berikutnya bulan apa?' : 'Setoran mulai bulan'}</label>
-          <select id="ar-mulai" value={f.mulai} onChange={isi('mulai')} style={{ width: '100%', minHeight: 46, fontSize: 16 }}>
-            {!f.mulai && <option value="">Ikut bulan mulai iuran</option>}
-            {pilihanMulai.map(b => <option key={b} value={b}>{namaBulan(b)}</option>)}
-          </select>
-          <p className="ar-ket">{berjalan ? 'Setoran dicatat di aplikasi mulai bulan ini. Bulan sebelumnya tidak ditagih.' : 'Bulan sebelumnya tidak ditagih.'}</p>
-        </div>
-      )}
-      <div className="field">
-        <label className="lbl" htmlFor="ar-menang">Jumlah pemenang setiap kocokan</label>
-        <input id="ar-menang" type="number" inputMode="numeric" min="1" value={f.winners_per_draw} onChange={isi('winners_per_draw')} required />
-        <p className="ar-ket">Isi 2 bila setiap bulan ada dua pemenang. Uang terkumpul dibagi rata.</p>
-      </div>
-      <div className="dw-actions">
-        <button type="button" className="dw-btn ghost" onClick={onClose}>Batal</button>
-        <button type="submit" className="dw-btn main">{awal ? 'Simpan' : 'Buat grup'}</button>
-      </div>
+        {jumlah > 0 && <Kolom label="Jumlah orang yang ikut" ket="Peserta tidak bisa lebih dari ini. Kosongkan kalau tidak mau dibatasi." salah={orangSalah ? 'Paling sedikit 2 orang.' : ''}>{id => <input id={id} type="number" inputMode="numeric" min="2" value={f.orang} onChange={isi('orang')} />}</Kolom>}
+      </section>
+      <section className="hf-kartu">
+        <Kolom label="Dikocok setiap tanggal" salah={f.tgl_kocok !== '' && !(tgl >= 1 && tgl <= 31) ? 'Isi tanggal 1 sampai 31.' : ''}>{id => <input id={id} type="number" inputMode="numeric" min="1" max="31" value={f.tgl_kocok} onChange={isi('tgl_kocok')} />}</Kolom>
+        <Kolom label="Pemenang sekali kocok" ket="Isi 2 kalau tiap bulan ada dua pemenang. Uang terkumpul dibagi rata.">{id => <input id={id} type="number" inputMode="numeric" min="1" value={f.winners_per_draw} onChange={isi('winners_per_draw')} />}</Kolom>
+        {tanyaMulai && (
+          <Kolom label={berjalan ? 'Kocokan berikutnya bulan apa?' : 'Setoran mulai bulan'} ket="Bulan sebelumnya tidak ditagih.">{id => (
+            <select id={id} value={f.mulai} onChange={isi('mulai')}>
+              {!f.mulai && <option value="">Ikut bulan mulai iuran</option>}
+              {pilihanMulai.map(b => <option key={b} value={b}>{namaBulan(b)}</option>)}
+            </select>
+          )}</Kolom>
+        )}
+      </section>
     </Lembar>
   );
 }

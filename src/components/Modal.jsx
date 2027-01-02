@@ -7,7 +7,7 @@ import useAppStore from '../store/appStore';
 import { changedColumns, mergeObjectChange } from '../lib/changedRows';
 import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
-import { fmt, fmtDate, fmtDateLong, fmtMonth, genMonths, resolveImageUrl, getBirthdayValue, resolveIuranNominal, getEffectiveDawis, getUserEffectiveDawis, getArisanParticipantSlots, getArisanWinCount, todayStr, getBulanAwalTagihan, isIuranMonthBilled } from '../utils';
+import { fmt, fmtDate, fmtDateLong, fmtMonth, genMonths, resolveImageUrl, getBirthdayValue, resolveIuranNominal, getEffectiveDawis, getUserEffectiveDawis, getArisanParticipantSlots, todayStr, getBulanAwalTagihan, isIuranMonthBilled } from '../utils';
 import {
   cacheAccount,
   cacheMemberships,
@@ -28,6 +28,7 @@ import InfaqForm from './masjid/InfaqForm';
 import PilihUangMasuk from './kas/PilihUangMasuk';
 import PemasukanLainForm from './kas/PemasukanLainForm';
 import PilihWarga from './PilihWarga';
+import PesertaArisan from './arisan/PesertaArisan';
 import DanaMasjidSheet from './masjid/DanaMasjidSheet';
 import { danaMasjid, dataMasjid, isMasjid, jenisKeluarMasjid } from '../lib/masjid';
 import { infoAnggaran } from '../lib/rencanaMasjid';
@@ -388,155 +389,6 @@ function FamilyIuranManagerModal({ kepala, settings, wargaList, familyGroups, se
 }
 
 // ArisanParticipantModal — kelola peserta arisan
-function ArisanParticipantModal({ arisan, wargaList, addParticipant, setArisans, markArisanWinner, unmarkArisanWinner, onClose }) {
-  const [showAdd, setShowAdd] = useState(false);
-  const [search, setSearch] = useState('');
-  const parts = arisan?.participants || [];
-  const ptMap = Object.fromEntries(parts.map(p => [p.warga_id, p]));
-  const searchTerm = search.trim().toLowerCase();
-  const availableWarga = wargaList
-    .filter(w => !ptMap[w.id] && w.aktif !== false)
-    .sort((a, b) => (a.nama || '').localeCompare(b.nama || '', 'id-ID'));
-  const filteredWarga = availableWarga.filter(w => {
-    if (!searchTerm) return true;
-    return [w.nama, w.hp, w.alamat].some(value => String(value || '').toLowerCase().includes(searchTerm));
-  });
-  const sortedParts = parts
-    .map(p => ({ ...p, warga: wargaList.find(x => x.id === p.warga_id) }))
-    .sort((a, b) => (a.warga?.nama || '').localeCompare(b.warga?.nama || '', 'id-ID'));
-  const roundNo = Math.max(1, Number(arisan?.current_round || 1) || 1);
-  const roundHistory = (arisan?.history || []).filter(h => Number(h.round_no || 1) === roundNo);
-  const winnerMap = new Map(roundHistory.map(h => [h.winner_id, h]));
-
-  const updateSlots = (wid, value) => {
-    const currentWins = getArisanWinCount(arisan, wid, roundNo);
-    const slots = Math.max(1, currentWins, Math.floor(Number(value) || 1));
-    setArisans(list => list.map(a => a.id === arisan.id ? {
-      ...a,
-      participants: (a.participants || []).map(pt => pt.warga_id === wid ? { ...pt, slots } : pt),
-      updated_at: new Date().toISOString(),
-    } : a));
-  };
-  
-  const handleAdd = (wid) => {
-    addParticipant(arisan.id, wid);
-  };
-
-  const handleRemove = (wid) => {
-    const sudahDapat = getArisanWinCount(arisan, wid, roundNo) > 0;
-    if (confirm(sudahDapat
-      ? 'Peserta ini SUDAH DAPAT giliran pada putaran ini. Bila dikeluarkan, uang terkumpul dan jatah pemenang berikutnya berkurang. Tetap keluarkan?'
-      : 'Keluarkan warga ini dari grup arisan?')) {
-      setArisans(p => p.map(a => a.id === arisan.id ? { ...a, participants: a.participants.filter(pt => pt.warga_id !== wid) } : a));
-    }
-  };
-
-  const handleMarkWinner = (wid) => {
-    const result = markArisanWinner?.(arisan.id, wid, { source: 'manual_offline', note: 'Riwayat offline sebelum aplikasi' });
-    if (result && !result.success) alert(result.msg || 'Gagal menandai peserta.');
-  };
-
-  const handleUnmarkWinner = (wid) => {
-    if (!confirm('Batalkan status sudah dapat untuk peserta ini? Ia akan ikut dikocok lagi. Uang yang sudah dicairkan tidak ikut dibatalkan.')) return;
-    const result = unmarkArisanWinner?.(arisan.id, wid);
-    if (result && !result.success) alert(result.msg || 'Gagal membatalkan tanda.');
-  };
-
-  return (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-        <h2 style={{ fontSize: 16, fontWeight: 700 }}>Peserta: {arisan?.nama}</h2>
-        <button className="btn-sm btn-primary" onClick={() => setShowAdd(!showAdd)}>{showAdd ? 'Tutup' : '+ Tambah'}</button>
-      </div>
-
-      <div style={{ marginBottom: 12, background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, padding: '10px 12px' }}>
-        <div style={{ fontSize: 11, fontWeight: 900, color: '#64748b' }}>PUTARAN {roundNo}</div>
-        <div style={{ fontSize: 12, color: '#334155', marginTop: 2 }}>{roundHistory.length} slot/nama sudah pernah dapat pada putaran ini.</div>
-      </div>
-
-      {showAdd && (
-        <div className="card" style={{ marginBottom: 16, background: '#f8fafc' }}>
-          <div style={{ fontSize: 11, fontWeight: 800, marginBottom: 8 }}>PILIH WARGA UNTUK DITAMBAHKAN:</div>
-          <input
-            type="search"
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            placeholder="Cari nama / HP warga..."
-            style={{ width: '100%', marginBottom: 10, padding: '10px 12px', border: '1px solid #e2e8f0', borderRadius: 10, fontSize: 13 }}
-          />
-          <div style={{ maxHeight: 200, overflowY: 'auto' }}>
-            {filteredWarga.map(w => (
-              <div key={w.id} className="list-item" style={{ padding: '8px 0', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: 13 }}>{w.nama}</span>
-                <button className="btn-sm btn-success" onClick={() => handleAdd(w.id)}>Pilih</button>
-              </div>
-            ))}
-            {availableWarga.length === 0 && <div className="empty">Semua warga sudah masuk.</div>}
-            {availableWarga.length > 0 && filteredWarga.length === 0 && <div className="empty">Tidak ada warga yang cocok.</div>}
-          </div>
-        </div>
-      )}
-
-      <div style={{ maxHeight: '52dvh', overflowY: 'auto' }}>
-        {parts.length === 0 ? <div className="empty">Belum ada peserta.</div> :
-          sortedParts.map(p => {
-            const w = p.warga;
-            const win = winnerMap.get(p.warga_id);
-            const slots = getArisanParticipantSlots(p);
-            const winCount = getArisanWinCount(arisan, p.warga_id, roundNo);
-            return (
-              <div key={p.warga_id} className="list-item" style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 10, alignItems: 'center' }}>
-                <div>
-                  <div style={{ fontSize: 13, fontWeight: 600 }}>{w?.nama || 'Warga'}</div>
-                  <div style={{ fontSize: 11, color: '#64748b' }}>
-                    {winCount > 0 ? `Sudah dapat ${winCount}/${slots}${win ? ' - ' + (String(win.date || '').slice(0, 10) || 'manual') : ''}` : (w?.hp || 'Belum dapat')}
-                  </div>
-                  {p.status === 'ACCEPTED' && (
-                    <div style={{ marginTop: 6, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                      <span style={{ fontSize: 10, color: '#64748b', fontWeight: 800 }}>Slot/nama</span>
-                      {/* Disimpan setelah selesai mengetik, bukan setiap angka. */}
-                      <input
-                        key={slots}
-                        type="number"
-                        inputMode="numeric"
-                        min="1"
-                        aria-label={`Jumlah slot/nama ${w?.nama || 'peserta'}`}
-                        defaultValue={slots}
-                        onBlur={e => {
-                          const nilai = Math.max(1, winCount, Math.floor(Number(e.target.value) || 1));
-                          e.target.value = nilai;
-                          if (nilai !== slots) updateSlots(p.warga_id, nilai);
-                        }}
-                        onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}
-                        style={{ width: 64, padding: '8px', border: '1px solid #cbd5e1', borderRadius: 8, fontSize: 16, fontWeight: 800 }}
-                      />
-                    </div>
-                  )}
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span className={`pill pill-${p.status === 'ACCEPTED' ? 'green' : p.status === 'INVITED' ? 'yellow' : 'gray'}`} style={{ fontSize: 11 }}>{STATUS_PESERTA[p.status] || p.status}</span>
-                  {p.status === 'ACCEPTED' && winCount > 0 && (
-                    <button className="btn-ghost" style={{ padding: 4, color: '#64748b', fontSize: 12, fontWeight: 800 }} onClick={() => handleUnmarkWinner(p.warga_id)}>Batalkan</button>
-                  )}
-                  {p.status === 'ACCEPTED' && winCount < slots && (
-                    <button className="btn-ghost" style={{ padding: 4, color: '#16a34a', fontSize: 12, fontWeight: 800 }} onClick={() => handleMarkWinner(p.warga_id)}>Tandai dapat</button>
-                  )}
-                  {p.status === 'INVITED' && (
-                    <button className="btn-ghost" style={{ padding: 4, color: '#16a34a' }} onClick={() => handleAdd(p.warga_id)} title="Konfirmasi Paksa">✅</button>
-                  )}
-                  <button className="btn-ghost" style={{ padding: 4, color: '#ef4444' }} aria-label={`Keluarkan ${w?.nama || 'peserta'}`} onClick={() => handleRemove(p.warga_id)}>🗑️</button>
-                </div>
-              </div>
-            );
-          })
-        }
-      </div>
-
-      <button className="btn-ghost btn-block" style={{ marginTop: 16 }} onClick={onClose}>Tutup</button>
-    </div>
-  );
-}
-
 function AngsuranPilihForm({ loans, setModal }) {
   const daftar = (loans || [])
     .filter(loan => ['AKTIF', 'TERLAMBAT'].includes(loan.status) && Number(loan.sisa || 0) > 0)
@@ -715,7 +567,8 @@ const BUTUH_KAS = new Set([
 // Formulir satu layar penuh (HalamanForm): punya kepala dan tombol bawahnya sendiri.
 const LAYAR_PENUH = new Set(['pinjaman_baru', 'pinjaman_edit', 'pinjaman_atas_nama', 'tarik_simpanan', 'tarik_atas_nama', 'pinjaman_detail', 'pinjaman_cairkan', 'bayar_transfer', 'pinjaman_awal', 'tabungan_lama',
   'masuk_pilih', 'angsuran_pilih', 'lainlain', 'saldo_awal_admin', 'penyesuaian_saldo_admin', 'transfer_dana_admin', 'dana_masjid',
-  'warga_form', 'tempel_warga', 'lunas_sampai', 'ganti_password']);
+  'warga_form', 'tempel_warga', 'lunas_sampai', 'ganti_password',
+  'arisan_participants', 'mulai_arisan', 'onboarding_arisan_lama', 'bukti_cair_arisan']);
 // Mulai dari daftar warga: menekan nama bukan isian, dan formulirnya punya penjaga sendiri.
 const PILIH_WARGA = new Set(['pinjaman_atas_nama', 'tarik_atas_nama', 'pinjaman_awal', 'tabungan_lama']);
 // Kembali ke lembar atau pilihan yang membukanya.
@@ -1049,6 +902,8 @@ function IsiModal() {
     'warga_form',
     'tempel_warga',
     'lunas_sampai',
+    'mulai_arisan',
+    'onboarding_arisan_lama',
     'bayar_transfer',
   ]);
   const closeFromBackdrop = () => {
@@ -1807,14 +1662,13 @@ function IsiModal() {
         )}
 
         {modal.type === 'arisan_participants' && modal.arisan && (
-          <ArisanParticipantModal 
+          <PesertaArisan
             arisan={arisans.find(a => a.id === modal.arisan.id)} 
             wargaList={wargaList} 
             addParticipant={store.addParticipant}
             setArisans={store.setArisans}
             markArisanWinner={store.markArisanWinner}
             unmarkArisanWinner={store.unmarkArisanWinner}
-            onClose={closeModal}
           />
         )}
 

@@ -43,7 +43,7 @@ try {
   ada(keluarga, 'Tabungan keluarga', 'Kantong: Kurban', 'Ahmad (Anda)', 'Budi');
 
   for (const x of ['PinjamanForm', 'TarikSimpananForm']) assert.match(baca(`src/components/${x}.jsx`), /if \(!f\.metode\) return alert/);
-  assert.match(baca('src/components/Modal.jsx'), /LAYAR_PENUH = new Set\(\['pinjaman_baru', 'pinjaman_edit', 'pinjaman_atas_nama', 'tarik_simpanan', 'tarik_atas_nama', 'pinjaman_detail', 'pinjaman_cairkan', 'bayar_transfer', 'pinjaman_awal', 'tabungan_lama',\s+'masuk_pilih', 'angsuran_pilih', 'lainlain', 'saldo_awal_admin', 'penyesuaian_saldo_admin', 'transfer_dana_admin', 'dana_masjid',\s+'warga_form', 'tempel_warga', 'lunas_sampai', 'ganti_password'\]\)/);
+  assert.match(baca('src/components/Modal.jsx'), /LAYAR_PENUH = new Set\(\['pinjaman_baru', 'pinjaman_edit', 'pinjaman_atas_nama', 'tarik_simpanan', 'tarik_atas_nama', 'pinjaman_detail', 'pinjaman_cairkan', 'bayar_transfer', 'pinjaman_awal', 'tabungan_lama',\s+'masuk_pilih', 'angsuran_pilih', 'lainlain', 'saldo_awal_admin', 'penyesuaian_saldo_admin', 'transfer_dana_admin', 'dana_masjid',\s+'warga_form', 'tempel_warga', 'lunas_sampai', 'ganti_password',\s+'arisan_participants', 'mulai_arisan', 'onboarding_arisan_lama', 'bukti_cair_arisan'\]\)/);
 
   // Cairkan: jumlah yang diserahkan sudah dikurangi biaya admin, cara penyerahan kosong, foto wajib.
   const [Cair, Detail, Bayar] = [await muat('CairkanPinjaman'), await muat('PinjamanDetail'), await muat('BayarTransferForm')];
@@ -107,6 +107,12 @@ try {
   ada(r(Pindah, { tenantId: 'T', funds: kas.slice(0, 1) }), 'sedikitnya dua kas');
   const inf = r(Infaq, { dana: [{ id: 'O', nama: 'Operasional', saldo: 2000000 }] }); ada(inf, 'Infaq Jumat', 'Zakat', fmt(2000000)); mati(inf);
   assert.equal(utama(r(Infaq, {})), 'Pilih dana masjid'); ada(r(DanaM, {}), 'Tambah 2 dana', 'Santunan Yatim');
+
+  // Arisan: daftar peserta bersih, tindakan ada di halaman orangnya.
+  const Peserta = await muat('arisan/PesertaArisan');
+  const grup = { id: 'G', nama: 'Melati', nominal: 50000, current_round: 1, participants: [{ warga_id: 'a', status: 'ACCEPTED', slots: 2 }, { warga_id: 'b', status: 'INVITED' }], history: [{ round_no: 1, winner_id: 'a', date: '2026-12-10' }] };
+  const ar = r(Peserta, { arisan: grup, wargaList }); ada(ar, 'Melati, putaran 1', '+ Tambah peserta', 'Sudah dapat 1 dari 2', 'Belum menjawab undangan', '1 peserta, 2 slot. 1 sudah dapat.'); assert.doesNotMatch(ar, /Keluarkan|Tandai/);
+  ada(r(Peserta, {}), 'tidak ditemukan');
   console.log('OK test-form-penuh');
 } catch (e) { console.error(e); process.exitCode = 1; } finally { await vite.close(); }
 process.exit();

@@ -1,0 +1,21 @@
+/* Form arisan. Kerangkanya HalamanForm (hf-), pilihan nama yang mirip memakai FormWarga (wf-). Nilai baku: CLAUDE.md. */
+.fa-slot { display: flex; align-items: center; gap: 12px; }
+.fa-slot button { flex: 0 0 50px; height: 50px; padding: 0; border: 1.5px solid var(--dw-garis-kolom); border-radius: var(--dw-sudut-s); background: var(--dw-kartu); color: var(--dw-teks-2); font: inherit; font-size: 22px; font-weight: 800; cursor: pointer; }
+.fa-slot button:disabled { background: var(--dw-latar); color: var(--dw-teks-3); cursor: not-allowed; }
+.fa-slot b { flex: 1; text-align: center; font-size: 20px; font-weight: 800; }
+.fa-keluar { min-height: 48px; border: 0; background: none; color: var(--dw-bahaya); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.fa-terima { display: grid; gap: 10px; }
+.fa-terima button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 14px; box-sizing: border-box; border: 1.5px solid var(--dw-garis-kolom); border-radius: var(--dw-sudut-s); background: var(--dw-kartu); color: var(--dw-teks); font: inherit; text-align: left; cursor: pointer; }
+.fa-terima button[aria-pressed="true"] { border-color: var(--dw-merah); background: #fff1f2; }
+.fa-terima strong { flex-shrink: 0; font-size: 15px; font-weight: 800; }
+.fa-baris + .fa-baris { border-top: 1px solid var(--dw-garis); }
+.fa-baris > .hf-centang { min-height: 50px; padding: 0 16px; }
+.fa-baris .hf-centang > span:last-child { flex: 1; min-width: 0; font-size: 15px; font-weight: 800; color: var(--dw-teks); overflow-wrap: anywhere; }
+.fa-baris.kanan .hf-tanda { order: 2; }
+.fa-dua { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 16px 13px; }
+.fa-satu { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 6px 16px; }
+.hf :is(.fa-dua, .fa-satu) select { width: 100%; min-width: 0; min-height: 46px; padding: 6px 34px 6px 12px; border: 1px solid var(--dw-garis-kolom); border-radius: var(--dw-sudut-s); background-color: var(--dw-kartu); background-position: right 10px center; color: var(--dw-teks); font-size: 16px; font-weight: 500; }
+.hf .fa-satu select { flex: 0 0 150px; width: 150px; }
+.hf :is(.fa-dua, .fa-satu) select.ada { border-color: var(--dw-merah); color: var(--dw-merah-tua); font-weight: 700; }
+.hf-ingat.fa-atas { margin-top: 10px; }
+.hf-bagian.fa-judul { margin: 0; }

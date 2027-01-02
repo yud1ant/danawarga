@@ -34,19 +34,6 @@
 .ar-grup li i { flex: 0 0 26px; height: 26px; border-radius: 50%; background: #fff1f2; color: #be123c; font-style: normal; font-size: 13px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
 button.ar-card { width: 100%; text-align: left; cursor: pointer; font: inherit; color: inherit; }
 
-.ar-lembar { position: fixed; inset: 0; z-index: 1200; background: rgba(15,23,42,.6); display: flex; align-items: center; justify-content: center; padding: 16px; }
-.ar-lembar > form { width: 100%; max-width: 440px; max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; background: #fff; border-radius: 20px; padding: 20px; }
-.ar-lembar h2 { font-size: 18px; font-weight: 900; color: #0f172a; margin-bottom: 4px; }
-.ar-lembar .field { margin-top: 14px; }
-.ar-lembar .lbl { font-size: 13px; }
-.ar-lembar input { font-size: 16px; min-height: 46px; }
-.ar-salah { font-size: 13px; font-weight: 700; color: #b91c1c; margin-top: 5px; }
-.ar-pilih { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; border: 1px solid #cbd5e1; border-radius: 12px; background: #fff; padding: 10px 12px; margin-top: 8px; text-align: left; font: inherit; cursor: pointer; }
-.ar-pilih[aria-pressed="true"] { border-color: #be123c; background: #fff1f2; }
-.ar-pilih span { flex: 1; min-width: 0; }
-.ar-pilih b { display: block; font-size: 14px; font-weight: 800; color: #0f172a; overflow-wrap: anywhere; }
-.ar-pilih small { font-size: 13px; color: #64748b; }
-.ar-pilih strong { font-size: 14px; color: #be123c; white-space: nowrap; }
 
 .ar-kocok { text-align: center; }
 .ar-kocok h1 { font-size: 20px; font-weight: 900; color: #0f172a; overflow-wrap: anywhere; }

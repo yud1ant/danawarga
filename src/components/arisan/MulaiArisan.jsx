@@ -11,16 +11,11 @@ import { passwordAcak, usernameOtomatis } from '../../lib/wargaTanpaAplikasi';
 import { findUserWarga, fmt, todayStr, uid } from '../../utils';
 import RupiahInput from '../RupiahInput';
 import '../../pages/DaftarWarga.css';
-import '../../pages/ArisanPage.css';
+import HalamanForm, { Centang, Kolom, Salah } from '../HalamanForm';
+import NamaMirip from '../NamaMirip';
+import './FormArisan.css';
 
-const Judul = ({ children, onClose }) => (
-  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 10 }}>
-    <h2 style={{ fontSize: 18, fontWeight: 800, color: '#0f172a', margin: 0 }}>{children}</h2>
-    <button type="button" className="btn-sm btn-ghost" aria-label="Tutup" onClick={onClose}>✕</button>
-  </div>
-);
-const centangStyle = { width: 22, height: 22, minHeight: 0, flexShrink: 0 };
-const barisCentang = { display: 'flex', alignItems: 'center', gap: 12, minHeight: 48, fontSize: 15, fontWeight: 600, color: '#0f172a' };
+const TidakAda = () => <HalamanForm judul="Arisan"><div className="hd-kartu hd-kosong">Arisannya tidak ditemukan.</div></HalamanForm>;
 
 // berjalan: putarannya sudah jalan di buku, jadi jumlah orangnya ditanya dan dikunci. Bulan sebelum yang dipilih tidak ditagih.
 export function ArisanBaruSheet({ onDone, berjalan = false }) {
@@ -49,30 +44,21 @@ export function ArisanBaruSheet({ onDone, berjalan = false }) {
     closeModal();
   };
   return (
-    <form onSubmit={simpan}>
-      <Judul onClose={closeModal}>Arisannya apa?</Judul>
-      <div className="field"><label className="lbl" htmlFor="ma-nama">Nama arisan</label><input id="ma-nama" value={f.nama} maxLength={80} onChange={isi('nama')} placeholder="cth: Arisan PKK Melati" /></div>
-      <div className="field"><label className="lbl" htmlFor="ma-setor">Sekali setor berapa per orang?</label><RupiahInput id="ma-setor" value={f.nominal} onChange={isi('nominal')} placeholder="50.000" /></div>
-      <div className="field">
-        <label className="lbl" htmlFor="ma-tgl">Dikocok setiap tanggal berapa?</label>
-        <input id="ma-tgl" type="number" inputMode="numeric" min="1" max="31" value={f.tgl} onChange={isi('tgl')} placeholder="cth: 10" />
-      </div>
-      {berjalan && (
-        <div className="field">
-          <label className="lbl" htmlFor="ma-orang">Ada berapa orang yang ikut?</label>
-          <input id="ma-orang" type="number" inputMode="numeric" min="2" value={orang} onChange={e => setOrang(e.target.value)} placeholder="cth: 20" />
-          <p className="ar-ket">Yang ikut 2 slot tetap dihitung 1 orang.</p>
-        </div>
-      )}
-      <div className="field">
-        <label className="lbl" htmlFor="ma-mulai">{berjalan ? 'Kocokan berikutnya bulan apa?' : 'Kocokan pertama bulan apa?'}</label>
-        <select id="ma-mulai" value={mulai} onChange={e => setBulanDipilih(e.target.value)} style={{ width: '100%', minHeight: 46, fontSize: 16 }}>
-          {[0, 1, 2, 3].map(n => geserBulan(bulanIni, n)).map(b => <option key={b} value={b}>{namaBulan(b)}</option>)}
-        </select>
-        <p className="ar-ket">Setoran dicatat di aplikasi mulai bulan yang dipilih. Bulan sebelumnya tidak ditagih.</p>
-      </div>
-      {saya && <label style={barisCentang}><input type="checkbox" checked={ikut} onChange={e => setIkut(e.target.checked)} style={centangStyle} />Saya juga ikut arisan ini</label>}
-      <button type="submit" className="btn-primary btn-block" disabled={!siap} style={{ marginTop: 12, opacity: siap ? 1 : 0.5 }}>Lanjut</button>
+    <form className="hf-bungkus" onSubmit={simpan}>
+      <HalamanForm judul="Arisannya apa?" ket="Bisa diubah lagi nanti" kaki={<button type="submit" className="hd-buat" disabled={!siap}>{siap ? 'Lanjut' : 'Lengkapi data'}</button>}>
+        <section className="hf-kartu">
+          <Kolom label="Nama arisan">{id => <input id={id} type="text" autoComplete="off" value={f.nama} maxLength={80} onChange={isi('nama')} placeholder="Contoh: Arisan PKK Melati" />}</Kolom>
+          <Kolom label="Sekali setor berapa per orang?">{id => <RupiahInput id={id} className="hf-besar" value={f.nominal} onChange={isi('nominal')} placeholder="50.000" />}</Kolom>
+          {berjalan && <Kolom label="Ada berapa orang yang ikut?" ket="Yang ikut 2 slot tetap dihitung 1 orang.">{id => <input id={id} type="number" inputMode="numeric" min="2" value={orang} onChange={e => setOrang(e.target.value)} placeholder="Contoh: 20" />}</Kolom>}
+        </section>
+        <section className="hf-kartu">
+          <Kolom label="Dikocok setiap tanggal berapa?" salah={f.tgl !== '' && !(tgl >= 1 && tgl <= 31) ? 'Isi tanggal 1 sampai 31.' : ''}>{id => <input id={id} type="number" inputMode="numeric" min="1" max="31" value={f.tgl} onChange={isi('tgl')} placeholder="Contoh: 10" />}</Kolom>
+          <Kolom label={berjalan ? 'Kocokan berikutnya bulan apa?' : 'Kocokan pertama bulan apa?'} ket="Setoran dicatat mulai bulan ini. Bulan sebelumnya tidak ditagih.">{id => (
+            <select id={id} value={mulai} onChange={e => setBulanDipilih(e.target.value)}>{[0, 1, 2, 3].map(n => geserBulan(bulanIni, n)).map(b => <option key={b} value={b}>{namaBulan(b)}</option>)}</select>
+          )}</Kolom>
+        </section>
+        {saya && <Centang nilai={ikut} onUbah={setIkut}>Saya juga ikut arisan ini</Centang>}
+      </HalamanForm>
     </form>
   );
 }
@@ -89,7 +75,7 @@ export function PesertaSheet({ arisanId, onDone }) {
   const [error, setError] = useState('');
   // Id dan username tiap nama tetap selama layar terbuka, jadi menekan Simpan lagi tidak membuat nama dobel.
   const akun = useRef(new Map());
-  if (!arisan) return <Judul onClose={closeModal}>Arisannya tidak ditemukan</Judul>;
+  if (!arisan) return <TidakAda />;
 
   const { nama, dobel } = pecahNama(teks);
   const anggota = (wargaList || []).filter(w => w && w.aktif !== false && w.status !== 'pending_join' && !w.is_sub_account);
@@ -136,35 +122,28 @@ export function PesertaSheet({ arisanId, onDone }) {
     closeModal();
   };
 
+  const tertahan = !!sibuk || !nama.length || ditanya.length > 0 || terlalu || lebih;
   return (
-    <div data-sibuk={!!sibuk}>
-      <Judul onClose={() => { if (!sibuk) closeModal(); }}>Siapa saja yang ikut?</Judul>
-      <p className="ar-ket" style={{ marginBottom: 8 }}>Satu baris satu nama. Boleh ditempel dari WhatsApp, nomor urutnya dibuang sendiri.</p>
-      <textarea aria-label="Nama yang ikut arisan" rows={7} value={teks} disabled={!!sibuk} onChange={e => { setTeks(e.target.value); setError(''); }}
-        placeholder={'Bu Ani\nBu Tuti\nBu Wati'} style={{ width: '100%', fontSize: 16, lineHeight: 1.6, padding: 12, border: '1px solid #cbd5e1', borderRadius: 12, resize: 'vertical' }} />
-      {dobel.length > 0 && <p className="ar-ket awas">{dobel.join(', ')} tertulis lebih dari sekali, dihitung satu orang. Kalau orangnya berbeda, bedakan namanya.</p>}
-      {baris.filter(b => b.kandidat.length).map(b => (
-        <div key={b.k} style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 14, padding: 12, marginTop: 10 }}>
-          <p style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', lineHeight: 1.45 }}>{b.n}: orangnya sama dengan yang sudah ada?</p>
-          <div style={{ display: 'grid', gap: 8, marginTop: 8 }}>
-            {[...b.kandidat.map(w => [w.id, `Ya, ini ${w.nama}`]), ['baru', 'Bukan, belum terdaftar']].map(([v, label]) => (
-              <button key={v} type="button" aria-pressed={b.jawab === v} className={`btn-sm ${b.jawab === v ? 'btn-primary' : 'btn-ghost'}`} style={{ minHeight: 44, whiteSpace: 'normal' }}
-                onClick={() => setJawab(p => ({ ...p, [b.k]: v }))}>{label}</button>
-            ))}
-          </div>
-        </div>
-      ))}
-      {nama.length > 0 && !terlalu && (
-        <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 14, padding: 12, marginTop: 12, fontSize: 15, lineHeight: 1.5, color: '#166534' }}>
-          <b>{total}{target ? ` dari ${target}` : ''} orang ikut.</b> Sekali kocok terkumpul <b style={{ whiteSpace: 'nowrap' }}>{fmt((slot + tambahan) * (Number(arisan.nominal) || 0))}</b>.
-        </div>
-      )}
-      {lebih && <p className="ar-salah">Arisan ini diisi {target} orang. Kurangi {total - target} nama, atau ubah jumlahnya di Edit grup.</p>}
-      {terlalu && <p className="ar-salah">Paling banyak {BATAS_NAMA} nama sekali simpan.</p>}
-      <p className="ar-salah" role="alert" style={{ minHeight: 18 }}>{error}</p>
-      <button type="button" className="btn-primary btn-block" disabled={!!sibuk || !nama.length || ditanya.length > 0 || terlalu || lebih} style={{ opacity: sibuk || !nama.length || ditanya.length || terlalu || lebih ? 0.5 : 1 }} onClick={simpan}>
-        {sibuk || (ditanya.length ? 'Jawab dulu yang kuning' : 'Simpan')}
-      </button>
+    <div className="hf-bungkus" data-sibuk={!!sibuk}>
+      <HalamanForm
+        judul="Siapa saja yang ikut?" ket={arisan.nama}
+        kaki={<>
+          <div><small>Sekali kocok</small><b>{fmt((slot + tambahan) * (Number(arisan.nominal) || 0))}</b></div>
+          <button type="button" className="hd-buat" disabled={tertahan} onClick={simpan}>{sibuk || (ditanya.length ? 'Jawab dulu di atas' : 'Simpan')}</button>
+        </>}
+      >
+        <section className="hf-kartu">
+          <Kolom label="Nama yang ikut arisan" ket="Satu baris satu nama. Nomor urut dari WhatsApp dibuang sendiri.">{id => (
+            <textarea id={id} rows={7} value={teks} disabled={!!sibuk} onChange={e => { setTeks(e.target.value); setError(''); }} placeholder={'Bu Ani\nBu Tuti\nBu Wati'} />
+          )}</Kolom>
+        </section>
+        {nama.length > 0 && !terlalu && !lebih && <p className="wf-terbaca">{total}{target ? ` dari ${target}` : ''} orang ikut</p>}
+        {lebih && <p className="hf-ingat hf-bahaya" role="alert">Arisan ini diisi {target} orang. Kurangi {total - target} nama, atau ubah jumlahnya di Edit grup.</p>}
+        {terlalu && <p className="hf-ingat hf-bahaya" role="alert">Paling banyak {BATAS_NAMA} nama sekali simpan.</p>}
+        {dobel.length > 0 && <p className="hf-ingat">{dobel.join(', ')} tertulis lebih dari sekali, dihitung satu orang. Kalau orangnya berbeda, bedakan namanya.</p>}
+        <NamaMirip baris={baris} sibuk={!!sibuk} onJawab={(k, v) => setJawab(p => ({ ...p, [k]: v }))} />
+        <Salah>{error}</Salah>
+      </HalamanForm>
     </div>
   );
 }
@@ -176,7 +155,7 @@ export function SudahDapatSheet({ arisanId, onDone, berjalan = false }) {
   const [pilihan, setPilihan] = useState(() => (arisan ? pilihanAwal(arisan) : {}));
   const [error, setError] = useState('');
   const [sibuk, setSibuk] = useState(false);
-  if (!arisan) return <Judul onClose={closeModal}>Arisannya tidak ditemukan</Judul>;
+  if (!arisan) return <TidakAda />;
   const namaOf = id => (wargaList || []).find(w => w.id === id)?.nama || 'Tanpa nama';
   const r = ringkasArisanLama(pilihan, arisan);
   const ubah = (id, dapat) => { setError(''); setPilihan(p => ({ ...p, [id]: { ...p[id], dapat } })); };
@@ -190,26 +169,32 @@ export function SudahDapatSheet({ arisanId, onDone, berjalan = false }) {
     setToast('Tersimpan. Yang sudah dapat tidak ikut dikocok lagi.');
     closeModal();
   };
+  const jalan = arisanSudahJalan(arisan);
+  const daftar = Object.keys(pilihan).sort((a, b) => namaOf(a).localeCompare(namaOf(b), 'id-ID'));
   return (
-    <div data-sibuk={sibuk}>
-      <Judul onClose={closeModal}>Siapa yang sudah pernah dapat?</Judul>
-      <p className="ar-ket" style={{ marginBottom: 6 }}>Centang namanya. Mereka tetap setor, tapi tidak ikut dikocok lagi.{berjalan && ' Ada yang ikut 2 slot? Atur di halaman Arisan, Kelola.'}</p>
-      {Object.keys(pilihan).sort((a, b) => namaOf(a).localeCompare(namaOf(b), 'id-ID')).map(id => {
-        const p = pilihan[id];
-        return (
-          <label key={id} style={{ ...barisCentang, borderBottom: '1px solid #f1f5f9' }}>
-            {p.slots > 1
-              ? <select aria-label={`Berapa kali ${namaOf(id)} sudah dapat`} value={p.dapat} onChange={e => ubah(id, Number(e.target.value))} style={{ width: 128, minHeight: 44, fontSize: 15 }}>
-                  {Array.from({ length: p.slots + 1 }, (_, n) => <option key={n} value={n}>{n ? `Dapat ${n}x` : 'Belum dapat'}</option>)}
-                </select>
-              : <input type="checkbox" checked={p.dapat > 0} onChange={e => ubah(id, e.target.checked ? 1 : 0)} style={centangStyle} />}
-            <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{namaOf(id)}</span>
-          </label>
-        );
-      })}
-      <p style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', marginTop: 12 }}>{r.dapat} sudah dapat, {r.sisa} masih ikut dikocok.</p>
-      <p className="ar-salah" role="alert" style={{ minHeight: 18 }}>{error || (arisanSudahJalan(arisan) ? 'Arisan ini sudah dikocok di aplikasi. Ubah lewat halaman Arisan, Kelola.' : '')}</p>
-      <button type="button" className="btn-primary btn-block" disabled={sibuk || arisanSudahJalan(arisan)} style={{ opacity: sibuk || arisanSudahJalan(arisan) ? 0.5 : 1 }} onClick={simpan}>{sibuk ? 'Menyimpan…' : 'Simpan'}</button>
+    <div className="hf-bungkus" data-sibuk={sibuk}>
+      <HalamanForm
+        judul="Siapa yang sudah dapat?" ket="Mereka tetap setor, tapi tidak dikocok lagi"
+        kaki={<>
+          <div><small>Sudah dapat</small><b>{r.dapat} dari {r.dapat + r.sisa}</b></div>
+          <button type="button" className="hd-buat" disabled={sibuk || jalan} onClick={simpan}>{sibuk ? 'Menyimpan...' : 'Simpan'}</button>
+        </>}
+      >
+        {jalan && <p className="hf-ingat">Arisan ini sudah dikocok di aplikasi. Ubah lewat halaman Arisan, Kelola.</p>}
+        {daftar.length > 0 ? <section className="hd-kartu">{daftar.map(id => {
+          const p = pilihan[id];
+          return p.slots > 1 ? (
+            <div key={id} className="fa-baris fa-satu">
+              <span className="hd-isi"><b>{namaOf(id)}</b><small>Ikut {p.slots} slot</small></span>
+              <select aria-label={`Berapa kali ${namaOf(id)} sudah dapat`} className={p.dapat ? 'ada' : undefined} value={p.dapat} onChange={e => ubah(id, Number(e.target.value))}>
+                {Array.from({ length: p.slots + 1 }, (_, n) => <option key={n} value={n}>{n ? `Dapat ${n}x` : 'Belum dapat'}</option>)}
+              </select>
+            </div>
+          ) : <div key={id} className="fa-baris kanan"><Centang polos nilai={p.dapat > 0} onUbah={v => ubah(id, v ? 1 : 0)}>{namaOf(id)}</Centang></div>;
+        })}</section> : <div className="hd-kartu hd-kosong">Belum ada peserta.</div>}
+        {berjalan && <p className="hf-teks">Ada yang ikut 2 slot? Atur di halaman Arisan, Kelola.</p>}
+        <Salah>{error}</Salah>
+      </HalamanForm>
     </div>
   );
 }

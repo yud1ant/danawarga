@@ -11,6 +11,7 @@ import { fmt, fmtMonth, todayStr, uid } from '../utils';
 import HalamanForm, { Kolom, Salah } from './HalamanForm';
 import { KotakCari } from './DaftarWargaParts';
 import '../pages/DaftarWarga.css';
+import NamaMirip from './NamaMirip';
 import './FormWarga.css';
 
 const siapIuran = settings => isIuranAktif(settings) && (settings?.jenis_iuran || []).some(j => !j?.arisan_id && Number(j?.nominal_default) > 0);
@@ -102,16 +103,7 @@ export function TempelWargaSheet({ data = [], tanyaLunas = false, hanyaBaru = fa
         {terlalu && <p className="hf-ingat hf-bahaya" role="alert">Paling banyak {BATAS_NAMA} nama sekali simpan.</p>}
         {dobel.length > 0 && <p className="hf-ingat">{dobel.join(', ')} tertulis lebih dari sekali, dihitung satu orang. Kalau orangnya berbeda, bedakan namanya.</p>}
         {adaBulan && !bisaLunas && <p className="hf-ingat">Kolom bulannya belum bisa dipakai karena iuran bulanan belum diatur. Atur iurannya dulu, atau simpan namanya saja.</p>}
-        {baris.filter(b => b.kandidat.length).map(b => (
-          <section key={b.k} className="hf-kartu" aria-label={b.n}>
-            <div className="wf-nama"><b>{b.n}</b><span>Orangnya sama dengan yang sudah ada?</span></div>
-            <div className="wf-pilih">
-              {[...b.kandidat.map(w => [w.id, `Ya, ini ${w.nama}`]), ['baru', 'Bukan, orang baru']].map(([v, label]) => (
-                <button key={v} type="button" aria-pressed={b.jawab === v} disabled={!!sibuk} onClick={() => setJawab(p => ({ ...p, [b.k]: v }))}>{label}</button>
-              ))}
-            </div>
-          </section>
-        ))}
+        <NamaMirip baris={baris} sibuk={!!sibuk} onJawab={(k, v) => setJawab(p => ({ ...p, [k]: v }))} />
         <Salah>{error}</Salah>
       </HalamanForm>
     </div>

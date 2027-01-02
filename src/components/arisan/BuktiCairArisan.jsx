@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { fmt, fmtDate } from '../../utils';
 import { TombolKirimBukti } from '../BagikanBukti';
 import { buatLinkBukti, teksCair } from '../../lib/linkBukti';
-import '../AdminMultiPaymentPage.css';
+import HalamanForm, { Angka } from '../HalamanForm';
 
 // Tampil setelah dana arisan dicairkan, sama seperti hasil setoran. Hanya menampilkan, tidak menulis apa pun.
 export default function BuktiCairArisan({ cair, nomor, onClose }) {
@@ -15,28 +15,19 @@ export default function BuktiCairArisan({ cair, nomor, onClose }) {
     return () => { hidup = false; };
   }, [tenantId, txnId]);
   const baris = [
-    ['Penerima', cair.nama], ['Arisan', cair.arisan], ['Tanggal', fmtDate(cair.tanggal)],
-    ['Metode', `${cair.metode === 'transfer' ? 'Transfer' : 'Tunai'}${cair.adaFoto ? ' · ada bukti' : ''}`],
+    ['Arisan', cair.arisan], ['Tanggal', fmtDate(cair.tanggal)],
+    ['Lewat', `${cair.metode === 'transfer' ? 'Transfer' : 'Tunai'}${cair.adaFoto ? ', ada foto bukti' : ''}`],
     ...(cair.sisa > 0 ? [['Sisa jatah', fmt(cair.sisa)]] : []),
     ...(cair.pencatat ? [['Dicatat oleh', cair.pencatat]] : []),
   ];
   return (
-    <div className="amp-done" style={{ padding: '8px 0 0' }}>
-      <div className="amp-done-check" aria-hidden="true">✓</div>
-      <div className="amp-done-label">Dana arisan dicairkan</div>
-      <div className="amp-done-total">{fmt(cair.jumlah)}</div>
-      <div className="amp-receipt">
-        <div className="amp-receipt-head">Bukti pencairan</div>
-        <dl className="amp-receipt-meta">
-          {baris.map(([label, isi]) => <div key={label}><dt>{label}</dt><dd>{isi}</dd></div>)}
-        </dl>
-      </div>
-      <div className="amp-kirim">
-        {url === null
-          ? <div className="amp-kirim-tunggu" role="status">Menyiapkan link bukti…</div>
-          : <TombolKirimBukti teks={teksCair({ ...cair, url })} nomor={nomor} />}
-      </div>
-      <button type="button" className="btn-primary btn-block" style={{ marginTop: 10 }} onClick={onClose}>Selesai</button>
-    </div>
+    <HalamanForm judul="Bukti pencairan" ket="Dana arisan sudah dicairkan" kaki={<button type="button" className="hd-buat" onClick={onClose}>Selesai</button>}>
+      <section className="hf-kartu hf-selesai" data-selesai>
+        <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+        <p>Diserahkan ke {cair.nama}</p><b>{fmt(cair.jumlah)}</b>
+      </section>
+      <section className="hf-kartu"><Angka baris={baris} /></section>
+      {url === null ? <p className="hf-teks" role="status">Menyiapkan link bukti...</p> : <TombolKirimBukti garis teks={teksCair({ ...cair, url })} nomor={nomor} />}
+    </HalamanForm>
   );
 }

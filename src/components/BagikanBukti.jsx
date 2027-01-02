@@ -7,8 +7,14 @@ import { copyText } from '../lib/inviteLink';
 import { linkKirimWa, siapkanBukti } from '../lib/linkBukti';
 
 // Tombol kirim: tautan biasa (bukan window.open) supaya tidak diblokir browser HP.
-export function TombolKirimBukti({ teks, nomor }) {
+export function TombolKirimBukti({ teks, nomor, garis = false }) {
   const [tersalin, setTersalin] = useState(false);
+  if (garis) return (
+    <div className="hf-kirim">
+      <a className="hd-garis" href={linkKirimWa(nomor, teks)} target="_blank" rel="noopener noreferrer">Kirim bukti lewat WhatsApp</a>
+      <button type="button" className="hf-taut" data-salin onClick={async () => setTersalin(await copyText(teks))}>{tersalin ? 'Teks tersalin' : 'Salin teksnya'}</button>
+    </div>
+  );
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
       <button type="button" className="btn-ghost" style={{ minHeight: 46, margin: 0 }} onClick={async () => setTersalin(await copyText(teks))}>

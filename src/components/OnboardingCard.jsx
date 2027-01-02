@@ -11,6 +11,7 @@ import { bukanTitipan } from '../lib/saweran';
 import { isIuranAktif } from '../lib/fiturKomunitas';
 import { danaMasjid, isMasjid } from '../lib/masjid';
 import DanaMasjidSheet from './masjid/DanaMasjidSheet';
+import HalamanForm from './HalamanForm';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAppStore from '../store/appStore';
@@ -749,14 +750,14 @@ function ArisanSheet({ onDone }) {
 
 const layarMulaiArisan = nama => {
   const Isi = lazy(() => import('./arisan/MulaiArisan').then(m => ({ default: m[nama] })));
-  return function LayarMulaiArisan(props) { return <Suspense fallback={<p style={hintStyle}>Memuat…</p>}><Isi {...props} /></Suspense>; };
+  return function LayarMulaiArisan(props) { return <Suspense fallback={<HalamanForm judul="Memuat..." />}><Isi {...props} /></Suspense>; };
 };
 const ArisanBaruSheet = layarMulaiArisan('ArisanBaruSheet');
 const PesertaSheet = layarMulaiArisan('PesertaSheet');
 const SudahDapatSheet = layarMulaiArisan('SudahDapatSheet');
 
 const ArisanLama = lazy(() => import('./arisan/ArisanLama'));
-const ArisanLamaSheet = props => <Suspense fallback={<p style={hintStyle}>Memuat…</p>}><ArisanLama {...props} /></Suspense>;
+const ArisanLamaSheet = props => <Suspense fallback={<HalamanForm judul="Memuat..." />}><ArisanLama {...props} /></Suspense>;
 
 // ── Pop-up 4: aturan pinjaman ─────────────────────────────────────────────
 function PinjamanSheet({ onDone }) {
