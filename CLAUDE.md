@@ -2,7 +2,7 @@
 
 Berlaku untuk siapa pun yang mengubah tampilan, termasuk semua agen AI. Tujuannya satu: semua halaman terasa seperti satu aplikasi.
 
-**Patokan jadi:** halaman login (`src/pages/LoginPage.jsx`, `LoginPage.css`) dan halaman pilih komunitas (`src/components/DaftarHub.jsx`, `DaftarHub.css`). Kalau ragu, tiru keduanya.
+**Patokan jadi:** halaman login (`src/pages/LoginPage.jsx`, `LoginPage.css`) dan halaman pilih komunitas (`src/components/DaftarHub.jsx`, `DaftarHub.css`). Kalau ragu, tiru keduanya. Untuk halaman berisi daftar, pakai bagian bersama di `src/components/HalamanDaftar.jsx` seperti halaman Surat.
 
 ## Prinsip
 

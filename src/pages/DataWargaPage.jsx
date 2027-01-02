@@ -4,20 +4,21 @@ import { useShallow } from 'zustand/react/shallow';
 import useAppStore from '../store/appStore';
 import useAuthStore from '../store/authStore';
 import { getBirthdayValue, todayStr } from '../utils';
-import { KotakCari } from '../components/DaftarWargaParts';
 import AturKolom from '../components/datawarga/AturKolom';
 import CariUnduh from '../components/datawarga/CariUnduh';
+import DaftarKeluarga from '../components/datawarga/DaftarKeluarga';
 import FormKeluarga, { PilihWarga } from '../components/datawarga/FormKeluarga';
 import ConfirmActionModal from '../components/ConfirmActionModal';
+import { KepalaDaftar } from '../components/HalamanDaftar';
+import KembaliTutup from '../components/KembaliTutup';
 import LihatKeluarga from '../components/datawarga/LihatKeluarga';
 import StatistikWarga from '../components/datawarga/StatistikWarga';
-import { isTampilDiDirektori, nomorWa } from '../lib/daftarWarga';
-import { belumMengisi, daftarOrang, kepala, orangBaru, teksMohonIsi } from '../lib/dataWarga';
+import { isTampilDiDirektori } from '../lib/daftarWarga';
+import { belumMengisi, daftarOrang, kepala, orangBaru } from '../lib/dataWarga';
 import { aturDataWarga, dataKeluargaSaya, hapusKeluarga, semuaDataWarga, simpanKeluarga } from '../lib/dataWargaRpc';
 import { idBaru } from '../lib/lelang';
 import { sendPushBroadcast } from '../lib/pushNotifications';
 import { hitungPerlu, kolomBaruDiminta, simpanPerlu, teksDiminta, teksHasilHp } from '../lib/perluLengkapi';
-import { linkKirimWa } from '../lib/linkBukti';
 import { labelMasjid } from '../lib/masjid';
 import './DaftarWarga.css';
 import '../components/TamuForm.css';
@@ -95,42 +96,6 @@ function KeluargaSaya({ tenant, wargaList, setToast }) {
   );
 }
 
-// ── Admin: daftar keluarga ──
-function DaftarKeluarga({ data, belum, komunitas, onBuka, onIsi }) {
-  const [cari, setCari] = useState('');
-  const [lihat, setLihat] = useState('sudah');
-  const q = cari.trim().toLowerCase();
-  const sudah = data.keluarga.filter(k => !q || k.isi.orang.some(o => o.nama.toLowerCase().includes(q)));
-  const kurang = belum.filter(w => !q || (w.nama || '').toLowerCase().includes(q));
-  return (
-    <>
-      <div className="dt-dua">
-        <button type="button" className="dw-btn main" onClick={() => onIsi('pilih')}>+ Isi manual</button>
-        <a className="dw-btn ghost" href={linkKirimWa('', teksMohonIsi(komunitas))} target="_blank" rel="noopener noreferrer">Ajak isi lewat WA</a>
-      </div>
-      <KotakCari value={cari} onChange={setCari} placeholder="Cari nama anggota" />
-      <div className="dt-tab" style={{ gridTemplateColumns: '1fr 1fr' }} role="group" aria-label="Status isian">
-        <button type="button" aria-pressed={lihat === 'sudah'} onClick={() => setLihat('sudah')}>Sudah ({data.keluarga.length})</button>
-        <button type="button" aria-pressed={lihat === 'belum'} onClick={() => setLihat('belum')}>Belum ({belum.length})</button>
-      </div>
-      {lihat === 'sudah' && (sudah.length ? (
-        <ul className="dw-list">{sudah.map(k => (
-          <li key={k.id}><div className="dw-row"><button type="button" className="dw-main" onClick={() => onBuka(k)}><span className="dw-name">{kepala(k).nama}</span><span className="dw-sub">{k.isi.orang.length} orang{k.isi.k.alamat ? `, ${k.isi.k.alamat}` : ''}</span><span className="dw-sub">Diubah {waktuUbah(k.diubah_at)} oleh {k.diubah_oleh}</span></button><span className="dw-caret" style={{ transform: 'rotate(-90deg)' }} aria-hidden="true">▾</span></div></li>
-        ))}</ul>
-      ) : <div className="dw-empty"><strong>{q ? 'Nama tidak ditemukan' : 'Belum ada yang mengisi'}</strong>{q ? 'Coba nama lain.' : 'Ajak warga mengisi lewat WA, atau isikan sendiri untuk mereka.'}</div>)}
-      {lihat === 'belum' && (kurang.length ? (
-        <ul className="dw-list">{kurang.map(w => {
-          const wa = nomorWa(w);
-          return (
-            <li key={w.id}><div className="dw-row"><span className="dw-main"><span className="dw-name">{w.nama}</span>{w.alamat && <span className="dw-sub">{w.alamat}</span>}</span></div>
-              <div className="dw-row-actions"><button type="button" className="dw-btn ghost" onClick={() => onIsi(w)}>Isikan</button>{wa && <a className="dw-btn ghost" href={linkKirimWa(wa, teksMohonIsi(komunitas, w.nama))} target="_blank" rel="noopener noreferrer">Ingatkan lewat WA</a>}</div></li>
-          );
-        })}</ul>
-      ) : <div className="dw-empty"><strong>{q ? 'Nama tidak ditemukan' : 'Semua sudah mengisi'}</strong></div>)}
-    </>
-  );
-}
-
 // Selama belum menyala, admin melihat petunjuk dan pernyataan menjaga kerahasiaan dulu, baru ke pengaturan.
 const Petunjuk = ({ pernah, setuju, setSetuju, onAtur }) => (
   <section className="dw-panel">
@@ -155,7 +120,9 @@ function KelolaData({ tenant, settings, wargaList, setToast }) {
   const [sibuk, setSibuk] = useState(false);
   const [lanjut, setLanjut] = useState(false); // sudah menekan Atur sekarang
   const [setuju, setSetuju] = useState(false); // dicentang di halaman petunjuk, dicatat server saat fitur dinyalakan
-  const [tab, setTab] = useState('keluarga');
+  const [tab, setTab] = useState('keluarga'); // keluarga | statistik | cari
+  const [asalCari, setAsalCari] = useState('keluarga'); // Cari & unduh bisa dibuka dari Statistik; Kembali menuju ke sana lagi
+  const [lihat, setLihat] = useState('sudah');
   const [saringan, setSaringan] = useState([]);
   const [form, setForm] = useState(null); // 'pilih' | { id, versi, warga, awal, nama }
   const komunitas = settings?.nama_komunitas || '';
@@ -225,6 +192,8 @@ function KelolaData({ tenant, settings, wargaList, setToast }) {
     );
   }
 
+  const bukaTab = baru => { if (baru === 'cari') setAsalCari(tab); setTab(baru); window.scrollTo(0, 0); };
+  const tutupTab = () => { setTab(tab === 'cari' ? asalCari : 'keluarga'); window.scrollTo(0, 0); };
   return (
     <>
       <ConfirmActionModal
@@ -232,12 +201,11 @@ function KelolaData({ tenant, settings, wargaList, setToast }) {
         message={kabar && <>{kabar.teks}<span style={{ display: 'block', marginTop: 8 }}>{teksHasilHp(kabar.hp)}</span></>}
         onConfirm={() => setKabar(null)} onCancel={() => setKabar(null)}
       />
-      <Kepala judul={labelMasjid('Data Warga', settings)} ket={`${daftarOrang(d.keluarga).length} orang di ${d.keluarga.length} keluarga`}><button type="button" className="dw-btn ghost" onClick={() => setParams({ atur: '1' })}>Atur kolom</button></Kepala>
-      <div className="dt-tab" role="group" aria-label="Bagian Data Warga">
-        {[['keluarga', 'Daftar'], ['statistik', 'Statistik'], ['cari', 'Cari & Unduh']].map(([k, label]) => <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}>{label}</button>)}
-      </div>
-      {tab === 'keluarga' && <DaftarKeluarga data={d} belum={belum} komunitas={komunitas} onIsi={w => setForm(w === 'pilih' ? w : { id: idBaru(), versi: null, warga: w.id, awal: isianAwal(w), nama: w.nama })} onBuka={k => setForm({ id: k.id, versi: k.versi, warga: k.warga_id, awal: lengkapi(k.isi, k.warga_id), nama: kepala(k).nama })} />}
-      {tab === 'statistik' && <StatistikWarga keluarga={d.keluarga} kolom={d.kolom} komunitas={komunitas} belum={belum.length} setToast={setToast} onBuka={s => { setSaringan([s]); setTab('cari'); window.scrollTo(0, 0); }} />}
+      {tab === 'keluarga'
+        ? <KepalaDaftar judul={labelMasjid('Data Warga', settings)} ket={`${daftarOrang(d.keluarga).length} orang di ${d.keluarga.length} keluarga`} atur="Atur kolom" onAtur={() => setParams({ atur: '1' })} />
+        : <><KembaliTutup onTutup={tutupTab} /><Kepala judul={tab === 'cari' ? 'Cari & unduh' : 'Statistik'} onKembali={tutupTab} /></>}
+      {tab === 'keluarga' && <DaftarKeluarga keluarga={d.keluarga} belum={belum} komunitas={komunitas} labelIsi={labelMasjid('Isi data Warga', settings).replace('Warga', 'warga')} lihat={lihat} setLihat={setLihat} onStatistik={() => bukaTab('statistik')} onCari={() => bukaTab('cari')} onIsi={w => setForm(w === 'pilih' ? w : { id: idBaru(), versi: null, warga: w.id, awal: isianAwal(w), nama: w.nama })} onBuka={k => setForm({ id: k.id, versi: k.versi, warga: k.warga_id, awal: lengkapi(k.isi, k.warga_id), nama: kepala(k).nama })} />}
+      {tab === 'statistik' && <StatistikWarga keluarga={d.keluarga} kolom={d.kolom} komunitas={komunitas} belum={belum.length} setToast={setToast} onBuka={s => { setSaringan([s]); bukaTab('cari'); }} />}
       {tab === 'cari' && <CariUnduh keluarga={d.keluarga} kolom={d.kolom} komunitas={komunitas} saringan={saringan} setSaringan={setSaringan} />}
     </>
   );

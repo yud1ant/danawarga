@@ -18,7 +18,8 @@ import Sekretaris from './Sekretaris';
 import { segarkanLencana } from '../../lib/surat/lencana';
 import KertasSurat from './KertasSurat';
 import { BuatkanSurat, PeriksaSurat } from './PermohonanAdmin';
-import DaftarPermohonan, { KepalaSurat } from './DaftarPermohonan';
+import DaftarPermohonan from './DaftarPermohonan';
+import { KepalaDaftar } from '../HalamanDaftar';
 import KembaliTutup from '../KembaliTutup';
 import { Gagal, Kepala, Tunggu } from './Umum';
 
@@ -121,7 +122,7 @@ export default function SuratAdmin({ tenant, settings, wargaList, setToast, onSu
       {onSuratSaya ? <Kepala judul="Surat" ket="Permohonan surat dari warga." onKembali={onSuratSaya} />
         : !siap ? <Kepala judul="Surat" ket="Siapkan sekali, lalu warga bisa mengajukan surat dari HP." />
           : buka === 'atur' ? <><KembaliTutup onTutup={tutupAtur} /><Kepala judul="Pengaturan surat" onKembali={tutupAtur} /></>
-            : <KepalaSurat onAtur={() => { setBagian('atur'); window.scrollTo(0, 0); }} />}
+            : <KepalaDaftar judul="Surat" atur="Pengaturan" onAtur={() => { setBagian('atur'); window.scrollTo(0, 0); }} />}
       {buka === 'permohonan' && (
         <>
           {!d.aktif && <p className="dw-info">Permohonan dari warga sedang ditutup.{!onSuratSaya && ' Bukanya di Pengaturan.'}</p>}
