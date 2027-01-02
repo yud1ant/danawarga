@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { fmt, fmtDate, todayStr } from '../utils';
-import CustomSelect from './CustomSelect';
+import HalamanForm, { Kolom, Pilihan, Rekening } from './HalamanForm';
 import { getBatasCashPinjaman } from '../lib/batasCashPinjaman';
 import RupiahInput from './RupiahInput';
 import { MAKS_HARI_SEKALIGUS, batasSekaligus, cekJumlahPinjaman, cekTargetSekaligus, isPenjaminWajib, plafonPinjaman } from '../lib/aturanPinjaman';
@@ -11,7 +11,7 @@ import ReviewPinjaman from './ReviewPinjaman';
 
 const TUJUAN = ['Kebutuhan rumah tangga', 'Pendidikan', 'Kesehatan', 'Usaha', 'Lainnya'];
 
-export default function PinjamanForm({ onSubmit, onClose, user, settings, fin, data, terapkanAturan = false, saldoTabungan = 0, atasNama = '', onReview }) {
+export default function PinjamanForm({ onSubmit, user, settings, fin, data, terapkanAturan = false, saldoTabungan = 0, atasNama = '', judul = '', pembuka = null }) {
   const [f, setF] = useState(data ? {
     jumlah: String(data.jumlah || ''), tujuan: data.tujuan || '',
     jenis_pelunasan: data.jenis_pelunasan || 'sekaligus',
@@ -19,7 +19,7 @@ export default function PinjamanForm({ onSubmit, onClose, user, settings, fin, d
     siklus_angsuran: 'bulanan', // server, jadwal, dan pengingat hanya mengenal cicilan bulanan
     tanggal: data.tanggal || todayStr(), tgl_lunas: data.tgl_lunas || '',
     penjamin_nama: data.penjamin_nama || '', penjamin_hp: data.penjamin_hp || '',
-    metode: (data.metode || 'cash') === 'cash' && (+data.jumlah || 0) > getBatasCashPinjaman(settings) ? 'transfer' : (data.metode || 'cash'),
+    metode: (data.metode || 'cash') === 'cash' && (+data.jumlah || 0) > getBatasCashPinjaman(settings) ? '' : (data.metode || 'cash'),
     setuju: true,
     rek_bank: data.rek_bank || '', rek_nomor: data.rek_nomor || '', rek_nama: data.rek_nama || '',
     keterangan: data.keterangan || '',
@@ -27,7 +27,7 @@ export default function PinjamanForm({ onSubmit, onClose, user, settings, fin, d
     jumlah: '', tujuan: '', jenis_pelunasan: '',
     jumlah_cicilan: '', siklus_angsuran: 'bulanan',
     tanggal: todayStr(), tgl_lunas: '',
-    penjamin_nama: '', penjamin_hp: '', metode: 'cash',
+    penjamin_nama: '', penjamin_hp: '', metode: '', // Tunai atau Transfer selalu dipilih sendiri
     rek_bank: '', rek_nomor: '', rek_nama: '', keterangan: '',
   });
 
@@ -49,7 +49,6 @@ export default function PinjamanForm({ onSubmit, onClose, user, settings, fin, d
   const cicilanOptions = Array.from({ length: maxCicilan }, (_, i) => i + 1);
   const batasCash = getBatasCashPinjaman(settings);
   const wajibTransfer = (+f.jumlah || 0) > batasCash;
-  const [autoTransferInfo, setAutoTransferInfo] = useState(false);
   // Aturan Setting (minimal, kelipatan, plafon) hanya untuk pengajuan baru.
   const aturanError = terapkanAturan ? cekJumlahPinjaman(f.jumlah, settings, { saldoTabungan, fmt }) : null;
   const plafon = terapkanAturan ? plafonPinjaman(settings, saldoTabungan) : null;
@@ -62,12 +61,10 @@ export default function PinjamanForm({ onSubmit, onClose, user, settings, fin, d
     : (data?.bunga_total ? { bunga_persen: data.bunga_persen, ...bungaUntukEdit(data, bungaDraft) } : {});
   const bungaTotal = Number(bungaPreview.bunga_total) || 0;
   const [review, setReview] = useState(false);
-  const bukaReview = (buka) => { setReview(buka); onReview?.(buka); };
 
   const changeJumlah = (value) => {
-    const pindahKeTransfer = f.metode === 'cash' && (+value || 0) > batasCash;
-    setF(p => ({ ...p, jumlah: value, ...(pindahKeTransfer ? { metode: 'transfer' } : {}) }));
-    if (pindahKeTransfer) setAutoTransferInfo(true);
+    // Tunai yang tadinya dipilih dilepas bila jumlahnya melewati batas tunai.
+    setF(p => ({ ...p, jumlah: value, ...(p.metode === 'cash' && (+value || 0) > batasCash ? { metode: '' } : {}) }));
   };
 
   const periksa = () => {
@@ -83,12 +80,13 @@ export default function PinjamanForm({ onSubmit, onClose, user, settings, fin, d
     if (targetError) return alert(targetError);
     if (penjaminWajib && !f.penjamin_nama.trim()) return alert('Masukkan nama penjamin / penanggung jawab');
     if (penjaminWajib && !f.penjamin_hp.trim()) return alert('Masukkan nomor HP penjamin');
+    if (!f.metode) return alert('Pilih Tunai atau Transfer');
     if (f.metode === 'transfer') {
       if (!f.rek_bank.trim()) return alert('Masukkan nama bank');
       if (!f.rek_nomor.trim()) return alert('Masukkan nomor rekening');
       if (!f.rek_nama.trim()) return alert('Masukkan nama pemilik rekening');
     }
-    bukaReview(true);
+    setReview(true);
   };
 
   if (review) {
@@ -98,210 +96,90 @@ export default function PinjamanForm({ onSubmit, onClose, user, settings, fin, d
         nama={atasNama || data?.nama_peminjam || user?.nama}
         rincian={rincianPinjaman({ data: bungaDraft, bunga: bungaPreview, biayaAdmin: feeAktif ? feeRp : 0, dipotong: feeDipotong })}
         ketentuan={settings?.sk_pinjaman}
-        onUbah={() => bukaReview(false)}
+        onUbah={() => setReview(false)}
         onKirim={setuju_teks => onSubmit({ ...f, setuju_teks })}
       />
     );
   }
 
+  const ubah = (k, v) => setF(p => ({ ...p, [k]: v }));
+  const kurangDana = +f.jumlah > danaArsedia;
+  const hasJumlah = f.jumlah && +f.jumlah > 0 && !kurangDana && !aturanError;
+  const hasCicilan = f.jenis_pelunasan !== 'angsur' || (Boolean(f.jumlah_cicilan) && jumlahCicilan <= maxCicilan);
+  const hasTglLunas = f.tgl_lunas && f.tgl_lunas >= f.tanggal && !targetError;
+  const hasPenjamin = !penjaminWajib || (f.penjamin_nama.trim() && f.penjamin_hp.trim());
+  const hasBank = (f.metode === 'cash' && !wajibTransfer) || (f.metode === 'transfer' && f.rek_bank.trim() && f.rek_nomor.trim() && f.rek_nama.trim());
+  const canSubmit = Boolean(hasJumlah && f.tujuan && hasCicilan && hasTglLunas && hasPenjamin && hasBank);
+  const boleh = penjaminWajib ? '' : ' (boleh kosong)';
+  const tujuan = f.tujuan && !TUJUAN.includes(f.tujuan) ? [f.tujuan, ...TUJUAN] : TUJUAN;
+
   return (
-    <div>
-      {!atasNama && <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 16 }}>{data ? '✏️ Edit Pengajuan' : 'Ajukan Pinjaman'}</h2>}
-
-      <div className="field">
-        <label className="lbl">Jumlah Pinjaman (Rp)</label>
-        <RupiahInput inputMode="numeric" value={f.jumlah} onChange={e => changeJumlah(e.target.value)} placeholder="0" />
-        {fin && <div style={{ fontSize: 11, color: +f.jumlah > danaArsedia ? '#dc2626' : '#64748b', marginTop: 4 }}>
-          Dana tersedia: {fmt(danaArsedia)}{+f.jumlah > danaArsedia ? ' ⚠ Melebihi batas' : ''}
-        </div>}
-        {plafon && !aturanError && (
-          <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
-            Batas pinjaman {atasNama || 'Anda'}: {fmt(plafon.nilai)}{plafon.sumber === 'tabungan' ? ` (${plafon.kali}× saldo tabungan)` : ''}
-          </div>
+    <HalamanForm
+      judul={judul || (data ? 'Ubah pengajuan pinjaman' : 'Ajukan pinjaman')} ket="Saldo belum berubah sampai dicairkan"
+      kaki={<>
+        <div><small>Jumlah pinjaman</small><b>{fmt(+f.jumlah || 0)}</b></div>
+        <button type="button" className="hd-buat" disabled={!canSubmit} onClick={periksa}>{kurangDana ? 'Dana tidak cukup' : canSubmit ? 'Periksa rincian' : 'Lengkapi data'}</button>
+      </>}
+    >
+      {pembuka}
+      <section className="hf-kartu">
+        <Kolom
+          label="Jumlah pinjaman" salah={kurangDana ? `Melebihi dana yang tersedia, ${fmt(danaArsedia)}.` : aturanError}
+          ket={<>{fin && `Dana tersedia ${fmt(danaArsedia)}.`}{plafon && ` Batas pinjaman ${atasNama || 'Anda'} ${fmt(plafon.nilai)}${plafon.sumber === 'tabungan' ? ` (${plafon.kali}× saldo tabungan)` : ''}.`}</>}
+        >{id => <RupiahInput id={id} className="hf-besar" value={f.jumlah} onChange={e => changeJumlah(e.target.value)} placeholder="0" />}</Kolom>
+        <Kolom label="Tujuan pinjaman">{id => (
+          <select id={id} className={f.tujuan ? '' : 'kosong'} value={f.tujuan} onChange={e => ubah('tujuan', e.target.value)}>
+            <option value="" disabled>Pilih tujuan</option>{tujuan.map(t => <option key={t} value={t}>{t}</option>)}
+          </select>
+        )}</Kolom>
+        <Pilihan label="Cara melunasi" nilai={f.jenis_pelunasan} daftar={[['angsur', 'Dicicil'], ['sekaligus', 'Sekaligus']]}
+          onPilih={val => { if (val === f.jenis_pelunasan) return; ubah('jenis_pelunasan', val); updateTargetDate(val, f.jumlah_cicilan, f.tanggal); }} />
+        {f.jenis_pelunasan === 'angsur' && (
+          <Kolom label="Jumlah cicilan" salah={targetError} ket={f.jumlah_cicilan && f.tgl_lunas ? `Lunas ${fmtDate(f.tgl_lunas)}, dihitung otomatis.` : ''}>{id => (
+            <select id={id} className={f.jumlah_cicilan ? '' : 'kosong'} value={String(f.jumlah_cicilan)} onChange={e => { ubah('jumlah_cicilan', e.target.value); updateTargetDate(f.jenis_pelunasan, e.target.value, f.tanggal); }}>
+              <option value="" disabled>Pilih jumlah cicilan</option>{cicilanOptions.map(n => <option key={n} value={String(n)}>{n} kali ({n} bulan)</option>)}
+            </select>
+          )}</Kolom>
         )}
-        {aturanError && <div style={{ fontSize: 11, color: '#dc2626', fontWeight: 700, marginTop: 2 }}>⚠ {aturanError}</div>}
-      </div>
-
-      <CustomSelect 
-        label="Tujuan Pinjaman"
-        placeholder="-- Pilih tujuan --"
-        options={TUJUAN.map(t => ({ id: t, nama: t }))}
-        value={f.tujuan}
-        onChange={val => setF(p => ({ ...p, tujuan: val }))}
-      />
-
-      <div className="field">
-        <label className="lbl">Tanggal Pengajuan</label>
-        <input type="date" value={f.tanggal} disabled style={{ background: '#f1f5f9', color: '#64748b', cursor: 'not-allowed' }} />
-        <div style={{ fontSize: 10, color: '#1e293b', fontWeight: 700, marginTop: 4, textTransform: 'uppercase' }}>
-          🗓️ {fmtDate(f.tanggal)}
-        </div>
-      </div>
-
-      <CustomSelect 
-        label="Jenis Pelunasan"
-        placeholder="-- Pilih Jenis Pelunasan --"
-        options={[
-          { id: 'sekaligus', nama: `SEKALIGUS MAKS ${MAKS_HARI_SEKALIGUS} HARI` },
-          { id: 'angsur', nama: 'CICILAN' }
-        ]}
-        value={f.jenis_pelunasan}
-        onChange={val => {
-          setF(p => ({ ...p, jenis_pelunasan: val }));
-          updateTargetDate(val, f.jumlah_cicilan, f.tanggal);
-        }}
-      />
-
-      {f.jenis_pelunasan === 'angsur' && (
-        <>
-          <CustomSelect 
-            label="Jumlah Cicilan"
-            placeholder="-- Pilih jumlah cicilan --"
-            options={cicilanOptions.map(n => ({ id: String(n), nama: `${n} KALI (${n} BULAN)` }))}
-            value={String(f.jumlah_cicilan)}
-            onChange={val => {
-              setF(p => ({ ...p, jumlah_cicilan: val }));
-              updateTargetDate(f.jenis_pelunasan, val, f.tanggal);
-            }}
-          />
-        </>
-      )}
-
-      <div className="field">
-        <label className="lbl">Target Pelunasan</label>
-        <input 
-          type="date" 
-          value={f.tgl_lunas} 
-          min={f.tanggal}
-          max={f.jenis_pelunasan === 'sekaligus' ? batasSekaligus(f.tanggal) : undefined}
-          onChange={e => setF(p => ({ ...p, tgl_lunas: e.target.value }))} 
-        />
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 }}>
-          <div style={{ fontSize: 10, color: '#1e293b', fontWeight: 700, textTransform: 'uppercase' }}>
-            🏁 {f.tgl_lunas ? fmtDate(f.tgl_lunas) : 'BELUM DIISI'}
-          </div>
-          {f.jenis_pelunasan === 'angsur' && <div style={{ fontSize: 9, color: '#64748b' }}>* Otomatis</div>}
-        </div>
-        {targetError
-          ? <div role="alert" style={{ fontSize: 12, color: '#dc2626', fontWeight: 700, marginTop: 4 }}>{targetError}</div>
-          : f.jenis_pelunasan === 'sekaligus' && <div style={{ fontSize: 12, color: '#64748b', marginTop: 4 }}>Paling lambat {fmtDate(batasSekaligus(f.tanggal))}.</div>}
-      </div>
-
-      <div className="field">
-        <label className="lbl">Penjamin / Penanggung Jawab{penjaminWajib ? '' : ' (opsional)'}</label>
-        <input type="text" value={f.penjamin_nama} onChange={e => setF(p => ({ ...p, penjamin_nama: e.target.value }))} placeholder="Nama penjamin..." />
-      </div>
-
-      <div className="field">
-        <label className="lbl">No. HP Penjamin{penjaminWajib ? '' : ' (opsional)'}</label>
-        <input type="tel" inputMode="numeric" value={f.penjamin_hp} onChange={e => setF(p => ({ ...p, penjamin_hp: e.target.value }))} placeholder="0812..." />
-      </div>
-
-      <div className="field">
-        <label className="lbl">Keterangan Tambahan (Opsional)</label>
-        <textarea 
-          value={f.keterangan} 
-          onChange={e => setF(p => ({ ...p, keterangan: e.target.value }))} 
-          placeholder="Contoh: Urgent untuk biaya RS, mohon segera diproses..." 
-          rows={3}
-          style={{ width: '100%', padding: '12px', borderRadius: 12, border: '1px solid #e2e8f0', fontSize: 14, fontFamily: 'inherit', outline: 'none' }}
-        />
-      </div>
-
-      <div className="field">
-        <label className="lbl">Metode Pencairan Dana</label>
-        <div style={{ display: 'flex', gap: 8 }}>
-          {['cash', 'transfer'].map(m => {
-            const terkunci = m === 'cash' && wajibTransfer;
-            const aktif = f.metode === m;
-            return (
-              <button key={m} type="button" disabled={terkunci}
-                aria-disabled={terkunci}
-                onClick={() => { setF(p => ({ ...p, metode: m })); setAutoTransferInfo(false); }}
-                style={{ flex: 1, padding: '8px', borderRadius: 8, border: '2px solid', cursor: terkunci ? 'not-allowed' : 'pointer', fontWeight: 600, fontSize: 13, borderColor: aktif ? '#dc2626' : '#e2e8f0', background: terkunci ? '#f1f5f9' : aktif ? '#fef2f2' : '#fff', color: terkunci ? '#94a3b8' : aktif ? '#dc2626' : '#64748b', opacity: terkunci ? 0.7 : 1 }}>
-                {m === 'cash' ? (terkunci ? '🔒 Cash' : '💵 Cash') : '🏦 Transfer'}
-              </button>
-            );
-          })}
-        </div>
-        {wajibTransfer ? (
-          <div style={{ fontSize: 11, color: '#b45309', marginTop: 6, lineHeight: 1.5 }}>
-            {autoTransferInfo ? 'Metode otomatis dipindah ke Transfer. ' : ''}
-            Pinjaman di atas {fmt(batasCash)} wajib dicairkan lewat Transfer.
-          </div>
-        ) : (
-          <div style={{ fontSize: 11, color: '#64748b', marginTop: 6 }}>
-            Cash hanya untuk pinjaman sampai {fmt(batasCash)}.
-          </div>
+        {f.jenis_pelunasan === 'sekaligus' && (
+          <Kolom label="Dilunasi tanggal" salah={targetError} ket={`Paling lambat ${fmtDate(batasSekaligus(f.tanggal))} (${MAKS_HARI_SEKALIGUS} hari).`}>{id => (
+            <input id={id} type="date" value={f.tgl_lunas} min={f.tanggal} max={batasSekaligus(f.tanggal)} onChange={e => ubah('tgl_lunas', e.target.value)} />
+          )}</Kolom>
         )}
-      </div>
+      </section>
 
-      {f.metode === 'transfer' && (
-        <div>
-          <div className="alert-i" style={{ fontSize: 11, marginBottom: 10 }}>Dana akan ditransfer ke rekening {atasNama || 'Anda'}.</div>
-          <div className="field"><label className="lbl">Nama Bank</label><input type="text" value={f.rek_bank} onChange={e => setF(p => ({ ...p, rek_bank: e.target.value }))} placeholder="BCA, Mandiri, BRI..." /></div>
-          <div className="field"><label className="lbl">Nomor Rekening</label><input type="text" inputMode="numeric" value={f.rek_nomor} onChange={e => setF(p => ({ ...p, rek_nomor: e.target.value }))} placeholder="1234567890" /></div>
-          <div className="field"><label className="lbl">Nama Pemilik Rekening</label><input type="text" value={f.rek_nama} onChange={e => setF(p => ({ ...p, rek_nama: e.target.value }))} placeholder="Sesuai buku tabungan" /></div>
-        </div>
+      {feeAktif && +f.jumlah > 0 && !(bungaTotal > 0) && (
+        <p className="hf-ingat">
+          Biaya admin {feePct}%{feeMin > 0 ? ` (minimal ${fmt(feeMin)})` : ''} sebesar {fmt(feeRp)} {feeDipotong
+            ? `dipotong saat pencairan. Uang yang diterima ${fmt(Math.max(0, +f.jumlah - feeRp))}, cicilan tetap ${fmt(+f.jumlah)}.`
+            : 'dibayar saat pelunasan.'}
+        </p>
       )}
-
-      {feeAktif && +f.jumlah > 0 && (
-        <div style={{ background: '#fefce8', border: '1px solid #fde047', borderRadius: 8, padding: '10px 12px', marginBottom: 12 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: '#854d0e', marginBottom: 4 }}>💰 Biaya Administrasi</div>
-          <div style={{ fontSize: 12, color: '#713f12' }}>
-            Dikenakan biaya admin <strong>{feePct}%</strong> {feeMin > 0 ? `(Min. ${fmt(feeMin)})` : ''} sebesar <strong>{fmt(feeRp)}</strong> {feeDipotong
-              ? <>dipotong saat pencairan. Dana yang diterima: <strong>{fmt(Math.max(0, +f.jumlah - feeRp))}</strong>, cicilan tetap {fmt(+f.jumlah)}.</>
-              : 'dibayar saat pelunasan.'}
-          </div>
-        </div>
-      )}
-
       {bungaTotal > 0 && +f.jumlah > 0 && (
-        <div style={{ background: '#fffbeb', border: '1px solid #fcd34d', borderRadius: 12, padding: '12px 14px', marginBottom: 12, fontSize: 12, color: '#78350f' }}>
-          <div style={{ fontSize: 12, fontWeight: 800, marginBottom: 8 }}>📊 Rincian Pinjaman Berbunga</div>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Pokok pinjaman</span><b>{fmt(+f.jumlah)}</b></div>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span>Bunga {bungaPreview.bunga_persen}%/bln × {tenorBulan(bungaDraft)} bln</span><b>{fmt(bungaTotal)}</b>
-          </div>
-          {feeAktif && <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Jasa admin ({feeDipotong ? 'dipotong saat cair' : 'saat lunas'})</span><b>{fmt(feeRp)}</b></div>}
-          <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px dashed #f59e0b', marginTop: 6, paddingTop: 6, fontSize: 13 }}>
-            <span style={{ fontWeight: 800 }}>Total dibayar</span><b>{fmt(+f.jumlah + bungaTotal + (feeAktif && !feeDipotong ? feeRp : 0))}</b>
-          </div>
-          <div style={{ marginTop: 8, fontSize: 11, lineHeight: 1.5 }}>
-            ⚠ Bunga flat dihitung dari pokok awal. Jika dilunasi lebih cepat, bunga tetap dibayar penuh.
-          </div>
-        </div>
+        <section className="hf-kartu" aria-label="Yang harus dibayar">
+          <dl className="hf-angka">
+            <div><dt>Pokok pinjaman</dt><dd>{fmt(+f.jumlah)}</dd></div>
+            <div><dt>Bunga {bungaPreview.bunga_persen}% × {tenorBulan(bungaDraft)} bulan</dt><dd>{fmt(bungaTotal)}</dd></div>
+            {feeAktif && <div><dt>Biaya admin ({feeDipotong ? 'dipotong saat cair' : 'saat lunas'})</dt><dd>{fmt(feeRp)}</dd></div>}
+            <div className="jumlah"><dt>Total dibayar</dt><dd>{fmt(+f.jumlah + bungaTotal + (feeAktif && !feeDipotong ? feeRp : 0))}</dd></div>
+          </dl>
+          <p className="hf-teks">Bunga dihitung dari pokok awal. Kalau dilunasi lebih cepat, bunga tetap dibayar penuh.</p>
+        </section>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 20 }}>
-        <button className="btn-ghost" onClick={onClose}>Batal</button>
-        {(() => {
-          const hasJumlah = f.jumlah && +f.jumlah > 0 && +f.jumlah <= danaArsedia && !aturanError;
-          const hasTujuan = f.tujuan !== '';
-          const hasCicilan = f.jenis_pelunasan !== 'angsur' || (Boolean(f.jumlah_cicilan) && jumlahCicilan <= maxCicilan);
-          const hasTglLunas = f.tgl_lunas && f.tgl_lunas >= f.tanggal && !targetError;
-          const hasPenjamin = !penjaminWajib || (f.penjamin_nama.trim() && f.penjamin_hp.trim());
-          const hasBank = (f.metode === 'cash' && !wajibTransfer) || (f.rek_bank.trim() && f.rek_nomor.trim() && f.rek_nama.trim());
-          
-          const canSubmit = hasJumlah && hasTujuan && hasCicilan && hasTglLunas && hasPenjamin && hasBank;
+      <section className="hf-kartu">
+        <Pilihan
+          label="Uang dicairkan lewat" nilai={f.metode} daftar={[['cash', 'Tunai', wajibTransfer], ['transfer', 'Transfer']]} onPilih={m => ubah('metode', m)}
+          ket={wajibTransfer ? `Pinjaman di atas ${fmt(batasCash)} wajib lewat Transfer.` : `Tunai hanya untuk pinjaman sampai ${fmt(batasCash)}.`}
+        />
+        {f.metode === 'transfer' && <Rekening nama={atasNama || 'Anda'} nilai={{ bank: f.rek_bank, nomor: f.rek_nomor, nama: f.rek_nama }} onUbah={(k, v) => ubah(`rek_${k}`, v)} />}
+      </section>
 
-          return (
-            <button 
-              className="btn-primary" 
-              disabled={!canSubmit}
-              onClick={periksa}
-              style={{ 
-                opacity: canSubmit ? 1 : 0.5,
-                cursor: canSubmit ? 'pointer' : 'not-allowed',
-                filter: canSubmit ? 'none' : 'grayscale(1)',
-                transition: 'all 0.3s'
-              }}
-            >
-              {!hasJumlah && f.jumlah && +f.jumlah > danaArsedia ? 'Dana Tidak Cukup' : canSubmit ? 'Periksa Rincian' : 'Lengkapi Data'}
-            </button>
-          );
-        })()}
-      </div>
-    </div>
+      <section className="hf-kartu">
+        <Kolom label={`Nama penjamin${boleh}`}>{id => <input id={id} type="text" value={f.penjamin_nama} onChange={e => ubah('penjamin_nama', e.target.value)} placeholder="Nama penjamin" />}</Kolom>
+        <Kolom label={`No. HP penjamin${boleh}`}>{id => <input id={id} type="tel" inputMode="numeric" value={f.penjamin_hp} onChange={e => ubah('penjamin_hp', e.target.value)} placeholder="0812..." />}</Kolom>
+        <Kolom label="Keterangan (boleh kosong)">{id => <textarea id={id} rows={2} value={f.keterangan} onChange={e => ubah('keterangan', e.target.value)} placeholder="Contoh: biaya rumah sakit" />}</Kolom>
+      </section>
+    </HalamanForm>
   );
 }

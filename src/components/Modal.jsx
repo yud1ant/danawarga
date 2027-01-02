@@ -937,6 +937,9 @@ const BUTUH_KAS = new Set([
   'pinjaman_cairkan', 'bayar_transfer', 'arisan_round_confirm',
 ]);
 
+// Formulir satu layar penuh (HalamanForm): punya kepala dan tombol bawahnya sendiri.
+const LAYAR_PENUH = new Set(['pinjaman_baru', 'pinjaman_edit', 'pinjaman_atas_nama', 'tarik_simpanan', 'tarik_atas_nama']);
+
 export default function Modal() {
   const tunggu = useAppStore(s => s.kasStatus !== 'siap' && BUTUH_KAS.has(s.modal?.type));
   const closeModal = useAppStore(s => s.closeModal);
@@ -1271,13 +1274,14 @@ function IsiModal() {
     closeModal();
   };
   const mobileSafeTypes = new Set(['iuran', 'simpanan', 'pinjaman_atas_nama', 'tarik_atas_nama', 'setor_simpanan', 'angsuran_pilih', 'pengeluaran', 'lainlain', 'saldo_awal_admin', 'penyesuaian_saldo_admin', 'transfer_dana_admin', 'tarik_simpanan', 'pinjaman_detail', 'pinjaman_awal', 'tabungan_lama']);
-  const modalClassName = [
+  const penuh = LAYAR_PENUH.has(modal.type);
+  const modalClassName = penuh ? 'hf-kotak' : [
     'modal',
     modal.type === 'iuran' ? 'modal-iuran' : '',
     modal.type === 'angsuran_pilih' ? 'modal-angsuran-pilih' : '',
     mobileSafeTypes.has(modal.type) ? 'modal-mobile-safe' : '',
   ].filter(Boolean).join(' ');
-  const modalBgClassName = [
+  const modalBgClassName = penuh ? 'hf-latar' : [
     'modal-bg',
     mobileSafeTypes.has(modal.type) ? 'modal-bg-mobile-safe' : '',
   ].filter(Boolean).join(' ');
@@ -1285,8 +1289,8 @@ function IsiModal() {
   return (
     <div className={modalBgClassName} onClick={closeFromBackdrop}>
       <div className={modalClassName} data-sibuk={menyimpan} onClick={e => e.stopPropagation()}>
-        <KembaliTutupForm key={modal.type || 'isi'} onTutup={closeModal} hitungKlik={explicitCloseTypes.has(modal.type) && modal.type !== 'pinjaman_detail'} />
-        <div className="modal-handle" />
+        <KembaliTutupForm key={modal.type || 'isi'} onTutup={closeModal} hitungKlik={explicitCloseTypes.has(modal.type) && modal.type !== 'pinjaman_detail' && !modal.type.endsWith('_atas_nama')} />
+        {!penuh && <div className="modal-handle" />}
 
         {/* Generic Content Support */}
         {modal.content && (

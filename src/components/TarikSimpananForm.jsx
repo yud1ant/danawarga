@@ -1,11 +1,11 @@
 import { useState, useMemo } from 'react';
 import { fmt } from '../utils';
-import CustomSelect from './CustomSelect';
+import HalamanForm, { Kolom, Pilihan, Rekening } from './HalamanForm';
 import { getWithdrawalCapacity } from '../lib/withdrawalLiquidity';
 import RupiahInput from './RupiahInput';
 import { bagianPenarikan, penarikanMenyangkut } from '../lib/bukuTabungan';
 
-export default function TarikSimpananForm({ user, fin, txns, withdrawals, familyGroups, wargaList, onSubmit, onClose, atasNama = '' }) {
+export default function TarikSimpananForm({ user, fin, txns, withdrawals, familyGroups, wargaList, onSubmit, atasNama = '', judul = '', pembuka = null }) {
   // Find family members
   const myFamily = useMemo(() => familyGroups.find(f => f.anggota.some(a => a.id === (user?.id || user?.warga_id))), [familyGroups, user]);
   const isKK = myFamily && myFamily.admin_id === (user?.id || user?.warga_id);
@@ -20,7 +20,7 @@ export default function TarikSimpananForm({ user, fin, txns, withdrawals, family
   // Use array for multi-selection
   const [selectedIds, setSelectedIds] = useState([user?.id || user?.warga_id]);
   const [sumberDana, setSumberDana] = useState('reguler');
-  const [f, setF] = useState({ jumlah: '', ket: '', metode: 'cash', nama_rek: '', no_rek: '', bank: '' });
+  const [f, setF] = useState({ jumlah: '', ket: '', metode: '', nama_rek: '', no_rek: '', bank: '' });
 
   // Calculate info for each member and combined balance
   const memberData = useMemo(() => {
@@ -60,7 +60,6 @@ export default function TarikSimpananForm({ user, fin, txns, withdrawals, family
   );
   const cashSpTersedia = withdrawalCapacity.maxWithdrawal;
   const maxBisaTarik = Math.min(activeSaldo, cashSpTersedia);
-  const isLimitedByCash = cashSpTersedia < activeSaldo;
 
   const submit = () => {
     if (selectedIds.length === 0) return alert('Pilih minimal satu rekening penarik');
@@ -72,6 +71,7 @@ export default function TarikSimpananForm({ user, fin, txns, withdrawals, family
       return alert(`Kas Simpan Pinjam saat ini belum mencukupi untuk penarikan tersebut. Silakan ajukan nominal maksimal ${fmt(cashSpTersedia)}, atau hubungi Admin/Bendahara.`);
     }
     
+    if (!f.metode) return alert('Pilih Tunai atau Transfer');
     if (f.metode === 'transfer') {
       if (!f.nama_rek.trim()) return alert('Masukkan nama pemilik rekening');
       if (!f.no_rek.trim()) return alert('Masukkan nomor rekening');
@@ -120,179 +120,65 @@ export default function TarikSimpananForm({ user, fin, txns, withdrawals, family
     return items;
   }, [f.jumlah, selectedIds, memberData, user]);
 
+  const ubah = (k, v) => setF(p => ({ ...p, [k]: v }));
+  const diproses = memberData.find(d => selectedIds.includes(d.id) && d.activeWithdrawal);
+  const jumlah = +f.jumlah || 0;
+  const bankOk = f.metode === 'cash' || (f.metode === 'transfer' && f.bank.trim() && f.no_rek.trim() && f.nama_rek.trim());
+  const canSubmit = Boolean(jumlah > 0 && jumlah <= maxBisaTarik && !diproses && bankOk);
+  const salah = jumlah > activeSaldo ? `Melebihi saldo tabungan, ${fmt(activeSaldo)}.`
+    : jumlah > cashSpTersedia ? `Kas simpan pinjam belum cukup. Paling banyak ${fmt(cashSpTersedia)}, atau hubungi pengurus.` : '';
+  const tombol = jumlah > activeSaldo ? 'Saldo tidak cukup' : jumlah > cashSpTersedia ? 'Kas belum cukup' : canSubmit ? 'Ajukan penarikan' : 'Lengkapi data';
+  const sumber = [['reguler', 'Tabungan pribadi'], ...(myFamily ? [['keluarga', 'Tabungan keluarga']] : []), ...(myFamily?.goals || []).map(g => [g.id, `Kantong: ${g.nama}`])];
+
   return (
-    <div>
-      {!atasNama && <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 12 }}>Ajukan Penarikan Simpanan</h2>}
-      
-      <div style={{ marginBottom: 16 }}>
-        <CustomSelect 
-          label="Pilih Sumber Dana"
-          options={[
-            { id: 'reguler', nama: '🔒 Tabungan Pribadi (Reguler)' },
-            ...(myFamily ? [{ id: 'keluarga', nama: '🏠 Kas Keluarga (Publik)' }] : []),
-            ...(myFamily?.goals || []).map(g => ({ id: g.id, nama: `🎯 Kantong: ${g.nama}` }))
-          ]}
-          value={sumberDana}
-          onChange={val => setSumberDana(val)}
-        />
-      </div>
+    <HalamanForm
+      judul={judul || 'Tarik simpanan'} ket="Saldo belum berubah sampai dicairkan"
+      kaki={<>
+        <div><small>Jumlah penarikan</small><b>{fmt(jumlah)}</b></div>
+        <button type="button" className="hd-buat" disabled={!canSubmit} onClick={submit}>{tombol}</button>
+      </>}
+    >
+      {pembuka}
+      <section className="hf-kartu">
+        <dl className="hf-angka">
+          <div><dt>Saldo tabungan</dt><dd>{fmt(activeSaldo)}</dd></div>
+          <div><dt>Kas yang siap ditarik</dt><dd>{fmt(cashSpTersedia)}</dd></div>
+        </dl>
+      </section>
+      {diproses && <p className="hf-ingat" role="alert">{diproses.nama} masih punya penarikan {fmt(diproses.activeWithdrawal.jumlah)} yang sedang diproses. Tunggu selesai dulu.</p>}
+
+      <section className="hf-kartu">
+        <Kolom label="Ambil dari">{id => (
+          <select id={id} value={sumberDana} onChange={e => setSumberDana(e.target.value)}>{sumber.map(([k, nama]) => <option key={k} value={k}>{nama}</option>)}</select>
+        )}</Kolom>
+        <Kolom label="Jumlah penarikan" salah={salah} ket={`Paling banyak ${fmt(maxBisaTarik)}.`}>{id => (
+          <div className="hf-uang">
+            <RupiahInput id={id} className="hf-besar" value={f.jumlah} onChange={e => ubah('jumlah', e.target.value)} placeholder="0" />
+            <button type="button" disabled={maxBisaTarik <= 0} onClick={() => ubah('jumlah', maxBisaTarik)}>Tarik semua</button>
+          </div>
+        )}</Kolom>
+        {breakdown?.length > 1 && <dl className="hf-angka">{breakdown.map((b, i) => <div key={i}><dt>Dari {b.nama}</dt><dd>{fmt(b.jumlah)}</dd></div>)}</dl>}
+      </section>
 
       {familyMembers.length > 1 && (
-        <div className="field" style={{ marginBottom: 16 }}>
-          <label className="lbl" style={{ marginBottom: 8 }}>Pilih Rekening Penarik:</label>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 180, overflowY: 'auto', padding: '2px', border: '1px solid #f1f5f9', borderRadius: 12 }}>
-            {memberData.map(d => {
-               const isMe = d.id === (user?.id || user?.warga_id);
-               const isSelected = selectedIds.includes(d.id);
-               const isLocked = Boolean(d.activeWithdrawal);
-               const canPick = (isKK || isMe) && !isLocked;
-
-               return (
-                 <div 
-                   key={d.id} 
-                   onClick={() => toggleMember(d.id)}
-                   style={{ 
-                     display: 'flex', 
-                     alignItems: 'center', 
-                     gap: 10, 
-                     padding: '10px 12px', 
-                     borderRadius: 10, 
-                     cursor: canPick ? 'pointer' : 'not-allowed',
-                     border: '2px solid',
-                     borderColor: isSelected ? '#3b82f6' : 'transparent',
-                     background: isLocked ? '#f8fafc' : isSelected ? '#eff6ff' : '#fff',
-                     transition: 'all 0.2s',
-                     opacity: !canPick ? 0.55 : (d.saldo === 0 && !isSelected ? 0.5 : 1)
-                   }}
-                 >
-                    <div style={{ width: 32, height: 32, borderRadius: '50%', background: isSelected ? '#3b82f6' : '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}>
-                      {isMe ? '👤' : '👶'}
-                    </div>
-                    <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: 13, fontWeight: 700, color: isSelected ? '#1e40af' : '#1e293b' }}>{d.nama} {isMe && !atasNama ? '(Saya)' : ''}</div>
-                      <div style={{ fontSize: 10, color: isSelected ? '#3b82f6' : '#64748b' }}>Saldo: {fmt(d.saldo)}</div>
-                      {isLocked && (
-                        <div style={{ fontSize: 10, color: '#b45309', fontWeight: 800, marginTop: 2 }}>
-                          Sedang proses penarikan {fmt(d.activeWithdrawal.jumlah)}
-                        </div>
-                      )}
-                    </div>
-                    <div style={{ width: 20, height: 20, borderRadius: 4, border: '2px solid #3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center', background: isSelected ? '#3b82f6' : 'transparent' }}>
-                      {isSelected && <span style={{ color: '#fff', fontSize: 12 }}>✓</span>}
-                    </div>
-                 </div>
-               );
-            })}
-          </div>
-        </div>
+        <section className="hd-kartu" aria-label="Tabungan milik siapa">
+          <ul className="hd-daftar">{memberData.map(d => {
+            const saya = d.id === (user?.id || user?.warga_id), dipilih = selectedIds.includes(d.id);
+            return (
+              <li key={d.id}><button type="button" className="hd-baris" aria-pressed={dipilih} disabled={!(isKK || saya) || Boolean(d.activeWithdrawal)} onClick={() => toggleMember(d.id)}>
+                <span className="hd-isi"><b>{d.nama}{saya && !atasNama ? ' (Anda)' : ''}</b><small>Saldo {fmt(d.saldo)}{d.activeWithdrawal && `, penarikan ${fmt(d.activeWithdrawal.jumlah)} sedang diproses`}</small></span>
+                <span className="hf-tanda" aria-hidden="true">{dipilih && '✓'}</span>
+              </button></li>
+            );
+          })}</ul>
+        </section>
       )}
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 16, background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)', padding: '14px', borderRadius: 14, border: '1px solid #e2e8f0' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#64748b' }}>
-          <span>Total Saldo Terpilih:</span>
-          <span style={{ fontWeight: 800, color: '#0f172a' }}>{fmt(activeSaldo)}</span>
-        </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#64748b' }}>
-          <span>Dana Siap Ditarik:</span>
-          <span style={{ fontWeight: 700, color: cashSpTersedia < 100000 ? '#dc2626' : '#16a34a' }}>{fmt(cashSpTersedia)}</span>
-        </div>
-        
-        {isLimitedByCash && activeSaldo > 0 && (
-          <div style={{ fontSize: 10, background: '#fffbeb', color: '#92400e', padding: '6px 10px', borderRadius: 8, border: '1px solid #fef3c7', marginTop: 4 }}>
-             Kas Simpan Pinjam saat ini belum mencukupi untuk menarik seluruh saldo. Silakan ajukan nominal maksimal {fmt(cashSpTersedia)}, atau hubungi Admin/Bendahara.
-          </div>
-        )}
-      </div>
-
-      <div className="field">
-        <label className="lbl">Jumlah Penarikan (Rp)</label>
-        <div style={{ position: 'relative' }}>
-          <RupiahInput 
-            inputMode="numeric"
-            value={f.jumlah} 
-            onChange={e => setF(p => ({ ...p, jumlah: e.target.value }))} 
-            placeholder={'Maks ' + fmt(maxBisaTarik)} 
-            style={{ paddingRight: 60 }}
-          />
-          <button 
-            type="button"
-            onClick={() => setF(p => ({ ...p, jumlah: maxBisaTarik }))}
-            style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: '#f1f5f9', border: 'none', padding: '4px 8px', borderRadius: 6, fontSize: 10, fontWeight: 800, color: '#475569', cursor: 'pointer' }}
-          >
-            MAKS
-          </button>
-        </div>
-        
-        {/* Live Breakdown Preview */}
-        {breakdown && breakdown.length > 0 && (
-          <div style={{ marginTop: 8, padding: '8px 12px', background: '#f0fdf4', borderRadius: 10, border: '1px solid #dcfce7' }}>
-            <div style={{ fontSize: 10, fontWeight: 800, color: '#166534', marginBottom: 4, textTransform: 'uppercase' }}>Rincian Sumber Dana:</div>
-            {breakdown.map((b, i) => (
-              <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#15803d' }}>
-                <span>• {b.nama}</span>
-                <span style={{ fontWeight: 700 }}>{fmt(b.jumlah)}</span>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <div className="field">
-        <label className="lbl">Metode Pencairan</label>
-        <div style={{ display: 'flex', gap: 8 }}>
-          {['cash', 'transfer'].map(m => (
-            <button key={m} type="button" onClick={() => setF(p => ({ ...p, metode: m }))}
-              style={{ flex: 1, padding: '8px', borderRadius: 8, border: '2px solid', cursor: 'pointer', fontWeight: 600, fontSize: 13, borderColor: f.metode === m ? '#dc2626' : '#e2e8f0', background: f.metode === m ? '#fef2f2' : '#fff', color: f.metode === m ? '#dc2626' : '#64748b' }}>
-              {m === 'cash' ? '💵 Cash' : '🏦 Transfer'}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {f.metode === 'transfer' && (
-        <div>
-          <div className="alert-i" style={{ fontSize: 11, marginBottom: 10 }}>Isi data rekening tujuan transfer. Admin akan mentransfer dan upload bukti.</div>
-          <div className="field"><label className="lbl">Nama Bank</label><input type="text" value={f.bank} onChange={e => setF(p => ({ ...p, bank: e.target.value }))} placeholder="BCA, Mandiri, BRI..." /></div>
-          <div className="field"><label className="lbl">Nomor Rekening</label><input type="text" inputMode="numeric" value={f.no_rek} onChange={e => setF(p => ({ ...p, no_rek: e.target.value }))} placeholder="1234567890" /></div>
-          <div className="field"><label className="lbl">Nama Pemilik Rekening</label><input type="text" value={f.nama_rek} onChange={e => setF(p => ({ ...p, nama_rek: e.target.value }))} placeholder="Sesuai buku tabungan" /></div>
-        </div>
-      )}
-
-      <div className="field">
-        <label className="lbl">Keterangan (opsional)</label>
-        <input type="text" value={f.ket} onChange={e => setF(p => ({ ...p, ket: e.target.value }))} placeholder="Keperluan..." />
-      </div>
-
-      <div className="alert-i" style={{ fontSize: 11, marginBottom: 12 }}>Pengajuan diproses admin. Dana cair setelah disetujui.</div>
-
-      <div className="g2">
-        <button className="btn-ghost" onClick={onClose}>Batal</button>
-        {(() => {
-          const hasNominal = f.jumlah && +f.jumlah > 0;
-          const enoughBalance = +f.jumlah <= activeSaldo && +f.jumlah <= cashSpTersedia;
-          const bankOk = f.metode === 'cash' || (f.bank.trim() && f.no_rek.trim() && f.nama_rek.trim());
-          const canSubmit = hasNominal && enoughBalance && bankOk;
-
-          let btnLabel = 'Ajukan';
-          if (hasNominal && +f.jumlah > activeSaldo) btnLabel = 'Saldo Tidak Cukup';
-          else if (hasNominal && +f.jumlah > cashSpTersedia) btnLabel = 'Kas SP Kurang';
-
-          return (
-            <button 
-              className="btn-danger" 
-              disabled={!canSubmit}
-              style={{ 
-                opacity: canSubmit ? 1 : 0.5, 
-                cursor: canSubmit ? 'pointer' : 'not-allowed',
-                filter: canSubmit ? 'none' : 'grayscale(0.5)'
-              }}
-              onClick={submit}
-            >
-              {btnLabel}
-            </button>
-          );
-        })()}
-      </div>
-    </div>
+      <section className="hf-kartu">
+        <Pilihan label="Uang dicairkan lewat" nilai={f.metode} daftar={[['cash', 'Tunai'], ['transfer', 'Transfer']]} onPilih={m => ubah('metode', m)} />
+        {f.metode === 'transfer' && <Rekening nama={atasNama || 'Anda'} nilai={{ bank: f.bank, nomor: f.no_rek, nama: f.nama_rek }} onUbah={(k, v) => ubah({ bank: 'bank', nomor: 'no_rek', nama: 'nama_rek' }[k], v)} />}
+        <Kolom label="Keterangan (boleh kosong)">{id => <input id={id} type="text" value={f.ket} onChange={e => ubah('ket', e.target.value)} placeholder="Keperluan" />}</Kolom>
+      </section>
+    </HalamanForm>
   );
 }

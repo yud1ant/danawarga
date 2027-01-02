@@ -1,0 +1,64 @@
+import { useId } from 'react';
+import './HalamanDaftar.css';
+import './HalamanForm.css';
+
+// Panah kembali sama dengan tombol Kembali HP: penjaga formulir yang memutuskan perlu bertanya dulu atau tidak.
+const mundur = () => window.history.back();
+
+// Formulir satu layar penuh. `kaki` berisi jumlah dan satu tombol utama; kosong bila belum ada yang bisa dikirim.
+export default function HalamanForm({ judul, ket, kaki, children }) {
+  const id = useId();
+  return (
+    <div className="hf" role="dialog" aria-modal="true" aria-labelledby={id}>
+      <header className="hf-kepala">
+        <button type="button" className="hf-kembali" data-kembali aria-label="Kembali" onClick={mundur}>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
+        </button>
+        <div><h2 id={id}>{judul}</h2>{ket && <p>{ket}</p>}</div>
+      </header>
+      <div className="hf-isi">{children}</div>
+      {kaki && <footer className="hf-kaki">{kaki}</footer>}
+    </div>
+  );
+}
+
+// Warga yang sedang diisikan. Ganti = mundur ke daftar warga.
+export const OrangDipilih = ({ nama, ket }) => (
+  <section className="hf-orang" aria-label="Warga yang dipilih">
+    <span className="hd-isi"><b>{nama}</b>{ket && <small>{ket}</small>}</span>
+    <button type="button" data-kembali onClick={mundur}>Ganti</button>
+  </section>
+);
+
+// `isi` menerima id kolomnya, supaya tulisan di atasnya ikut bisa ditekan.
+export function Kolom({ label, ket, salah, children }) {
+  const id = useId();
+  return (
+    <div className="hf-kolom">
+      <label htmlFor={id}>{label}</label>
+      {children(id)}
+      {salah ? <small className="salah" role="alert">{salah}</small> : ket && <small>{ket}</small>}
+    </div>
+  );
+}
+
+// Dua tombol pilihan. Tidak ada yang terpilih sendiri selama nilainya kosong.
+export function Pilihan({ label, ket, nilai, daftar, onPilih }) {
+  return (
+    <div className="hf-kolom" role="group" aria-label={label}>
+      <span className="hf-label">{label}</span>
+      <div className="hf-pilih">{daftar.map(([id, nama, mati]) => <button key={id} type="button" aria-pressed={nilai === id} disabled={Boolean(mati)} onClick={() => onPilih(id)}>{nama}</button>)}</div>
+      {ket && <small>{ket}</small>}
+    </div>
+  );
+}
+
+export const Rekening = ({ nilai, nama, onUbah }) => (
+  <>
+    {[['bank', 'Nama bank', 'BCA, Mandiri, BRI'], ['nomor', 'Nomor rekening', '1234567890'], ['nama', 'Nama pemilik rekening', 'Sesuai buku tabungan']].map(([k, label, contoh]) => (
+      <Kolom key={k} label={label} ket={k === 'bank' ? `Uang ditransfer ke rekening ${nama}.` : ''}>{id => (
+        <input id={id} type="text" inputMode={k === 'nomor' ? 'numeric' : undefined} autoComplete="off" value={nilai[k]} placeholder={contoh} onChange={e => onUbah(k, e.target.value)} />
+      )}</Kolom>
+    ))}
+  </>
+);
