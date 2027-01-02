@@ -1,0 +1,30 @@
+/* Halaman utama Surat untuk pengurus. Nilai baku: CLAUDE.md. */
+.sp-kepala { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sp-kepala h1 { margin: 0; font-size: 22px; line-height: 1.25; font-weight: 900; letter-spacing: -0.5px; color: var(--dw-teks); }
+.sp-atur { display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0; min-height: 44px; padding: 0 14px; border: 1px solid var(--dw-garis-kolom); border-radius: var(--dw-sudut-penuh); background: var(--dw-kartu); color: var(--dw-teks-2); font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
+.sp-buat { width: 100%; min-height: 52px; border: 0; border-radius: var(--dw-sudut-s); background: var(--dw-merah); color: #fff; font: inherit; font-size: 16px; font-weight: 900; cursor: pointer; }
+.sp-buat:active { background: var(--dw-merah-tua); }
+
+.sp-kartu { overflow: hidden; border: 1px solid var(--dw-garis); border-radius: var(--dw-sudut-l); background: var(--dw-kartu); }
+.sp-tab { display: flex; padding: 0 4px; border-bottom: 1px solid var(--dw-garis); }
+.sp-tab button { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 50px; padding: 3px 4px 0; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--dw-teks-2); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.sp-tab button[aria-pressed="true"] { border-color: var(--dw-merah); color: var(--dw-merah-tua); font-weight: 900; }
+.sp-tab span { min-width: 20px; padding: 0 6px; box-sizing: border-box; border-radius: var(--dw-sudut-penuh); background: var(--dw-garis); color: var(--dw-teks); font-size: 12px; line-height: 20px; font-weight: 800; text-align: center; }
+.sp-tab .baru { background: var(--dw-merah); color: #fff; }
+
+.sp-daftar { margin: 0; padding: 0; list-style: none; }
+.sp-daftar li + li { border-top: 1px solid var(--dw-garis); }
+.sp-daftar button, .sp-buku { display: flex; align-items: center; width: 100%; box-sizing: border-box; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.sp-daftar button { gap: 10px; padding: 13px 16px; border: 0; }
+.sp-daftar button:active, .sp-buku:active { background: var(--dw-latar); }
+.sp-isi { flex: 1; min-width: 0; }
+.sp-isi b { display: block; font-size: 15px; line-height: 1.35; font-weight: 800; color: var(--dw-teks); overflow-wrap: anywhere; }
+.sp-isi small { display: block; font-size: 13px; line-height: 1.45; font-weight: 500; color: var(--dw-teks-3); overflow-wrap: anywhere; }
+.sp-isi .dw-tag { display: inline-block; margin-top: 5px; font-size: 12px; }
+.sp-daftar time { flex-shrink: 0; font-size: 13px; color: var(--dw-teks-3); }
+.sp-panah { flex-shrink: 0; font-size: 22px; line-height: 1; font-weight: 800; color: var(--dw-teks-3); }
+.sp-kosong { padding: 36px 20px; text-align: center; font-size: 13px; line-height: 1.5; color: var(--dw-teks-3); }
+.sp-kosong b { display: block; margin-bottom: 4px; font-size: 15px; font-weight: 800; color: var(--dw-teks); }
+
+.sp-buku { gap: 12px; padding: 12px 14px; border: 1px solid var(--dw-garis); border-radius: var(--dw-sudut-m); background: var(--dw-kartu); }
+.sp-ikon { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 42px; height: 42px; border-radius: var(--dw-sudut-s); background: var(--dw-merah-muda); color: var(--dw-merah); }

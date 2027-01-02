@@ -17,7 +17,9 @@ import BukuSurat from './BukuSurat';
 import Sekretaris from './Sekretaris';
 import { segarkanLencana } from '../../lib/surat/lencana';
 import KertasSurat from './KertasSurat';
-import DaftarPermohonan, { BuatkanSurat, PeriksaSurat } from './PermohonanAdmin';
+import { BuatkanSurat, PeriksaSurat } from './PermohonanAdmin';
+import DaftarPermohonan, { KepalaSurat } from './DaftarPermohonan';
+import KembaliTutup from '../KembaliTutup';
 import { Gagal, Kepala, Tunggu } from './Umum';
 
 function Lihat({ template, kop, onKembali }) {
@@ -113,15 +115,17 @@ export default function SuratAdmin({ tenant, settings, wargaList, setToast, onSu
   }
   const cepat = async ubah => { const g = await simpan(ubah); if (g) setToast(g, 'error'); };
   const buka = onSuratSaya ? 'permohonan' : siap ? bagian || 'permohonan' : 'atur';
+  const tutupAtur = () => { setBagian(''); window.scrollTo(0, 0); };
   return (
     <>
-      <Kepala judul="Surat" ket={siap ? 'Permohonan surat dari warga.' : 'Siapkan sekali, lalu warga bisa mengajukan surat dari HP.'} onKembali={onSuratSaya} />
-      {siap && !onSuratSaya && <div className="dt-tab" style={{ gridTemplateColumns: '1fr 1fr' }} role="group" aria-label="Bagian surat">{[['permohonan', 'Permohonan'], ['atur', 'Pengaturan']].map(([k, l]) => <button key={k} type="button" aria-pressed={buka === k} onClick={() => setBagian(k)}>{l}</button>)}</div>}
+      {onSuratSaya ? <Kepala judul="Surat" ket="Permohonan surat dari warga." onKembali={onSuratSaya} />
+        : !siap ? <Kepala judul="Surat" ket="Siapkan sekali, lalu warga bisa mengajukan surat dari HP." />
+          : buka === 'atur' ? <><KembaliTutup onTutup={tutupAtur} /><Kepala judul="Pengaturan surat" onKembali={tutupAtur} /></>
+            : <KepalaSurat onAtur={() => { setBagian('atur'); window.scrollTo(0, 0); }} />}
       {buka === 'permohonan' && (
         <>
-          {!d.aktif && <p className="dw-info">Permohonan dari warga sedang ditutup.{!onSuratSaya && ' Bukanya di bagian Pengaturan.'}</p>}
-          <div className="dt-dua"><button type="button" className="dw-btn main" onClick={() => ke('buatkan')}>+ Buat Surat</button><button type="button" className="dw-btn ghost" onClick={() => ke('buku')}>Buku Surat</button></div>
-          <DaftarPermohonan permohonan={d.permohonan} tab={tab} setTab={setTab} onBuka={id => ke('periksa', { id })} />
+          {!d.aktif && <p className="dw-info">Permohonan dari warga sedang ditutup.{!onSuratSaya && ' Bukanya di Pengaturan.'}</p>}
+          <DaftarPermohonan permohonan={d.permohonan} tab={tab} setTab={setTab} onBuka={id => ke('periksa', { id })} onBuat={() => ke('buatkan')} onBuku={() => ke('buku')} />
         </>
       )}
       {buka === 'atur' && (

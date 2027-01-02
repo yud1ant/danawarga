@@ -149,17 +149,3 @@ export function BuatkanSurat({ tenant, daftar, kop, wargaList, onKembali, onJadi
   return <FormPermohonan judul={t.nama} ket="Yang belum diketahui boleh dikosongkan." template={t} kop={kop} awal={isianAwal(t, o)} wajib={false} tombol="Simpan" onBatal={() => setO(null)}
     onKirim={async nilai => { const h = await ajukanSurat(tenant, { id, jenis: t.id, warga: o.warga_id, nilai }); if (!h.ok) return h.pesan; await onJadi(id); return ''; }} />;
 }
-
-const KELOMPOK = [['menunggu', 'Menunggu', ['menunggu']], ['proses', 'Diproses', ['disetujui']], ['selesai', 'Selesai', ['siap', 'ditolak', 'batal']]];
-export default function DaftarPermohonan({ permohonan, tab, setTab, onBuka }) {
-  const jumlah = st => permohonan.filter(p => st.includes(p.status)).length;
-  const isi = permohonan.filter(p => KELOMPOK.find(k => k[0] === tab)[2].includes(p.status));
-  return (
-    <>
-      <div className="dt-tab" role="group" aria-label="Status permohonan">{KELOMPOK.map(([k, l, st]) => <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}>{l}{k !== 'selesai' && jumlah(st) > 0 && ` ${jumlah(st)}`}</button>)}</div>
-      {isi.length ? <ul className="dw-list">{isi.map(p => (
-        <li key={p.id}><div className="dw-row"><button type="button" className="dw-main" onClick={() => onBuka(p.id)}><span className="dw-name">{p.nama}</span><span className="dw-sub">{p.jenis}{p.nomor ? `, nomor ${nomorTampil(p)}` : ''}</span>{p.keperluan && <span className="dw-sub">{p.keperluan}</span>}<span className="dw-tags"><span className={`dw-tag ${statusSurat(p, true).kelas}`}>{statusSurat(p, true).label}</span><span className="dw-tag">{fmtDate(p.dibuat_at)}</span></span></button><span className="dw-caret" aria-hidden="true">›</span></div></li>
-      ))}</ul> : <div className="dw-empty"><strong>{tab === 'menunggu' ? 'Tidak ada yang menunggu' : 'Belum ada surat di sini'}</strong>{tab === 'menunggu' && 'Permohonan warga akan tampil di sini.'}</div>}
-    </>
-  );
-}
