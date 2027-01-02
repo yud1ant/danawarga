@@ -4,19 +4,12 @@ import { isFamilySavingsEnabled } from '../lib/familySavings';
 import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
-import { fmt, fmtDate, stripBatchMarker } from '../utils';
 import TxnDetailModal from '../components/TxnDetailModal';
 import SimpananAdmin from '../components/simpin/SimpananAdmin';
-import BukuTabunganModal, { BukuTabunganList } from '../components/BukuTabungan';
+import SimpananWarga from '../components/simpin/SimpananWarga';
+import BukuTabunganModal from '../components/BukuTabungan';
 import { getBukuTabungan, getRingkasanTabungan, penarikanMenyangkut } from '../lib/bukuTabungan';
 import { ADMIN_MULTI_PAYMENT_ENABLED } from '../config/featureFlags';
-
-const WDPILL = {
-  PENDING: 'pill pill-yellow',
-  DISETUJUI: 'pill pill-blue',
-  APPROVED: 'pill pill-green',
-  DITOLAK: 'pill pill-red'
-};
 
 export default function SimpananPage() {
   const navigate = useNavigate();
@@ -103,167 +96,34 @@ export default function SimpananPage() {
     // Angka dari buku tabungan yang sama dengan Mutasi di bawah dan rekap admin.
     const tabungan = getRingkasanTabungan(txns, withdrawals, wargaId);
     const saldoPribadi = tabungan.pribadi;
-    const adaMutasi = tabungan.setor > 0 || tabungan.ditarik > 0;
-
     const myFamily = familyGroups.find(f => f.anggota.some(a => a.id === wargaId));
     const wargaData = wargaList.find(w => w.id === wargaId);
     const namaTabungan = wargaData?.nama_tabungan || '';
     const targetNominal = wargaData?.target_nominal || 0;
-    const progPct = targetNominal > 0 ? Math.min(100, Math.round(saldoPribadi / targetNominal * 100)) : 0;
-    
     const pendingWd = withdrawals.find(w => w.status === 'PENDING' && penarikanMenyangkut(w, wargaId));
 
-    const WDPILL = { PENDING: 'pill pill-yellow', DISETUJUI: 'pill pill-blue', APPROVED: 'pill pill-green', DITOLAK: 'pill pill-gray' };
+    const pengajuan = withdrawals
+      .filter(w => w.warga_id === wargaId && w.status !== 'APPROVED')
+      .sort((a, b) => String(b.tanggal || b.created_at || '').localeCompare(String(a.tanggal || a.created_at || '')) || String(b.id || '').localeCompare(String(a.id || '')));
 
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        
-        {/* Info Tabungan Keluarga (Hanya jika belum punya keluarga) */}
-        {!myFamily && isFamilySavingsEnabled(settings) && (
-          <div className="card" style={{ background: 'linear-gradient(135deg, #fdf4ff 0%, #fae8ff 100%)', border: '1px solid #f5d0fe', padding: '16px 20px', borderRadius: 20 }}>
-            <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
-              <div style={{ fontSize: 28 }}>👨‍👩‍👧‍👦</div>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 14, fontWeight: 800, color: '#701a75', marginBottom: 4 }}>Tabungan Keluarga</div>
-                <div style={{ fontSize: 12, color: '#86198f', lineHeight: 1.5 }}>
-                  Tahukah Anda? Anda juga bisa membuat akun tabungan keluarga yang dikelola bersama. Mulai menabung bersama untuk rencana masa depan keluarga Anda!
-                </div>
-                <button 
-                  onClick={() => navigate('/keluarga')}
-                  style={{ marginTop: 8, background: '#f5d0fe', color: '#701a75', border: 'none', padding: '4px 12px', borderRadius: 100, fontSize: 11, fontWeight: 700, cursor: 'pointer' }}
-                >
-                  Cek Menu Keluarga →
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-        
-        {/* Card Saldo Split */}
-        <div className="card" style={{ padding: 0, overflow: 'hidden', border: '1px solid #e2e8f0' }}>
-          <div style={{ padding: '20px', background: 'linear-gradient(135deg, #16a34a 0%, #15803d 100%)', color: '#fff' }}>
-            <div style={{ fontSize: 12, opacity: 0.9, fontWeight: 600, marginBottom: 4 }}>TOTAL SALDO SIMPANAN</div>
-            <div style={{ fontSize: 28, fontWeight: 900 }}>{fmt(tabungan.tercatat)}</div>
-            {tabungan.menungguCair > 0 && (
-              <div style={{ fontSize: 12, lineHeight: 1.6, marginTop: 6 }}>
-                Menunggu pencairan {fmt(tabungan.menungguCair)}<br />Tersedia {fmt(tabungan.tersedia)}
-              </div>
-            )}
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
-            <div style={{ padding: '16px', borderRight: '1px solid #f1f5f9' }}>
-              <div style={{ fontSize: 10, color: '#64748b', fontWeight: 800, textTransform: 'uppercase', marginBottom: 4 }}>🔒 Saldo Pribadi</div>
-              <div style={{ fontSize: 15, fontWeight: 800, color: '#1e293b' }}>{fmt(saldoPribadi)}</div>
-              <div style={{ fontSize: 10, color: '#94a3b8', marginTop: 2 }}>Siap ditarik</div>
-            </div>
-            <div style={{ padding: '16px' }}>
-              <div style={{ fontSize: 10, color: '#64748b', fontWeight: 800, textTransform: 'uppercase', marginBottom: 4 }}>🏠 Kontribusi Keluarga</div>
-              <div style={{ fontSize: 15, fontWeight: 800, color: '#2563eb' }}>{fmt(tabungan.keluarga)}</div>
-              <div style={{ fontSize: 10, color: '#94a3b8', marginTop: 2 }}>Aset bersama</div>
-            </div>
-          </div>
-          <div style={{ padding: '10px 16px', background: '#f8fafc', borderTop: '1px solid #f1f5f9', fontSize: 11, color: '#64748b', textAlign: 'center' }}>
-            Total Setor: {fmt(tabungan.setor)} · Sudah ditarik: {fmt(tabungan.ditarik)}
-          </div>
-        </div>
-
-        {/* Motivational Card */}
-        <div className="card" style={{ background: !adaMutasi ? 'linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)' : 'linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)', border: 'none', padding: '16px 20px' }}>
-          <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
-            <div style={{ fontSize: 28 }}>{!adaMutasi ? '🌱' : '🚀'}</div>
-            <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 14, fontWeight: 800, color: '#0f172a', marginBottom: 4 }}>
-                {!adaMutasi ? `Ayo mulai menabung di komunitas ${communityName}!` : 'Wah, tabunganmu makin oke!'}
-              </div>
-              <div style={{ fontSize: 12, color: '#475569', lineHeight: 1.5 }}>
-                {!adaMutasi 
-                  ? 'Menabung sedikit demi sedikit lama-lama jadi bukit (atau jadi Honda Beat). Dana simpananmu aman, bisa diambil kapan saja, dan bisa membantu putaran dana untuk warga lain.'
-                  : 'Yuk, rutin menabung tiap bulan biar makin cepat mencapai targetmu. Sedikit demi sedikit, lama-lama menjadi Honda Beat! 🛵💨'}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {(namaTabungan || targetNominal > 0) && (
-          <div className="card" style={{ padding: 14 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: targetNominal > 0 ? 8 : 0 }}>
-              <div>
-                <div style={{ fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Tujuan Menabung</div>
-                {namaTabungan && <div style={{ fontSize: 13, color: '#15803d', fontWeight: 700, marginTop: 2 }}>🎯 {namaTabungan}</div>}
-              </div>
-              {targetNominal > 0 && (
-                <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontSize: 11, color: '#64748b' }}>Target</div>
-                  <div style={{ fontSize: 13, fontWeight: 700 }}>{fmt(targetNominal)}</div>
-                </div>
-              )}
-            </div>
-            {targetNominal > 0 && (
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#64748b', marginBottom: 4 }}>
-                  <span>{progPct}% tercapai</span><span>{fmt(saldoPribadi)} / {fmt(targetNominal)}</span>
-                </div>
-                <div className="progress-bar" style={{ height: 8, borderRadius: 4 }}>
-                  <div style={{ height: '100%', width: progPct + '%', background: progPct >= 100 ? '#16a34a' : '#3b82f6', borderRadius: 4, transition: 'width .4s' }} />
-                </div>
-                {progPct >= 100 && <div style={{ fontSize: 12, color: '#15803d', fontWeight: 700, marginTop: 6, textAlign: 'center' }}>🎉 Target tercapai! Selamat!</div>}
-              </div>
-            )}
-          </div>
-        )}
-
-        <div className="g2">
-          <button className="btn-success btn-block" onClick={() => navigate('/transaksi', { state: { mode: 'tabungan' } })} disabled={settings?.sp_aktif === false}>+ Setor</button>
-          {pendingWd
-            ? <div className="alert-w" style={{ fontSize: 11, margin: 0, padding: '8px 10px', display: 'flex', alignItems: 'center', borderRadius: 8 }}>⏳ Penarikan {fmt(pendingWd.jumlah)} menunggu</div>
-            : <button className="btn-danger btn-block" onClick={() => setModal({ type: 'tarik_simpanan', saldo: saldoPribadi })} disabled={saldoPribadi <= 0}>− Tarik</button>
-          }
-        </div>
-
-        {/* Mutasi Tabungan: buku tabungan dengan saldo berjalan (sama dengan yang dilihat admin) */}
-        <div className="card">
-          <div className="sec-title">Mutasi Tabungan</div>
-          <BukuTabunganList buku={getBukuTabungan(txns, withdrawals, wargaId)} onSelect={setSelectedItem} />
-        </div>
-
-        {/* Pengajuan penarikan yang belum cair atau ditolak */}
-        {(() => {
-          const pengajuan = withdrawals
-            .filter(w => w.warga_id === wargaId && w.status !== 'APPROVED')
-            .sort((a, b) => String(b.tanggal || b.created_at || '').localeCompare(String(a.tanggal || a.created_at || '')) || String(b.id || '').localeCompare(String(a.id || '')));
-          if (pengajuan.length === 0) return null;
-          return (
-            <div className="card">
-              <div className="sec-title">Pengajuan Penarikan</div>
-              {pengajuan.map(t => (
-                <div key={t.id} className="list-item" onClick={() => setSelectedItem(t)} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer' }}>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: '#1e293b' }}>{stripBatchMarker(t.keterangan) || 'Penarikan Dana'}</div>
-                    <div style={{ fontSize: 11, color: '#64748b', marginTop: 3, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
-                      {fmtDate(t.tanggal)}
-                      <span className={WDPILL[t.status] || 'pill pill-gray'} style={{ zoom: 0.8 }}>{t.status}</span>
-                      {t.status === 'DITOLAK' && t.alasan_tolak && (
-                        <span style={{ fontSize: 9, color: '#ef4444', fontStyle: 'italic' }}>({t.alasan_tolak})</span>
-                      )}
-                    </div>
-                  </div>
-                  <div style={{ textAlign: 'right', display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ fontSize: 13, fontWeight: 800, color: t.status === 'DITOLAK' ? '#94a3b8' : '#dc2626' }}>-{fmt(t.jumlah)}</span>
-                    <span style={{ color: '#cbd5e1', fontSize: 14 }}>›</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          );
-        })()}
-
+      <>
+        <SimpananWarga
+          tabungan={tabungan} buku={getBukuTabungan(txns, withdrawals, wargaId)} pengajuan={pengajuan} menunggu={pendingWd}
+          target={targetNominal} nama={namaTabungan} komunitas={communityName}
+          punyaKeluarga={!!myFamily} ajakKeluarga={!myFamily && isFamilySavingsEnabled(settings)}
+          onSetor={() => navigate('/transaksi', { state: { mode: 'tabungan' } })}
+          onTarik={() => setModal({ type: 'tarik_simpanan', saldo: saldoPribadi })}
+          onKeluarga={() => navigate('/keluarga')}
+          onBuka={setSelectedItem}
+        />
         <TxnDetailModal 
           item={selectedItem} 
           wName={id => wargaList.find(w => w.id === id)?.nama || '-'} 
           fundNames={Object.fromEntries([...(funds || []).map(f => [f.id, f.nama]), ['SP', 'Simpan Pinjam']])}
           onClose={() => setSelectedItem(null)} 
         />
-      </div>
+      </>
     );
   }
 

@@ -29,11 +29,11 @@ export default function SimpanPinjamPage() {
         </div>
       )}
 
-      <InfoPrivat halaman="simpan_pinjam" />
       {/* Render the actual page based on tab */}
       <div>
         <PerluKas>{activeTab === 'simpanan' || !pinjamanOn ? <SimpananPage /> : <PinjamanPage />}</PerluKas>
       </div>
+      <InfoPrivat halaman="simpan_pinjam" />
     </div>
   );
 }

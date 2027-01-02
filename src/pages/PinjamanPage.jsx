@@ -3,26 +3,19 @@ import { useOutletContext, useNavigate } from 'react-router-dom';
 import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
-import { fmt, fmtDate, isLoanAdminFeePaid, todayStr } from '../utils';
-import KartuPinjamanModal, { KartuPinjamanContent, TunggakanBadge } from '../components/KartuPinjaman';
-import { getTanggalTampilPinjaman, getTunggakan } from '../lib/tunggakanPinjaman';
+import { fmt, isLoanAdminFeePaid, todayStr } from '../utils';
+import KartuPinjamanModal from '../components/KartuPinjaman';
 import { getKartuPinjaman } from '../lib/kartuPinjaman';
 import { getSaldoTabunganGabungan } from '../lib/bukuTabungan';
 import { KunciPinjamanPopup } from '../components/KunciPinjaman';
 import { getStatusKunci } from '../lib/kunciPinjaman';
-import { bungaJatuhTempo, sisaBunga } from '../lib/bungaPinjaman';
+import { bungaJatuhTempo } from '../lib/bungaPinjaman';
 import { readOnboardingFlags, writeOnboardingFlags } from '../lib/onboardingFlags';
 import PinjamanAdmin from '../components/simpin/PinjamanAdmin';
+import PinjamanWarga from '../components/simpin/PinjamanWarga';
 import { SpLamaSheet } from '../components/OnboardingCard';
 
-const PILL_CLS = {
-  PENDING: 'pill pill-yellow', MENUNGGU_BENDAHARA: 'pill pill-blue',
-  DISETUJUI: 'pill pill-blue', AKTIF: 'pill pill-green',
-  TERLAMBAT: 'pill pill-red', LUNAS: 'pill pill-gray', DITOLAK: 'pill pill-gray',
-};
-
 const BLOCKING_LOAN_STATUSES = ['PENDING', 'MENUNGGU_BENDAHARA', 'DISETUJUI', 'AKTIF', 'TERLAMBAT'];
-const PAGE_SIZE = 10;
 
 export default function PinjamanPage() {
   const { loans, payments, setModal, settings, transferReports, txns, familyGroups,
@@ -35,8 +28,6 @@ export default function PinjamanPage() {
   const bukaCatatanLama = () => setModal(pindahBuku
     ? { type: 'onboarding_sp_lama', data: { navigate }, content: <SpLamaSheet onDone={patch => writeOnboardingFlags(activeCommunityId, patch)} /> }
     : { type: 'pinjaman_awal_info' });
-  const [fs, setFs] = useState('SEMUA');
-  const [loanPage, setLoanPage] = useState(1);
   const [kartuWarga, setKartuWarga] = useState(null);
   const [kunciPopup, setKunciPopup] = useState(false);
   const activeCommunity = (communities || []).find((community) => community.id === activeCommunityId);
@@ -121,23 +112,12 @@ export default function PinjamanPage() {
       : ['SEMUA', 'PENDING', 'DISETUJUI', 'AKTIF', 'NUNGGAK', 'LUNAS', 'DITOLAK'])
     : ['SEMUA', 'PENDING', 'DISETUJUI', 'AKTIF', 'NUNGGAK', 'LUNAS', 'DITOLAK'];
   const today = todayStr();
-  const tunggakanOf = (loan) => getTunggakan(loan, payments, today);
 
   const realWargaId = user?.id || user?.warga_id;
   const kunciOf = (wargaId) => getStatusKunci({ loans, payments, unlocks: loanUnlocks, settings, wargaId, today });
   // Kunci pengajuan bagi warga yang sering telat (admin/bendahara tidak terkena).
   const kunciSaya = isWarga && !isAdmin && !isBendahara ? kunciOf(realWargaId) : null;
   const myLoans = isAdmin || isBendahara ? loans : loans.filter(l => l.warga_id === realWargaId);
-  const filtered = myLoans
-    .filter(l => fs === 'SEMUA' || (fs === 'NUNGGAK' ? tunggakanOf(l).nunggak : l.status === fs))
-    .sort((a, b) => {
-      const d = (b.tanggal || '').localeCompare(a.tanggal || '');
-      if (d !== 0) return d;
-      return (b.created_at || b.id || '').localeCompare(a.created_at || a.id || '');
-    });
-  const totalLoanPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const safeLoanPage = Math.min(loanPage, totalLoanPages);
-  const pagedLoans = filtered.slice((safeLoanPage - 1) * PAGE_SIZE, safeLoanPage * PAGE_SIZE);
 
   // Cek Status Kepala Keluarga (KK)
   const myFamily = familyGroups.find(f => f.anggota.some(a => a.id === realWargaId));
@@ -199,226 +179,68 @@ export default function PinjamanPage() {
     );
   }
 
+  const bayarAngsuran = l => {
+    // Hitung nilai per angsuran
+    const isRestructured = Boolean(l.restructured_at) || /Restruktur pembayaran/i.test(l.keterangan || '');
+    const nominalAngsuran = l.jenis_pelunasan === 'angsur' 
+      ? Math.ceil((isRestructured ? l.sisa : l.jumlah) / Math.max(1, l.jumlah_cicilan || 1)) 
+      : l.sisa;
+    const pokokBayar = Math.min(nominalAngsuran, l.sisa);
+
+    // Hitung Biaya Admin (hanya jika pelunasan/pembayaran terakhir)
+    const isFinal = pokokBayar >= l.sisa;
+    const effectiveAdminFee = calcAdminFee(l);
+    const adminFee = isFinal ? effectiveAdminFee : 0;
+
+     const paymentItems = [
+       { 
+         jenis: 'angsuran', 
+         label: `Pokok Angsuran: ${l.tujuan || 'Pinjaman'}`, 
+         nominal: pokokBayar, 
+         meta: { 
+           loan_id: l.id, 
+           min: 1,
+           max: l.sisa,
+           adminFeeFull: effectiveAdminFee
+         } 
+       }
+     ];
+
+     const bungaBayar = bungaJatuhTempo(l, pokokBayar);
+     if (bungaBayar > 0) {
+       paymentItems.push({ jenis: 'bunga', label: `Bunga: ${l.tujuan || 'Pinjaman'}`, nominal: bungaBayar, meta: { loan_id: l.id } });
+     }
+     if (adminFee > 0) {
+       paymentItems.push({ jenis: 'biaya_admin', label: `Biaya Admin (${feePersen}%)`, nominal: adminFee, meta: { loan_id: l.id } });
+     }
+
+     setModal({ 
+       type: 'bayar_transfer', 
+       items: paymentItems,
+       total: pokokBayar + adminFee + bungaBayar,
+       min: 1,
+       max: l.sisa
+     });
+  };
+  const sedangDiperiksa = id => (transferReports || []).some(r => r.status === 'MENUNGGU_KONFIRMASI' && r.items?.some(it => it.meta?.loan_id === id));
+  const adaPinjaman = myLoans.some(l => ['AKTIF', 'TERLAMBAT', 'LUNAS'].includes(l.status));
+  const pengajuan = !isWarga ? null
+    : isNonKK ? { teks: 'Pengajuan pinjaman keluarga hanya lewat kepala keluarga.' }
+      : isSavingRestricted ? {
+        teks: hasSavings
+          ? `Saldo ${savingScopeLabel} sekarang ${fmt(mySaldo)}. Untuk mengajukan pinjaman, saldonya minimal ${fmt(minSaldo)}.`
+          : `Pinjaman hanya untuk warga yang aktif menabung. Mulai menabung dulu di ${communityName}.`,
+        tombol: 'Setor tabungan', onTekan: () => navigate('/transaksi', { state: { mode: 'tabungan' } }),
+      }
+        : blockingLoan ? { teks: 'Pengajuan baru bisa dibuat setelah pinjaman sebelumnya selesai atau tidak lagi dalam proses.' }
+          : settings?.pinjaman_aktif === false ? { teks: 'Komunitas ini hanya membuka simpanan. Pengajuan pinjaman tidak tersedia.' }
+            : { tombol: adaPinjaman ? 'Ajukan pinjaman baru' : 'Ajukan pinjaman', onTekan: () => (kunciSaya?.terkunci ? setKunciPopup(true) : setModal({ type: 'pinjaman_baru', saldoTabungan: mySaldo })) };
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      {isWarga && (
-        isNonKK ? (
-          <div className="card" style={{ 
-            padding: '30px 24px', 
-            textAlign: 'center', 
-            background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)', 
-            border: '1px solid #e2e8f0',
-            position: 'relative',
-            overflow: 'hidden',
-            boxShadow: '0 10px 25px -5px rgba(0,0,0,0.02)'
-          }}>
-            <div style={{ position: 'absolute', top: -10, right: -10, fontSize: 80, opacity: 0.03, transform: 'rotate(15deg)' }}>🛡️</div>
-            <div style={{ fontSize: 48, marginBottom: 16, filter: 'drop-shadow(0 4px 6px rgba(0,0,0,0.1))' }}>🛡️</div>
-            <h3 style={{ fontSize: 16, fontWeight: 900, color: '#1e293b', marginBottom: 8 }}>Akses Pinjaman Terpusat</h3>
-            <p style={{ fontSize: 13, color: '#64748b', lineHeight: 1.6, maxWidth: 280, margin: '0 auto 24px' }}>
-              Demi keamanan finansial keluarga, fitur pengajuan pinjaman hanya dapat diakses secara eksklusif oleh <b>Kepala Keluarga</b>.
-            </p>
-            <button className="btn-primary btn-block" disabled style={{ background: '#cbd5e1', borderColor: '#cbd5e1', color: '#64748b', cursor: 'not-allowed', borderRadius: 100, fontSize: 13, fontWeight: 800 }}>
-              🔒 Fitur Khusus Kepala Keluarga
-            </button>
-            <div style={{ marginTop: 16, fontSize: 10, color: '#94a3b8', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 1 }}>
-              Sistem Keamanan Terintegrasi
-            </div>
-          </div>
-        ) : isSavingRestricted ? (
-          <div className="card" style={{ background: 'linear-gradient(135deg, #fefce8 0%, #fef9c3 100%)', border: '1px solid #fde047', padding: '16px 20px', textAlign: 'center' }}>
-            <div style={{ fontSize: 32, marginBottom: 12 }}>🔒</div>
-            <div style={{ fontSize: 14, fontWeight: 800, color: '#854d0e', marginBottom: 6 }}>Fasilitas Pinjaman Terbatas</div>
-            <div style={{ fontSize: 12, color: '#713f12', lineHeight: 1.6, marginBottom: 16 }}>
-              {!hasSavings ? (
-                <>Ups! Fasilitas pinjaman hanya tersedia untuk warga yang aktif menabung. Yuk, mulai menabung dulu di komunitas {communityName} untuk menikmati layanan ini! 😊</>
-              ) : (
-                <>
-                  Wah, sisa saldo {savingScopeLabel} sekarang <strong>{fmt(mySaldo)}</strong>. 
-                  Untuk bisa mengajukan pinjaman, minimal saldo {savingScopeLabel} harus <strong>{fmt(minSaldo)}</strong>. 
-                  Yuk, tambah tabunganmu sedikit lagi! 💪
-                </>
-              )}
-            </div>
-            <button className="btn-primary" onClick={() => navigate('/transaksi', { state: { mode: 'tabungan' } })} style={{ background: '#ca8a04', borderColor: '#ca8a04' }}>
-              💰 Setor Tabungan
-            </button>
-          </div>
-        ) : blockingLoan ? (
-          <div className="card" style={{ background: '#fff7ed', border: '1px solid #fed7aa', padding: '16px 20px', textAlign: 'center' }}>
-            <div style={{ fontSize: 32, marginBottom: 12 }}>...</div>
-            <div style={{ fontSize: 14, fontWeight: 800, color: '#9a3412', marginBottom: 6 }}>Masih Ada Pinjaman Berjalan</div>
-            <div style={{ fontSize: 12, color: '#9a3412', lineHeight: 1.6 }}>
-              Pengajuan baru bisa dibuat setelah pinjaman sebelumnya selesai atau tidak lagi dalam proses.
-            </div>
-          </div>
-        ) : settings?.pinjaman_aktif === false ? (
-          <div style={{ fontSize: 12, color: '#64748b', textAlign: 'center', padding: 12, background: '#f8fafc', borderRadius: 12 }}>
-            Komunitas ini hanya membuka simpanan. Pengajuan pinjaman tidak tersedia.
-          </div>
-        ) : (
-          <button className="btn-primary btn-block" onClick={() => (kunciSaya?.terkunci ? setKunciPopup(true) : setModal({ type: 'pinjaman_baru', saldoTabungan: mySaldo }))}>+ Ajukan Pinjaman</button>
-        )
-      )}
-
-      {/* Kartu pinjaman milik warga sendiri */}
-      {isWarga && myLoans.length > 0 && (
-        <div className="card">
-          <div className="sec-title">🤝 Kartu Pinjaman Saya</div>
-          <div style={{ padding: '4px 0' }}>
-            <KartuPinjamanContent
-              kartu={getKartuPinjaman(myLoans, payments, txns, realWargaId)}
-              payments={payments}
-              today={today}
-              onOpenLoan={id => setModal({ type: 'pinjaman_detail', id })}
-            />
-          </div>
-        </div>
-      )}
-
-      {/* Filter chips */}
-      <div className="chips">
-        {statuses.map(s => (
-          <button
-            key={s}
-            className={'chip' + (fs === s ? ' active' : '')}
-            onClick={() => {
-              setFs(s);
-              setLoanPage(1);
-            }}
-          >
-            {s}
-          </button>
-        ))}
-      </div>
-
-      {/* Loan list */}
-      <div className="card">
-        {filtered.length === 0 ? <div className="empty">Tidak ada data</div> : (
-          <>
-          {pagedLoans.map(l => {
-            const pct = l.jumlah > 0 ? Math.round((l.jumlah - l.sisa) / l.jumlah * 100) : 100;
-            const isAktif = ['AKTIF', 'TERLAMBAT'].includes(l.status);
-            return (
-              <div key={l.id} className="list-item">
-                <div style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 4 }}
-                  onClick={() => setModal({ type: 'pinjaman_detail', id: l.id })}>
-                  <div>
-                    <div style={{ fontSize: 12, color: '#64748b' }}>{getTanggalTampilPinjaman(l).label} {fmtDate(getTanggalTampilPinjaman(l).tanggal)} | {fmt(l.jumlah)}</div>
-                    <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 2 }}>{l.tujuan}</div>
-                    {l.alasan_tolak && <div style={{ fontSize: 11, color: '#b91c1c', marginTop: 2, fontStyle: 'italic' }}>Ditolak: {l.alasan_tolak}</div>}
-                  </div>
-                  <span className={PILL_CLS[l.status] || 'pill pill-gray'}>{l.status}</span>
-                </div>
-
-                {['AKTIF', 'TERLAMBAT', 'LUNAS'].includes(l.status) && (
-                  <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: '#94a3b8', marginBottom: 3 }}>
-                      <span>Terbayar {pct}%</span>
-                      <span>{l.status === 'LUNAS' ? 'Lunas ✓' : 'Sisa ' + fmt(l.sisa) + (sisaBunga(l) > 0 ? ` + bunga ${fmt(sisaBunga(l))}` : '')}</span>
-                    </div>
-                    <div className="progress-bar">
-                      <div style={{ height: '100%', width: pct + '%', background: l.status === 'TERLAMBAT' ? '#dc2626' : l.status === 'LUNAS' ? '#16a34a' : '#2563eb', borderRadius: 2 }} />
-                    </div>
-                  </div>
-                )}
-
-                <TunggakanBadge tunggakan={tunggakanOf(l)} style={{ marginTop: 6 }} />
-
-                {/* Warga bayar angsuran */}
-                {isWarga && l.status === 'AKTIF' && (
-                  <div style={{ display: 'flex', gap: 10, marginTop: 8 }}>
-                    {(() => {
-                      const hasPendingPayment = transferReports.some(r => 
-                        r.status === 'MENUNGGU_KONFIRMASI' && 
-                        r.items?.some(it => it.meta?.loan_id === l.id)
-                      );
-
-                      if (hasPendingPayment) {
-                        return (
-                          <div style={{ flex: 1, padding: '8px', borderRadius: 8, background: '#fef3c7', color: '#92400e', fontSize: 11, fontWeight: 700, textAlign: 'center', border: '1px solid #fcd34d' }}>
-                            ⏳ Menunggu Verifikasi Pembayaran
-                          </div>
-                        );
-                      }
-
-                      return (
-                        <button style={{ flex: 1, padding: '8px', borderRadius: 8, border: 'none', background: '#dc2626', color: '#fff', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}
-                          onClick={e => { 
-                            e.stopPropagation(); 
-                            // Hitung nilai per angsuran
-                            const isRestructured = Boolean(l.restructured_at) || /Restruktur pembayaran/i.test(l.keterangan || '');
-                            const nominalAngsuran = l.jenis_pelunasan === 'angsur' 
-                              ? Math.ceil((isRestructured ? l.sisa : l.jumlah) / Math.max(1, l.jumlah_cicilan || 1)) 
-                              : l.sisa;
-                            const pokokBayar = Math.min(nominalAngsuran, l.sisa);
-                            
-                            // Hitung Biaya Admin (hanya jika pelunasan/pembayaran terakhir)
-                            const isFinal = pokokBayar >= l.sisa;
-                            const effectiveAdminFee = calcAdminFee(l);
-                            const adminFee = isFinal ? effectiveAdminFee : 0;
-
-                             const paymentItems = [
-                               { 
-                                 jenis: 'angsuran', 
-                                 label: `Pokok Angsuran: ${l.tujuan || 'Pinjaman'}`, 
-                                 nominal: pokokBayar, 
-                                 meta: { 
-                                   loan_id: l.id, 
-                                   min: 1,
-                                   max: l.sisa,
-                                   adminFeeFull: effectiveAdminFee
-                                 } 
-                               }
-                             ];
-                            
-                             const bungaBayar = bungaJatuhTempo(l, pokokBayar);
-                             if (bungaBayar > 0) {
-                               paymentItems.push({ jenis: 'bunga', label: `Bunga: ${l.tujuan || 'Pinjaman'}`, nominal: bungaBayar, meta: { loan_id: l.id } });
-                             }
-                             if (adminFee > 0) {
-                               paymentItems.push({ jenis: 'biaya_admin', label: `Biaya Admin (${feePersen}%)`, nominal: adminFee, meta: { loan_id: l.id } });
-                             }
- 
-                             setModal({ 
-                               type: 'bayar_transfer', 
-                               items: paymentItems,
-                               total: pokokBayar + adminFee + bungaBayar,
-                               min: 1,
-                               max: l.sisa
-                             }); 
-                          }}>💳 Bayar Angsuran</button>
-                      );
-                    })()}
-                  </div>
-                )}
-                {isWarga && !isAktif && ['LUNAS', 'DISETUJUI', 'DITOLAK'].includes(l.status) && (
-                  <button style={{ marginTop: 8, width: '100%', padding: '8px', borderRadius: 8, border: '1px solid #e2e8f0', background: '#fff', color: '#374151', fontWeight: 600, fontSize: 12, cursor: 'pointer' }}
-                    onClick={e => { e.stopPropagation(); setModal({ type: 'pinjaman_detail', id: l.id }); }}>Lihat Detail</button>
-                )}
-
-                {/* Warga PENDING: Tidak ada tombol aksi agar data terkunci saat review Admin */}
-              </div>
-            );
-          })}
-          {totalLoanPages > 1 && (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: 8, alignItems: 'center', padding: '12px 0 2px' }}>
-              <button className="btn-sm btn-ghost" disabled={safeLoanPage <= 1} onClick={() => setLoanPage(p => Math.max(1, p - 1))} style={{ opacity: safeLoanPage <= 1 ? 0.45 : 1 }}>
-                Sebelumnya
-              </button>
-              <div style={{ fontSize: 12, fontWeight: 800, color: '#64748b', whiteSpace: 'nowrap' }}>
-                {safeLoanPage} / {totalLoanPages}
-              </div>
-              <button className="btn-sm btn-ghost" disabled={safeLoanPage >= totalLoanPages} onClick={() => setLoanPage(p => Math.min(totalLoanPages, p + 1))} style={{ opacity: safeLoanPage >= totalLoanPages ? 0.45 : 1 }}>
-                Berikutnya
-              </button>
-            </div>
-          )}
-          </>
-        )}
-      </div>
-
+    <>
+      <PinjamanWarga kartu={getKartuPinjaman(myLoans, payments, txns, realWargaId)} payments={payments} today={today} pengajuan={pengajuan}
+        bisaBayar={!!isWarga} sedangDiperiksa={sedangDiperiksa} onBayar={bayarAngsuran} onBuka={id => setModal({ type: 'pinjaman_detail', id })} />
       <KunciPinjamanPopup status={kunciSaya} open={kunciPopup} onClose={() => setKunciPopup(false)} />
-    </div>
+    </>
   );
 }

@@ -8,7 +8,7 @@
 
 .hd-kartu { overflow: hidden; border: 1px solid var(--dw-garis); border-radius: var(--dw-sudut-l); background: var(--dw-kartu); }
 .hd-tab { display: flex; padding: 0 4px; border-bottom: 1px solid var(--dw-garis); }
-.hd-tab button { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 50px; padding: 3px 4px 0; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--dw-teks-2); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.hd-tab button { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 50px; padding: 3px 4px 0; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--dw-teks-2); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 .hd-tab button[aria-pressed="true"] { border-color: var(--dw-merah); color: var(--dw-merah-tua); font-weight: 900; }
 .hd-tab span { min-width: 20px; padding: 0 6px; box-sizing: border-box; border-radius: var(--dw-sudut-penuh); background: var(--dw-garis); color: var(--dw-teks); font-size: 12px; line-height: 20px; font-weight: 800; text-align: center; }
 .hd-tab .baru { background: var(--dw-merah); color: #fff; }
