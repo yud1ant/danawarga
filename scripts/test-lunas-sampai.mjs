@@ -137,11 +137,11 @@ try {
   const { LunasSampaiSheet, TempelWargaSheet } = await vite.ssrLoadModule('/src/components/PindahWarga.jsx');
   Object.assign(useAppStore.getInitialState(), { settings, wargaList, familyGroups, txns: [], activeCommunityId: 'T' });
   const layar = renderToStaticMarkup(createElement(LunasSampaiSheet, { awal: { sri: '2027-03' }, perlu: ['joko'] }));
-  for (const t of ['Lunas sampai bulan apa?', '3 warga.', '1 bayar di muka', '1 orang belum dipilih bulannya: joko']) assert.ok(layar.includes(t), t);
+  for (const t of ['Lunas sampai bulan apa?', '3 warga: ', '1 bayar di muka', '1 orang belum dipilih bulannya: joko']) assert.ok(layar.includes(t), t);
   const layar2 = renderToStaticMarkup(createElement(LunasSampaiSheet, { awal: { joko: '2026-09' } }));
   for (const t of ['1 menunggak Rp', '100.000', 'Biarkan di buku lama saja', 'Tekan bulan yang ternyata sudah dibayar']) assert.ok(layar2.includes(t), t);
   const tempel = renderToStaticMarkup(createElement(TempelWargaSheet, { data: [{ nama: 'Pak Budi', lunas: '2026-12-31' }, { nama: 'Wati' }] }));
-  for (const t of ['2 nama terbaca', '1 dengan bulan lunas', 'Pak Budi: orangnya sama', 'Jawab dulu yang kuning']) assert.ok(tempel.includes(t), t);
+  for (const t of ['2 nama terbaca', '1 dengan bulan lunas', '<b>Pak Budi</b><span>Orangnya sama', 'Jawab dulu di atas', '1 orang']) assert.ok(tempel.includes(t), t);
 
   // Kartu Mulai: pertanyaannya baru muncul sesudah nama warga ada, dan yang sudah menjawab tidak ditanya lagi.
   const { MemoryRouter } = await import('react-router-dom');

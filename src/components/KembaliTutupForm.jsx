@@ -16,7 +16,7 @@ export default function KembaliTutupForm({ onTutup, terisi, hitungKlik = false }
     if (!kotak) return undefined;
     const catat = event => {
       // Dialog di dalam dialog: hanya dicatat oleh yang terdalam.
-      if (event.sudahDicatat || event.target?.type === 'search' || event.target?.closest?.('[data-kembali], [data-salin]')) return;
+      if (event.sudahDicatat || event.target?.type === 'search' || event.target?.closest?.('[data-kembali], [data-salin], [aria-expanded]')) return;
       event.sudahDicatat = true;
       if (event.type === 'click' && !event.target?.closest?.('button, label, [role="option"]')) return;
       berubah.current = true;

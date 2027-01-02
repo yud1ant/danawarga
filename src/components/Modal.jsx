@@ -714,7 +714,8 @@ const BUTUH_KAS = new Set([
 
 // Formulir satu layar penuh (HalamanForm): punya kepala dan tombol bawahnya sendiri.
 const LAYAR_PENUH = new Set(['pinjaman_baru', 'pinjaman_edit', 'pinjaman_atas_nama', 'tarik_simpanan', 'tarik_atas_nama', 'pinjaman_detail', 'pinjaman_cairkan', 'bayar_transfer', 'pinjaman_awal', 'tabungan_lama',
-  'masuk_pilih', 'angsuran_pilih', 'lainlain', 'saldo_awal_admin', 'penyesuaian_saldo_admin', 'transfer_dana_admin', 'dana_masjid']);
+  'masuk_pilih', 'angsuran_pilih', 'lainlain', 'saldo_awal_admin', 'penyesuaian_saldo_admin', 'transfer_dana_admin', 'dana_masjid',
+  'warga_form', 'tempel_warga', 'lunas_sampai', 'ganti_password']);
 // Mulai dari daftar warga: menekan nama bukan isian, dan formulirnya punya penjaga sendiri.
 const PILIH_WARGA = new Set(['pinjaman_atas_nama', 'tarik_atas_nama', 'pinjaman_awal', 'tabungan_lama']);
 // Kembali ke lembar atau pilihan yang membukanya.
@@ -1046,6 +1047,8 @@ function IsiModal() {
     'pinjaman_atas_nama',
     'tarik_atas_nama',
     'warga_form',
+    'tempel_warga',
+    'lunas_sampai',
     'bayar_transfer',
   ]);
   const closeFromBackdrop = () => {
@@ -1745,13 +1748,11 @@ function IsiModal() {
               }
               closeModal();
             }}
-            onClose={closeModal}
           />
         )}
 
         {modal.type === 'ganti_password' && (
           <GantiPasswordForm
-            user={user} wargaList={wargaList}
             onSuccess={async (newPass, oldPass) => {
               // Dicek & disimpan di server (wajib password lama). Password tidak disimpan di HP.
               const loginUsername = useAuthStore.getState().account?.username || user?.username || user?.hp;
@@ -1759,11 +1760,10 @@ function IsiModal() {
               const result = await changeOwnPassword(loginUsername, oldPass, newPass);
               if (!result.ok) return { error: result.error || 'Password gagal diubah.' };
               useAuthStore.getState().markPasswordChanged();
-              alert('Password berhasil diubah!');
+              useAppStore.getState().setToast('Password berhasil diubah', 'success');
               closeModal();
               return null;
             }}
-            onClose={closeModal}
           />
         )}
 

@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { DEFAULT_JENIS_IURAN } from '../constants';
-import CustomSelect from './CustomSelect';
 import { IURAN_MULAI_KEY, fmt, fmtMonth, getBirthdayValue, getWargaIuranMulai, getJenisIuranMulai, localDateStr, resolveImageUrl, resolveIuranNominal, getEffectiveDawis } from '../utils';
 import { uploadImage } from '../lib/mediaUpload';
 import RupiahInput from './RupiahInput';
+import HalamanForm, { Centang, Kolom, Pilihan, Salah } from './HalamanForm';
+import './FormWarga.css';
 import { passwordAcak, tanpaAplikasi, usernameOtomatis } from '../lib/wargaTanpaAplikasi';
 import { daftarKoordinator, isKoordinatorAktif } from '../lib/fiturKomunitas';
 
-export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin = false, isSelf = false, editScope = 'community', familyGroups = [], wargaList = [], mulaiTanpaAplikasi = false, bagian = '' }) {
+export default function WargaForm({ data, onSubmit, settings, isAdmin = false, isSelf = false, editScope = 'community', familyGroups = [], wargaList = [], mulaiTanpaAplikasi = false, bagian = '' }) {
   // Dibuka lewat "Peran & jabatan" atau "Atur iuran": langsung ke bagiannya. Isi dan cara simpan tetap sama.
   useEffect(() => {
     if (!bagian) return undefined;
@@ -29,10 +30,6 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
   const inheritedDawis = getEffectiveDawis(data || {}, familyGroups, wargaList);
   const inheritedKoordinator = koordList.find(k => k.id === inheritedDawis)?.nama || inheritedDawis;
   
-  const koordinatorOpts = [
-    { id: '', nama: `-- TANPA ${sebutanKoor.toUpperCase()} --` },
-    ...koordList.map(k => ({ id: k.id, nama: k.nama }))
-  ];
 
   const initIuran = {};
   ji.forEach(j => {
@@ -101,10 +98,6 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
       label: 'Bendahara',
       desc: 'Dapat membantu mengelola transaksi keuangan, laporan, dan proses pembayaran komunitas.',
     },
-    fotografer: {
-      label: 'Fotografer Galeri',
-      desc: 'Dapat membantu mengelola dokumentasi foto pada menu Galeri komunitas.',
-    },
   };
 
   const toggleBadge = (badgeId) => {
@@ -152,11 +145,14 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
   const percobaan = useRef(new Map());
   const akunOtomatis = useRef(null);
   const [menyimpan, setMenyimpan] = useState(false);
+  const [mengunggah, setMengunggah] = useState(false);
+  const [terbuka, setTerbuka] = useState(bagian); // bagian yang sedang dibuka: iuran, peran, lain, password, status
+  const [error, setError] = useState('');
 
   const submit = async () => {
     if (menyimpan) return;
-    if (!f.nama.trim()) return alert('Masukkan nama');
-    if (!isPenabung && !tanpaApp && !f.hp.trim()) return alert('Masukkan username');
+    if (!f.nama.trim()) return setError('Isi namanya dulu.');
+    if (!isPenabung && !tanpaApp && !f.hp.trim()) return setError('Isi username dulu, atau pilih tidak memakai aplikasi.');
     let isi = f;
     // Penabung tanpa username juga butuh username otomatis: server menolak username kosong yang kedua.
     if (!data?.id && (tanpaApp || (isPenabung && !f.hp.trim()))) {
@@ -164,7 +160,7 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
       isi = { ...f, ...akunOtomatis.current, custom_values: { ...f.custom_values, tanpa_aplikasi: true } };
     } else if (awalTanpaApp && bisaTanpaApp && !tanpaApp) {
       // Password lamanya acak dan tidak diketahui siapa pun, jadi harus diisi yang baru.
-      if (f.password.trim().length < 6) return alert('Isi password baru (min. 6 karakter) supaya warga ini bisa login.');
+      if (f.password.trim().length < 6) return setError('Isi password baru, paling sedikit 6 karakter.');
       isi = { ...f, custom_values: { ...f.custom_values, tanpa_aplikasi: false } };
     } else if (awalTanpaApp && isPenabung && f.password) {
       isi = { ...f, custom_values: { ...f.custom_values, tanpa_aplikasi: false } };
@@ -177,377 +173,164 @@ export default function WargaForm({ data, onSubmit, onClose, settings, isAdmin =
     }
   };
 
+  const pilihFoto = async e => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setMengunggah(true);
+    setError('');
+    try {
+      const media = await uploadImage(file, { folder: 'danawarga/profiles', maxW: 400, maxH: 400 });
+      setF(p => ({ ...p, foto: media }));
+    } catch {
+      setError('Foto gagal diunggah. Periksa sinyal, lalu pilih fotonya lagi.');
+    } finally {
+      setMengunggah(false);
+    }
+  };
+  const isi = patch => { setError(''); setF(p => ({ ...p, ...patch })); };
+  const isiLain = (kunci, nilai) => setF(p => ({ ...p, custom_values: { ...(p.custom_values || {}), [kunci]: nilai } }));
+
+  const beriAkses = awalTanpaApp && bisaTanpaApp && !tanpaApp; // tadinya tanpa aplikasi: perlu username dan password baru
+  const passwordDiAtas = canManageCommunityFields && !tanpaApp && (!data?.id || beriAkses);
+  const siap = f.nama.trim() !== '' && (isPenabung || tanpaApp || f.hp.trim() !== '') && !(data?.id && f.password && canManageCommunityFields && !tanpaApp && !f.admin_password) && !(beriAkses && f.password.trim().length < 6);
+  const warga = (f.roles || ['warga']).includes('warga');
+  const iuranAktif = ji.filter(j => f.iuran[j.id]?.aktif !== false);
+  const totalIuran = iuranAktif.reduce((n, j) => n + (Number(resolveIuranNominal({ iuran: f.iuran }, j)) || 0), 0);
+  const ringkasIuran = !iuranAktif.length ? 'Tidak ditagih iuran'
+    : [totalIuran > 0 ? fmt(totalIuran) : `${iuranAktif.length} iuran`, mulaiUmum && `mulai ${fmtMonth(mulaiUmum)}`].filter(Boolean).join(', ');
+  const namaPeran = { admin: 'Admin', koordinator: sebutanKoor, bendahara: 'Bendahara', fotografer: 'Fotografer', penabung: 'Penabung', warga: 'Warga' };
+  const ringkasPeran = (f.roles || ['warga']).map(r => namaPeran[r] || r).join(', ');
+  const kolomLain = settings?.custom_fields || [];
+  const ringkasLain = [!data?.id && 'foto', 'tanggal lahir', ...kolomLain.map(k => k.label), badgeDefs.length > 0 && 'lencana'].filter(Boolean).join(', ');
+  const peranBisa = ['koordinator', 'bendahara'].filter(r => r !== 'koordinator' || isKoordinatorAktif(settings) || (data?.roles || []).includes(r));
+  const bagianForm = (id, judul, ket, isiBagian) => (
+    <div className="wf-bagian" id={`warga-bagian-${id}`}>
+      <button type="button" aria-expanded={terbuka === id} onClick={() => setTerbuka(t => (t === id ? '' : id))}>
+        <span className="hd-isi"><b>{judul}</b><small>{ket}</small></span><em>{terbuka === id ? 'Tutup' : 'Ubah'}</em>
+      </button>
+      {terbuka === id && <div className="wf-isi">{isiBagian()}</div>}
+    </div>
+  );
+  const kolomFoto = () => (
+    <div className="wf-foto">
+      <span>{f.foto ? <img src={resolveImageUrl(f.foto, 'thumb')} alt="Foto profil" /> : (f.nama.trim()[0] || '?').toUpperCase()}</span>
+      <label>{mengunggah ? 'Mengunggah foto...' : f.foto ? 'Ganti foto' : 'Pilih foto'}<input type="file" accept="image/*" disabled={mengunggah} onChange={pilihFoto} /></label>
+    </div>
+  );
+  const kolomPassword = () => <>
+    <Kolom label={data?.id ? 'Password baru' : 'Password'} ket={data?.id ? 'Paling sedikit 6 karakter. Password lama tidak bisa dilihat.' : 'Username dan password berlaku untuk semua komunitas yang diikuti akun ini.'}>{id => (
+      <input id={id} type="text" autoComplete="off" value={f.password} onChange={e => isi({ password: e.target.value })} placeholder={data?.id ? 'Kosongkan kalau tidak diubah' : 'Kosong = 123456'} />
+    )}</Kolom>
+    {data?.id && f.password && <Kolom label="Password Anda (admin)" ket="Untuk memastikan Anda yang mengubahnya.">{id => (
+      <input id={id} type="password" autoComplete="current-password" value={f.admin_password} onChange={e => isi({ admin_password: e.target.value })} />
+    )}</Kolom>}
+  </>;
+
   return (
-    <div data-sibuk={menyimpan}>
-      <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 16 }}>{data?.id ? '✏️ Edit' : '+ Tambah'} {isPenabung ? 'Penabung' : 'Warga'}</h2>
-
-      {/* Foto Profile Upload */}
-      <div className="field">
-        <label className="lbl">Foto Profil</label>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{ width: 60, height: 60, borderRadius: '50%', background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, overflow: 'hidden', border: '2px solid #e2e8f0', flexShrink: 0 }}>
-            {f.foto ? <img src={resolveImageUrl(f.foto, 'thumb')} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : '👤'}
-          </div>
-          <div style={{ flex: 1 }}>
-            <input 
-              type="file" 
-              accept="image/*" 
-              onChange={async (e) => {
-                const file = e.target.files[0];
-                if (file) {
-                  try {
-                    const media = await uploadImage(file, { folder: 'danawarga/profiles', maxW: 400, maxH: 400 });
-                    setF(p => ({ ...p, foto: media }));
-                  } catch {
-                    alert('Gagal mengupload foto profil');
-                  }
-                }
-              }}
-              style={{ fontSize: 12 }}
-            />
-            <div style={{ fontSize: 10, color: '#94a3b8', marginTop: 4 }}>Format JPG/PNG, ukuran ideal 400x400px</div>
-          </div>
-        </div>
-      </div>
-
-      <div className="field"><label className="lbl">Nama *</label><input type="text" value={f.nama} onChange={e => setF(p => ({ ...p, nama: e.target.value }))} placeholder="Nama warga..." /></div>
-
-      {/* "Penabung saja" disembunyikan (24 Des 2026, hampir tidak terpakai). Data penabung lama tetap bisa diedit. */}
-      {canManageCommunityFields && awalPenabung && (
-        <div className="field">
-          <label className="lbl">Jenis Akses</label>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-            <button
-              type="button"
-              onClick={() => setAccessType('warga')}
-              style={{
-                padding: '12px 10px',
-                borderRadius: 14,
-                border: (f.roles || []).includes('warga') ? '2px solid #e11d48' : '1px solid #e2e8f0',
-                background: (f.roles || []).includes('warga') ? '#fff1f2' : '#fff',
-                color: '#0f172a',
-                fontWeight: 800,
-                cursor: 'pointer',
-                textAlign: 'left',
-              }}
-            >
-              Warga komunitas
-              <span style={{ display: 'block', marginTop: 4, fontSize: 11, color: '#64748b', fontWeight: 600 }}>
-                Akses menu warga normal.
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setAccessType('penabung_only')}
-              style={{
-                padding: '12px 10px',
-                borderRadius: 14,
-                border: isPenabung ? '2px solid #e11d48' : '1px solid #e2e8f0',
-                background: isPenabung ? '#fff1f2' : '#fff',
-                color: '#0f172a',
-                fontWeight: 800,
-                cursor: 'pointer',
-                textAlign: 'left',
-              }}
-            >
-              Penabung saja
-              <span style={{ display: 'block', marginTop: 4, fontSize: 11, color: '#64748b', fontWeight: 600 }}>
-                Akses dibatasi ke simpanan dan menu pendukung.
-              </span>
-            </button>
-          </div>
-        </div>
-      )}
-
-      {bisaTanpaApp && (
-        <div className="field">
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-            <input type="checkbox" id="tanpa-app-cb" checked={centangTanpaApp} onChange={e => setCentangTanpaApp(e.target.checked)} style={{ marginTop: 2 }} />
-            <label htmlFor="tanpa-app-cb" style={{ fontSize: 13, cursor: 'pointer', fontWeight: 600 }}>Warga ini tidak memakai aplikasi</label>
-          </div>
-          <div style={{ fontSize: 11, color: '#64748b', marginTop: 4, paddingLeft: 26, lineHeight: 1.5 }}>
-            {awalTanpaApp
-              ? 'Hilangkan centang untuk memberi akses, lalu isi username dan password baru.'
-              : 'Username dan password tidak perlu diisi. Iuran, tunggakan, tabungan, dan pinjamannya tetap dicatat pengurus seperti biasa.'}
-          </div>
-        </div>
-      )}
-
-      {!isPenabung && (
-        <>
-          {tanpaApp ? null : canManageCommunityFields ? (
-            <div className="field"><label className="lbl">Username *</label><input type="text" value={f.hp} onChange={e => setF(p => ({ ...p, hp: e.target.value }))} placeholder="Username" /></div>
-          ) : (
-            <div className="field">
-              <label className="lbl">Username</label>
-              <input type="text" value={f.hp} disabled />
-            </div>
+    <div className="hf-bungkus" data-sibuk={menyimpan}>
+      <HalamanForm
+        judul={`${data?.id ? 'Edit' : 'Tambah'} ${isPenabung ? 'penabung' : 'warga'}`}
+        ket={data?.id ? data.nama : isPenabung || tanpaApp ? 'Yang wajib hanya nama' : 'Yang wajib hanya nama dan username'}
+        kaki={<button type="button" className="hd-buat" disabled={!siap || menyimpan || mengunggah} onClick={submit}>{menyimpan ? 'Menyimpan...' : mengunggah ? 'Menunggu foto...' : !siap ? 'Lengkapi data' : data?.id ? 'Simpan perubahan' : 'Simpan warga'}</button>}
+      >
+        <section className="hf-kartu">
+          {(data?.id || !canManageCommunityFields) && kolomFoto()}
+          <Kolom label="Nama">{id => <input id={id} type="text" autoComplete="off" value={f.nama} onChange={e => isi({ nama: e.target.value })} placeholder="Nama warga" />}</Kolom>
+          {/* "Penabung saja" disembunyikan (24 Des 2026, hampir tidak terpakai). Data penabung lama tetap bisa diedit. */}
+          {canManageCommunityFields && awalPenabung && (
+            <Pilihan label="Jenis akses" nilai={isPenabung ? 'penabung_only' : 'warga'} daftar={[['warga', 'Warga komunitas'], ['penabung_only', 'Penabung saja']]} onPilih={setAccessType} ket="Penabung saja hanya bisa membuka simpanan." />
           )}
-          <div className="field"><label className="lbl">Alamat{canManageCommunityFields ? ' (boleh kosong)' : ''}</label><input type="text" value={f.alamat} onChange={e => setF(p => ({ ...p, alamat: e.target.value }))} placeholder="Alamat..." /></div>
-          <div className="field">
-            <label className="lbl">No HP{canManageCommunityFields ? ' (boleh kosong)' : ''}</label>
-            <input type="tel" inputMode="numeric" value={f.hp2} onChange={e => setF(p => ({ ...p, hp2: e.target.value }))} placeholder="08xxxxxxxxxx" />
-            {canManageCommunityFields && (
-              <div style={{ fontSize: 11, color: '#64748b', marginTop: 3 }}>Kalau diisi, tidak boleh sama dengan warga lain.</div>
-            )}
-          </div>
-          {canManageCommunityFields && (
-            <div className="field">
-              <label className="lbl">Tanggal Lahir (khusus admin)</label>
-              <input
-                type="date"
-                value={f.custom_values?.tanggal_lahir || getBirthdayValue(data || {}) || ''}
-                onChange={e => setF(p => ({
-                  ...p,
-                  custom_values: {
-                    ...(p.custom_values || {}),
-                    tanggal_lahir: e.target.value,
-                  },
-                }))}
-              />
-              <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 3 }}>Dipakai untuk ucapan ulang tahun otomatis. Tidak ditampilkan di direktori warga.</div>
-            </div>
-          )}
-
-          {canManageCommunityFields && gunakan_dawis && !isFamilyMember && (
-            <CustomSelect 
-              label={sebutanKoor}
-              options={koordinatorOpts}
-              value={f.dawis || ''}
-              onChange={val => setF(p => ({ ...p, dawis: val }))}
+          {bisaTanpaApp && (
+            <Pilihan
+              label="Memakai aplikasi?" nilai={centangTanpaApp ? 'tidak' : 'ya'} daftar={[['ya', 'Ya'], ['tidak', 'Tidak']]} onPilih={v => { setError(''); setCentangTanpaApp(v === 'tidak'); }}
+              ket={tanpaApp ? 'Iuran, tunggakan, tabungan, dan pinjamannya tetap dicatat pengurus seperti biasa.' : beriAkses ? 'Isi username dan password baru supaya warga ini bisa masuk.' : ''}
             />
           )}
-
-          {canManageCommunityFields && gunakan_dawis && isFamilyMember && (
-            <div className="field">
-              <label className="lbl">{sebutanKoor}</label>
-              <input type="text" value={inheritedKoordinator || 'Mengikuti kepala keluarga'} disabled />
-              <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 3 }}>Anggota keluarga otomatis mengikuti {sebutanKoor.toLowerCase()} kepala keluarga.</div>
-            </div>
+          {!tanpaApp && (
+            <Kolom label={isPenabung ? 'Username (boleh kosong)' : 'Username'}>{id => <input id={id} type="text" autoCapitalize="none" autoComplete="off" value={f.hp} disabled={!canManageCommunityFields} onChange={e => isi({ hp: e.target.value })} placeholder="Contoh: siti.aminah" />}</Kolom>
           )}
+          {passwordDiAtas && kolomPassword()}
+        </section>
 
-          {/* Custom Fields */}
-          {canManageCommunityFields && (settings?.custom_fields || []).map(cf => (
-            <div key={cf.id}>
-              {cf.type === 'select' ? (
-                <CustomSelect 
-                  label={cf.label}
-                  placeholder={`-- Pilih ${cf.label} --`}
-                  options={(cf.options || '').split(',').map(o => ({ id: o.trim(), nama: o.trim() }))}
-                  value={f.custom_values?.[cf.id] || ''}
-                  onChange={val => setF(p => ({ ...p, custom_values: { ...p.custom_values, [cf.id]: val } }))}
-                />
-              ) : (
-                <div className="field">
-                  <label className="lbl">{cf.label}</label>
-                  <input type={cf.type} inputMode={cf.type === 'number' ? 'numeric' : undefined} value={f.custom_values?.[cf.id] || ''} onChange={e => setF(p => ({ ...p, custom_values: { ...p.custom_values, [cf.id]: e.target.value } }))} placeholder={cf.label + '...'} />
+        <section className="hf-kartu">
+          <Kolom label="Alamat (boleh kosong)">{id => <input id={id} type="text" value={f.alamat} onChange={e => isi({ alamat: e.target.value })} placeholder="Contoh: Blok C 12" />}</Kolom>
+          {isPenabung ? <>
+            <Kolom label="Tujuan menabung (boleh kosong)">{id => <input id={id} type="text" value={f.nama_tabungan} onChange={e => isi({ nama_tabungan: e.target.value })} placeholder="Contoh: beli motor" />}</Kolom>
+            <Kolom label="Target tabungan (boleh kosong)">{id => <RupiahInput id={id} value={f.target_nominal} onChange={e => isi({ target_nominal: e.target.value })} placeholder="0" />}</Kolom>
+          </> : (
+            <Kolom label="Nomor HP (boleh kosong)" ket={canManageCommunityFields ? 'Tidak boleh sama dengan warga lain.' : ''}>{id => <input id={id} type="tel" inputMode="numeric" value={f.hp2} onChange={e => isi({ hp2: e.target.value })} placeholder="08xxxxxxxxxx" />}</Kolom>
+          )}
+          {!isPenabung && canManageCommunityFields && gunakan_dawis && (
+            <Kolom label={sebutanKoor} ket={isFamilyMember ? `Mengikuti ${sebutanKoor.toLowerCase()} kepala keluarga.` : ''}>{id => (isFamilyMember
+              ? <input id={id} type="text" value={inheritedKoordinator || 'Mengikuti kepala keluarga'} disabled />
+              : <select id={id} value={f.dawis || ''} onChange={e => isi({ dawis: e.target.value })}>
+                <option value="">Tanpa {sebutanKoor.toLowerCase()}</option>
+                {f.dawis && !koordList.some(k => k.id === f.dawis) && <option value={f.dawis}>{f.dawis}</option>}
+                {koordList.map(k => <option key={k.id} value={k.id}>{k.nama}</option>)}
+              </select>
+            )}</Kolom>
+          )}
+        </section>
+
+        {canManageCommunityFields && (
+          <section className="hd-kartu">
+            {!isPenabung && warga && bagianForm('iuran', 'Iuran', ringkasIuran, () => <>
+              <div>
+                <Kolom label="Mulai ditagih" ket={`Sudah bayar sampai Maret? Pilih April.${komunitasMulai ? ` Kosong = ${fmtMonth(komunitasMulai)}, sama dengan komunitas.` : ''}`}>{id => <input id={id} type="month" value={iuranMulai} min={komunitasMulai || undefined} onChange={e => setIuranMulai(e.target.value)} />}</Kolom>
+                {iuranMulai && <button type="button" className="wf-kosong" onClick={() => setIuranMulai('')}>Kosongkan</button>}
+              </div>
+              {ji.map(j => {
+                const nyala = f.iuran[j.id]?.aktif !== false;
+                const umum = resolveIuranNominal({}, j);
+                return (
+                  <div className="wf-iuran" key={j.id}>
+                    <Centang polos nilai={nyala} onUbah={v => toggleIuran(j, v)}><b>{j.nama}</b>{!nyala && <small>Tidak ditagih ke warga ini</small>}</Centang>
+                    {nyala && f.iuran[j.id]?.lama?.length > 0 && <p className="hf-ingat">Tunggakan buku lama: {f.iuran[j.id].lama.map(m => fmtMonth(m)).join(', ')}</p>}
+                    {nyala && <>
+                      <Kolom label="Jumlah per bulan" ket={umum > 0 ? `Kosong = ${fmt(umum)}, sama dengan warga lain.` : ''}>{id => (
+                        <RupiahInput id={id} value={f.iuran[j.id]?.nominal || ''} placeholder={umum > 0 ? fmt(umum) : '0'}
+                          onChange={e => setF(p => ({ ...p, iuran: { ...p.iuran, [j.id]: { ...p.iuran[j.id], nominal: e.target.value ? +e.target.value : '' } } }))} />
+                      )}</Kolom>
+                      <div>
+                        <Kolom label="Mulai bulan" ket={f.iuran[j.id]?.mulai ? '' : `Kosong = ikut mulai ditagih${mulaiUmum ? `, ${fmtMonth(mulaiUmum)}` : ' di atas'}.`}>{id => <input id={id} type="month" value={f.iuran[j.id]?.mulai || ''} min={mulaiUmum || undefined} onChange={e => setJenisMulai(j, e.target.value)} />}</Kolom>
+                        {f.iuran[j.id]?.mulai && <button type="button" className="wf-kosong" onClick={() => setJenisMulai(j, '')}>Kosongkan</button>}
+                      </div>
+                    </>}
+                  </div>
+                );
+              })}
+            </>)}
+            {/* Peran dan status tidak untuk data diri sendiri, supaya admin tidak mengunci dirinya sendiri. */}
+            {!isPenabung && bagianForm('peran', 'Peran', ringkasPeran, () => (isSelf
+              ? <p className="hf-teks">Ini data Anda sendiri, jadi peran dan statusnya tidak bisa diubah dari sini. Untuk melepas peran admin, buka Pengaturan, Pengurus, lalu Serahkan admin.</p>
+              : <div className="wf-peran">{peranBisa.map(r => <Centang polos key={r} nilai={(f.roles || []).includes(r)} onUbah={() => toggleRole(r)}><b>{roleHelp[r].label}</b><small>{roleHelp[r].desc}</small></Centang>)}</div>))}
+            {!isPenabung && bagianForm('lain', 'Data lain', ringkasLain[0].toUpperCase() + ringkasLain.slice(1), () => <>
+              {!data?.id && kolomFoto()}
+              <Kolom label="Tanggal lahir" ket="Untuk ucapan ulang tahun. Tidak ditampilkan ke warga lain.">{id => <input id={id} type="date" value={f.custom_values?.tanggal_lahir || getBirthdayValue(data || {}) || ''} onChange={e => isiLain('tanggal_lahir', e.target.value)} />}</Kolom>
+              {kolomLain.map(k => {
+                const nilai = f.custom_values?.[k.id] || '';
+                const opsi = k.type === 'select' ? (k.options || '').split(',').map(o => o.trim()).filter(Boolean) : [];
+                return <Kolom key={k.id} label={k.label}>{id => (k.type === 'select'
+                  ? <select id={id} value={nilai} onChange={e => isiLain(k.id, e.target.value)}><option value="">Belum dipilih</option>{nilai && !opsi.includes(nilai) && <option value={nilai}>{nilai}</option>}{opsi.map(o => <option key={o} value={o}>{o}</option>)}</select>
+                  : <input id={id} type={k.type} inputMode={k.type === 'number' ? 'numeric' : undefined} value={nilai} onChange={e => isiLain(k.id, e.target.value)} />)}</Kolom>;
+              })}
+              {badgeDefs.length > 0 && (
+                <div className="hf-kolom" role="group" aria-label="Lencana">
+                  <span className="hf-label">Lencana</span>
+                  <div className="hf-cip">{badgeDefs.map(b => { const on = selectedBadges(f).includes(b.id); return <button key={b.id} type="button" role="checkbox" aria-checked={on} onClick={() => toggleBadge(b.id)}>{on ? '✓ ' : ''}{b.label}</button>; })}</div>
                 </div>
               )}
-            </div>
-          ))}
-
-
-          {/* Roles: tidak untuk data diri sendiri (supaya admin tidak mencabut/mengunci dirinya sendiri) */}
-          {canManageCommunityFields && isSelf && (
-            <div className="field" id="warga-bagian-peran">
-              <label className="lbl">Peran</label>
-              <div style={{ fontSize: 12, color: '#64748b', lineHeight: 1.5, padding: 12, border: '1px solid #e2e8f0', borderRadius: 14, background: '#f8fafc' }}>
-                Ini data Anda sendiri. Peran dan status aktif Anda tidak bisa diubah dari sini. Untuk melepas peran admin, pakai <strong>Pengaturan → Pengurus → Serahkan admin</strong>.
-              </div>
-            </div>
-          )}
-          {canManageCommunityFields && !isSelf && (
-            <div className="field" id="warga-bagian-peran">
-              <label className="lbl">Peran Tambahan</label>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 12 }}>
-                {/* Peran koordinator hanya ditawarkan bila fiturnya menyala, atau orangnya sudah memegangnya (supaya bisa dilepas). */}
-                {['koordinator', 'bendahara'].filter(r => r !== 'koordinator' || isKoordinatorAktif(settings) || (data?.roles || []).includes(r)).map(r => {
-                  const meta = roleHelp[r];
-                  return (
-                    <label key={r} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, cursor: 'pointer', fontSize: 13, fontWeight: 600, padding: 12, border: '1px solid #e2e8f0', borderRadius: 14, background: '#f8fafc' }}>
-                      <input type="checkbox" checked={(f.roles || []).includes(r)} onChange={() => toggleRole(r)} style={{ marginTop: 2 }} />
-                      <span>
-                        <span style={{ display: 'block', color: '#0f172a' }}>{meta.label}</span>
-                        <span style={{ display: 'block', fontSize: 11, color: '#64748b', lineHeight: 1.5, marginTop: 4, fontWeight: 500 }}>{meta.desc}</span>
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {canManageCommunityFields && badgeDefs.length > 0 && (
-            <div className="field">
-              <label className="lbl">Lencana Komunitas</label>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-                {badgeDefs.map(badge => {
-                  const checked = selectedBadges(f).includes(badge.id);
-                  return (
-                    <label key={badge.id} style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontSize: 13, fontWeight: 600 }}>
-                      <input type="checkbox" checked={checked} onChange={() => toggleBadge(badge.id)} />
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                        <span
-                          style={{
-                            fontSize: 10,
-                            fontWeight: 800,
-                            padding: '3px 8px',
-                            borderRadius: 999,
-                            background: badge.color || '#e0f2fe',
-                            color: '#0f172a',
-                            border: '1px solid rgba(15,23,42,0.08)',
-                          }}
-                        >
-                          {badge.label}
-                        </span>
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Iuran settings */}
-          {canManageCommunityFields && (f.roles || ['warga']).includes('warga') && (
-            <div className="field" id="warga-bagian-iuran">
-              <label className="lbl">Pengaturan Iuran</label>
-              <div style={{ padding: '8px 0 12px', borderBottom: '1px solid #f1f5f9' }}>
-                <label htmlFor="warga-iuran-mulai" style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 6 }}>Mulai ditagih iuran</label>
-                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                  <input id="warga-iuran-mulai" type="month" value={iuranMulai} min={komunitasMulai || undefined}
-                    onChange={e => setIuranMulai(e.target.value)} style={{ flex: 1 }} />
-                  {iuranMulai && <button type="button" className="btn-ghost" style={{ padding: '10px 12px', fontSize: 12 }} onClick={() => setIuranMulai('')}>Kosongkan</button>}
-                </div>
-                <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>
-                  Untuk warga baru, atau yang sudah bayar di muka. Contoh: sudah lunas sampai Maret, pilih April.{komunitasMulai ? ` Kosong = ikut mulai komunitas (${fmtMonth(komunitasMulai)}).` : ''}
-                </div>
-              </div>
-              {ji.map(j => (
-                <div key={j.id} style={{ padding: '10px 0', borderBottom: '1px solid #f1f5f9' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, cursor: 'pointer', fontSize: 13, fontWeight: 600 }}>
-                    <input type="checkbox" checked={f.iuran[j.id]?.aktif !== false} onChange={e => toggleIuran(j, e.target.checked)} />
-                    {j.nama}
-                  </label>
-                  {f.iuran[j.id]?.aktif !== false && (
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 3 }}>
-                      <RupiahInput
-                        inputMode="numeric"
-                        value={f.iuran[j.id]?.nominal || ''}
-                        onChange={e => setF(p => ({ ...p, iuran: { ...p.iuran, [j.id]: { ...p.iuran[j.id], nominal: e.target.value ? +e.target.value : '' } } }))}
-                        placeholder={resolveIuranNominal({}, j) > 0 ? fmt(resolveIuranNominal({}, j)) : 'Nominal/bln'}
-                        style={{ width: 110, padding: '4px 8px', fontSize: 12, border: '1px solid #e2e8f0', borderRadius: 6 }}
-                      />
-                      {resolveIuranNominal({}, j) > 0 && (
-                        <span style={{ fontSize: 10, color: '#94a3b8', fontWeight: 600 }}>
-                          kosong = {fmt(resolveIuranNominal({}, j))}
-                        </span>
-                      )}
-                    </div>
-                  )}
-                </div>
-                {f.iuran[j.id]?.aktif !== false && f.iuran[j.id]?.lama?.length > 0 && (
-                  <div style={{ fontSize: 12, color: '#92400e', marginTop: 6, paddingLeft: 34 }}>Tunggakan buku lama: {f.iuran[j.id].lama.map(m => fmtMonth(m)).join(', ')}</div>
-                )}
-                {f.iuran[j.id]?.aktif !== false && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, paddingLeft: 34, flexWrap: 'wrap' }}>
-                    <label htmlFor={`mulai-${j.id}`} style={{ fontSize: 12, color: '#64748b', fontWeight: 600 }}>Mulai bulan</label>
-                    <input
-                      id={`mulai-${j.id}`}
-                      type="month"
-                      value={f.iuran[j.id]?.mulai || ''}
-                      min={mulaiUmum || undefined}
-                      onChange={e => setJenisMulai(j, e.target.value)}
-                      style={{ width: 150, padding: '4px 8px', fontSize: 12, border: '1px solid #e2e8f0', borderRadius: 6 }}
-                    />
-                    {f.iuran[j.id]?.mulai ? (
-                      <button type="button" onClick={() => setJenisMulai(j, '')} style={{ border: 'none', background: 'none', padding: 0, fontSize: 11, color: '#e11d48', fontWeight: 700, cursor: 'pointer' }}>Kosongkan</button>
-                    ) : (
-                      <span style={{ fontSize: 10, color: '#94a3b8', fontWeight: 600 }}>kosong = ikut mulai warga{mulaiUmum ? ` (${fmtMonth(mulaiUmum)})` : ''}</span>
-                    )}
-                  </div>
-                )}
-                </div>
-              ))}
-            </div>
-          )}
-        </>
-      )}
-
-      {isPenabung && (
-        <>
-          <div className="field"><label className="lbl">Username (boleh kosong)</label><input type="text" value={f.hp} onChange={e => setF(p => ({ ...p, hp: e.target.value }))} placeholder="Username" /></div>
-          <div className="field"><label className="lbl">Alamat</label><input type="text" value={f.alamat} onChange={e => setF(p => ({ ...p, alamat: e.target.value }))} placeholder="Alamat..." /></div>
-          <div className="field"><label className="lbl">Tujuan Menabung</label><input type="text" value={f.nama_tabungan} onChange={e => setF(p => ({ ...p, nama_tabungan: e.target.value }))} placeholder="Beli motor, liburan..." /></div>
-          <div className="field"><label className="lbl">Target Nominal (opsional)</label><RupiahInput inputMode="numeric" value={f.target_nominal} onChange={e => setF(p => ({ ...p, target_nominal: e.target.value }))} placeholder="0" /></div>
-        </>
-      )}
-
-      {canManageCommunityFields && !tanpaApp && (
-        <div className="field">
-          <label className="lbl">{data?.id ? 'Atur Ulang Password (opsional)' : 'Password Login'}</label>
-          <input
-            type="text"
-            autoComplete="off"
-            value={f.password}
-            onChange={e => setF(p => ({ ...p, password: e.target.value }))}
-            placeholder={data?.id ? 'Kosongkan jika tidak diubah' : 'Kosongkan untuk password awal 123456'}
-          />
-          <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 3 }}>
-            {data?.id
-              ? 'Password warga tidak bisa dilihat. Isi password baru (min. 6 karakter) hanya jika warga lupa password.'
-              : 'Username dan password berlaku untuk semua komunitas yang diikuti akun ini.'}
-          </div>
-          {data?.id && f.password && (
-            <div style={{ marginTop: 10 }}>
-              <label className="lbl">Password Anda (admin)</label>
-              <input
-                type="password"
-                autoComplete="current-password"
-                value={f.admin_password}
-                onChange={e => setF(p => ({ ...p, admin_password: e.target.value }))}
-                placeholder="Konfirmasi dengan password Anda"
-              />
-            </div>
-          )}
-        </div>
-      )}
-
-      {canManageCommunityFields && !isSelf && (
-        <div style={{ marginBottom: 20 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <input type="checkbox" id="aktif-cb" checked={f.aktif !== false} onChange={e => setF(p => ({ ...p, aktif: e.target.checked }))} />
-            <label htmlFor="aktif-cb" style={{ fontSize: 13, cursor: 'pointer', fontWeight: 600 }}>Status Aktif</label>
-          </div>
-          <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 6, paddingLeft: 26, lineHeight: 1.5 }}>
-            Status aktif menandakan warga masih ikut dalam proses komunitas, seperti daftar warga, iuran, simpanan, dan fitur lain yang berlaku. Nonaktifkan jika warga sudah tidak bergabung, tetapi datanya masih perlu disimpan sebagai riwayat.
-          </div>
-        </div>
-      )}
-
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 20 }}>
-        <button className="btn-ghost" onClick={onClose} disabled={menyimpan}>Batal</button>
-        {(() => {
-          const hasName = f.nama.trim() !== '';
-          const hasHp = isPenabung || tanpaApp || f.hp.trim() !== '';
-          const canSubmit = hasName && hasHp && !menyimpan;
-          return (
-            <button 
-              className="btn-primary" 
-              onClick={submit} 
-              disabled={!canSubmit}
-              style={{ 
-                opacity: canSubmit ? 1 : 0.5, 
-                cursor: canSubmit ? 'pointer' : 'not-allowed',
-                filter: canSubmit ? 'none' : 'grayscale(0.5)'
-              }}
-            >
-              {menyimpan ? 'Menyimpan…' : 'Simpan'}
-            </button>
-          );
-        })()}
-      </div>
+            </>)}
+            {data?.id && !tanpaApp && !passwordDiAtas && bagianForm('password', 'Atur ulang password', f.password ? 'Password baru sudah diisi' : 'Kalau warga lupa password', kolomPassword)}
+            {!isSelf && data?.id && bagianForm('status', 'Status', f.aktif !== false ? 'Aktif' : 'Tidak aktif', () => (
+              <Pilihan label="Masih ikut komunitas?" nilai={f.aktif !== false ? 'ya' : 'tidak'} daftar={[['ya', 'Aktif'], ['tidak', 'Tidak aktif']]} onPilih={v => isi({ aktif: v === 'ya' })} ket="Tidak aktif untuk warga yang sudah pindah atau berhenti. Riwayatnya tetap tersimpan." />
+            ))}
+          </section>
+        )}
+        {data?.id && f.password && !f.admin_password && canManageCommunityFields && !tanpaApp && <p className="hf-ingat">Isi juga password Anda untuk mengatur ulang password warga ini.</p>}
+        <Salah>{error}</Salah>
+      </HalamanForm>
     </div>
   );
 }

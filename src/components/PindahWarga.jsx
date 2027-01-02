@@ -8,18 +8,10 @@ import { passwordAcak, usernameOtomatis } from '../lib/wargaTanpaAplikasi';
 import { BATAS_MUNDUR, geser, isianTersimpan, kunciLepas, mulaiKomunitas, pecahTempel, rencanaLunas, rentang, totalTunggak, wargaDitagih } from '../lib/lunasSampai';
 import { isIuranAktif } from '../lib/fiturKomunitas';
 import { fmt, fmtMonth, todayStr, uid } from '../utils';
+import HalamanForm, { Kolom, Salah } from './HalamanForm';
+import { KotakCari } from './DaftarWargaParts';
 import '../pages/DaftarWarga.css';
-
-const Judul = ({ children, onClose }) => (
-  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 10 }}>
-    <h2 style={{ fontSize: 18, fontWeight: 800, color: '#0f172a', margin: 0 }}>{children}</h2>
-    <button type="button" className="btn-sm btn-ghost" aria-label="Tutup" onClick={onClose}>✕</button>
-  </div>
-);
-const ket = { fontSize: 13, lineHeight: 1.5, color: '#64748b', margin: '0 0 10px' };
-const kuning = { background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 14, padding: 12, marginTop: 10, fontSize: 14, lineHeight: 1.45, color: '#78350f' };
-const hijau = { background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 14, padding: 12, marginTop: 12, fontSize: 14, lineHeight: 1.55, color: '#166534' };
-const salah = { fontSize: 13, color: '#b91c1c', minHeight: 18, margin: '8px 0' };
+import './FormWarga.css';
 
 const siapIuran = settings => isIuranAktif(settings) && (settings?.jenis_iuran || []).some(j => !j?.arisan_id && Number(j?.nominal_default) > 0);
 
@@ -91,30 +83,37 @@ export function TempelWargaSheet({ data = [], tanyaLunas = false, hanyaBaru = fa
     });
   };
 
+  const ditambah = baris.filter(b => !ditanya.includes(b) && (!b.jawab || b.jawab === 'baru')).length;
   return (
-    <div data-sibuk={!!sibuk}>
-      <Judul onClose={() => { if (!sibuk) closeModal(); }}>Tempel daftar nama</Judul>
-      <p style={ket}>Satu baris satu nama, dari WhatsApp atau Excel. Orangnya tidak perlu daftar dulu, undangan bisa menyusul.{bisaLunas && ' Dari Excel boleh ikut kolom "Lunas sampai", misalnya Desember 2026.'}</p>
-      <textarea aria-label="Daftar nama warga" rows={8} value={teks} disabled={!!sibuk} onChange={e => { setTeks(e.target.value); setError(''); }}
-        placeholder={'Pak Budi\nBu Sri\nPak Joko'} style={{ width: '100%', fontSize: 16, lineHeight: 1.6, padding: 12, border: '1px solid #cbd5e1', borderRadius: 12, resize: 'vertical' }} />
-      {dobel.length > 0 && <p style={kuning}>{dobel.join(', ')} tertulis lebih dari sekali, dihitung satu orang. Kalau orangnya berbeda, bedakan namanya.</p>}
-      {adaBulan && !bisaLunas && <p style={kuning}>Kolom bulannya belum bisa dipakai karena iuran bulanan belum diatur. Atur iurannya dulu, atau simpan namanya saja.</p>}
-      {baris.filter(b => b.kandidat.length).map(b => (
-        <div key={b.k} style={kuning}>
-          <p style={{ fontWeight: 700, color: '#0f172a' }}>{b.n}: orangnya sama dengan yang sudah ada?</p>
-          <div style={{ display: 'grid', gap: 8, marginTop: 8 }}>
-            {[...b.kandidat.map(w => [w.id, `Ya, ini ${w.nama}`]), ['baru', 'Bukan, belum terdaftar']].map(([v, label]) => (
-              <button key={v} type="button" aria-pressed={b.jawab === v} className={`btn-sm ${b.jawab === v ? 'btn-primary' : 'btn-ghost'}`} style={{ minHeight: 44, whiteSpace: 'normal' }}
-                onClick={() => setJawab(p => ({ ...p, [b.k]: v }))}>{label}</button>
-            ))}
-          </div>
-        </div>
-      ))}
-      {nama.length > 0 && !terlalu && <div style={hijau}><b>{nama.length} nama terbaca</b>{lunas.size > 0 && `, ${lunas.size} dengan bulan lunas`}.</div>}
-      <p style={salah} role="alert">{terlalu ? `Paling banyak ${BATAS_NAMA} nama sekali simpan.` : error}</p>
-      <button type="button" className="btn-primary btn-block" disabled={tertahan} style={{ opacity: tertahan ? 0.5 : 1 }} onClick={simpan}>
-        {sibuk || (ditanya.length ? 'Jawab dulu yang kuning' : lanjutLunas ? 'Simpan, lanjut' : 'Simpan')}
-      </button>
+    <div className="hf-bungkus" data-sibuk={!!sibuk}>
+      <HalamanForm
+        judul="Tempel daftar nama" ket="Satu baris satu nama"
+        kaki={<>
+          <div><small>Ditambahkan</small><b>{ditambah} orang</b></div>
+          <button type="button" className="hd-buat" disabled={tertahan} onClick={simpan}>{sibuk || (ditanya.length ? 'Jawab dulu di atas' : lanjutLunas ? 'Simpan, lanjut' : 'Simpan')}</button>
+        </>}
+      >
+        <section className="hf-kartu">
+          <Kolom label="Daftar nama warga" ket={`Salin dari WhatsApp atau Excel. Orangnya tidak perlu daftar dulu.${bisaLunas ? ' Dari Excel boleh ikut kolom "Lunas sampai", misalnya Desember 2026.' : ''}`}>{id => (
+            <textarea id={id} rows={7} value={teks} disabled={!!sibuk} onChange={e => { setTeks(e.target.value); setError(''); }} placeholder={'Pak Budi\nBu Sri\nPak Joko'} />
+          )}</Kolom>
+        </section>
+        {nama.length > 0 && !terlalu && <p className="wf-terbaca">{nama.length} nama terbaca{lunas.size > 0 && `, ${lunas.size} dengan bulan lunas`}</p>}
+        {terlalu && <p className="hf-ingat hf-bahaya" role="alert">Paling banyak {BATAS_NAMA} nama sekali simpan.</p>}
+        {dobel.length > 0 && <p className="hf-ingat">{dobel.join(', ')} tertulis lebih dari sekali, dihitung satu orang. Kalau orangnya berbeda, bedakan namanya.</p>}
+        {adaBulan && !bisaLunas && <p className="hf-ingat">Kolom bulannya belum bisa dipakai karena iuran bulanan belum diatur. Atur iurannya dulu, atau simpan namanya saja.</p>}
+        {baris.filter(b => b.kandidat.length).map(b => (
+          <section key={b.k} className="hf-kartu" aria-label={b.n}>
+            <div className="wf-nama"><b>{b.n}</b><span>Orangnya sama dengan yang sudah ada?</span></div>
+            <div className="wf-pilih">
+              {[...b.kandidat.map(w => [w.id, `Ya, ini ${w.nama}`]), ['baru', 'Bukan, orang baru']].map(([v, label]) => (
+                <button key={v} type="button" aria-pressed={b.jawab === v} disabled={!!sibuk} onClick={() => setJawab(p => ({ ...p, [b.k]: v }))}>{label}</button>
+              ))}
+            </div>
+          </section>
+        ))}
+        <Salah>{error}</Salah>
+      </HalamanForm>
     </div>
   );
 }
@@ -126,26 +125,21 @@ function RincianTunggak({ id, jenis = [], total, dibayar, balik, sibuk, terpoton
   const kosong = ada.length > 0 && ada.every(j => j.bulan.every(b => b.lepas));
   const biasa = [...new Set(jenis.flatMap(j => j.biasa))];
   return (
-    <div style={{ fontSize: 13, lineHeight: 1.5, color: '#92400e', padding: '4px 0' }}>
-      <b>{total > 0 ? `Menunggak ${fmt(total)}` : 'Tidak dimasukkan ke aplikasi'}</b>{ada.length > 0 && total > 0 && '. Tekan bulan yang ternyata sudah dibayar.'}
+    <div className="wf-tunggak">
+      <span><b>{total > 0 ? `Menunggak ${fmt(total)}` : 'Tidak dimasukkan ke aplikasi'}</b>{ada.length > 0 && total > 0 && '. Tekan bulan yang ternyata sudah dibayar.'}</span>
       {ada.map(j => (
-        <div key={j.id} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 6 }}>
-          {jenis.length > 1 && <span style={{ width: '100%', color: '#64748b' }}>{j.nama}</span>}
-          {j.bulan.map(b => {
+        <div key={j.id}>
+          {jenis.length > 1 && <small>{j.nama}</small>}
+          <div className="hf-cip">{j.bulan.map(b => {
             const lunas = dibayar.has(`${id}|${j.dana}|${b.m}`);
-            return (
-              <button key={b.m} type="button" aria-pressed={!b.lepas} disabled={sibuk || lunas} onClick={() => balik([kunciLepas(id, j.id, b.m)])}
-                style={{ minHeight: 40, padding: '0 12px', borderRadius: 999, fontSize: 13, fontWeight: 700, border: `1px solid ${b.lepas || lunas ? '#cbd5e1' : '#fca5a5'}`, background: b.lepas || lunas ? '#fff' : '#fee2e2', color: b.lepas || lunas ? '#64748b' : '#b91c1c', textDecoration: b.lepas ? 'line-through' : 'none' }}>
-                {fmtMonth(b.m)}{lunas && ' ✓'}
-              </button>
-            );
-          })}
+            return <button key={b.m} type="button" aria-pressed={!b.lepas && !lunas} disabled={sibuk || lunas} onClick={() => balik([kunciLepas(id, j.id, b.m)])}>{fmtMonth(b.m)}{lunas && ' ✓'}</button>;
+          })}</div>
         </div>
       ))}
-      {biasa.length > 0 && <div style={{ marginTop: 4 }}>Termasuk {biasa.map(m => fmtMonth(m)).join(', ')}, yang memang sudah ditagih di sini.</div>}
-      {terpotong && <div style={{ marginTop: 4 }}>Hanya {BATAS_MUNDUR} bulan terakhir yang bisa dimasukkan. Sisanya tetap di buku lama.</div>}
-      {ada.length > 0 && !kosong && <button type="button" className="dw-link" style={{ minHeight: 44, display: 'block', padding: 0 }} disabled={sibuk} onClick={() => balik(semua.filter(k => !ada.some(j => j.bulan.some(b => b.lepas && kunciLepas(id, j.id, b.m) === k))))}>Biarkan di buku lama saja</button>}
-      {kosong && <button type="button" className="dw-link" style={{ minHeight: 44, display: 'block', padding: 0 }} disabled={sibuk} onClick={() => balik(semua)}>Masukkan ke aplikasi</button>}
+      {biasa.length > 0 && <span>Termasuk {biasa.map(m => fmtMonth(m)).join(', ')}, yang memang sudah ditagih di sini.</span>}
+      {terpotong && <span>Hanya {BATAS_MUNDUR} bulan terakhir yang bisa dimasukkan. Sisanya tetap di buku lama.</span>}
+      {ada.length > 0 && !kosong && <button type="button" className="wf-kosong" disabled={sibuk} onClick={() => balik(semua.filter(k => !ada.some(j => j.bulan.some(b => b.lepas && kunciLepas(id, j.id, b.m) === k))))}>Biarkan di buku lama saja</button>}
+      {kosong && <button type="button" className="wf-kosong" disabled={sibuk} onClick={() => balik(semua)}>Masukkan ke aplikasi</button>}
     </div>
   );
 }
@@ -214,34 +208,35 @@ export function LunasSampaiSheet({ awal = {}, perlu = [], hanya = null, onDone }
     closeModal();
   };
 
-  if (!daftar.length) {
-    return (
-      <div>
-        <Judul onClose={closeModal}>Lunas sampai bulan apa?</Judul>
-        <p style={ket}>Belum ada warga yang ditagih iuran. Isi dulu nama warga dan iuran bulanannya.</p>
-        <button type="button" className="btn-primary btn-block" onClick={closeModal}>Tutup</button>
-      </div>
-    );
-  }
+  if (!daftar.length) return (
+    <HalamanForm judul="Lunas sampai bulan apa?"><div className="hd-kartu hd-kosong">Belum ada warga yang ditagih iuran. Isi dulu nama warga dan iuran bulanannya.</div></HalamanForm>
+  );
+  const totalSemua = tunggak.reduce((a, b) => a + b, 0);
+  const tampil = daftar.filter(w => !kata || String(w.nama).toLowerCase().includes(kata));
   return (
-    <div data-sibuk={sibuk}>
-      <Judul onClose={() => { if (!sibuk) closeModal(); }}>Lunas sampai bulan apa?</Judul>
-      <p style={ket}>Lihat buku lama. Pilih bulan yang paling banyak, lalu ubah yang menunggak atau bayar di muka saja.{geser(lantai, 1) === bulanIni && ` Yang sudah bayar ${fmtMonth(bulanIni)} di buku lama, pilih ${fmtMonth(bulanIni)}.`}</p>
-      <label className="lbl" htmlFor="ls-umum">Kebanyakan warga lunas sampai</label>
-      <select id="ls-umum" value={umum} disabled={sibuk} onChange={e => setUmum(e.target.value)} style={{ width: '100%', minHeight: 48, fontSize: 16 }}>
-        {pilihanUmum.map(b => <option key={b} value={b}>{fmtMonth(b)}</option>)}
-      </select>
-      <p style={{ ...ket, marginTop: 6 }}>Mulai ditagih di sini <b>{fmtMonth(geser(umum, 1))}</b>.</p>
-      {daftar.length > 10 && <input type="search" aria-label="Cari nama" placeholder="Cari nama" value={cari} onChange={e => setCari(e.target.value)} style={{ marginBottom: 6 }} />}
-      <div style={{ maxHeight: 320, overflowY: 'auto', borderTop: '1px solid #f1f5f9' }}>
-        {daftar.filter(w => !kata || String(w.nama).toLowerCase().includes(kata)).map(w => {
+    <div className="hf-bungkus" data-sibuk={sibuk}>
+      <HalamanForm
+        judul="Lunas sampai bulan apa?" ket="Cocokkan dengan buku lama"
+        kaki={<>
+          <div><small>Menunggak</small><b>{fmt(totalSemua)}</b></div>
+          <button type="button" className="hd-buat" disabled={sibuk || kosong.length > 0} onClick={simpan}>{sibuk ? 'Menyimpan...' : kosong.length ? 'Pilih bulannya' : 'Simpan'}</button>
+        </>}
+      >
+        <section className="hf-kartu">
+          <Kolom label="Kebanyakan warga lunas sampai" ket={`Mulai ditagih di sini ${fmtMonth(geser(umum, 1))}.${geser(lantai, 1) === bulanIni ? ` Yang sudah bayar ${fmtMonth(bulanIni)} di buku lama, pilih ${fmtMonth(bulanIni)}.` : ''}`}>{id => (
+            <select id={id} value={umum} disabled={sibuk} onChange={e => setUmum(e.target.value)}>{pilihanUmum.map(b => <option key={b} value={b}>{fmtMonth(b)}</option>)}</select>
+          )}</Kolom>
+        </section>
+        <p className="hf-teks">Di bawah ini ubah yang berbeda saja: yang menunggak atau yang bayar di muka.</p>
+        {kosong.length > 0 && <p className="hf-ingat">{kosong.length} orang belum dipilih bulannya: {kosong.slice(0, 5).map(w => w.nama).join(', ')}</p>}
+        {daftar.length > 10 && <KotakCari value={cari} onChange={setCari} placeholder="Cari nama" />}
+        {tampil.length > 0 ? <section className="hd-kartu">{tampil.map(w => {
           const v = lunasOf(w.id);
-          const lain = v !== umum;
           return (
-            <div key={w.id} style={{ borderBottom: '1px solid #f1f5f9', padding: '6px 0', background: !v ? '#fffbeb' : lain ? '#f8fafc' : 'transparent' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, color: '#0f172a', overflowWrap: 'anywhere' }}>{w.nama}</span>
-                <select aria-label={`${w.nama} lunas sampai`} value={v} disabled={sibuk} style={{ flex: '0 0 152px', minHeight: 44, fontSize: 15, fontWeight: lain ? 700 : 400 }}
+            <div key={w.id} className="wf-lunas">
+              <div>
+                <b>{w.nama}</b>
+                <select aria-label={`${w.nama} lunas sampai`} value={v} disabled={sibuk} className={!v ? 'perlu' : v !== umum ? 'beda' : undefined}
                   onChange={e => { const b = e.target.value; setBeda(p => { const n = { ...p }; if (b === umum) delete n[w.id]; else n[w.id] = b; return n; }); }}>
                   {!v && <option value="">Pilih bulan</option>}
                   {v && !pilihanOrang.includes(v) && <option value={v}>{fmtMonth(v)}</option>}
@@ -251,18 +246,15 @@ export function LunasSampaiSheet({ awal = {}, perlu = [], hanya = null, onDone }
               {v && v < umum && <RincianTunggak id={w.id} jenis={r.rincian.get(w.id)} total={tunggakOf(w.id)} dibayar={dibayar} balik={balik} sibuk={sibuk} terpotong={v < geser(r.komunitas || mulaiKomunitas(settings), -BATAS_MUNDUR - 1)} />}
             </div>
           );
-        })}
-      </div>
-      <div style={hijau}>
-        <b>{daftar.length} warga.</b> {[
+        })}</section> : <div className="hd-kartu hd-kosong">Nama itu tidak ditemukan.</div>}
+        <p className="hf-teks">{daftar.length} warga: {[
           `${daftar.filter(w => lunasOf(w.id) === umum).length} lunas sampai ${fmtMonth(umum)}`,
           daftar.some(w => lunasOf(w.id) > umum) && `${daftar.filter(w => lunasOf(w.id) > umum).length} bayar di muka`,
-          tunggak.length && `${tunggak.length} menunggak ${fmt(tunggak.reduce((a, b) => a + b, 0))}`,
+          tunggak.length && `${tunggak.length} menunggak ${fmt(totalSemua)}`,
           diBuku && `${diBuku} tidak dimasukkan`,
-        ]            .filter(Boolean).join(', ')}. Cocokkan dengan buku lama. Saldo kas tidak berubah.
-      </div>
-      <p style={salah} role="alert">{kosong.length ? `${kosong.length} orang belum dipilih bulannya: ${kosong.slice(0, 5).map(w => w.nama).join(', ')}` : error}</p>
-      <button type="button" className="btn-primary btn-block" disabled={sibuk || kosong.length > 0} style={{ opacity: sibuk || kosong.length ? 0.5 : 1 }} onClick={simpan}>{sibuk ? 'Menyimpan…' : 'Simpan'}</button>
+        ].filter(Boolean).join(', ')}. Saldo kas tidak berubah.</p>
+        <Salah>{error}</Salah>
+      </HalamanForm>
     </div>
   );
 }

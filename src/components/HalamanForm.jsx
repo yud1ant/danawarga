@@ -105,8 +105,8 @@ export function FotoBukti({ label, ket, bukti, mengunggah, galat, mati, onPilih,
 }
 
 // Kotak centang persetujuan; seluruh barisnya bisa ditekan.
-export const Centang = ({ nilai, onUbah, children }) => (
-  <button type="button" role="checkbox" aria-checked={nilai} className="hf-kartu hf-centang" onClick={() => onUbah(!nilai)}>
+export const Centang = ({ nilai, onUbah, polos, children }) => (
+  <button type="button" role="checkbox" aria-checked={nilai} className={polos ? 'hf-centang' : 'hf-kartu hf-centang'} onClick={() => onUbah(!nilai)}>
     <span className="hf-tanda" aria-hidden="true">{nilai && '✓'}</span><span>{children}</span>
   </button>
 );

@@ -81,7 +81,8 @@
 .hf-kanan small { display: block; font-size: 13px; line-height: 1.45; color: var(--dw-teks-3); }
 .hf-tanda { display: flex; align-items: center; justify-content: center; flex: 0 0 26px; height: 26px; box-sizing: border-box; border: 2px solid var(--dw-garis-kolom); border-radius: 8px; color: #fff; font-size: 15px; font-weight: 900; }
 :is([aria-pressed="true"], [aria-checked="true"]) > .hf-tanda { border-color: var(--dw-merah); background: var(--dw-merah); }
-.hf-centang { flex-direction: row; align-items: flex-start; gap: 12px; width: 100%; color: var(--dw-teks-2); font: inherit; font-size: 14px; line-height: 1.5; font-weight: 600; text-align: left; cursor: pointer; }
+.hf-centang { display: flex; flex-direction: row; align-items: flex-start; gap: 12px; width: 100%; color: var(--dw-teks-2); font: inherit; font-size: 14px; line-height: 1.5; font-weight: 600; text-align: left; cursor: pointer; }
+.hf-centang:not(.hf-kartu) { align-items: center; min-height: 44px; padding: 0; border: 0; background: none; }
 .hf-utama { border: 1.5px solid var(--dw-merah); }
 .hf-utama b { display: block; margin-bottom: 3px; font-size: 16px; line-height: 1.35; font-weight: 800; }
 .hf-bagian { margin: 4px 4px -6px; font-size: 14px; line-height: 1.4; font-weight: 700; color: var(--dw-teks-2); }

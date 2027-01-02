@@ -1,0 +1,32 @@
+/* Form warga, tempel daftar nama, dan lunas sampai. Kerangkanya HalamanForm (hf-). Nilai baku: CLAUDE.md. */
+.wf-foto { display: flex; align-items: center; gap: 14px; }
+.wf-foto > span { display: flex; align-items: center; justify-content: center; flex: 0 0 60px; height: 60px; overflow: hidden; border-radius: var(--dw-sudut-penuh); background: var(--dw-latar); color: var(--dw-teks-3); font-size: 20px; font-weight: 800; }
+.wf-foto img { width: 100%; height: 100%; object-fit: cover; }
+.wf-foto label { display: flex; align-items: center; min-height: 44px; color: var(--dw-biru); font-size: 14px; font-weight: 700; cursor: pointer; }
+.wf-foto label:focus-within { text-decoration: underline; }
+.wf-foto input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.wf-bagian + .wf-bagian { border-top: 1px solid var(--dw-garis); }
+.wf-bagian > button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 13px 16px; box-sizing: border-box; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.wf-bagian > button em { flex-shrink: 0; color: var(--dw-biru); font-size: 14px; font-style: normal; font-weight: 700; }
+.wf-isi { display: flex; flex-direction: column; gap: 16px; padding: 4px 16px 18px; }
+.wf-iuran { display: flex; flex-direction: column; gap: 14px; padding-top: 16px; border-top: 1px solid var(--dw-garis); }
+.wf-iuran b, .wf-peran b { display: block; font-size: 15px; line-height: 1.4; font-weight: 800; color: var(--dw-teks); }
+.wf-iuran small, .wf-peran small { display: block; font-size: 13px; line-height: 1.45; font-weight: 500; color: var(--dw-teks-3); }
+.wf-kosong { min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--dw-biru); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+
+.wf-pilih { display: grid; gap: 10px; }
+.wf-pilih button { min-height: 50px; padding: 8px 12px; border: 1.5px solid var(--dw-garis-kolom); border-radius: var(--dw-sudut-s); background: var(--dw-kartu); color: var(--dw-teks-2); font: inherit; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; cursor: pointer; }
+.wf-pilih button[aria-pressed="true"] { border-color: var(--dw-merah); background: #fff1f2; color: var(--dw-merah-tua); font-weight: 800; }
+.wf-nama b { display: block; font-size: 16px; line-height: 1.35; font-weight: 800; overflow-wrap: anywhere; }
+.wf-nama span { font-size: 14px; color: var(--dw-teks-3); }
+.wf-terbaca { margin: 0 4px; font-size: 14px; font-weight: 700; color: var(--dw-hijau); }
+
+.wf-lunas { padding: 10px 16px; }
+.wf-lunas + .wf-lunas { border-top: 1px solid var(--dw-garis); }
+.wf-lunas > div:first-child { display: flex; align-items: center; gap: 10px; }
+.wf-lunas > div:first-child b { flex: 1; min-width: 0; font-size: 15px; font-weight: 800; overflow-wrap: anywhere; }
+.hf .wf-lunas select { flex: 0 0 168px; width: 168px; min-height: 44px; padding: 6px 34px 6px 12px; border: 1px solid var(--dw-garis-kolom); border-radius: var(--dw-sudut-s); background-color: var(--dw-kartu); background-position: right 10px center; color: var(--dw-teks); font-size: 16px; font-weight: 500; }
+.hf .wf-lunas select.beda { border-color: var(--dw-merah); color: var(--dw-merah-tua); font-weight: 700; }
+.hf .wf-lunas select.perlu { border-color: var(--dw-kuning); background-color: #fef3c7; }
+.wf-tunggak { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 8px 0 4px; font-size: 13px; line-height: 1.5; color: var(--dw-kuning); }
+.wf-tunggak small { font-size: 13px; color: var(--dw-teks-3); }
