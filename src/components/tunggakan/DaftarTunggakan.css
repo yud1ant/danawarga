@@ -1,0 +1,25 @@
+/* Halaman Tunggakan. Daftarnya memakai HalamanDaftar.css. Nilai baku: CLAUDE.md. */
+.tgk { display: flex; flex-direction: column; gap: 12px; }
+.tgk-kepala { flex-wrap: wrap; }
+.tgk-kepala .dw-tips-buka { align-self: center; min-height: 44px; font-size: 14px; font-weight: 700; }
+.tgk-kepala > section { flex: 1 0 100%; box-sizing: border-box; }
+.tgk-total { padding: 14px 16px 16px; border: 1px solid var(--dw-garis); border-radius: var(--dw-sudut-l); background: var(--dw-kartu); }
+.tgk-total small { display: block; font-size: 13px; line-height: 1.45; color: var(--dw-teks-3); }
+.tgk-total b { display: block; font-size: 26px; line-height: 1.3; font-weight: 900; letter-spacing: -0.5px; color: var(--dw-bahaya); overflow-wrap: anywhere; }
+.tgk-total .hd-buat { margin-top: 12px; }
+.tgk-total .hd-buat:disabled { background: var(--dw-garis); color: var(--dw-teks-3); cursor: default; }
+.tgk-lunas b { color: var(--dw-hijau); }
+
+.tgk-panah { transform: rotate(90deg); }
+.tgk-buka { background: var(--dw-latar); }
+.tgk-buka .tgk-panah { transform: rotate(-90deg); }
+.tgk-rinci { padding: 0 16px 12px; }
+.tgk-rinci dl { margin: 0; }
+.tgk-rinci dl > div { display: grid; grid-template-columns: minmax(70px, 30%) minmax(0, 1fr); gap: 12px; padding: 9px 0; border-top: 1px solid var(--dw-garis); font-size: 14px; line-height: 1.4; }
+.tgk-rinci dt { color: var(--dw-teks-3); overflow-wrap: anywhere; }
+.tgk-rinci dd { margin: 0; font-weight: 700; color: var(--dw-teks); }
+.tgk-rinci dd small { display: block; font-size: 13px; font-weight: 500; color: var(--dw-teks-3); }
+.tgk-baru { padding-top: 10px; border-top: 1px solid var(--dw-garis); }
+.tgk-baru p { margin: 0 0 8px; font-size: 14px; line-height: 1.45; color: var(--dw-teks-2); }
+.tgk-baru .hd-garis { width: 100%; }
+.tgk-lama { align-self: center; min-height: 44px; padding: 0 16px; border: 0; background: none; color: var(--dw-teks-3); font: inherit; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

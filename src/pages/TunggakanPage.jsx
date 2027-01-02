@@ -9,6 +9,7 @@ import { computeTunggakanIuran } from '../lib/tunggakanIuran';
 import { fmt, fmtMonth, genMonths, IURAN_MULAI_KEY, getEffectiveDawis, getUserEffectiveDawis, getBulanAwalTagihan } from '../utils';
 import { DEFAULT_JENIS_IURAN } from '../constants';
 import { sendPushBroadcast } from '../lib/pushNotifications';
+import DaftarTunggakan from '../components/tunggakan/DaftarTunggakan';
 import PengingatOtomatisCard from '../components/PengingatOtomatis';
 import KembaliTutupForm from '../components/KembaliTutupForm';
 import { LunasSampaiSheet } from '../components/PindahWarga';
@@ -162,8 +163,9 @@ export default function TunggakanPage() {
     }
   }
 
+  const pengurusKas = isAdmin || isBendahara;
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <div className="tgk">
       {showConfirm && (
         <ReminderConfirmModal
           count={rekap.length}
@@ -175,82 +177,25 @@ export default function TunggakanPage() {
         />
       )}
 
-      <div className="alert-i" style={{ fontSize: 11 }}>{scopeLabel} · {rekap.length} warga masih punya tunggakan</div>
+      <header className="hd-kepala tgk-kepala">
+        <div><h1>Tunggakan</h1>{!pengurusKas && <p>{scopeLabel}</p>}</div>
+        {pengurusKas && rekap.length > 0 && <TipsHalaman halaman="tunggakan" judul="Ada nama yang seharusnya tidak di sini?" isi={tipsTunggakan({ isAdmin })} tombol="Catat pembayaran" onTombol={() => setModal({ type: 'masuk_pilih' })} />}
+      </header>
 
-      {(isAdmin || isBendahara) && <PengingatOtomatisCard />}
-
-      {isAdmin && <button type="button" className="btn-ghost btn-block" style={{ minHeight: 44 }} onClick={() => setModal({ type: 'lunas_sampai', content: <LunasSampaiSheet /> })}>Isi tunggakan dari buku lama</button>}
-
-      {(isAdmin || isBendahara) && rekap.length > 0 && <TipsHalaman halaman="tunggakan" judul="Ada nama yang seharusnya tidak di sini?" isi={tipsTunggakan({ isAdmin })} tombol="Catat pembayaran" onTombol={() => setModal({ type: 'masuk_pilih' })} />}
-
-      {rekap.length > 0 && (
-        <div className="stat-card" style={{ borderLeft: '3px solid #dc2626' }}>
-          <div className="stat-lbl">Total Tunggakan {scopeLabel}</div>
-          <div className="stat-val" style={{ color: '#dc2626', fontSize: 16 }}>{fmt(grandTotal)}</div>
-          <div className="stat-sub">{rekap.length} warga · {totalBulan} total bulan tunggakan</div>
-          {canSendReminder && (
-            <button
-              className="btn-primary btn-block"
-              onClick={() => setShowConfirm(true)}
-              disabled={sending}
-              style={{ marginTop: 12, background: '#dc2626', borderColor: '#dc2626', opacity: sending ? 0.65 : 1 }}
-            >
-              {sending ? 'Mengirim Pengingat...' : 'Kirim Pengingat Iuran'}
-            </button>
-          )}
-        </div>
-      )}
-
-      {rekap.length === 0 ? (
-        <div className="card">
-          <div className="empty" style={{ color: '#16a34a' }}>Semua warga {scopeLabel} sudah lunas</div>
-        </div>
+      {rekap.length > 0 ? (
+        <section className="tgk-total" aria-label="Total tunggakan">
+          <small>Total belum dibayar</small>
+          <b>{fmt(grandTotal)}</b>
+          <small>{rekap.length} warga, {totalBulan} bulan iuran</small>
+          {canSendReminder && <button type="button" className="hd-buat" disabled={sending} onClick={() => setShowConfirm(true)}>{sending ? 'Mengirim...' : 'Kirim pengingat'}</button>}
+        </section>
       ) : (
-        <div className="card">
-          <div className="sec-title">Daftar Tunggakan</div>
-          {rekap.map(w => (
-            <div key={w.id} className="list-item">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 4 }}>
-                <div>
-                  <div style={{ fontSize: 13, fontWeight: 700 }}>{w.nama}</div>
-                  <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>{w.alamat}</div>
-                </div>
-                <span style={{ fontSize: 13, fontWeight: 700, color: '#dc2626' }}>{fmt(w.total)}</span>
-              </div>
-
-              {w.tPerJenis.filter(j => j.tunggakan.length > 0).map(j => (
-                <div key={j.id} style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 4 }}>
-                  <span style={{ fontSize: 10, color: '#64748b', marginRight: 2 }}>{j.nama}:</span>
-                  {j.tunggakan.map(m => (
-                    <span
-                      key={m}
-                      style={{ fontSize: 10, background: '#fee2e2', color: '#b91c1c', padding: '2px 6px', borderRadius: 10, fontWeight: 600 }}
-                    >
-                      {fmtMonth(m)}
-                    </span>
-                  ))}
-                </div>
-              ))}
-              {w.usulanMulai && (
-                <div style={{ marginTop: 8, padding: '8px 10px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                  <span style={{ fontSize: 11, color: '#475569', lineHeight: 1.4 }}>
-                    Bayar pertama {fmtMonth(w.usulanMulai)}. Warga baru?
-                  </span>
-                  <button
-                    type="button"
-                    className="btn-ghost"
-                    disabled={savingMulai === w.id}
-                    onClick={() => setMulaiIuran(w, w.usulanMulai)}
-                    style={{ fontSize: 11, padding: '6px 10px', whiteSpace: 'nowrap' }}
-                  >
-                    {savingMulai === w.id ? 'Menyimpan...' : `Mulai ditagih ${fmtMonth(w.usulanMulai)}`}
-                  </button>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
+        <div className="hd-kartu hd-kosong tgk-lunas"><b>Semua sudah lunas</b>Tidak ada tunggakan iuran{pengurusKas ? '' : ` di ${scopeLabel}`}.</div>
       )}
+
+      {pengurusKas && <PengingatOtomatisCard />}
+      {rekap.length > 0 && <DaftarTunggakan rekap={rekap} menyimpan={savingMulai} onMulai={setMulaiIuran} />}
+      {isAdmin && <button type="button" className="tgk-lama" onClick={() => setModal({ type: 'lunas_sampai', content: <LunasSampaiSheet /> })}>Isi tunggakan dari buku lama</button>}
     </div>
   );
 }

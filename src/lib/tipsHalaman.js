@@ -20,7 +20,7 @@ export const tipsTunggakan = ({ isAdmin }) => [
     ['📅', 'Warga baru: ketuk namanya di halaman Warga, lalu Atur iuran'],
     ['📒', 'Pindahan dari buku: Isi tunggakan dari buku lama'],
   ] : []),
-  ['🔔', 'Memang belum bayar: Kirim Pengingat Iuran ke aplikasinya'],
+  ['🔔', 'Memang belum bayar: Kirim pengingat ke aplikasinya'],
 ];
 
 export const tipsArisan = ({ bisaUndang }) => [

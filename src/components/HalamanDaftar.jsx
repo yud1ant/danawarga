@@ -6,6 +6,7 @@ const GAMBAR = {
   buku: <><path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2z" /><path d="M5 18a2 2 0 0 1 2-2h12M9 8h6" /></>,
   statistik: <path d="M5 20V11M12 20V4M19 20v-6" />,
   unduh: <path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14" />,
+  lonceng: <path d="M6 10a6 6 0 0 1 12 0v4l2 3H4l2-3zM10 20h4" />,
   wa: <path d="M4 20l1.3-4A8 8 0 1 1 8.5 19z" />,
 };
 export const Ikon = ({ nama, ukuran = 22 }) => <svg viewBox="0 0 24 24" width={ukuran} height={ukuran} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{GAMBAR[nama]}</svg>;

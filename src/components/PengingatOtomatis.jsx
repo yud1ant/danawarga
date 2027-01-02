@@ -10,6 +10,7 @@ import {
   adaIuranBelumBayar, HARI_SEBELUM_CICILAN, normalisasiPengingat, ringkasanPengingat, TANGGAL_TERAKHIR,
 } from '../lib/pengingatTagihan';
 import { fmtMonth, todayStr } from '../utils';
+import { Ikon, Panah } from './HalamanDaftar';
 
 const PILIHAN_TANGGAL = Array.from({ length: TANGGAL_TERAKHIR }, (_, i) => i + 1);
 
@@ -146,17 +147,10 @@ export default function PengingatOtomatisCard() {
   const { settings, setModal, closeModal } = useAppStore(useShallow(s => ({ settings: s.settings, setModal: s.setModal, closeModal: s.closeModal })));
   if (!siap || (!isIuranAktif(settings) && settings?.sp_aktif !== true)) return null;
   return (
-    <button
-      type="button"
-      onClick={() => setModal({ content: <PengingatForm onClose={closeModal} /> })}
-      style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', textAlign: 'left', padding: '12px 14px', background: '#fff', border: '1px solid #e2e8f0', borderRadius: 16, cursor: 'pointer' }}
-    >
-      <span aria-hidden="true" style={{ fontSize: 20 }}>🔔</span>
-      <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: 'block', fontSize: 14, fontWeight: 800, color: '#0f172a' }}>Pengingat otomatis</span>
-        <span style={{ display: 'block', fontSize: 12, color: '#64748b', marginTop: 1 }}>{ringkasanPengingat(settings)}</span>
-      </span>
-      <span style={{ fontSize: 13, fontWeight: 800, color: '#e11d48' }}>Atur</span>
+    <button type="button" className="hd-buku" onClick={() => setModal({ content: <PengingatForm onClose={closeModal} /> })}>
+      <span className="hd-ikon"><Ikon nama="lonceng" /></span>
+      <span className="hd-isi"><b>Pengingat otomatis</b><small>{ringkasanPengingat(settings)}</small></span>
+      <Panah />
     </button>
   );
 }
