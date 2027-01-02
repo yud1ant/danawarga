@@ -130,7 +130,7 @@ try {
   // ── Jalur simpan: komunitas lain tetap ke Dana Lain-Lain, berkas masjid tidak menulis uang ──
   const modal = fs.readFileSync('src/components/Modal.jsx', 'utf8').replace(/\r\n/g, '\n');
   assert.ok(modal.includes("fundId: data.dana || 'LL'"));
-  const formLama = modal.slice(modal.indexOf('function LainLainForm('), modal.indexOf('function FamilyHeadChangeModal('));
+  const formLama = fs.readFileSync('src/components/kas/PemasukanLainForm.jsx', 'utf8');
   assert.ok(!/dana:|income_category/.test(formLama), 'form komunitas lain tidak mengirim dana');
   const tulis = ['src/lib/masjidSimpan.js', 'src/pages/RencanaKeuanganPage.jsx', 'src/components/masjid/DanaMasjidSheet.jsx'].map(f => fs.readFileSync(f, 'utf8')).join('\n');
   assert.ok(!/addTxn|postFinancial|from\('(transaksi|funds)'\)|rpc\(/.test(tulis), 'tidak ada penulisan transaksi atau saldo');

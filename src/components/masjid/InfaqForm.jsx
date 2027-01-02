@@ -2,90 +2,84 @@ import useAppStore from '../../store/appStore';
 import { PESAN_METODE, metodeAwal, metodeSah } from '../../lib/kasTunai';
 import { useState } from 'react';
 import { fmt, todayStr } from '../../utils';
-import CustomSelect from '../CustomSelect';
 import RupiahInput from '../RupiahInput';
-import TransactionProofUpload from '../TransactionProofUpload';
+import useUnggahBukti from '../../lib/useUnggahBukti';
+import HalamanForm, { FotoBukti, Kolom, Pilihan, Salah } from '../HalamanForm';
+import KembaliTutup from '../KembaliTutup';
+import PilihWarga from '../PilihWarga';
 import { HAMBA_ALLAH, KATEGORI_INFAQ, susunInfaq } from '../../lib/masjid';
 
 // Pemasukan khusus masjid: jenis infaq, dana tujuan, donatur, dan saksi hitung kotak.
-export default function InfaqForm({ dana = [], wargaList = [], sebutan = 'Jamaah', onSubmit, onPilihDana, onClose }) {
+export default function InfaqForm({ dana = [], wargaList = [], sebutan = 'Jamaah', onSubmit, onPilihDana }) {
   const [f, setF] = useState(() => ({
-    kategori: '', dana: dana[0]?.id || '', jumlah: '', ket: '', tgl: todayStr(), warga_id: '', nama_pemberi: '', hamba: false, saksi: '', metode: metodeAwal(useAppStore.getState().settings), bukti: '',
+    kategori: '', dana: dana[0]?.id || '', jumlah: '', ket: '', tgl: todayStr(), warga_id: '', nama_pemberi: '', hamba: false, saksi: '', metode: metodeAwal(useAppStore.getState().settings)
   }));
-  const [mengunggah, setMengunggah] = useState(false);
-  const set = patch => setF(p => ({ ...p, ...patch }));
+  const [pilihNama, setPilihNama] = useState(false);
+  const [error, setError] = useState('');
+  const { bukti, mengunggah, galatUnggah, pilihFoto, pasangBukti } = useUnggahBukti('danawarga/lain-lain');
+  const set = patch => { setError(''); setF(p => ({ ...p, ...patch })); };
   const kategori = KATEGORI_INFAQ.find(k => k.id === f.kategori);
   const simpan = () => {
-    if (mengunggah) return alert('Tunggu upload bukti selesai');
-    const { error, data } = susunInfaq(f);
-    if (error) return alert(error);
-    if (!metodeSah(f.metode)) return alert(PESAN_METODE);
+    if (mengunggah) return;
+    const { error: salah, data } = susunInfaq({ ...f, bukti: bukti?.url || '' });
+    if (salah) return setError(salah);
+    if (!metodeSah(f.metode)) return setError(PESAN_METODE);
     onSubmit(data);
   };
-  const chip = on => ({
-    padding: '9px 13px', borderRadius: 999, fontSize: 13, fontWeight: 700, cursor: 'pointer',
-    border: on ? '2px solid #16a34a' : '1px solid #cbd5e1', background: on ? '#f0fdf4' : '#fff', color: on ? '#166534' : '#334155',
-  });
 
-  if (!dana.length) {
-    return (
-      <div>
-        <h2 style={{ fontSize: 17, fontWeight: 800, margin: '0 0 6px' }}>Infaq / Donasi</h2>
-        <p style={{ fontSize: 13, color: '#64748b', lineHeight: 1.6 }}>Pilih dana masjid dulu, misalnya Operasional dan Pembangunan, supaya uangnya masuk ke tempat yang benar.</p>
-        <button type="button" className="btn-primary btn-block" onClick={onPilihDana}>Pilih dana masjid</button>
-        <button type="button" className="btn-ghost btn-block" style={{ marginTop: 8 }} onClick={onClose}>Batal</button>
-      </div>
-    );
-  }
+  if (!dana.length) return (
+    <HalamanForm judul="Infaq dan donasi" ket="Uang masuk kas masjid" kaki={<button type="button" className="hd-buat" onClick={onPilihDana}>Pilih dana masjid</button>}>
+      <p className="hf-ingat">Pilih dana masjid dulu, misalnya Operasional dan Pembangunan, supaya uangnya masuk ke tempat yang benar.</p>
+    </HalamanForm>
+  );
 
-  return (
-    <div>
-      <h2 style={{ fontSize: 17, fontWeight: 800, margin: '0 0 12px' }}>Infaq / Donasi</h2>
-      <div className="field">
-        <span className="lbl">Jenis</span>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          {KATEGORI_INFAQ.map(k => (
-            <button key={k.id} type="button" aria-pressed={f.kategori === k.id} style={chip(f.kategori === k.id)} onClick={() => set({ kategori: k.id })}>{k.nama}</button>
-          ))}
-        </div>
-      </div>
-      <CustomSelect label="Masuk ke dana" options={dana.map(d => ({ id: d.id, nama: d.nama, sub: `Saldo ${fmt(d.saldo)}` }))} value={f.dana} onChange={val => set({ dana: val })} />
-      <div className="field"><label className="lbl" htmlFor="infaq-jumlah">Jumlah (Rp)</label><RupiahInput id="infaq-jumlah" inputMode="numeric" value={f.jumlah} onChange={e => set({ jumlah: e.target.value })} placeholder="0" /></div>
-
-      {kategori?.pemberi && (
-        <div className="field">
-          <span className="lbl">Dari siapa? (opsional)</span>
-          <button type="button" role="checkbox" aria-checked={f.hamba} style={{ ...chip(f.hamba), marginBottom: 8 }} onClick={() => set({ hamba: !f.hamba })}>{f.hamba ? '✓ ' : ''}{HAMBA_ALLAH}</button>
-          {f.hamba ? (
-            <div style={{ fontSize: 12, color: '#64748b', lineHeight: 1.5 }}>Nama asli tidak disimpan, jadi pengurus juga tidak bisa melihatnya lagi.</div>
-          ) : (
-            <>
-              <input type="text" aria-label="Nama donatur" value={f.nama_pemberi} onChange={e => set({ nama_pemberi: e.target.value, warga_id: '' })} placeholder="Ketik nama donatur" />
-              {wargaList.length > 0 && (
-                <div style={{ marginTop: 8 }}>
-                  <CustomSelect
-                    placeholder={`Atau pilih dari daftar ${sebutan.toLowerCase()}`} searchable searchPlaceholder="Cari nama..."
-                    options={wargaList.map(w => ({ id: w.id, nama: w.nama }))} value={f.warga_id}
-                    onChange={val => set({ warga_id: val, nama_pemberi: wargaList.find(w => w.id === val)?.nama || '' })}
-                  />
-                </div>
-              )}
-              <div style={{ fontSize: 12, color: '#64748b', lineHeight: 1.5 }}>Nama ini terlihat di rincian laporan kas.</div>
-            </>
-          )}
-        </div>
-      )}
-      {kategori?.saksi && (
-        <div className="field"><label className="lbl" htmlFor="infaq-saksi">Dihitung bersama (opsional)</label><input id="infaq-saksi" type="text" value={f.saksi} onChange={e => set({ saksi: e.target.value })} placeholder="Contoh: Pak Hasan" /></div>
-      )}
-      <div className="field"><label className="lbl" htmlFor="infaq-ket">Keterangan {f.kategori === 'LAINNYA' ? '' : '(opsional)'}</label><input id="infaq-ket" type="text" value={f.ket} onChange={e => set({ ket: e.target.value })} placeholder="Contoh: kotak pintu utara" /></div>
-      <div className="field"><label className="lbl" htmlFor="infaq-tgl">Tanggal diterima</label><input id="infaq-tgl" type="date" max={todayStr()} value={f.tgl} onChange={e => set({ tgl: e.target.value })} /></div>
-      <CustomSelect label="Metode" options={[{ id: 'cash', nama: 'Tunai' }, { id: 'transfer', nama: 'Transfer' }]} value={f.metode} onChange={metode => set({ metode })} />
-      <TransactionProofUpload value={f.bukti} onChange={bukti => set({ bukti })} onUploadingChange={setMengunggah} folder="danawarga/lain-lain" />
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 20 }}>
-        <button type="button" className="btn-ghost" onClick={onClose}>Batal</button>
-        <button type="button" className="btn-success" disabled={mengunggah} style={{ opacity: mengunggah ? 0.5 : 1 }} onClick={simpan}>{mengunggah ? 'Tunggu upload' : 'Simpan'}</button>
-      </div>
+  if (pilihNama) return (
+    <div className="hf-bungkus">
+      <KembaliTutup onTutup={() => setPilihNama(false)} />
+      <PilihWarga
+        judul="Dari siapa?" ket={`Pilih ${sebutan.toLowerCase()}`} daftar={wargaList.map(w => ({ id: w.id, nama: w.nama, alamat: w.alamat, ket: w.alamat }))}
+        onPilih={id => { set({ warga_id: id, nama_pemberi: wargaList.find(w => w.id === id)?.nama || '' }); setPilihNama(false); }}
+      />
     </div>
+  );
+
+  const jumlah = Number(f.jumlah) || 0;
+  const siap = !susunInfaq(f).error && metodeSah(f.metode);
+  const tujuan = dana.find(d => d.id === f.dana);
+  return (
+    <HalamanForm
+      judul="Infaq dan donasi" ket="Uang masuk kas masjid"
+      kaki={<>
+        <div><small>Uang masuk</small><b>{fmt(jumlah)}</b></div>
+        <button type="button" className="hd-buat" disabled={!siap || mengunggah} onClick={simpan}>{mengunggah ? 'Menunggu foto...' : siap ? 'Simpan' : 'Lengkapi data'}</button>
+      </>}
+    >
+      <section className="hf-kartu">
+        <div className="hf-kolom" role="group" aria-label="Jenis">
+          <span className="hf-label">Jenis</span>
+          <div className="hf-cip">{KATEGORI_INFAQ.map(k => <button key={k.id} type="button" aria-pressed={f.kategori === k.id} onClick={() => set({ kategori: k.id })}>{k.nama}</button>)}</div>
+        </div>
+        <Kolom label="Masuk ke dana" ket={tujuan ? `Saldo sekarang ${fmt(tujuan.saldo)}.` : ''}>{id => <select id={id} value={f.dana} onChange={e => set({ dana: e.target.value })}>{dana.map(d => <option key={d.id} value={d.id}>{d.nama}</option>)}</select>}</Kolom>
+        <Kolom label="Jumlah">{id => <RupiahInput id={id} className="hf-besar" value={f.jumlah} onChange={e => set({ jumlah: e.target.value })} placeholder="0" />}</Kolom>
+      </section>
+      <section className="hf-kartu">
+        <Pilihan label="Diterima lewat" nilai={f.metode} daftar={[['cash', 'Tunai'], ['transfer', 'Transfer']]} onPilih={metode => set({ metode })} />
+        <Kolom label="Tanggal diterima">{id => <input id={id} type="date" max={todayStr()} value={f.tgl} onChange={e => set({ tgl: e.target.value })} />}</Kolom>
+      </section>
+      <section className="hf-kartu">
+        {kategori?.pemberi && (
+          <div>
+            {!f.hamba && <Kolom label="Dari siapa? (boleh kosong)" ket="Nama ini terlihat di rincian laporan kas.">{id => <input id={id} type="text" autoComplete="off" value={f.nama_pemberi} onChange={e => set({ nama_pemberi: e.target.value, warga_id: '' })} placeholder="Ketik nama donatur" />}</Kolom>}
+            {!f.hamba && wargaList.length > 0 && <button type="button" className="hf-taut" onClick={() => setPilihNama(true)}>Pilih dari daftar {sebutan.toLowerCase()}</button>}
+            <div className="hf-cip hf-jarak"><button type="button" role="checkbox" aria-checked={f.hamba} onClick={() => set({ hamba: !f.hamba })}>{f.hamba ? '✓ ' : ''}{HAMBA_ALLAH}</button></div>
+            {f.hamba && <p className="hf-teks hf-jarak">Nama asli tidak disimpan, jadi pengurus juga tidak bisa melihatnya lagi.</p>}
+          </div>
+        )}
+        {kategori?.saksi && <Kolom label="Dihitung bersama (boleh kosong)">{id => <input id={id} type="text" value={f.saksi} onChange={e => set({ saksi: e.target.value })} placeholder="Contoh: Pak Hasan, Pak Umar" />}</Kolom>}
+        <Kolom label={f.kategori === 'LAINNYA' ? 'Keterangan' : 'Keterangan (boleh kosong)'}>{id => <input id={id} type="text" value={f.ket} onChange={e => set({ ket: e.target.value })} placeholder="Tulis keterangan" />}</Kolom>
+        <FotoBukti label="Foto bukti (boleh kosong)" bukti={bukti} mengunggah={mengunggah} galat={galatUnggah} onPilih={pilihFoto} onHapus={() => pasangBukti('')} />
+      </section>
+      <Salah>{error}</Salah>
+    </HalamanForm>
   );
 }

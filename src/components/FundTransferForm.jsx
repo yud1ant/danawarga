@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
-import CustomSelect from './CustomSelect';
 import { fmt, todayStr } from '../utils';
 import { bukanTitipan } from '../lib/saweran';
 import { validateFundTransfer } from '../lib/fundTransfer';
+import HalamanForm, { Angka, Kolom, Salah } from './HalamanForm';
 import RupiahInput from './RupiahInput';
 
 const newSubmissionId = () => (
@@ -15,7 +15,6 @@ export default function FundTransferForm({
   funds = [],
   effectiveCashByFund = {},
   onSubmit,
-  onClose,
 }) {
   const fundOptions = useMemo(() => (
     (funds || [])
@@ -38,6 +37,7 @@ export default function FundTransferForm({
     submissionId: newSubmissionId(),
   });
   const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
 
   const sourceFund = fundOptions.find(fund => fund.id === form.sourceFundId);
   const targetFund = fundOptions.find(fund => fund.id === form.targetFundId);
@@ -47,119 +47,65 @@ export default function FundTransferForm({
   const sourceAfter = sourceEffectiveCash - amount;
   const targetAfter = (Number(targetFund?.saldo) || 0) + amount;
 
-  const update = (key, value) => setForm(current => {
+  const update = (key, value) => { setError(''); setForm(current => {
     const next = { ...current, [key]: value };
     if (key === 'sourceFundId' && next.targetFundId === value) {
       next.targetFundId = fundOptions.find(fund => fund.id !== value)?.id || '';
     }
     return next;
-  });
+  }); };
 
   const submit = async () => {
     const payload = { ...form, tenantId, sourceEffectiveCash };
     const validation = validateFundTransfer(payload);
-    if (!validation.valid) return alert(validation.errors[0]);
+    if (!validation.valid) return setError(validation.errors[0]);
 
     setSubmitting(true);
     try {
       await onSubmit(payload);
-    } catch (error) {
-      alert(error?.message || 'Transfer dana gagal disimpan.');
+    } catch (gagal) {
+      setError(gagal?.message || 'Uang belum berpindah. Coba lagi.');
     } finally {
       setSubmitting(false);
     }
   };
 
+  const melebihi = amount > sourceEffectiveCash;
+  const beda = sourceFund && sourceFund.saldo !== sourceEffectiveCash;
+  const siap = fundOptions.length >= 2 && amount > 0 && !melebihi && form.date;
+  const pilihKas = (key, options) => id => (
+    <select id={id} value={form[key]} onChange={event => update(key, event.target.value)}>{options.map(kas => <option key={kas.id} value={kas.id}>{kas.nama}</option>)}</select>
+  );
+
   return (
-    <div data-sibuk={submitting}>
-      <h2 style={{ fontSize: 16, fontWeight: 900, marginBottom: 6, color: '#0f172a' }}>
-        Transfer Antar Kas
-      </h2>
-      <p style={{ margin: 0, fontSize: 12, color: '#64748b', lineHeight: 1.5 }}>
-        Pindahkan kas efektif tanpa mengubah total dana komunitas.
-      </p>
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 16 }}>
-        <CustomSelect
-          label="Kas Asal"
-          value={form.sourceFundId}
-          options={fundOptions}
-          placeholder="-- Pilih kas asal --"
-          searchable
-          searchPlaceholder="Cari kas asal..."
-          onChange={value => update('sourceFundId', value)}
-        />
-
-        {sourceFund && (
-          <div style={{ padding: '10px 12px', borderRadius: 8, background: '#f8fafc', border: '1px solid #e2e8f0', fontSize: 12 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
-              <span style={{ color: '#64748b' }}>Saldo Buku</span>
-              <b>{fmt(sourceFund.saldo)}</b>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginTop: 5 }}>
-              <span style={{ color: '#64748b' }}>Kas Efektif Tersedia</span>
-              <b style={{ color: '#047857' }}>{fmt(sourceEffectiveCash)}</b>
-            </div>
-          </div>
-        )}
-
-        <CustomSelect
-          label="Kas Tujuan"
-          value={form.targetFundId}
-          options={targetOptions}
-          placeholder="-- Pilih kas tujuan --"
-          searchable
-          searchPlaceholder="Cari kas tujuan..."
-          onChange={value => update('targetFundId', value)}
-        />
-
-        <div className="field" style={{ margin: 0 }}>
-          <label className="lbl">Nominal (Rp)</label>
-          <RupiahInput
-            inputMode="numeric"
-            min="1"
-            max={sourceEffectiveCash}
-            value={form.amount}
-            onChange={event => update('amount', event.target.value)}
-            placeholder="0"
-          />
-        </div>
-
-        {amount > 0 && sourceFund && targetFund && (
-          <div style={{ padding: '10px 12px', borderRadius: 8, background: '#eff6ff', border: '1px solid #bfdbfe', fontSize: 12, lineHeight: 1.6 }}>
-            <div><b>{sourceFund.nama}</b>: kas efektif menjadi {fmt(sourceAfter)}</div>
-            <div><b>{targetFund.nama}</b>: saldo buku menjadi {fmt(targetAfter)}</div>
-          </div>
-        )}
-
-        <div className="field" style={{ margin: 0 }}>
-          <label className="lbl">Tanggal</label>
-          <input type="date" value={form.date} onChange={event => update('date', event.target.value)} />
-        </div>
-
-        <div className="field" style={{ margin: 0 }}>
-          <label className="lbl">Alasan / Keterangan</label>
-          <textarea
-            rows={3}
-            value={form.reason}
-            onChange={event => update('reason', event.target.value)}
-            placeholder="Contoh: Pemindahan alokasi kas kegiatan"
-          />
-        </div>
-      </div>
-
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 20 }}>
-        <button type="button" className="btn-ghost" onClick={onClose} disabled={submitting}>Batal</button>
-        <button
-          type="button"
-          className="btn-primary"
-          onClick={submit}
-          disabled={submitting || fundOptions.length < 2}
-          style={{ opacity: submitting || fundOptions.length < 2 ? 0.55 : 1 }}
-        >
-          {submitting ? 'Memindahkan...' : 'Transfer'}
-        </button>
-      </div>
+    <div className="hf-bungkus" data-sibuk={submitting}>
+      <HalamanForm
+        judul="Pindah uang antar kas" ket="Jumlah semua uang tidak berubah"
+        kaki={<>
+          <div><small>Yang dipindah</small><b>{fmt(amount)}</b></div>
+          <button type="button" className="hd-buat" disabled={submitting || !siap} onClick={submit}>{submitting ? 'Memindahkan...' : 'Pindahkan'}</button>
+        </>}
+      >
+        {fundOptions.length < 2 ? <p className="hf-ingat">Butuh sedikitnya dua kas untuk memindahkan uang.</p> : <>
+          <section className="hf-kartu">
+            <Kolom label="Dari kas" ket={`Bisa dipindah ${fmt(sourceEffectiveCash)}.${beda ? ` Saldo buku ${fmt(sourceFund.saldo)}.` : ''}`}>{pilihKas('sourceFundId', fundOptions)}</Kolom>
+            <Kolom label="Ke kas" ket={targetFund ? `Saldo sekarang ${fmt(targetFund.saldo)}.` : ''}>{pilihKas('targetFundId', targetOptions)}</Kolom>
+            <Kolom label="Jumlah" salah={melebihi ? `Paling banyak ${fmt(sourceEffectiveCash)}.` : ''}>{id => <RupiahInput id={id} className="hf-besar" value={form.amount} onChange={event => update('amount', event.target.value)} placeholder="0" />}</Kolom>
+          </section>
+          {amount > 0 && !melebihi && sourceFund && targetFund && (
+            <section className="hf-kartu"><Angka baris={[
+              [`Saldo ${sourceFund.nama} menjadi`, fmt(sourceFund.saldo - amount)],
+              beda && [`Yang masih bisa dipindah dari ${sourceFund.nama}`, fmt(sourceAfter)],
+              [`Saldo ${targetFund.nama} menjadi`, fmt(targetAfter)],
+            ]} /></section>
+          )}
+          <section className="hf-kartu">
+            <Kolom label="Tanggal">{id => <input id={id} type="date" value={form.date} onChange={event => update('date', event.target.value)} />}</Kolom>
+            <Kolom label="Alasan">{id => <textarea id={id} rows={2} value={form.reason} onChange={event => update('reason', event.target.value)} placeholder="Contoh: bantuan warga sakit" />}</Kolom>
+          </section>
+          <Salah>{error}</Salah>
+        </>}
+      </HalamanForm>
     </div>
   );
 }

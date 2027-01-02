@@ -1,8 +1,7 @@
-import { PESAN_METODE, isKasTunaiAktif, lihatKas, metodeAwal, metodeSah } from '../lib/kasTunai';
+import { isKasTunaiAktif, lihatKas } from '../lib/kasTunai';
 import { PerluKas } from './StatusKas';
 import { simpanTempatUang } from '../lib/tempatUangAwal';
 import { STATUS_PESERTA } from '../lib/arisanView';
-import { isIuranAktif } from '../lib/fiturKomunitas';
 import { useEffect, useMemo, useState } from 'react';
 import useAppStore from '../store/appStore';
 import { changedColumns, mergeObjectChange } from '../lib/changedRows';
@@ -26,6 +25,9 @@ import IuranForm from './IuranForm';
 import SimpananForm from './SimpananForm';
 import TransactionProofUpload from './TransactionProofUpload';
 import InfaqForm from './masjid/InfaqForm';
+import PilihUangMasuk from './kas/PilihUangMasuk';
+import PemasukanLainForm from './kas/PemasukanLainForm';
+import PilihWarga from './PilihWarga';
 import DanaMasjidSheet from './masjid/DanaMasjidSheet';
 import { danaMasjid, dataMasjid, isMasjid, jenisKeluarMasjid } from '../lib/masjid';
 import { infoAnggaran } from '../lib/rencanaMasjid';
@@ -535,237 +537,12 @@ function ArisanParticipantModal({ arisan, wargaList, addParticipant, setArisans,
   );
 }
 
-// Kartu besar menu Dana Masuk (Multi Payment admin / Iuran Warga koordinator).
-function MultiPaymentCard({ title, subtitle, points = [], note = '', onClick }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      style={{ background: '#fff', color: '#0f172a', padding: 0, display: 'block', width: '100%', borderRadius: 16, border: '2px solid #e11d48', cursor: 'pointer', textAlign: 'left', overflow: 'hidden' }}
-    >
-      <span style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px 14px', background: '#e11d48', color: '#fff' }}>
-        <span style={{ fontSize: 26, lineHeight: 1 }}>🧾</span>
-        <span style={{ flex: 1 }}>
-          <span style={{ display: 'block', fontSize: 17, lineHeight: 1.25, fontWeight: 900 }}>{title}</span>
-          <span style={{ display: 'block', fontSize: 12, fontWeight: 600, opacity: 0.9, marginTop: 2 }}>{subtitle}</span>
-        </span>
-        <span style={{ fontSize: 22, fontWeight: 900 }}>›</span>
-      </span>
-      <span style={{ display: 'block', padding: '6px 16px 12px' }}>
-        {points.map(([icon, pointTitle, info]) => (
-          <span key={pointTitle} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '8px 0', borderBottom: '1px solid #f1f5f9' }}>
-            <span style={{ fontSize: 16, width: 22, textAlign: 'center' }}>{icon}</span>
-            <span>
-              <span style={{ display: 'block', fontSize: 13, fontWeight: 800, color: '#1e293b' }}>{pointTitle}</span>
-              <span style={{ display: 'block', fontSize: 11, color: '#64748b', marginTop: 1 }}>{info}</span>
-            </span>
-          </span>
-        ))}
-        {note && <span style={{ display: 'block', fontSize: 11, color: '#be123c', fontWeight: 700, marginTop: 10 }}>{note}</span>}
-      </span>
-    </button>
-  );
-}
-
-// MasukPilihForm — pilih jenis transaksi masuk
-function MasukPilihForm({ setModal, closeModal, isKolektor, isAdmin, isBendahara, settings }) {
-  const canManageBalances = isAdmin || isBendahara;
-  // Admin/Bendahara memakai Multi Payment untuk semua setoran warga; form lama tetap untuk koordinator.
-  const iuranOn = isIuranAktif(settings);
-  // Tanpa iuran, simpan pinjam, dan arisan tidak ada setoran warga: Multi Payment tidak perlu.
-  const useMultiPayment = ADMIN_MULTI_PAYMENT_ENABLED && canManageBalances
-    && (iuranOn || settings?.sp_aktif === true || settings?.arisan_aktif === true);
-  // Koordinator: tampilan sama, tapi hanya iuran dan masuk Kas Dawis.
-  const useDawisPage = ADMIN_MULTI_PAYMENT_ENABLED && isKolektor && !canManageBalances && iuranOn;
-  const spOn = settings?.sp_aktif !== false;
-  // Daftar isi kartu mengikuti fitur komunitas, sama persis dengan bagian yang muncul di halaman Multi Payment.
-  const mpSpOn = settings?.sp_aktif === true;
-  const arisanOn = settings?.arisan_aktif !== false;
-  const multiPoints = [
-    ...(iuranOn || arisanOn ? [['🏘', [iuranOn && 'Iuran', arisanOn && 'arisan'].filter(Boolean).join(' & ').replace(/^a/, 'A'), 'Pilih bulannya, yang sudah lunas terkunci']] : []),
-    ...(mpSpOn ? [['💰', 'Tabungan', 'Pribadi, kas keluarga, kantong impian'], ['💳', 'Angsuran', 'Muncul bila warga punya pinjaman aktif']] : []),
-    ['📋', 'Sumbangan dari warga', 'Dari warga yang Anda pilih'],
-  ];
-
-  return (
-    <div>
-      <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 6 }}>Pilih Jenis Transaksi Masuk</h2>
-      <p style={{ fontSize: 12, color: '#64748b', marginBottom: 16 }}>Pilih jenis dana yang akan dicatat</p>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {useMultiPayment && (
-          <MultiPaymentCard
-            title="Catat pembayaran warga"
-            subtitle="Satu atau beberapa sekaligus (Multi Payment)"
-            points={multiPoints}
-            note="Tersimpan sekaligus: kalau satu item gagal, tidak ada yang tercatat."
-            onClick={() => setModal({ type: 'multi_admin' })}
-          />
-        )}
-        {useDawisPage && (
-          <MultiPaymentCard
-            title="Iuran Warga"
-            subtitle="Catat iuran warga dawis Anda sekaligus"
-            points={[
-              ['🏘', 'Iuran & arisan', 'Pilih bulan per triwulan, bulan lunas terkunci'],
-              ['👨‍👩‍👧', 'Satu keluarga sekaligus', 'Iuran anggota keluarga ikut muncul'],
-              ['🧺', 'Masuk Kas Dawis', 'Setorkan ke bendahara supaya masuk saldo kas'],
-            ]}
-            onClick={() => setModal({ type: 'multi_dawis' })}
-          />
-        )}
-        {!useMultiPayment && !useDawisPage && iuranOn && (
-          <button className="btn-primary btn-block" onClick={() => setModal({ type: 'iuran' })}>🏘 Catat Iuran Warga</button>
-        )}
-        {!useMultiPayment && spOn && !isKolektor && (
-          <button className="btn-success btn-block" onClick={() => setModal({ type: 'simpanan' })}>💰 Simpanan Warga (Dana SP)</button>
-        )}
-        {!useMultiPayment && spOn && !isKolektor && (
-          <button style={{ background: '#2563eb', color: '#fff', padding: '10px 16px', display: 'block', width: '100%', borderRadius: 8, fontWeight: 700, border: 'none', cursor: 'pointer' }} onClick={() => setModal({ type: 'angsuran_pilih' })}>💳 Pembayaran Angsuran</button>
-        )}
-        {useMultiPayment && (
-          <div style={{ fontSize: 11, fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: 0.4, marginTop: 6 }}>Penerimaan lain</div>
-        )}
-        {/* Sumbangan/hibah hanya dicatat admin/bendahara; koordinator cukup iuran. */}
-        {!(isKolektor && !canManageBalances) && (
-          <button style={{ background: '#7c3aed', color: '#fff', padding: '10px 16px', display: 'block', width: '100%', borderRadius: 8, fontWeight: 500, border: 'none', cursor: 'pointer', textAlign: useMultiPayment ? 'left' : 'center' }} onClick={() => setModal({ type: 'lainlain' })}>
-            📋 {isMasjid(settings) ? 'Infaq, donatur, dan pemasukan lain' : !iuranOn ? 'Pemasukan kas (infaq, sumbangan, hibah)' : useMultiPayment ? 'Pemasukan lain (Lain-Lain)' : 'Lain-Lain (Sumbangan, Hibah, dll)'}
-            {useMultiPayment && <span style={{ display: 'block', fontSize: 11, opacity: 0.85, marginTop: 2 }}>Hibah, sewa, atau uang yang bukan dari warga tertentu</span>}
-          </button>
-        )}
-        {canManageBalances && (
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, paddingTop: 4, borderTop: '1px solid #e2e8f0' }}>
-            <button
-              type="button"
-              className="btn-ghost"
-              disabled={!FINANCIAL_BALANCE_ADMIN_ENABLED}
-              onClick={() => setModal({ type: 'saldo_awal_admin' })}
-              title="Akan diaktifkan setelah penyimpanan Supabase RPC siap"
-              style={{ minHeight: 52, borderColor: '#cbd5e1', color: FINANCIAL_BALANCE_ADMIN_ENABLED ? '#166534' : '#64748b', cursor: FINANCIAL_BALANCE_ADMIN_ENABLED ? 'pointer' : 'not-allowed', opacity: FINANCIAL_BALANCE_ADMIN_ENABLED ? 1 : 0.72, fontWeight: 800 }}
-            >
-              Saldo Awal
-            </button>
-            <button
-              type="button"
-              className="btn-ghost"
-              disabled={!FINANCIAL_BALANCE_ADMIN_ENABLED}
-              onClick={() => setModal({ type: 'penyesuaian_saldo_admin' })}
-              title="Akan diaktifkan setelah penyimpanan Supabase RPC siap"
-              style={{ minHeight: 52, borderColor: '#cbd5e1', color: FINANCIAL_BALANCE_ADMIN_ENABLED ? '#1d4ed8' : '#64748b', cursor: FINANCIAL_BALANCE_ADMIN_ENABLED ? 'pointer' : 'not-allowed', opacity: FINANCIAL_BALANCE_ADMIN_ENABLED ? 1 : 0.72, fontWeight: 800 }}
-            >
-              Penyesuaian Saldo
-            </button>
-          </div>
-        )}
-        <button className="btn-ghost btn-block" style={{ marginTop: 4 }} onClick={closeModal}>Batal</button>
-      </div>
-    </div>
-  );
-}
-
-function AngsuranPilihForm({ loans, setModal, onClose }) {
-  const activeLoans = (loans || [])
+function AngsuranPilihForm({ loans, setModal }) {
+  const daftar = (loans || [])
     .filter(loan => ['AKTIF', 'TERLAMBAT'].includes(loan.status) && Number(loan.sisa || 0) > 0)
-    .sort((a, b) => String(a.nama_peminjam || '').localeCompare(String(b.nama_peminjam || '')));
-  const options = activeLoans.map(loan => ({
-    id: loan.id,
-    nama: loan.nama_peminjam || 'Tanpa Nama',
-    sub: `${loan.tujuan || 'Pinjaman'} - Sisa ${fmt(Number(loan.sisa || 0))}`,
-    status: loan.status,
-  }));
-
-  return (
-    <div>
-      <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 6 }}>Pembayaran Angsuran</h2>
-      <p style={{ fontSize: 12, color: '#64748b', marginBottom: 16 }}>Pilih pinjaman aktif yang akan dibayar.</p>
-      {options.length === 0 ? (
-        <div className="empty">Belum ada pinjaman aktif yang perlu dibayar.</div>
-      ) : (
-        <CustomSelect
-          label="Pinjaman"
-          placeholder="-- Pilih pinjaman --"
-          searchable={true}
-          searchPlaceholder="Cari nama peminjam..."
-          dropdownMaxHeight="min(420px, 52vh)"
-          options={options}
-          onChange={id => setModal({ type: 'pinjaman_detail', id })}
-          renderOption={opt => (
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                <span>{opt.nama}</span>
-                <span style={{ fontSize: 10, color: opt.status === 'TERLAMBAT' ? '#dc2626' : '#16a34a', fontWeight: 900 }}>{opt.status}</span>
-              </div>
-            </div>
-          )}
-        />
-      )}
-      <button className="btn-ghost btn-block" style={{ marginTop: 14 }} onClick={onClose}>Batal</button>
-    </div>
-  );
-}
-
-// LainLainForm
-function LainLainForm({ wargaList, onSubmit, onClose }) {
-  const [f, setF] = useState({ jenisPenerimaan: '', jumlah: '', ket: '', tgl: todayStr(), warga_id: '', nama_pemberi: '', metode: metodeAwal(useAppStore.getState().settings), bukti: '' });
-  const [uploadingProof, setUploadingProof] = useState(false);
-  const filteredWarga = (wargaList || []).filter(w => w.aktif !== false);
-  const submit = () => {
-    if (uploadingProof) return alert('Tunggu upload bukti selesai');
-    if (!f.jenisPenerimaan) return alert('Pilih jenis penerimaan');
-    if (!f.ket.trim()) return alert('Masukkan keterangan');
-    if (!f.jumlah || +f.jumlah <= 0) return alert('Masukkan jumlah');
-    if (!metodeSah(f.metode)) return alert(PESAN_METODE);
-    const ket = f.ket + (f.nama_pemberi ? ' - dari: ' + f.nama_pemberi : '');
-    onSubmit({ ...f, ket });
-  };
-  return (
-    <div>
-      <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 4 }}>Dana Lain-Lain</h2>
-      <p style={{ fontSize: 12, color: '#64748b', marginBottom: 16 }}>Sumbangan, hibah, atau penerimaan lainnya</p>
-      <CustomSelect
-        label="Jenis Penerimaan"
-        placeholder="-- Pilih jenis penerimaan --"
-        options={[{ id: 'UMUM', nama: 'Umum / Lain-Lain' }, { id: 'DONASI', nama: 'Donasi / Sumbangan' }]}
-        value={f.jenisPenerimaan}
-        onChange={val => setF(p => ({ ...p, jenisPenerimaan: val }))}
-      />
-      <div className="field"><label className="lbl">Keterangan</label><input type="text" value={f.ket} onChange={e => setF(p => ({ ...p, ket: e.target.value }))} placeholder="Sumbangan, Hibah, Arisan..." /></div>
-      <div className="field">
-        <label className="lbl">Nama Pemberi Dana</label>
-        <CustomSelect 
-          placeholder="-- Pilih dari daftar warga --"
-          searchable={true}
-          searchPlaceholder="Cari nama warga..."
-          options={filteredWarga.map(w => ({ id: w.id, nama: w.nama, sub: tanpaAplikasi(w) ? '' : w.hp }))}
-          value={f.warga_id}
-          onChange={val => {
-            const w = wargaList.find(x => x.id === val);
-            setF(p => ({ ...p, warga_id: val, nama_pemberi: w ? w.nama : p.nama_pemberi }));
-          }}
-        />
-      </div>
-      <div className="field"><label className="lbl">Atau ketik nama pemberi</label><input type="text" value={f.nama_pemberi} onChange={e => setF(p => ({ ...p, nama_pemberi: e.target.value, warga_id: '' }))} placeholder="Nama pemberi / donatur..." /></div>
-      <div className="field"><label className="lbl">Jumlah (Rp)</label><RupiahInput inputMode="numeric" value={f.jumlah} onChange={e => setF(p => ({ ...p, jumlah: e.target.value }))} placeholder="0" /></div>
-      <div className="field">
-        <label className="lbl">Tanggal</label>
-        <input 
-          type="date" 
-          value={f.tgl} 
-          onChange={e => setF(p => ({ ...p, tgl: e.target.value }))} 
-        />
-      </div>
-      <CustomSelect
-        label="Metode"
-        options={[{ id: 'cash', nama: 'Cash' }, { id: 'transfer', nama: 'Transfer' }]}
-        value={f.metode}
-        onChange={metode => setF(p => ({ ...p, metode }))}
-      />
-      <TransactionProofUpload value={f.bukti} onChange={bukti => setF(p => ({ ...p, bukti }))} onUploadingChange={setUploadingProof} folder="danawarga/lain-lain" />
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 20 }}>
-        <button className="btn-ghost" onClick={onClose}>Batal</button>
-        <button disabled={uploadingProof} style={{ padding: '10px 16px', background: '#7c3aed', color: '#fff', borderRadius: 8, fontWeight: 500, border: 'none', cursor: uploadingProof ? 'not-allowed' : 'pointer', opacity: uploadingProof ? 0.5 : 1 }} onClick={submit}>{uploadingProof ? 'Tunggu Upload Selesai' : 'Simpan'}</button>
-      </div>
-    </div>
-  );
+    .sort((a, b) => String(a.nama_peminjam || '').localeCompare(String(b.nama_peminjam || '')))
+    .map(loan => ({ id: loan.id, nama: loan.nama_peminjam || 'Tanpa Nama', ket: `${loan.tujuan || 'Pinjaman'}${loan.status === 'TERLAMBAT' ? ', terlambat' : ''}`, kanan: fmt(Number(loan.sisa || 0)) }));
+  return <PilihWarga judul="Angsuran pinjaman" ket="Pilih pinjaman yang dibayar" daftar={daftar} kosong="Belum ada pinjaman yang perlu dibayar." onPilih={id => setModal({ type: 'pinjaman_detail', id })} />;
 }
 
 function FamilyHeadChangeModal({ warga, wargaList, familyGroups, setFamilyGroups, onClose }) {
@@ -936,9 +713,12 @@ const BUTUH_KAS = new Set([
 ]);
 
 // Formulir satu layar penuh (HalamanForm): punya kepala dan tombol bawahnya sendiri.
-const LAYAR_PENUH = new Set(['pinjaman_baru', 'pinjaman_edit', 'pinjaman_atas_nama', 'tarik_simpanan', 'tarik_atas_nama', 'pinjaman_detail', 'pinjaman_cairkan', 'bayar_transfer', 'pinjaman_awal', 'tabungan_lama']);
+const LAYAR_PENUH = new Set(['pinjaman_baru', 'pinjaman_edit', 'pinjaman_atas_nama', 'tarik_simpanan', 'tarik_atas_nama', 'pinjaman_detail', 'pinjaman_cairkan', 'bayar_transfer', 'pinjaman_awal', 'tabungan_lama',
+  'masuk_pilih', 'angsuran_pilih', 'lainlain', 'saldo_awal_admin', 'penyesuaian_saldo_admin', 'transfer_dana_admin', 'dana_masjid']);
 // Mulai dari daftar warga: menekan nama bukan isian, dan formulirnya punya penjaga sendiri.
 const PILIH_WARGA = new Set(['pinjaman_atas_nama', 'tarik_atas_nama', 'pinjaman_awal', 'tabungan_lama']);
+// Kembali ke lembar atau pilihan yang membukanya.
+const KEMBALI_KE_ASAL = new Set([...PILIH_WARGA, 'saldo_awal_admin']);
 
 export default function Modal() {
   const tunggu = useAppStore(s => s.kasStatus !== 'siap' && BUTUH_KAS.has(s.modal?.type));
@@ -1005,7 +785,7 @@ function IsiModal() {
     const selectedFund = (store.funds || []).find(fund => fund.id === payload.fundId);
     const currentBalance = Number(selectedFund?.saldo) || 0;
     const nextBalance = getBalanceAfterAdjustment(currentBalance, payload.direction, payload.amount);
-    const directionLabel = payload.direction === BALANCE_DIRECTIONS.OUT ? 'Dana Keluar' : 'Dana Masuk';
+    const directionLabel = payload.direction === BALANCE_DIRECTIONS.OUT ? 'Dikurangi' : 'Ditambah';
     const confirmed = window.confirm(
       payload.transactionType === BALANCE_TRANSACTION_TYPES.OPENING
         ? [
@@ -1019,10 +799,10 @@ function IsiModal() {
             'Saldo awal hanya bisa dicatat sekali untuk kas ini.',
           ].join('\n')
         : [
-            'Simpan penyesuaian saldo ini ke ledger?',
+            'Simpan penyesuaian saldo ini?',
             '',
             `Kas: ${selectedFund?.nama || payload.fundId}`,
-            `Arah: ${directionLabel}`,
+            `Saldo: ${directionLabel}`,
             `Nominal: ${fmt(payload.amount)}`,
             `Saldo sebelum: ${fmt(currentBalance)}`,
             `Saldo sesudah: ${fmt(nextBalance)}`,
@@ -1079,13 +859,13 @@ function IsiModal() {
     const sourceEffectiveCash = Number(effectiveCashByFund[payload.sourceFundId]) || 0;
     const amount = Number(payload.amount) || 0;
     const confirmed = window.confirm([
-      'Transfer antar kas ini?',
+      'Pindahkan uang ini?',
       '',
       `Dari: ${sourceFund?.nama || payload.sourceFundId}`,
       `Ke: ${targetFund?.nama || payload.targetFundId}`,
       `Nominal: ${fmt(amount)}`,
-      `Kas efektif asal sebelum: ${fmt(sourceEffectiveCash)}`,
-      `Kas efektif asal sesudah: ${fmt(sourceEffectiveCash - amount)}`,
+      `Bisa dipindah sebelum: ${fmt(sourceEffectiveCash)}`,
+      `Bisa dipindah sesudah: ${fmt(sourceEffectiveCash - amount)}`,
       `Saldo tujuan sesudah: ${fmt((Number(targetFund?.saldo) || 0) + amount)}`,
     ].join('\n'));
     if (!confirmed) return;
@@ -1117,7 +897,7 @@ function IsiModal() {
         ? 'Transfer ini sudah pernah diproses.'
         : refreshFailed
           ? 'Transfer berhasil disimpan. Saldo lokal sudah diperbarui; sinkronisasi cloud dapat dilanjutkan dengan memuat ulang halaman.'
-          : 'Transfer antar kas berhasil disimpan.',
+          : 'Uang sudah dipindahkan.',
     });
   };
 
@@ -1275,7 +1055,8 @@ function IsiModal() {
   const mobileSafeTypes = new Set(['iuran', 'simpanan', 'pinjaman_atas_nama', 'tarik_atas_nama', 'setor_simpanan', 'angsuran_pilih', 'pengeluaran', 'lainlain', 'saldo_awal_admin', 'penyesuaian_saldo_admin', 'transfer_dana_admin', 'tarik_simpanan', 'pinjaman_detail', 'pinjaman_awal', 'tabungan_lama']);
   const penuh = LAYAR_PENUH.has(modal.type);
   // Yang dibuka dari lembar "Mulai di sini" kembali ke lembar itu.
-  const tutupForm = PILIH_WARGA.has(modal.type) && modal.data?.kembali ? () => setModal(modal.data.kembali) : closeModal;
+  const tutupForm = KEMBALI_KE_ASAL.has(modal.type) && modal.data?.kembali ? () => setModal(modal.data.kembali)
+    : modal.dari ? () => setModal({ type: modal.dari }) : closeModal;
   const modalClassName = penuh ? 'hf-kotak' : [
     'modal',
     modal.type === 'iuran' ? 'modal-iuran' : '',
@@ -1290,20 +1071,19 @@ function IsiModal() {
   return (
     <div className={modalBgClassName} onClick={closeFromBackdrop}>
       <div className={modalClassName} data-sibuk={menyimpan} onClick={e => e.stopPropagation()}>
-        <KembaliTutupForm key={modal.type || 'isi'} onTutup={tutupForm} hitungKlik={explicitCloseTypes.has(modal.type) && modal.type !== 'pinjaman_detail' && !PILIH_WARGA.has(modal.type)} />
+        <KembaliTutupForm key={modal.type || 'isi'} onTutup={tutupForm} hitungKlik={explicitCloseTypes.has(modal.type) && !['pinjaman_detail', 'angsuran_pilih'].includes(modal.type) && !PILIH_WARGA.has(modal.type)} />
         {!penuh && <div className="modal-handle" />}
 
         {/* Generic Content Support */}
-        {modal.content && (
+        {modal.content && (penuh ? modal.content :
           <div style={{ padding: '0 4px' }}>
             {modal.content}
           </div>
         )}
 
         {modal.type === 'masuk_pilih' && (
-          <MasukPilihForm
+          <PilihUangMasuk
             setModal={setModal}
-            closeModal={closeModal}
             isKolektor={isKolektor}
             isAdmin={isAdmin}
             isBendahara={isBendahara}
@@ -1322,7 +1102,6 @@ function IsiModal() {
             initialDate={modal.data?.tanggal || ''}
             tanyaTempat={tanyaTempat}
             onSubmit={saveBalanceTransaction}
-            onClose={modal.data?.kembali ? () => setModal(modal.data.kembali) : closeModal}
           />
         )}
 
@@ -1334,7 +1113,6 @@ function IsiModal() {
             settings={settings}
             transactions={txns}
             onSubmit={saveBalanceTransaction}
-            onClose={closeModal}
           />
         )}
 
@@ -1344,7 +1122,6 @@ function IsiModal() {
             funds={finance?.funds || []}
             effectiveCashByFund={effectiveCashByFund}
             onSubmit={saveFundTransfer}
-            onClose={closeModal}
           />
         )}
 
@@ -1408,7 +1185,6 @@ function IsiModal() {
           <AngsuranPilihForm
             loans={loans}
             setModal={setModal}
-            onClose={closeModal}
           />
         )}
 
@@ -1464,13 +1240,12 @@ function IsiModal() {
               await saveOtherIncome(d);
               closeModal();
             })}
-            onPilihDana={() => setModal({ type: 'dana_masjid', content: <DanaMasjidSheet /> })}
-            onClose={closeModal}
+            onPilihDana={() => setModal({ type: 'dana_masjid', dari: 'lainlain', content: <DanaMasjidSheet /> })}
           />
         )}
 
         {modal.type === 'lainlain' && !(isMasjid(settings) && (isAdmin || isBendahara)) && (
-          <LainLainForm
+          <PemasukanLainForm
             wargaList={allowedWargaList}
             onSubmit={(d) => requestTransactionConfirm('Apakah Anda sudah yakin data penerimaan lain-lain ini benar dan siap disimpan?', async () => {
               if (isKolektor && !(isAdmin || isBendahara)) {
@@ -1507,7 +1282,6 @@ function IsiModal() {
               }
               closeModal();
             })}
-            onClose={closeModal}
           />
         )}
 

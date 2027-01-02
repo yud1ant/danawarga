@@ -32,5 +32,5 @@ for (const f of ['pages/HomePage.jsx', 'pages/IuranWargaPage.jsx', 'pages/Transa
 assert.match(baca('pages/TransferPaymentPage.jsx'), /disabled=\{!canProceed \|\| !adaTujuan\}/);
 // Persetujuan tetap melewati pertanyaan terakhir, dan nama yang dipakai tutorial tetap terlihat.
 assert.match(baca('pages/TransaksiPage.jsx'), /requestTransactionConfirm\('Apakah Anda sudah yakin bukti transfer/);
-assert.match(baca('components/Modal.jsx'), /Multi Payment\)/);
+assert.match(baca('components/kas/PilihUangMasuk.jsx'), />Catat pembayaran warga</);
 console.log('OK status laporan');

@@ -1529,7 +1529,7 @@ export default function TransaksiPage() {
       </div>
       {pengurusKas && (
         <div className="trx-taut">
-          {FUND_TRANSFER_ENABLED && <button type="button" onClick={() => setModal({ type: 'transfer_dana_admin' })}>Transfer antar kas ›</button>}
+          {FUND_TRANSFER_ENABLED && <button type="button" onClick={() => setModal({ type: 'transfer_dana_admin' })}>Pindah uang antar kas ›</button>}
           <TipsHalaman halaman="transaksi" judul="Mau mencatat apa?" isi={tipsTransaksi(settings)} tombol="Catat uang masuk" onTombol={() => setModal({ type: 'masuk_pilih' })} />
         </div>
       )}

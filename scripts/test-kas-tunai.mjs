@@ -74,7 +74,7 @@ try {
   for (const f of ['pages/TransaksiPage']) { assert.match(readFileSync(`src/${f}.jsx`, 'utf8'), /<PilihCaraCair /); assert.doesNotMatch(readFileSync(`src/${f}.jsx`, 'utf8'), /(tanyaCara|isKasTunaiAktif\(settings\)) && \(\s*<PilihCaraCair/, 'pilihan pencairan selalu tampil'); passed++; }
 
   // Semua form pengurus memakai aturan yang sama.
-  for (const f of ['components/IuranForm', 'components/SimpananForm', 'components/PengeluaranForm', 'components/AdminPengeluaranPage', 'components/AdminMultiPaymentPage', 'components/masjid/InfaqForm', 'components/PinjamanDetail', 'components/Modal', 'pages/KurbanPage', 'pages/LelangPage', 'pages/TransaksiPage']) {
+  for (const f of ['components/IuranForm', 'components/SimpananForm', 'components/PengeluaranForm', 'components/AdminPengeluaranPage', 'components/AdminMultiPaymentPage', 'components/masjid/InfaqForm', 'components/PinjamanDetail', 'components/kas/PemasukanLainForm', 'pages/KurbanPage', 'pages/LelangPage', 'pages/TransaksiPage']) {
     const isi = readFileSync(`src/${f}.jsx`, 'utf8');
     assert.ok(/metodeAwal\(/.test(isi) && /!?metodeSah\(/.test(isi), `${f}: belum mewajibkan pilihan tunai/transfer`); passed++;
   }

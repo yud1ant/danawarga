@@ -86,7 +86,7 @@ export function TujuanTransfer({ label, nomor, atasNama }) {
   );
 }
 
-export function FotoBukti({ label, ket, bukti, mengunggah, galat, mati, onPilih }) {
+export function FotoBukti({ label, ket, bukti, mengunggah, galat, mati, onPilih, onHapus }) {
   return (
     <div className="hf-kolom">
       <span className="hf-label">{label}</span>
@@ -99,9 +99,17 @@ export function FotoBukti({ label, ket, bukti, mengunggah, galat, mati, onPilih 
         <input type="file" accept="image/*" aria-label={label} disabled={mati} onChange={e => onPilih(e)} />
       </label>
       {galat ? <small className="salah" role="alert">{galat}</small> : ket && <small>{ket}</small>}
+      {bukti && !mengunggah && onHapus && <button type="button" className="hf-taut" onClick={onHapus}>Hapus foto</button>}
     </div>
   );
 }
+
+// Kotak centang persetujuan; seluruh barisnya bisa ditekan.
+export const Centang = ({ nilai, onUbah, children }) => (
+  <button type="button" role="checkbox" aria-checked={nilai} className="hf-kartu hf-centang" onClick={() => onUbah(!nilai)}>
+    <span className="hf-tanda" aria-hidden="true">{nilai && '✓'}</span><span>{children}</span>
+  </button>
+);
 
 // Pesan gagal simpan di akhir isian; digulir ke layar supaya terlihat walau formulirnya panjang.
 export const Salah = ({ children }) => (children ? <p className="hf-ingat hf-bahaya" role="alert" ref={el => el?.scrollIntoView?.({ block: 'nearest' })}>{children}</p> : null);

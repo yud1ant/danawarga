@@ -43,7 +43,7 @@ try {
   ada(keluarga, 'Tabungan keluarga', 'Kantong: Kurban', 'Ahmad (Anda)', 'Budi');
 
   for (const x of ['PinjamanForm', 'TarikSimpananForm']) assert.match(baca(`src/components/${x}.jsx`), /if \(!f\.metode\) return alert/);
-  assert.match(baca('src/components/Modal.jsx'), /LAYAR_PENUH = new Set\(\['pinjaman_baru', 'pinjaman_edit', 'pinjaman_atas_nama', 'tarik_simpanan', 'tarik_atas_nama', 'pinjaman_detail', 'pinjaman_cairkan', 'bayar_transfer', 'pinjaman_awal', 'tabungan_lama'\]\)/);
+  assert.match(baca('src/components/Modal.jsx'), /LAYAR_PENUH = new Set\(\['pinjaman_baru', 'pinjaman_edit', 'pinjaman_atas_nama', 'tarik_simpanan', 'tarik_atas_nama', 'pinjaman_detail', 'pinjaman_cairkan', 'bayar_transfer', 'pinjaman_awal', 'tabungan_lama',\s+'masuk_pilih', 'angsuran_pilih', 'lainlain', 'saldo_awal_admin', 'penyesuaian_saldo_admin', 'transfer_dana_admin', 'dana_masjid'\]\)/);
 
   // Cairkan: jumlah yang diserahkan sudah dikurangi biaya admin, cara penyerahan kosong, foto wajib.
   const [Cair, Detail, Bayar] = [await muat('CairkanPinjaman'), await muat('PinjamanDetail'), await muat('BayarTransferForm')];
@@ -88,6 +88,25 @@ try {
   ada(bk, 'hf-halaman', 'Saldo tabungan', fmt(900000), 'Total setor, 1 kali');
   const kp = r(Kartu, { warga: wargaList[0], loans: [loan(jalan), loan({ id: 'M', status: 'LUNAS', sisa: 0, tujuan: 'Sekolah' })], payments: [], txns: [], today: '2026-09-15', onOpenLoan() {} });
   ada(kp, 'Ahmad, 2 pinjaman', 'Sisa semua pinjaman', fmt(1400000), 'Lihat jadwal cicilan', '>Lunas<');
+
+  // Kas: pilihan mengikuti peran dan fitur, arah dan cara bayar kosong, tombol utama mati sampai lengkap.
+  const [Masuk, Lain, Saldo, Pindah, Infaq, DanaM] = [await muat('kas/PilihUangMasuk'), await muat('kas/PemasukanLainForm'), await muat('BalanceTransactionForm'), await muat('FundTransferForm'), await muat('masjid/InfaqForm'), await muat('masjid/DanaMasjidSheet')];
+  const m = (p, settings = {}) => r(Masuk, { setModal() {}, settings, ...p });
+  const admin = m({ isAdmin: true }, { sp_aktif: true }); ada(admin, 'Iuran, arisan, tabungan, angsuran, atau sumbangan', 'Pemasukan lain', 'Saldo awal', 'Penyesuaian saldo'); assert.equal(utama(admin), 'Catat pembayaran warga');
+  const kol = m({ isKolektor: true }); assert.equal(utama(kol), 'Catat iuran warga'); assert.doesNotMatch(kol, /Pemasukan lain|Saldo awal|Mengatur/);
+  ada(m({ isBendahara: true }, { jenis_komunitas: 'Masjid' }), 'Infaq, donatur, dan pemasukan lain', 'Saldo awal');
+  const kasSaja = m({ isAdmin: true }, { iuran_aktif: false, arisan_aktif: false, sp_aktif: false }); ada(kasSaja, 'Pemasukan kas'); assert.equal(utama(kasSaja), ''); assert.doesNotMatch(kasSaja, /Iuran|Simpanan/);
+  const mati = s => { assert.doesNotMatch(s, /aria-pressed="true"/); assert.match(s, /class="hd-buat" disabled=""/); };
+  const ln = r(Lain, { wargaList }); ada(ln, 'Diterima lewat', 'Donasi', 'Pilih dari daftar warga'); mati(ln);
+  const kas = [{ id: 'KAS', nama: 'Kas RT', saldo: 4000000 }, { id: 'SOS', nama: 'Kas Sosial', saldo: 800000 }];
+  const sl = p => r(Saldo, { tenantId: 'T', funds: kas, transactions: [], ...p });
+  const buka = sl({ mode: 'SALDO_AWAL' }); ada(buka, 'Saldo awal', 'Hanya untuk saldo pembuka', 'aria-checked="false"', `Saldo sekarang ${fmt(4000000)}`, 'Migrasi saldo awal'); mati(buka);
+  ada(sl({ mode: 'SALDO_AWAL', initialFundId: 'KAS', transactions: [{ tenant_id: 'T', dana: 'KAS', jenis_txn: 'SALDO_AWAL', jumlah: 5000 }] }), `sudah tercatat ${fmt(5000)}`);
+  const ps = sl({ mode: 'PENYESUAIAN_REKONSILIASI' }); ada(ps, 'Ditambah', 'Dikurangi', 'bukan diganti'); mati(ps);
+  const pd = r(Pindah, { tenantId: 'T', funds: kas, effectiveCashByFund: { KAS: 3500000, SOS: 800000 } }); ada(pd, `Bisa dipindah ${fmt(3500000)}. Saldo buku ${fmt(4000000)}.`, `Saldo sekarang ${fmt(800000)}`); mati(pd);
+  ada(r(Pindah, { tenantId: 'T', funds: kas.slice(0, 1) }), 'sedikitnya dua kas');
+  const inf = r(Infaq, { dana: [{ id: 'O', nama: 'Operasional', saldo: 2000000 }] }); ada(inf, 'Infaq Jumat', 'Zakat', fmt(2000000)); mati(inf);
+  assert.equal(utama(r(Infaq, {})), 'Pilih dana masjid'); ada(r(DanaM, {}), 'Tambah 2 dana', 'Santunan Yatim');
   console.log('OK test-form-penuh');
 } catch (e) { console.error(e); process.exitCode = 1; } finally { await vite.close(); }
 process.exit();

@@ -3,8 +3,9 @@ import { useShallow } from 'zustand/react/shallow';
 import useAppStore from '../../store/appStore';
 import { DANA_MASJID, danaSudahAda, rencanaDanaMasjid } from '../../lib/masjid';
 import { simpanDanaMasjid } from '../../lib/masjidSimpan';
+import HalamanForm from '../HalamanForm';
 
-// Pilih dana masjid. Dompet dibuat dengan saldo 0; dompet yang sudah ada tidak diubah.
+// Pilih dana masjid. Kas dibuat dengan saldo 0; kas yang sudah ada tidak diubah.
 export default function DanaMasjidSheet({ onDone }) {
   const { settings, funds, txns, closeModal, setToast } = useAppStore(useShallow(s => ({
     settings: s.settings, funds: s.funds, txns: s.txns, closeModal: s.closeModal, setToast: s.setToast,
@@ -26,37 +27,23 @@ export default function DanaMasjidSheet({ onDone }) {
   };
 
   return (
-    <div>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 6 }}>
-        <div style={{ fontSize: 17, fontWeight: 800, color: '#0f172a' }}>Pilih dana masjid</div>
-        <button type="button" className="btn-sm btn-ghost" onClick={closeModal} aria-label="Tutup" style={{ minWidth: 36 }}>✕</button>
-      </div>
-      <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 12px', lineHeight: 1.5 }}>
-        Tiap dana punya saldo sendiri, jadi uang santunan tidak tercampur dengan uang listrik. Dana lain bisa ditambah kapan saja.
-      </p>
-      {DANA_MASJID.map(d => {
-        const ada = danaSudahAda(d, funds);
-        const on = ada || pilihan.includes(d.id);
-        return (
-          <button
-            key={d.id} type="button" role="checkbox" aria-checked={on} disabled={ada} onClick={() => ketuk(d.id)}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 12, width: '100%', textAlign: 'left', padding: '10px 12px', marginBottom: 8,
-              borderRadius: 14, cursor: ada ? 'default' : 'pointer', opacity: ada ? 0.7 : 1,
-              background: on ? '#f0fdf4' : '#fff', border: on ? '2px solid #16a34a' : '1px solid #e2e8f0',
-            }}
-          >
-            <span style={{ flex: 1, minWidth: 0 }}>
-              <span style={{ display: 'block', fontSize: 14, fontWeight: 800, color: '#0f172a' }}>{d.nama}</span>
-              <span style={{ display: 'block', fontSize: 12, color: '#64748b', marginTop: 1 }}>{ada ? 'Sudah ada' : d.desc}</span>
-            </span>
-            <span aria-hidden="true" style={{ width: 24, height: 24, borderRadius: 8, display: 'grid', placeItems: 'center', flexShrink: 0, color: '#fff', fontWeight: 900, background: on ? '#16a34a' : '#fff', border: on ? 'none' : '2px solid #cbd5e1' }}>{on ? '✓' : ''}</span>
-          </button>
-        );
-      })}
-      <button type="button" className="btn-primary btn-block" style={{ marginTop: 6, opacity: menyimpan || !pilihan.length ? 0.5 : 1 }} disabled={menyimpan || !pilihan.length} onClick={simpan}>
-        {menyimpan ? 'Menyimpan…' : 'Simpan'}
-      </button>
+    <div className="hf-bungkus" data-sibuk={menyimpan}>
+      <HalamanForm
+        judul="Pilih dana masjid" ket="Tiap dana punya saldo sendiri"
+        kaki={<button type="button" className="hd-buat" disabled={menyimpan || !pilihan.length} onClick={simpan}>{menyimpan ? 'Menyimpan...' : pilihan.length ? `Tambah ${pilihan.length} dana` : 'Pilih dana'}</button>}
+      >
+        <ul className="hd-kartu hd-daftar">{DANA_MASJID.map(d => {
+          const ada = danaSudahAda(d, funds);
+          const on = ada || pilihan.includes(d.id);
+          return (
+            <li key={d.id}><button type="button" role="checkbox" aria-checked={on} disabled={ada} className="hd-baris" onClick={() => ketuk(d.id)}>
+              <span className="hd-isi"><b>{d.nama}</b><small>{ada ? 'Sudah ada' : d.desc}</small></span>
+              <span className="hf-tanda" aria-hidden="true">{on && '✓'}</span>
+            </button></li>
+          );
+        })}</ul>
+        <p className="hf-teks">Uang santunan jadi tidak tercampur dengan uang listrik. Dana lain bisa ditambah kapan saja.</p>
+      </HalamanForm>
     </div>
   );
 }
