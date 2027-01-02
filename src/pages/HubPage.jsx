@@ -4,7 +4,6 @@ import { bacaTujuan, stateTujuan } from '../lib/tujuanLogin';
 import useAuthStore from '../store/authStore';
 import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
-import { LOGO_SRC } from '../constants';
 import { cekPendaftaran } from '../lib/saklarPendaftaran';
 import RegisterTermsModal from '../components/RegisterTermsModal';
 import {
@@ -20,7 +19,8 @@ import {
   resolveTenantSessionFromCache,
 } from '../lib/accountMembership';
 import KembaliTutup from '../components/KembaliTutup';
-import PesanDitutup from '../components/PesanDitutup';
+import DaftarHub from '../components/DaftarHub';
+import { bacaTerakhir, catatTerakhir } from '../lib/hubKomunitas';
 import { cekKomunitasDitutup, ditutupTersimpan } from '../lib/komunitasDitutup';
 
 const readCommunities = () => {
@@ -142,8 +142,10 @@ export default function HubPage() {
     return () => { batal = true; };
   }, [idKomunitas]);
 
+  const akun = user?.account_id || user?.hp || '';
   const handleSelect = (comm) => {
     setLoading(true);
+    catatTerakhir(akun, comm.id);
     const nextSession = resolveTenantSessionFromCache({
       accountId: user?.account_id,
       username: user?.hp,
@@ -232,202 +234,16 @@ export default function HubPage() {
 
 
   return (
-    <div style={{ 
-      minHeight: '100vh', 
-      background: '#f8fafc', // Light gray background
-      padding: '60px 24px',
-      color: '#0f172a',
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center'
-    }}>
-      {/* Header Area */}
-      <div style={{ textAlign: 'center', marginBottom: 48 }}>
-        <div style={{ position: 'relative', display: 'inline-block' }}>
-          <img src={LOGO_SRC} style={{ width: 88, height: 'auto', marginBottom: 24, filter: 'drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff) drop-shadow(0 10px 25px rgba(225,29,72,0.15))' }} alt="Logo" />
-          <div style={{ position: 'absolute', bottom: 18, right: -4, background: '#10b981', width: 14, height: 14, borderRadius: '50%', border: '3px solid #f8fafc' }}></div>
-        </div>
-        <h1 style={{ fontSize: 32, fontWeight: 900, letterSpacing: '-1.5px', color: '#0f172a' }}>Halo, {user?.nama || 'Warga'}!</h1>
-        <p style={{ color: '#64748b', fontSize: 15, marginTop: 10, fontWeight: 500 }}>Selamat datang kembali. Pilih komunitas Anda.</p>
-      </div>
-
-      {/* Community Grid */}
-      <div style={{ 
-        width: '100%', 
-        maxWidth: 400, 
-        display: 'flex', 
-        flexDirection: 'column', 
-        gap: 16 
-      }}>
-        <div style={{
-          order: 2,
-          background: '#fff',
-          border: '1px solid #e2e8f0',
-          borderRadius: 20,
-          padding: '16px 18px',
-          boxShadow: '0 4px 12px rgba(15,23,42,0.05)',
-          textAlign: 'center'
-        }}>
-          <div style={{ width: 58, height: 58, margin: '0 auto 12px', color: '#e11d48', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" style={{ width: 58, height: 58 }} aria-hidden="true">
-              <circle cx="32" cy="32" r="13" />
-              <circle cx="32" cy="10" r="5" />
-              <circle cx="32" cy="54" r="5" />
-              <circle cx="10" cy="32" r="5" />
-              <circle cx="54" cy="32" r="5" />
-              <circle cx="13" cy="13" r="7" />
-              <circle cx="51" cy="13" r="7" />
-              <circle cx="13" cy="51" r="7" />
-              <circle cx="51" cy="51" r="7" />
-              <path d="M32 15v4" />
-              <path d="M32 45v4" />
-              <path d="M15 32h4" />
-              <path d="M45 32h4" />
-              <path d="M18 18l5 5" />
-              <path d="M46 18l-5 5" />
-              <path d="M18 46l5-5" />
-              <path d="M46 46l-5-5" />
-              <circle cx="32" cy="28" r="4" />
-              <path d="M23.5 40c1.7-5 5-7 8.5-7s6.8 2 8.5 7" />
-            </svg>
-          </div>
-          <div style={{ fontWeight: 900, fontSize: 14, color: '#0f172a', marginBottom: 6 }}>Satu akun, banyak komunitas</div>
-          <div style={{ fontSize: 13, color: '#64748b', lineHeight: 1.6 }}>
-            Anda bisa tergabung di RT, perkumpulan, arisan, atau komunitas lain sekaligus. Pilih komunitas yang ingin dibuka dari halaman ini atau gunakan tombol Komunitasku di header setelah login.
-          </div>
-          <div style={{ marginTop: 10, fontSize: 12, color: '#475569', lineHeight: 1.55, fontWeight: 700 }}>
-            Data dan aktivitas setiap komunitas tersimpan terpisah sesuai komunitas masing-masing.
-          </div>
-        </div>
-
-        {myCommunities.map(comm => {
-          const tutup = Object.hasOwn(ditutup, comm.id);
-          const accent = tutup ? '#64748b' : comm.color || '#e11d48';
-          const role = comm.myRole || 'warga';
-          return (
-          <div 
-            key={comm.id} 
-            onClick={tutup ? undefined : () => handleSelect(comm)}
-            aria-disabled={tutup || undefined}
-            className={tutup ? undefined : 'hub-card'}
-            style={{
-                background: `linear-gradient(135deg, #ffffff 0%, ${accent}12 45%, ${accent}24 100%)`,
-              border: `1px solid ${accent}26`,
-              borderRadius: 18,
-              padding: '18px 18px 18px 20px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 14,
-              cursor: tutup ? 'default' : 'pointer',
-              transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-              position: 'relative',
-              overflow: 'hidden',
-              boxShadow: '0 12px 30px rgba(15,23,42,0.08)'
-            }}
-          >
-            {/* Glow effect */}
-            <div style={{ 
-              position: 'absolute', 
-              top: 0, left: 0, 
-              width: 5, height: '100%', 
-              background: accent 
-            }} />
-
-            <div style={{ 
-              width: 58, height: 58, 
-              borderRadius: 16, 
-              background: `${accent}12`, 
-              display: 'flex', 
-              alignItems: 'center', 
-              justifyContent: 'center',
-              fontSize: 25,
-              border: `1px solid ${accent}30`,
-              boxShadow: `0 10px 22px ${accent}18`,
-              flexShrink: 0
-            }}>
-              {comm.icon || (
-                <svg viewBox="0 0 64 64" fill="none" stroke={accent} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" style={{ width: 34, height: 34 }} aria-hidden="true">
-                  <circle cx="32" cy="17" r="8" fill={`${accent}14`} />
-                  <circle cx="18" cy="40" r="7" fill={`${accent}14`} />
-                  <circle cx="46" cy="40" r="7" fill={`${accent}14`} />
-                  <path d="M32 25v8" />
-                  <path d="M27 36l-4 2" />
-                  <path d="M37 36l4 2" />
-                  <path d="M21 52c2-7 6-10 11-10s9 3 11 10" />
-                  <path d="M7 52c1-5 5-8 11-8" />
-                  <path d="M57 52c-1-5-5-8-11-8" />
-                </svg>
-              )}
-            </div>
-
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontWeight: 900, fontSize: 17, color: '#1e293b', lineHeight: 1.25, overflow: 'hidden', textOverflow: 'ellipsis' }}>{comm.nama}</div>
-              <div style={{ color: '#64748b', fontSize: 12, fontWeight: 800, marginTop: 4, lineHeight: 1.45 }}>{tutup ? <PesanDitutup alasan={ditutup[comm.id]} /> : 'Komunitas aktif'}</div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap', marginTop: 9 }}>
-                <span style={{ fontSize: 11, color: accent, background: `${accent}12`, border: `1px solid ${accent}28`, padding: '4px 8px', borderRadius: 999, fontWeight: 900, textTransform: 'uppercase' }}>{role}</span>
-              </div>
-            </div>
-
-            <div style={{ width: 34, height: 34, borderRadius: '50%', background: '#fff', border: '1px solid #e2e8f0', color: accent, display: tutup ? 'none' : 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, fontWeight: 900, boxShadow: '0 6px 14px rgba(15,23,42,0.06)', flexShrink: 0 }}>›</div>
-          </div>
-          );
-        })}
-
-        <div style={{ order: 3, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-          <button
-            type="button"
-            onClick={() => isDemoAccount ? setShowDemoRestriction(true) : setShowRegisterInfo(true)}
-            title="Buat komunitas baru dengan akun ini"
-            style={{
-              minHeight: 48,
-              background: '#f8fafc',
-              border: '1px solid #e2e8f0',
-              borderRadius: 8,
-              padding: '12px 10px',
-              color: '#0f172a',
-              fontWeight: 900,
-              fontSize: 12,
-              cursor: 'pointer',
-              boxShadow: '0 6px 14px rgba(15,23,42,0.08)',
-              gridColumn: '1 / -1',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              textAlign: 'center'
-            }}
-          >
-            Buat Komunitas Baru
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              logout();
-              navigate('/login');
-            }}
-            title="Keluar dari akun ini"
-            style={{
-              minHeight: 48,
-              background: '#fff',
-              border: '1px solid #fecaca',
-              borderRadius: 8,
-              padding: '12px 10px',
-              color: '#dc2626',
-              fontWeight: 900,
-              fontSize: 12,
-              cursor: 'pointer',
-              boxShadow: '0 6px 14px rgba(220,38,38,0.08)',
-              gridColumn: '1 / -1',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              textAlign: 'center'
-            }}
-          >
-            Keluar
-          </button>
-        </div>
-
-      </div>
+    <div>
+      <DaftarHub
+        nama={user?.nama}
+        komunitas={myCommunities}
+        terakhir={bacaTerakhir(akun)}
+        ditutup={ditutup}
+        onPilih={handleSelect}
+        onBuat={() => (isDemoAccount ? setShowDemoRestriction(true) : setShowRegisterInfo(true))}
+        onKeluar={() => { logout(); navigate('/login'); }}
+      />
 
       {/* Loading Overlay */}
       {loading && (
@@ -553,18 +369,6 @@ export default function HubPage() {
           }}
         />
       )}
-
-      <style>{`
-        .hub-card:hover {
-          transform: translateY(-5px);
-          background: rgba(255, 255, 255, 1);
-          border-color: #cbd5e1;
-          box-shadow: 0 10px 25px rgba(0,0,0,0.08);
-        }
-        .hub-card:active {
-          transform: scale(0.98);
-        }
-      `}</style>
     </div>
   );
 }
