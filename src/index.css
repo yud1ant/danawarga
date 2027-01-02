@@ -1,5 +1,28 @@
 @import "tailwindcss";
 
+/* Nilai baku tampilan. Arti dan cara pakainya ada di CLAUDE.md. */
+:root {
+  --dw-merah: #e11d48;
+  --dw-merah-tua: #be123c;
+  --dw-merah-garis: #fda4af;
+  --dw-merah-muda: #ffe4e6;
+  --dw-teks: #0f172a;
+  --dw-teks-2: #475569;
+  --dw-teks-3: #64748b;
+  --dw-latar: #f8fafc;
+  --dw-kartu: #ffffff;
+  --dw-garis: #e2e8f0;
+  --dw-garis-kolom: #cbd5e1;
+  --dw-hijau: #15803d;
+  --dw-bahaya: #b91c1c;
+  --dw-kuning: #b45309;
+  --dw-biru: #1d4ed8;
+  --dw-sudut-s: 14px;
+  --dw-sudut-m: 18px;
+  --dw-sudut-l: 22px;
+  --dw-sudut-penuh: 999px;
+}
+
 @layer base {
   * {
     box-sizing: border-box;
