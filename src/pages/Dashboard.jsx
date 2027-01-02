@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useOutletContext, useNavigate } from 'react-router-dom';
 import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
@@ -6,57 +6,10 @@ import { fmt, fmtNum, todayStr } from '../utils';
 import { getTalanganOutstanding } from '../lib/withdrawalLiquidity';
 import { getRingkasanTunggakan } from '../lib/tunggakanPinjaman';
 import TombolDataWarga from '../components/datawarga/TombolDataWarga';
-import KembaliTutup from '../components/KembaliTutup';
+import DaftarKas from '../components/dashboard/DaftarKas';
 import RingkasanSaldo from '../components/RingkasanSaldo';
 import KasTunaiKartu from '../components/kas/KasTunaiKartu';
-import { AngkaKas } from '../components/StatusKas';
 import { useKasSiap } from '../lib/kasSiap';
-
-function DashIcon({ children, size = 17, bg = '#fff1f2', color = '#dc2626' }) {
-  return (
-    <span
-      style={{
-        width: size + 16,
-        height: size + 16,
-        borderRadius: 10,
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: bg,
-        color,
-        border: '1px solid rgba(255,255,255,0.7)',
-        boxShadow: '0 6px 16px rgba(15,23,42,0.06)',
-        flexShrink: 0,
-      }}
-    >
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" style={{ width: size, height: size }} aria-hidden="true">
-        {children}
-      </svg>
-    </span>
-  );
-}
-
-const dashboardIcons = {
-  titleChart: <DashIcon size={18} bg="#eef2ff" color="#4f46e5"><path d="M5 19V9" /><path d="M12 19V5" /><path d="M19 19v-7" /></DashIcon>,
-  statsTitle: <DashIcon size={18} bg="#eff6ff" color="#2563eb"><path d="M16.5 19a4.5 4.5 0 0 0-9 0" /><circle cx="12" cy="9" r="3" /><path d="M19 19a3.5 3.5 0 0 0-2.8-3.4" /><path d="M5 19a3.5 3.5 0 0 1 2.8-3.4" /></DashIcon>,
-  lightbulb: <DashIcon size={22} bg="#fef3c7" color="#f59e0b"><path d="M9 18h6" /><path d="M10 22h4" /><path d="M8 14a6 6 0 1 1 8 0c-.8.8-1.4 1.8-1.7 3H9.7c-.3-1.2-.9-2.2-1.7-3z" /></DashIcon>,
-  walletTitle: <DashIcon size={18} bg="#fee2e2" color="#dc2626"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H19v14H6.5A2.5 2.5 0 0 1 4 16.5z" /><path d="M19 9h-4.5a2.5 2.5 0 0 0 0 5H19" /></DashIcon>,
-  loanTitle: <DashIcon size={18} bg="#ecfeff" color="#0891b2"><path d="M8 12l2.5 2.5a2 2 0 0 0 3 0L17 11" /><path d="M3.5 10.5l3-3a2.5 2.5 0 0 1 3.5 0l1 1" /><path d="M20.5 10.5l-3-3a2.5 2.5 0 0 0-3.5 0l-1 1" /></DashIcon>,
-  totalWarga: <DashIcon bg="#eff6ff" color="#2563eb"><path d="M16.5 19a4.5 4.5 0 0 0-9 0" /><circle cx="12" cy="9" r="3" /></DashIcon>,
-  totalKeluarga: <DashIcon bg="#ecfdf5" color="#10b981"><path d="M3 11.5L12 4l9 7.5" /><path d="M5 10.5V20h14v-9.5" /><path d="M9 20v-5h6v5" /></DashIcon>,
-  kepalaKeluarga: <DashIcon bg="#fff7ed" color="#ea580c"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" /><path d="M6.5 20a5.5 5.5 0 0 1 11 0" /></DashIcon>,
-  anggotaKeluarga: <DashIcon bg="#f5f3ff" color="#7c3aed"><path d="M16.5 19a4.5 4.5 0 0 0-9 0" /><circle cx="12" cy="9" r="3" /><path d="M19 19a3.5 3.5 0 0 0-2.8-3.4" /></DashIcon>,
-  menunggu: <DashIcon bg="#fef3c7" color="#b45309"><circle cx="12" cy="12" r="8" /><path d="M12 8v4l2.5 2" /></DashIcon>,
-  nonaktif: <DashIcon bg="#f1f5f9" color="#64748b"><circle cx="12" cy="9" r="3" /><path d="M7 19a5 5 0 0 1 10 0" /><path d="M4 4l16 16" /></DashIcon>,
-  aktifIuran: <DashIcon bg="#fee2e2" color="#dc2626"><path d="M9 7h10M9 12h10M9 17h10" /><path d="M4.5 7l1.5 1.5L8 6.5" /><path d="M4.5 12l1.5 1.5L8 11.5" /><path d="M4.5 17l1.5 1.5L8 16.5" /></DashIcon>,
-  aktifMenabung: <DashIcon bg="#fef3c7" color="#d97706"><ellipse cx="12" cy="7" rx="6" ry="2.5" /><path d="M6 7v6c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V7" /><path d="M6 11.5c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5" /></DashIcon>,
-};
-
-function getFundIcon(fund) {
-  if (fund.id === 'SP') return <DashIcon size={18} bg="#f3e8ff" color="#7c3aed"><path d="M5 8h14v11H5z" /><path d="M8 8V6h8v2" /><path d="M9 12h6" /></DashIcon>;
-  if (fund.id.includes('IURAN')) return <DashIcon size={18} bg="#fff7ed" color="#ea580c"><path d="M9 7h10M9 12h10M9 17h10" /><path d="M4.5 7l1.5 1.5L8 6.5" /><path d="M4.5 12l1.5 1.5L8 11.5" /><path d="M4.5 17l1.5 1.5L8 16.5" /></DashIcon>;
-  return <DashIcon size={18} bg="#fef3c7" color="#d97706"><ellipse cx="12" cy="7" rx="6" ry="2.5" /><path d="M6 7v6c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V7" /><path d="M6 11.5c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5" /></DashIcon>;
-}
 
 export default function Dashboard() {
   const { isAdmin, isBendahara } = useOutletContext() || {};
@@ -108,15 +61,6 @@ export default function Dashboard() {
     ] : []),
   ];
 
-  const FUND_BALANCE_TERMS = [
-    { label: 'Saldo Buku', desc: 'Saldo tercatat aplikasi.' },
-    { label: 'Piutang', desc: 'Dana yang sedang menjadi piutang.' },
-    { label: 'Cadangan', desc: 'Dana yang ditahan.' },
-    { label: 'Kas Efektif', desc: 'Kas setelah dikurangi piutang.' },
-    { label: 'Batas Pinjaman', desc: 'Dana yang masih bisa dipinjamkan.' },
-  ];
-  const [showInfo, setShowInfo] = useState(null);
-  const [showFundBalances, setShowFundBalances] = useState(false);
   const canSeeCommunityStats = isAdmin || isBendahara;
   const canSeeFinancialSummary = isAdmin || isBendahara;
 
@@ -145,385 +89,68 @@ export default function Dashboard() {
     const menunggu = allWarga.filter(w => w?.status === 'pending_join').length;
     const nonaktif = allWarga.filter(w => w && w.aktif === false && !pendingStatuses.has(w.status)).length;
     const main = [
-      { label: `${sebutan} terdaftar`, value: terdaftar, sub: 'Aktif dan disetujui', icon: dashboardIcons.totalWarga, color: '#2563eb' },
-      { label: 'Menunggu', value: menunggu, sub: 'Perlu disetujui admin', icon: dashboardIcons.menunggu, color: '#b45309' },
-      { label: 'Nonaktif', value: nonaktif, sub: 'Dinonaktifkan admin', icon: dashboardIcons.nonaktif, color: '#64748b' },
-      { label: 'Aktif Iuran', value: activeIuranIds.size, sub: 'Pernah bayar iuran', icon: dashboardIcons.aktifIuran, color: '#dc2626' },
-      ...(spAktif ? [{ label: 'Aktif Menabung', value: activeMenabungIds.size, sub: 'Punya aktivitas tabungan', icon: dashboardIcons.aktifMenabung, color: '#d97706' }] : []),
+      ['Terdaftar', terdaftar], ['Menunggu disetujui', menunggu], ['Pernah bayar iuran', activeIuranIds.size],
+      ...(spAktif ? [['Pernah menabung', activeMenabungIds.size]] : []),
     ];
     // Kartu Keluarga (KK) hanya untuk komunitas yang memang memakai data KK.
-    const kk = families.length > 0 ? [
-      { label: 'Jumlah KK', value: families.length, sub: 'Kartu keluarga', icon: dashboardIcons.totalKeluarga, color: '#10b981' },
-      { label: 'Kepala KK', value: familyAdminIds.size, sub: 'Kepala tiap KK', icon: dashboardIcons.kepalaKeluarga, color: '#0f766e' },
-      { label: 'Anggota KK', value: anggotaIds.size, sub: 'Selain kepala KK', icon: dashboardIcons.anggotaKeluarga, color: '#059669' },
-    ] : [];
-    return { main, kk };
-  }, [wargaList, familyGroups, txns, spAktif, sebutan]);
+    const kk = families.length > 0 ? [['Jumlah KK', families.length], ['Kepala KK', familyAdminIds.size], ['Anggota KK', anggotaIds.size]] : [];
+    return { main, kk, nonaktif };
+  }, [wargaList, familyGroups, txns, spAktif]);
+
+  const angka = isi => <dl className="dash-angka">{isi.map(([nama, nilai]) => <div key={nama}><dt>{nama}</dt><dd>{kasSiap ? fmtNum(nilai) : '…'}</dd></div>)}</dl>;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-      
-      {/* ── Stat Grid ── */}
-      {canSeeFinancialSummary && (
-        <div>
-          <h2 style={{ fontSize: 18, fontWeight: 900, color: '#0f172a', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 10, letterSpacing: '-0.5px' }}>
-            {dashboardIcons.titleChart} Ringkasan Keuangan
-          </h2>
-          <RingkasanSaldo angka={statCards} />
-        </div>
-      )}
-
+    <div className="dash">
+      <header className="hd-kepala"><h1>Dashboard</h1></header>
+      {canSeeFinancialSummary && <RingkasanSaldo angka={statCards} />}
       {canSeeFinancialSummary && <KasTunaiKartu fin={fin} />}
+      <DaftarKas fin={fin} funds={displayFunds} talangan={showTalangan ? talangan : null} siap={kasSiap} />
+      {isAdmin && <TombolDataWarga />}
 
-      {showInfo === 'FUND_BALANCES' && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(4px)', zIndex: 1050, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
-          <KembaliTutup onTutup={() => setShowInfo(null)} />
-          <div style={{ background: '#fff', borderRadius: 24, padding: 22, width: '100%', maxWidth: 380, maxHeight: '78vh', overflowY: 'auto', boxShadow: '0 20px 40px rgba(0,0,0,0.2)', position: 'relative' }}>
-            <button onClick={() => setShowInfo(null)} style={{ position: 'absolute', top: 16, right: 16, width: 30, height: 30, borderRadius: '50%', background: '#f1f5f9', border: 'none', color: '#64748b', fontSize: 16, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>x</button>
-            <div style={{ marginBottom: 12 }}>{dashboardIcons.lightbulb}</div>
-            <h3 style={{ fontSize: 18, fontWeight: 900, color: '#0f172a', marginBottom: 12, marginTop: 0 }}>Info: Daftar Dana</h3>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {FUND_BALANCE_TERMS.map(term => (
-                <div key={term.label} style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
-                  <div style={{ fontSize: 12, fontWeight: 900, color: '#0f172a', minWidth: 104 }}>{term.label}</div>
-                  <div style={{ fontSize: 12, color: '#64748b', lineHeight: 1.35, textAlign: 'right' }}>{term.desc}</div>
-                </div>
-              ))}
-            </div>
-            <div style={{ marginTop: 16, padding: 12, borderRadius: 14, background: '#f8fafc', border: '1px solid #e2e8f0' }}>
-              <h4 style={{ fontSize: 13, fontWeight: 900, color: '#0f172a', margin: '0 0 6px' }}>Sumber Dana Pinjaman</h4>
-              <p style={{ fontSize: 12, color: '#475569', lineHeight: 1.45, margin: 0 }}>
-                Aplikasi otomatis memakai dana yang punya <strong>Batas Pinjaman</strong>. Prioritasnya <strong>Simpan Pinjam</strong>; jika kurang, sisanya dari dana lain yang diizinkan. Cadangan, arisan, dan dana non-pinjaman tidak dipakai. Rincian pencairan dicatat per sumber dana.
-              </p>
-            </div>
-            <button onClick={() => setShowInfo(null)} className="btn-primary" style={{ width: '100%', padding: 12, borderRadius: 12, marginTop: 24, fontSize: 14, fontWeight: 800 }}>
-              Mengerti
-            </button>
-          </div>
-        </div>
+      {canSeeCommunityStats && (
+        <section className="hd-kartu" aria-label={`Statistik ${sebutan}`}>
+          <div className="dash-kepala"><h2>{sebutan}</h2></div>
+          {angka(communityStats.main)}
+          {communityStats.nonaktif > 0 && kasSiap && <p className="dash-ket">Ditambah {fmtNum(communityStats.nonaktif)} {sebutan.toLowerCase()} nonaktif</p>}
+          {communityStats.kk.length > 0 && angka(communityStats.kk)}
+        </section>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 24 }}>
-        
-        {/* Saldo Per Dana (Dompet) */}
-        <div>
-          <div className="card" style={{ padding: 8 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 8 }}>
-              <button
-                type="button"
-                aria-expanded={showFundBalances}
-                onClick={() => setShowFundBalances(prev => !prev)}
-                style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 12, padding: 0, border: 'none', background: 'none', cursor: 'pointer', textAlign: 'left' }}
-              >
-                {dashboardIcons.walletTitle}
-                <span style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ display: 'block', fontSize: 15, fontWeight: 900, color: '#0f172a' }}>Daftar Dana</span>
-                  <span style={{ display: 'block', fontSize: 12, color: '#64748b', fontWeight: 700, marginTop: 2 }}>
-                    {kasSiap ? `${displayFunds.length} dana tersedia` : <AngkaKas />}
-                  </span>
-                </span>
-                <span style={{ color: '#7c2d12', fontSize: 12, fontWeight: 900, background: '#facc15', border: '1px solid #eab308', borderRadius: 999, padding: '7px 12px', whiteSpace: 'nowrap' }}>
-                  {showFundBalances ? 'Tutup' : 'Lihat'}
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowInfo('FUND_BALANCES')}
-                style={{ width: 24, height: 24, flexShrink: 0, padding: 0, borderRadius: '50%', background: '#f1f5f9', border: '1px solid #cbd5e1', color: '#64748b', fontSize: 12, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontWeight: 900 }}
-                title="Info Daftar Dana"
-                aria-label="Info Daftar Dana"
-              >
-                ?
-              </button>
-            </div>
-            {showFundBalances && kasSiap && (() => {
-              const debts = displayFunds.filter(f => f.saldo < 0);
-              const richFunds = displayFunds.filter(f => f.saldo > 0 && f.id !== 'SP' && !f.is_arisan).sort((a, b) => b.saldo - a.saldo);
-              const mainBailout = richFunds[0];
-              const sortedFunds = [...displayFunds].sort((a, b) => b.saldo - a.saldo);
-
-              return sortedFunds.map((f, i) => {
-                const fundPiutang = fin.piutangByFund?.[f.id] || 0;
-                const fundCadangan = fin.cadanganByFund?.[f.id] || 0;
-                const fundCanLend = f.bisa_dipinjam !== false && !f.id.startsWith('FUND-');
-                const fundCapacity = fin.loanCapacityByFund?.[f.id] || 0;
-                const fundTalanganKeluar = showTalangan ? (talangan.byFund[f.id]?.sisa || 0) : 0;
-                const spUtangTalangan = showTalangan && f.id === 'SP' ? talangan.total : 0;
-                const showFundDetail = fundPiutang > 0 || (fundCanLend && fundCadangan > 0) || fundTalanganKeluar > 0 || spUtangTalangan > 0;
-                const displaySaldo = fundPiutang > 0 ? Math.max(0, (f.saldo || 0) - fundPiutang) : f.saldo;
-
-                return (
-                  <div key={f.id} style={{ display: 'flex', flexDirection: 'column', padding: '16px', background: i % 2 === 0 ? 'transparent' : 'rgba(248,250,252,0.8)', borderRadius: 16 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 14, flex: 1 }}>
-                        <div style={{ width: 44, height: 44, borderRadius: 14, background: '#fff', boxShadow: '0 4px 10px rgba(15,23,42,0.05)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                          {getFundIcon(f)}
-                        </div>
-                        <div style={{ flex: 1 }}>
-                          <div style={{ fontSize: 13, fontWeight: 900, color: '#0f172a', letterSpacing: '0.5px' }}>
-                            {f.nama.replace(/^Dana\s+/i, '').replace(/^Arisan:\s+/i, 'ARISAN ').toUpperCase()}
-                          </div>
-                          {showFundDetail && null}
-                          {f.saldo < 0 && <div style={{ fontSize: 10, fontWeight: 700, color: '#e11d48' }}>HUTANG TALANGAN</div>}
-                        </div>
-                      </div>
-                      <div style={{ textAlign: 'right' }}>
-                        <div style={{ fontSize: 14, fontWeight: 900, color: displaySaldo >= 0 ? '#0f172a' : '#e11d48', letterSpacing: '-0.3px' }}>
-                          {fmtNum(displaySaldo)}
-                        </div>
-                      </div>
-                    </div>
-
-                    {showFundDetail && (
-                      <div style={{ marginTop: 12, padding: '10px 12px', background: 'rgba(124, 58, 237, 0.08)', borderRadius: 10, border: '1px dashed rgba(124, 58, 237, 0.22)' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 700, color: '#475569', marginBottom: 4 }}>
-                          <span>Saldo Buku</span>
-                          <span>{fmt(f.saldo || 0)}</span>
-                        </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 700, color: '#ef4444', marginBottom: 4 }}>
-                          <span>Piutang</span>
-                          <span>- {fmt(fundPiutang)}</span>
-                        </div>
-                        {fundCanLend && fundCadangan > 0 && (
-                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 700, color: '#d97706', marginBottom: 4 }}>
-                            <span>Cadangan</span>
-                            <span>- {fmt(fundCadangan)}</span>
-                          </div>
-                        )}
-                        {f.id === 'SP' && fin.reservasiJP > 0 && (
-                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 700, color: '#0f766e', marginBottom: 4 }}>
-                            <span>Reservasi simpanan JP</span>
-                            <span>- {fmt(fin.reservasiJP)}</span>
-                          </div>
-                        )}
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 900, color: '#5b21b6', marginBottom: 4 }}>
-                          <span>Kas Efektif</span>
-                          <span>{fmt(displaySaldo)}</span>
-                        </div>
-                        {fundCanLend && (
-                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 900, color: '#059669' }}>
-                            <span>Batas Pinjaman</span>
-                            <span>{fmt(fundCapacity)}</span>
-                          </div>
-                        )}
-                        {fundTalanganKeluar > 0 && (
-                          <div style={{ marginTop: 6, paddingTop: 6, borderTop: '1px dashed rgba(2,132,199,0.3)', fontSize: 11, fontWeight: 700, color: '#0369a1' }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                              <span>Ditalangkan ke SP</span>
-                              <span>{fmt(fundTalanganKeluar)}</span>
-                            </div>
-                            <div style={{ fontSize: 10, fontWeight: 600, color: '#64748b' }}>Kembali otomatis dari angsuran. Saldo milik kas ini: {fmt((f.saldo || 0) + fundTalanganKeluar)}</div>
-                          </div>
-                        )}
-                        {spUtangTalangan > 0 && (
-                          <div style={{ marginTop: 6, paddingTop: 6, borderTop: '1px dashed rgba(2,132,199,0.3)', fontSize: 11, fontWeight: 700, color: '#0369a1' }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                              <span>Utang talangan</span>
-                              <span>{fmt(spUtangTalangan)}</span>
-                            </div>
-                            <div style={{ fontSize: 10, fontWeight: 600, color: '#64748b' }}>
-                              {Object.values(talangan.byFund).map(item => `${(displayFunds.find(x => x.id === item.fund_id)?.nama) || item.fund_id} ${fmt(item.sisa)}`).join(' · ')}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {f.id === mainBailout?.id && debts.length > 0 && (
-                      <div style={{ marginTop: 12, padding: '10px 12px', background: 'rgba(59, 130, 246, 0.1)', borderRadius: 10, border: '1px dashed rgba(59, 130, 246, 0.3)' }}>
-                        <div style={{ fontSize: 10, fontWeight: 800, color: '#3b82f6', marginBottom: 4 }}>PENGGUNAAN DANA (PIUTANG):</div>
-                        {debts.map(d => (
-                          <div key={d.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 600, color: '#1e40af' }}>
-                            <span>Untuk {d.nama.replace(/^Dana\s+/i, '')}</span>
-                            <span>{fmt(Math.abs(d.saldo))}</span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                );
-              });
-            })()}
-            {funds.length === 0 && <div className="empty">Belum ada dana terdaftar</div>}
+      {/* Cicilan terlambat: khusus admin dan bendahara */}
+      {canSeeFinancialSummary && spAktif && (tunggakan.countPenunggak > 0 || fin.activeLoans.length > 0) && (
+        <section className="hd-kartu" aria-label="Cicilan terlambat">
+          <div className="dash-kepala">
+            <div><h2>Cicilan terlambat</h2>{tunggakan.countPenunggak > 0 && <small>{tunggakan.countPenunggak} orang, {tunggakan.countPinjaman} pinjaman{tunggakan.countLewatAkhir > 0 && `, ${tunggakan.countLewatAkhir} lewat jatuh tempo akhir`}</small>}</div>
+            {tunggakan.countPenunggak > 0 && <span className="hd-uang keluar">{fmt(tunggakan.totalNominal)}</span>}
           </div>
-
-          {isAdmin && <TombolDataWarga />}
-
-          {canSeeCommunityStats && (
-            <div style={{ marginTop: 18 }}>
-              <h2 style={{ fontSize: 18, fontWeight: 900, color: '#0f172a', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 10, letterSpacing: '-0.5px' }}>
-                {dashboardIcons.statsTitle} Statistik {sebutan}
-              </h2>
-              <div
-                style={{
-                  background: 'rgba(255, 255, 255, 0.82)',
-                  backdropFilter: 'blur(10px)',
-                  WebkitBackdropFilter: 'blur(10px)',
-                  border: '1px solid rgba(255,255,255,0.78)',
-                  borderRadius: 22,
-                  padding: 12,
-                  boxShadow: '0 8px 32px rgba(15, 23, 42, 0.05)',
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(118px, 1fr))',
-                  gap: 8,
-                }}
-              >
-                {communityStats.main.map(stat => (
-                  <div
-                    key={stat.label}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 9,
-                      minHeight: 54,
-                      padding: '9px 10px',
-                      borderRadius: 14,
-                      background: `${stat.color}0d`,
-                      border: `1px solid ${stat.color}18`,
-                    }}
-                  >
-                    <div style={{ transform: 'scale(.78)', transformOrigin: 'center', margin: -4, flexShrink: 0 }}>
-                      {stat.icon}
-                    </div>
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: 22, lineHeight: 1, fontWeight: 950, color: '#0f172a', letterSpacing: '-0.5px' }}>{kasSiap ? fmtNum(stat.value) : '…'}</div>
-                      <div style={{ fontSize: 10, fontWeight: 900, color: stat.color, textTransform: 'uppercase', letterSpacing: '0.4px', marginTop: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {stat.label}
-                      </div>
-                      <div style={{ fontSize: 10, fontWeight: 600, color: '#94a3b8', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {stat.sub}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              {communityStats.kk.length > 0 && (
-                <>
-                  <div style={{ fontSize: 12, fontWeight: 800, color: '#64748b', margin: '14px 4px 8px' }}>Kartu Keluarga (KK)</div>
-              <div
-                style={{
-                  background: 'rgba(255, 255, 255, 0.82)',
-                  backdropFilter: 'blur(10px)',
-                  WebkitBackdropFilter: 'blur(10px)',
-                  border: '1px solid rgba(255,255,255,0.78)',
-                  borderRadius: 22,
-                  padding: 12,
-                  boxShadow: '0 8px 32px rgba(15, 23, 42, 0.05)',
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(118px, 1fr))',
-                  gap: 8,
-                }}
-              >
-                {communityStats.kk.map(stat => (
-                  <div
-                    key={stat.label}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 9,
-                      minHeight: 54,
-                      padding: '9px 10px',
-                      borderRadius: 14,
-                      background: `${stat.color}0d`,
-                      border: `1px solid ${stat.color}18`,
-                    }}
-                  >
-                    <div style={{ transform: 'scale(.78)', transformOrigin: 'center', margin: -4, flexShrink: 0 }}>
-                      {stat.icon}
-                    </div>
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: 22, lineHeight: 1, fontWeight: 950, color: '#0f172a', letterSpacing: '-0.5px' }}>{kasSiap ? fmtNum(stat.value) : '…'}</div>
-                      <div style={{ fontSize: 10, fontWeight: 900, color: stat.color, textTransform: 'uppercase', letterSpacing: '0.4px', marginTop: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {stat.label}
-                      </div>
-                      <div style={{ fontSize: 10, fontWeight: 600, color: '#94a3b8', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {stat.sub}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-                </>
-              )}
-            </div>
+          {tunggakan.countPenunggak === 0 ? <div className="dash-lancar">Semua cicilan lancar</div> : (
+            <>
+              <ul className="hd-daftar">{tunggakan.warga.slice(0, 5).map(row => (
+                <li key={row.warga_id}><div className="hd-baris">
+                  <span className="hd-isi"><b>{row.nama || '-'}</b><small>{row.kali} kali, terlambat {row.hariTerlambat} hari</small></span>
+                  <span className="hd-uang keluar">{fmt(row.nominal)}</span>
+                </div></li>
+              ))}</ul>
+              <button type="button" className="dash-teks" onClick={() => navigate('/simpan-pinjam')}>{tunggakan.warga.length > 5 ? `Lihat semua (${tunggakan.warga.length})` : 'Buka Simpan Pinjam'}</button>
+            </>
           )}
-        </div>
+        </section>
+      )}
 
-        {/* Tunggakan Cicilan - KHUSUS ADMIN & BENDAHARA */}
-        {(isAdmin || isBendahara) && spAktif && (tunggakan.countPenunggak > 0 || fin.activeLoans.length > 0) && (
-          <div>
-            <h2 style={{ fontSize: 18, fontWeight: 900, color: '#0f172a', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 10, letterSpacing: '-0.5px' }}>
-              ⚠️ Tunggakan Cicilan
-            </h2>
-            <div className="card" style={{ padding: 8 }}>
-              {tunggakan.countPenunggak === 0 ? (
-                <div className="empty" style={{ padding: '24px 20px', color: '#15803d' }}>✓ Semua cicilan lancar</div>
-              ) : (
-                <>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8, padding: '12px 16px', background: '#fff7ed', borderRadius: 12 }}>
-                    <div>
-                      <div style={{ fontSize: 11, fontWeight: 800, color: '#c2410c', textTransform: 'uppercase' }}>Total Tunggakan</div>
-                      <div style={{ fontSize: 20, fontWeight: 900, color: '#c2410c' }}>{fmt(tunggakan.totalNominal)}</div>
-                    </div>
-                    <div style={{ textAlign: 'right', fontSize: 12, color: '#9a3412', fontWeight: 700, alignSelf: 'center' }}>
-                      {tunggakan.countPenunggak} penunggak · {tunggakan.countPinjaman} pinjaman
-                      {tunggakan.countLewatAkhir > 0 && <div style={{ fontSize: 11 }}>{tunggakan.countLewatAkhir} lewat jatuh tempo akhir</div>}
-                    </div>
-                  </div>
-                  {tunggakan.warga.slice(0, 5).map(row => (
-                    <div key={row.warga_id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '14px 16px', borderBottom: '1px solid rgba(15,23,42,0.04)' }}>
-                      <div style={{ minWidth: 0 }}>
-                        <div style={{ fontSize: 14, fontWeight: 800, color: '#0f172a', overflowWrap: 'anywhere' }}>{row.nama || '-'}</div>
-                        <div style={{ fontSize: 12, fontWeight: 600, color: '#b91c1c', marginTop: 2 }}>Nunggak {row.kali}× · {row.hariTerlambat} hari</div>
-                      </div>
-                      <span style={{ fontSize: 14, fontWeight: 900, color: '#b91c1c', flexShrink: 0 }}>{fmt(row.nominal)}</span>
-                    </div>
-                  ))}
-                  <div style={{ padding: '14px 16px', textAlign: 'center', fontSize: 13, fontWeight: 800, color: '#e11d48', cursor: 'pointer' }} onClick={() => navigate('/simpan-pinjam')}>
-                    {tunggakan.warga.length > 5 ? `Lihat Semua (${tunggakan.warga.length}) →` : 'Buka Simpan Pinjam →'}
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Active Loans Summary */}
-        {canSeeFinancialSummary && tampilkanPinjamanAktif && (
-          <div>
-            <h2 style={{ fontSize: 18, fontWeight: 900, color: '#0f172a', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 10, letterSpacing: '-0.5px' }}>
-              {dashboardIcons.loanTitle} Pinjaman Aktif
-            </h2>
-            <div className="card" style={{ padding: 8 }}>
-              {fin.activeLoans.length === 0 ? (
-                <div className="empty" style={{ padding: '60px 20px' }}>Tidak ada pinjaman aktif saat ini</div>
-              ) : (
-                <>
-                  {fin.activeLoans.slice(0, 5).map(l => (
-                    <div key={l.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px', borderBottom: '1px solid rgba(15,23,42,0.04)' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                        <div style={{ width: 40, height: 40, borderRadius: '50%', background: '#e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontWeight: 900, color: '#475569', flexShrink: 0 }}>
-                          {l.nama_peminjam.charAt(0)}
-                        </div>
-                        <div>
-                          <div style={{ fontSize: 14, fontWeight: 800, color: '#0f172a' }}>{l.nama_peminjam}</div>
-                          <div style={{ fontSize: 12, fontWeight: 600, color: '#64748b', marginTop: 2 }}>Sisa: <span style={{ color: '#0f172a' }}>{fmtNum(l.sisa)}</span></div>
-                        </div>
-                      </div>
-                      <span className={`pill pill-${l.status === 'TERLAMBAT' ? 'red' : 'blue'}`}>{l.status}</span>
-                    </div>
-                  ))}
-                  {fin.activeLoans.length > 5 && (
-                    <div style={{ padding: '16px', textAlign: 'center', fontSize: 13, fontWeight: 800, color: '#e11d48', cursor: 'pointer', transition: 'all 0.3s' }} onClick={() => navigate('/pinjaman')}>
-                      Lihat Semua ({fin.activeLoans.length}) →
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
+      {canSeeFinancialSummary && tampilkanPinjamanAktif && (
+        <section className="hd-kartu" aria-label="Pinjaman aktif">
+          <div className="dash-kepala"><h2>Pinjaman aktif</h2></div>
+          {fin.activeLoans.length === 0 ? <div className="dash-ket">Tidak ada pinjaman aktif saat ini</div> : (
+            <ul className="hd-daftar">{fin.activeLoans.slice(0, 5).map(l => (
+              <li key={l.id}><div className="hd-baris">
+                <span className="hd-isi"><b>{l.nama_peminjam}</b><small>{{ AKTIF: 'Aktif', TERLAMBAT: 'Terlambat', DISETUJUI: 'Disetujui' }[l.status]}</small></span>
+                <span className="hd-uang sisa">{fmt(l.sisa)}</span>
+              </div></li>
+            ))}</ul>
+          )}
+          {fin.activeLoans.length > 5 && <button type="button" className="dash-teks" onClick={() => navigate('/pinjaman')}>Lihat semua ({fin.activeLoans.length})</button>}
+        </section>
+      )}
     </div>
   );
 }
