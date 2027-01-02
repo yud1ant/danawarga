@@ -3,17 +3,19 @@ import { useNavigate } from 'react-router-dom';
 import useAppStore from '../store/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
-import { fmt, fmtDate, fmtMonth, genMonths, getBulanAwalTagihan, isIuranMonthBilled, resolveIuranNominal, stripBatchMarker } from '../utils';
+import { fmt, fmtDate, fmtMonth, genMonths, bulanIniStr, getBulanAwalTagihan, resolveIuranNominal, stripBatchMarker } from '../utils';
 import { DEFAULT_JENIS_IURAN } from '../constants';
-import CustomSelect from '../components/CustomSelect';
 import InfoPrivat from '../components/InfoPrivat';
 import StatusLaporan from '../components/StatusLaporan';
-import { iuranMenunggu, kunciIuran } from '../lib/laporanSaya';
+import { iuranMenunggu } from '../lib/laporanSaya';
+import { sisaIuranSaya } from '../lib/iuranSaya';
+import { gabungBulan } from '../lib/gabungBulan';
+import '../components/HalamanDaftar.css';
+import './IuranWarga.css';
 
 export default function IuranWargaPage() {
-  const { txns, settings, wargaList, familyGroups, transferReports } = useAppStore(useShallow(s => ({ transferReports: s.transferReports, txns: s.txns, settings: s.settings, wargaList: s.wargaList, familyGroups: s.familyGroups })));
+  const { txns, settings, wargaList, familyGroups, transferReports, arisans } = useAppStore(useShallow(s => ({ arisans: s.arisans, transferReports: s.transferReports, txns: s.txns, settings: s.settings, wargaList: s.wargaList, familyGroups: s.familyGroups })));
   const { user } = useAuthStore();
-  const navigate = useNavigate();
   const wargaData = wargaList?.find(w => (
     w.id === user?.warga_id
     || w.id === user?.id
@@ -36,13 +38,6 @@ export default function IuranWargaPage() {
   const yearOptions = [];
   for (let y = currentYear; y >= Math.min(startYear, currentYear); y--) yearOptions.push(y);
   const [tahun, setTahun] = useState(currentYear);
-  const [showMonthlyStatus, setShowMonthlyStatus] = useState(false);
-  const [expandedMonths, setExpandedMonths] = useState({});
-
-  const allMonths = genMonths(bulanAwal);
-  const monthsInYear = useMemo(() => {
-    return allMonths.filter(m => m.startsWith(String(tahun)));
-  }, [allMonths, tahun]);
 
   const iuranStats = useMemo(() => {
     if (!wargaData) return [];
@@ -68,9 +63,6 @@ export default function IuranWargaPage() {
         const myTxns = txns.filter(t => t.jenis_txn === 'IURAN' && t.dana === j.fund_id && t.warga_id === warga.id);
         const myTxnsYear = myTxns.filter(t => t.bulan?.startsWith(String(tahun)));
         const paid = new Set(myTxns.map(t => t.bulan).filter(Boolean));
-        // Bulan sebelum warga mulai ditagih tidak dihitung belum bayar.
-        const ditagih = m => isIuranMonthBilled(warga, settings, m, j);
-        const belum = aktif ? monthsInYear.filter(m => ditagih(m) && !paid.has(m)).length : 0;
 
         return {
           ...j,
@@ -83,21 +75,13 @@ export default function IuranWargaPage() {
           myTxns,
           myTxnsYear,
           paid,
-          ditagih,
-          totalBayar: myTxnsYear.reduce((s, t) => s + t.jumlah, 0),
-          belum
+          totalBayar: myTxnsYear.reduce((s, t) => s + t.jumlah, 0)
         };
       }).filter(Boolean);
     });
-  }, [ji, wargaData, txns, wargaId, tahun, monthsInYear, myFamily, isKepalaKeluarga, familyMembers, settings]);
+  }, [ji, wargaData, txns, wargaId, tahun, myFamily, isKepalaKeluarga, familyMembers]);
 
   const menunggu = useMemo(() => iuranMenunggu({ transferReports, txns }), [transferReports, txns]);
-  const aktifStats = iuranStats.filter(s => s.aktif && s.nominal > 0);
-  const visibleStats = iuranStats.filter(s => (
-    (s.aktif && s.nominal > 0) || s.myTxnsYear.length > 0
-  ));
-  const showPayButton = aktifStats.length > 0;
-
   const myDonations = useMemo(() => (txns || [])
     .filter(txn => txn?.jenis === 'MASUK'
       && (txn?.warga_id === wargaId || txn?.metadata?.target_warga_id === wargaId)
@@ -106,269 +90,140 @@ export default function IuranWargaPage() {
         || (txn?.jenis_txn === 'LAIN_LAIN' && txn?.dana === 'DONASI')
       ))
     .sort((a, b) => String(b.tanggal || '').localeCompare(String(a.tanggal || ''))), [txns, wargaId]);
-  const totalDonations = myDonations.reduce((total, txn) => total + Number(txn.jumlah || 0), 0);
-  const totalDonationsYear = myDonations
-    .filter(txn => String(txn.tanggal || '').startsWith(String(tahun)))
-    .reduce((total, txn) => total + Number(txn.jumlah || 0), 0);
 
-  const isArisanStat = (item) => item?.is_arisan === true || String(item?.fund_id || item?.id || '').startsWith('FUND-');
-  const totalBayarTahun = visibleStats
-    .filter(i => !isArisanStat(i))
-    .reduce((s, i) => s + i.totalBayar, 0);
-  const totalKontribusiTahun = totalBayarTahun + totalDonationsYear;
-
-  const toggleMonth = (month) => {
-    setExpandedMonths(prev => ({ ...prev, [month]: !prev[month] }));
+  const data = {
+    warga: [wargaData, ...(isKepalaKeluarga ? familyMembers.filter(m => m.id !== wargaId) : [])],
+    txns, settings, jenisIuran: ji, arisans, familyGroups, menunggu,
   };
+  return (
+    <IsiIuran iuranStats={iuranStats} myDonations={myDonations} data={data} bulanAwal={bulanAwal}
+      tahun={tahun} yearOptions={yearOptions} onTahun={setTahun} kepala={myFamily && !isKepalaKeluarga ? kepalaKeluarga?.nama || 'kepala keluarga' : ''} />
+  );
+}
+
+function IsiIuran({ iuranStats, myDonations, data, bulanAwal, tahun, yearOptions, onTahun, kepala }) {
+  const navigate = useNavigate();
+  const [bulanBuka, setBulanBuka] = useState('');
+  const [donasiBuka, setDonasiBuka] = useState(false);
+  const allMonths = genMonths(bulanAwal);
+  const aktifStats = iuranStats.filter(s => s.aktif && s.nominal > 0);
+  const visibleStats = iuranStats.filter(s => (
+    (s.aktif && s.nominal > 0) || s.myTxnsYear.length > 0
+  ));
+  const showPayButton = aktifStats.length > 0;
+  const totalDonations = myDonations.reduce((total, txn) => total + Number(txn.jumlah || 0), 0);
+
+  // Sisa semua tahun, bukan hanya tahun yang dipilih, supaya tidak tertulis lunas saat tahun lalu masih kurang.
+  const bulanIni = bulanIniStr();
+  const sisa = sisaIuranSaya({ ...data, baris: aktifStats, months: allMonths.filter(m => m <= bulanIni) });
+  const ringkas = isi => {
+    const nama = [...new Set(isi.map(x => x.baris.nama))];
+    return `${nama.length > 3 ? `${nama.length} jenis iuran` : nama.join(', ')}, ${gabungBulan(isi.map(x => x.bulan))}`;
+  };
+  const pernahBayar = iuranStats.some(s => s.myTxns.length > 0);
+  const totalTahun = visibleStats.reduce((n, s) => n + s.totalBayar, 0);
+  const sudahBayar = visibleStats.filter(s => s.myTxnsYear.length > 0);
+  // Bulan yang belum tiba hanya tampil bila sudah dibayar di muka.
+  const daftarBulan = allMonths.filter(m => m.startsWith(String(tahun))).map(m => ({
+    m,
+    lunas: visibleStats.filter(s => s.paid.has(m)),
+    belum: sisa.belum.filter(x => x.bulan === m),
+    diperiksa: sisa.diperiksa.filter(x => x.bulan === m),
+  })).filter(b => b.m <= bulanIni || b.lunas.length > 0);
+  const namaIuran = b => `${b.nama}${b.scope === 'anggota' ? `, ${b.target_nama}` : ''}`;
+  const bayar = () => navigate('/transaksi', { state: { openWizard: true } });
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <InfoPrivat halaman="iuran" />
+    <div className="iur">
+      <header className="hd-kepala">
+        <h1>Iuran saya</h1>
+        <select className="iur-tahun" aria-label="Pilih tahun" value={tahun} onChange={e => { onTahun(+e.target.value); setBulanBuka(''); }}>{yearOptions.map(y => <option key={y} value={y}>{y}</option>)}</select>
+      </header>
       <StatusLaporan />
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, alignItems: 'center', marginBottom: 4 }}>
-        <div style={{ marginBottom: -20 }}>
-          <CustomSelect
-            options={yearOptions.map(y => ({ id: y, nama: String(y) }))}
-            value={tahun}
-            onChange={val => setTahun(+val)}
-            placeholder="Tahun"
-          />
-        </div>
 
-        {showPayButton && (
-          <button
-            className="btn-success"
-            onClick={() => navigate('/transaksi', { state: { openWizard: true } })}
-            style={{ padding: '14px 10px', borderRadius: 16, fontSize: 14, fontWeight: 800, background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', border: 'none', boxShadow: '0 4px 12px rgba(16,185,129,0.2)', width: '100%' }}
-          >
-            Bayar
-          </button>
-        )}
-      </div>
+      {visibleStats.length === 0 ? (
+        <section className="hd-kartu iur-kosong">
+          <b>Belum ada iuran yang wajib Anda bayar</b>
+          <p>
+            {kepala
+              ? `Kewajiban iuran keluarga Anda kemungkinan ditagihkan lewat akun ${kepala}, atau admin belum menetapkan jenis iuran untuk akun Anda.`
+              : 'Kemungkinan akun Anda tidak memiliki kewajiban iuran, atau admin belum menetapkan jenis iuran untuk akun Anda.'}
+          </p>
+          Jika Anda merasa wajib membayar iuran, atau ingin ikut berkontribusi, silakan hubungi admin/pengurus komunitas.
+        </section>
+      ) : (
+        <section className="hd-kartu iur-status" aria-label="Status iuran">
+          {sisa.belum.length > 0 ? (
+            <>
+              <small>Belum dibayar</small>
+              <b className="belum">{fmt(sisa.totalBelum)}</b>
+              <small>{ringkas(sisa.belum)}</small>
+              {sisa.diperiksa.length > 0 && <small>{fmt(sisa.totalDiperiksa)} lagi sedang diperiksa pengurus.</small>}
+            </>
+          ) : sisa.diperiksa.length > 0 ? (
+            <><b className="periksa">Sedang diperiksa pengurus</b><small>{fmt(sisa.totalDiperiksa)}, {ringkas(sisa.diperiksa)}</small></>
+          ) : showPayButton && pernahBayar ? (
+            <><b>Iuran Anda sudah lunas</b><small>Terima kasih, tidak ada iuran yang kurang sampai {fmtMonth(bulanIni)}.</small></>
+          ) : (
+            <><b className="kosong">Tidak ada tagihan saat ini</b><small>Tidak ada iuran yang perlu dibayar sampai {fmtMonth(bulanIni)}.</small></>
+          )}
+          {showPayButton && <button type="button" className={sisa.belum.length > 0 ? 'hd-buat' : 'hd-garis'} onClick={bayar}>{sisa.belum.length > 0 || !pernahBayar ? 'Bayar iuran' : 'Bayar lagi'}</button>}
+        </section>
+      )}
 
       {visibleStats.length > 0 && (
-        <div className="card" style={{
-          background: 'linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)',
-          border: '1px solid #bbf7d0',
-          padding: '12px 16px',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 12,
-          position: 'relative',
-          overflow: 'hidden',
-        }}>
-          <div style={{ flex: 1, textAlign: 'left' }}>
-            {totalKontribusiTahun > 0 ? <>
-            <p style={{ fontSize: 12, color: '#15803d', lineHeight: 1.4, margin: 0, fontWeight: 700 }}>
-              Terima kasih Anda telah berkontribusi ke <b>DANAWARGA {settings?.nama_komunitas}</b> sebesar:
-            </p>
-            <div style={{ fontSize: 18, fontWeight: 900, color: '#166534', margin: '2px 0' }}>
-              {fmt(totalKontribusiTahun)}
-            </div>
-            <p style={{ fontSize: 10, color: '#166534', opacity: 0.8, fontWeight: 600, margin: 0 }}>
-              Iuran: {fmt(totalBayarTahun)} · Donasi: {fmt(totalDonationsYear)} · Tahun {tahun}. Tidak termasuk arisan.
-            </p>
-            <p style={{ fontSize: 10, color: '#15803d', fontStyle: 'italic', marginTop: 4, fontWeight: 500 }}>
-              "Semoga bermanfaat bagi kita semua. Amin."
-            </p>
-            </> : (
-              <p style={{ fontSize: 13, color: '#15803d', lineHeight: 1.4, margin: 0, fontWeight: 700 }}>
-                Belum ada pembayaran tercatat untuk tahun {tahun}.
-              </p>
-            )}
-          </div>
-        </div>
+        <section className="hd-kartu" aria-label="Status per bulan">
+          <div className="iur-kepala"><h2>Status per bulan</h2></div>
+          <ul className="hd-daftar">
+            {daftarBulan.length === 0 && <li className="hd-kosong">Tidak ada data iuran untuk tahun {tahun}</li>}
+            {daftarBulan.map(({ m, lunas, belum, diperiksa }) => {
+              const semua = lunas.length + belum.length + diperiksa.length, terbuka = bulanBuka === m;
+              const [jenis, teks] = !semua ? ['', 'Tidak ditagih'] : belum.length ? ['belum', `${belum.length} belum`] : diperiksa.length ? ['periksa', 'Diperiksa'] : ['lunas', 'Lunas'];
+              const isi = <><span className="hd-isi"><b>{fmtMonth(m)}</b>{semua > 0 && <small>{lunas.length} dari {semua} iuran lunas</small>}</span><span className={`iur-tanda ${jenis}`}>{teks}</span></>;
+              if (!semua) return <li key={m}><div className="hd-baris">{isi}</div></li>;
+              return (
+                <li key={m}>
+                  <button type="button" className="hd-baris iur-buka" aria-expanded={terbuka} onClick={() => setBulanBuka(terbuka ? '' : m)}>{isi}<span className="hd-panah" aria-hidden="true">›</span></button>
+                  {terbuka && (
+                    <ul className="iur-rinci">
+                      {belum.map(x => <li key={x.key}><span>{namaIuran(x.baris)}<small className="belum">Belum dibayar</small></span><b>{fmt(x.nominal)}</b></li>)}
+                      {diperiksa.map(x => <li key={x.key}><span>{namaIuran(x.baris)}<small className="periksa">Sedang diperiksa pengurus</small></span><b>{fmt(x.nominal)}</b></li>)}
+                      {lunas.flatMap(s => s.myTxns.filter(t => t.bulan === m).map(t => (
+                        <li key={t.id}><span>{namaIuran(s)}<small>{fmtDate(t.tanggal)}{t.keterangan?.includes('[Transfer]') ? ', Transfer' : ''}</small></span><b>{fmt(t.jumlah)}</b></li>
+                      )))}
+                    </ul>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      {visibleStats.length > 0 && (
+        <section className="hd-kartu" aria-label={`Sudah dibayar tahun ${tahun}`}>
+          <div className="iur-kepala"><h2>Sudah dibayar tahun {tahun}</h2><span className="hd-uang sisa">{fmt(totalTahun)}</span></div>
+          {sudahBayar.length > 0 && <ul className="hd-daftar">{sudahBayar.map(s => (
+            <li key={s.key}><div className="hd-baris">
+              <span className="hd-isi"><b>{namaIuran(s)}</b><small>{new Set(s.myTxnsYear.map(t => t.bulan)).size} bulan</small></span>
+              <span className="hd-uang sisa">{fmt(s.totalBayar)}</span>
+            </div></li>
+          ))}</ul>}
+        </section>
       )}
 
       {myDonations.length > 0 && (
-        <div className="card" style={{ background: 'linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)', border: '1px solid #bfdbfe', padding: '14px 16px' }}>
-          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 12, fontWeight: 900, color: '#1d4ed8', textTransform: 'uppercase', letterSpacing: '0.7px' }}>Donasi Saya</div>
-              <div style={{ fontSize: 22, fontWeight: 900, color: '#1e3a8a', marginTop: 4 }}>{fmt(totalDonations)}</div>
-              <div style={{ fontSize: 11, color: '#1e40af', fontWeight: 700, marginTop: 3 }}>{myDonations.length} kali kontribusi</div>
-            </div>
-            <span aria-hidden="true" style={{ fontSize: 24 }}>♡</span>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 12 }}>
-            {myDonations.map(txn => (
-              <div key={txn.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, padding: '8px 10px', borderRadius: 9, background: 'rgba(255,255,255,0.7)' }}>
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: 11, color: '#1e3a8a', fontWeight: 700, overflowWrap: 'anywhere' }}>{fmtDate(txn.tanggal)} · {stripBatchMarker(txn.keterangan) || 'Donasi'}</div>
-                </div>
-                <span style={{ flexShrink: 0, fontSize: 11, fontWeight: 800, color: '#1d4ed8' }}>{fmt(txn.jumlah)}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-        {visibleStats.map((s, idx) => {
-          const pairs = [
-            ['#3b82f6', '#8b5cf6'], ['#10b981', '#3b82f6'],
-            ['#f43f5e', '#fb923c'], ['#f59e0b', '#ef4444'],
-          ];
-          const [c1, c2] = s.warna ? [s.warna, s.warna] : pairs[idx % pairs.length];
-          const monthsPaidCount = monthsInYear.filter(m => s.paid.has(m)).length;
-
-          return (
-            <div key={s.key} className="card" style={{
-              background: `linear-gradient(135deg, ${c1}15 0%, ${c2 === c1 ? c1 : c2}25 100%)`,
-              border: `1px solid ${c1}20`,
-              padding: '16px 12px',
-              borderRadius: 20,
-              position: 'relative',
-              overflow: 'hidden',
-            }}>
-              <div style={{ position: 'absolute', top: -10, right: -10, width: 50, height: 50, background: c1, opacity: 0.1, borderRadius: '50%', filter: 'blur(20px)' }} />
-              <div style={{ position: 'relative', zIndex: 1 }}>
-                <div style={{ fontSize: 9, fontWeight: 900, color: c1, textTransform: 'uppercase', letterSpacing: '1px' }}>{s.nama}</div>
-                {s.scope !== 'kepala' && (
-                  <div style={{ fontSize: 10, color: '#64748b', fontWeight: 700, marginTop: 4 }}>
-                    {s.scope === 'anggota' ? s.target_nama : 'Akun Saya'}
-                  </div>
-                )}
-                <div style={{ fontSize: 18, fontWeight: 900, color: '#0f172a', marginTop: 6, letterSpacing: '-0.5px' }}>{fmt(s.totalBayar)}</div>
-                <div style={{ fontSize: 10, fontWeight: 700, color: c1, marginTop: 4, opacity: 0.9 }}>
-                  {monthsPaidCount} bulan sudah dibayar
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {visibleStats.length === 0 && (
-        <div className="card" style={{ padding: '34px 22px', textAlign: 'center', background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)', border: '1px solid #e2e8f0' }}>
-          <div style={{
-            width: 58,
-            height: 58,
-            borderRadius: 18,
-            background: '#eff6ff',
-            color: '#2563eb',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            margin: '0 auto 16px',
-            fontSize: 28,
-            boxShadow: '0 12px 24px rgba(37, 99, 235, 0.10)',
-          }}>
-            📋
-          </div>
-          <div style={{ fontSize: 17, fontWeight: 900, color: '#0f172a', marginBottom: 8 }}>
-            Belum ada iuran yang wajib Anda bayar
-          </div>
-          <p style={{ fontSize: 13, color: '#64748b', lineHeight: 1.65, maxWidth: 430, margin: '0 auto' }}>
-            {myFamily && !isKepalaKeluarga
-              ? `Kewajiban iuran keluarga Anda kemungkinan ditagihkan lewat akun ${kepalaKeluarga?.nama || 'kepala keluarga'}, atau admin belum menetapkan jenis iuran untuk akun Anda.`
-              : 'Kemungkinan akun Anda tidak memiliki kewajiban iuran, atau admin belum menetapkan jenis iuran untuk akun Anda.'}
-          </p>
-          <div style={{ marginTop: 18, padding: '12px 14px', borderRadius: 14, background: '#fff7ed', border: '1px solid #fed7aa', color: '#9a3412', fontSize: 12, lineHeight: 1.55, fontWeight: 700 }}>
-            Jika Anda merasa wajib membayar iuran, atau ingin ikut berkontribusi, silakan hubungi admin/pengurus komunitas.
-          </div>
-        </div>
-      )}
-
-      {visibleStats.length > 0 && (
-        <div className="card">
-          <div className="sec-title" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: showMonthlyStatus ? 6 : 0 }}>
-            <span>Status Iuran {tahun}</span>
-            <button
-              type="button"
-              onClick={() => setShowMonthlyStatus(prev => !prev)}
-              aria-expanded={showMonthlyStatus}
-              style={{
-                width: 34,
-                height: 34,
-                borderRadius: 12,
-                border: '1px solid #fee2e2',
-                background: '#fff',
-                color: '#dc2626',
-                fontSize: 20,
-                fontWeight: 900,
-                lineHeight: 1,
-                boxShadow: '0 8px 18px rgba(220, 38, 38, 0.12)',
-                cursor: 'pointer',
-              }}
-              title={showMonthlyStatus ? 'Sembunyikan detail iuran' : 'Tampilkan detail iuran'}
-            >
-              {showMonthlyStatus ? '^' : 'v'}
+        <section className="hd-kartu" aria-label="Donasi saya">
+          <div className="hd-daftar">
+            <button type="button" className="hd-baris iur-buka" aria-expanded={donasiBuka} onClick={() => setDonasiBuka(b => !b)}>
+              <span className="hd-isi"><b>Donasi saya</b><small>{myDonations.length} kali, semua tahun</small></span>
+              <span className="hd-uang sisa">{fmt(totalDonations)}</span><span className="hd-panah" aria-hidden="true">›</span>
             </button>
           </div>
-          {!showMonthlyStatus ? null : monthsInYear.length === 0 ? (
-            <div className="empty">Tidak ada data iuran untuk tahun {tahun}</div>
-          ) : (
-            monthsInYear.map(m => {
-              const applicableStats = iuranStats.filter(s => (
-                (s.aktif && s.nominal > 0 && s.ditagih(m)) || s.paid.has(m)
-              ));
-              const paidStats = applicableStats.filter(s => s.paid.has(m));
-              const unpaidStats = aktifStats.filter(s => s.ditagih(m) && !s.paid.has(m));
-              const hasApplicableStats = applicableStats.length > 0;
-              const isComplete = hasApplicableStats && unpaidStats.length === 0;
-              const diperiksa = s => menunggu.has(kunciIuran(s.target_warga_id, s.fund_id, m));
-              const belumCount = unpaidStats.filter(s => !diperiksa(s)).length;
-              // Semua sisanya sedang diperiksa pengurus: jangan ditulis belum bayar.
-              const hanyaMenunggu = unpaidStats.length > 0 && belumCount === 0;
-              const isExpanded = !!expandedMonths[m];
-
-              return (
-                <div key={m} className="list-item" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  <button
-                    type="button"
-                    onClick={() => toggleMonth(m)}
-                    style={{ width: '100%', border: 'none', background: 'transparent', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, textAlign: 'left', cursor: 'pointer' }}
-                  >
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: 14, fontWeight: 800, color: '#0f172a' }}>{fmtMonth(m)}</div>
-                      <div style={{ fontSize: 11, fontWeight: 700, color: isComplete ? '#15803d' : hanyaMenunggu ? '#1d4ed8' : '#dc2626', marginTop: 3 }}>
-                        {hasApplicableStats ? `${paidStats.length}/${applicableStats.length} lunas` : 'Tidak ada tagihan'}
-                      </div>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-                      <span style={{ fontSize: 11, fontWeight: 800, color: isComplete ? '#15803d' : hanyaMenunggu ? '#1d4ed8' : '#b91c1c', background: isComplete ? '#dcfce7' : hanyaMenunggu ? '#dbeafe' : '#fee2e2', border: `1px solid ${isComplete ? '#bbf7d0' : hanyaMenunggu ? '#bfdbfe' : '#fecaca'}`, borderRadius: 999, padding: '5px 9px', whiteSpace: 'nowrap' }}>
-                        {!hasApplicableStats ? 'Tidak ditagih' : isComplete ? 'Lunas' : hanyaMenunggu ? 'Diperiksa' : `${belumCount} belum`}
-                      </span>
-                      <span style={{ color: '#94a3b8', fontSize: 16, lineHeight: 1 }}>{isExpanded ? '^' : 'v'}</span>
-                    </div>
-                  </button>
-
-                  {unpaidStats.length > 0 && (
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                      {unpaidStats.map(s => (
-                        <span key={s.key} style={{ fontSize: 11, color: diperiksa(s) ? '#1d4ed8' : '#b91c1c', background: diperiksa(s) ? '#eff6ff' : '#fef2f2', border: `1px solid ${diperiksa(s) ? '#bfdbfe' : '#fecaca'}`, borderRadius: 999, padding: '5px 8px', fontWeight: 800, maxWidth: '100%', overflowWrap: 'anywhere' }}>
-                          {s.nama.replace('Iuran ', '')}{diperiksa(s) ? ' · diperiksa' : ''}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-
-                  {isExpanded && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                      {paidStats.length > 0 ? paidStats.map(s => {
-                        const t = s.myTxns.find(tx => tx.bulan === m);
-                        return t ? (
-                          <div key={s.key} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, background: '#f0fdf4', borderRadius: 10, padding: '8px 10px' }}>
-                            <span style={{ fontSize: 11, color: '#15803d', lineHeight: 1.45 }}>
-                              {s.nama}{s.scope === 'anggota' ? ` - ${s.target_nama}` : ''} - {fmtDate(t.tanggal)}{t.keterangan?.includes('[Transfer]') ? ' - Transfer' : ''}
-                            </span>
-                            <span style={{ fontSize: 11, fontWeight: 700, color: '#15803d' }}>{fmt(t.jumlah)}</span>
-                          </div>
-                        ) : null;
-                      }) : (
-                        <div style={{ background: '#f8fafc', borderRadius: 10, padding: '8px 10px', fontSize: 11, fontWeight: 700, color: '#64748b' }}>
-                          {hanyaMenunggu ? 'Bukti sudah dikirim, menunggu diperiksa pengurus.' : 'Belum ada pembayaran tercatat untuk bulan ini.'}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              );
-            })
-          )}
-        </div>
+          {donasiBuka && <ul className="iur-rinci">{myDonations.map(t => <li key={t.id}><span>{stripBatchMarker(t.keterangan) || 'Donasi'}<small>{fmtDate(t.tanggal)}</small></span><b>{fmt(t.jumlah)}</b></li>)}</ul>}
+        </section>
       )}
+      <InfoPrivat halaman="iuran" />
     </div>
   );
 }

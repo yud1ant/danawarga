@@ -1,0 +1,32 @@
+/* Halaman Iuran untuk warga. Daftarnya memakai HalamanDaftar.css. Nilai baku: CLAUDE.md. */
+.iur { display: flex; flex-direction: column; gap: 14px; }
+.iur .iur-tahun { flex-shrink: 0; width: auto; min-width: 100px; min-height: 44px; margin: 0; padding: 0 32px 0 14px; border: 1px solid var(--dw-garis-kolom); border-radius: var(--dw-sudut-s); background-color: var(--dw-kartu); color: var(--dw-teks); font: inherit; font-size: 16px; font-weight: 700; }
+.iur-status { padding: 14px 16px 16px; }
+.iur-status small { display: block; font-size: 13px; line-height: 1.45; color: var(--dw-teks-3); overflow-wrap: anywhere; }
+.iur-status > b { display: block; font-size: 20px; line-height: 1.35; font-weight: 900; color: var(--dw-hijau); }
+.iur-status > b.belum { font-size: 26px; letter-spacing: -0.5px; color: var(--dw-bahaya); }
+.iur-status > b.periksa { color: var(--dw-biru); }
+.iur-status > b.kosong { color: var(--dw-teks); }
+.iur-status button { width: 100%; margin-top: 12px; }
+
+.iur-kepala { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 16px; }
+.iur-kepala h2 { margin: 0; font-size: 16px; line-height: 1.35; font-weight: 800; color: var(--dw-teks); }
+.iur-kepala + .hd-daftar { border-top: 1px solid var(--dw-garis); }
+.iur .hd-daftar div.hd-baris { flex-wrap: nowrap; }
+.iur-buka .hd-panah { transform: rotate(90deg); }
+.iur-buka[aria-expanded="true"] .hd-panah { transform: rotate(-90deg); }
+.iur-tanda { flex-shrink: 0; padding: 4px 11px; border-radius: var(--dw-sudut-penuh); background: var(--dw-garis); color: var(--dw-teks-2); font-size: 13px; line-height: 1.35; font-weight: 800; }
+.iur-tanda.lunas { background: #dcfce7; color: var(--dw-hijau); }
+.iur-tanda.belum { background: #fee2e2; color: var(--dw-bahaya); }
+.iur-tanda.periksa { background: #dbeafe; color: var(--dw-biru); }
+
+.iur-rinci { margin: 0; padding: 0 16px 10px; list-style: none; }
+.iur-rinci li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 14px; line-height: 1.4; font-weight: 700; color: var(--dw-teks); }
+.iur-rinci span { min-width: 0; overflow-wrap: anywhere; }
+.iur-rinci b { flex-shrink: 0; font-weight: 700; white-space: nowrap; }
+.iur-rinci small { display: block; font-size: 13px; font-weight: 500; color: var(--dw-teks-3); }
+.iur-rinci .belum { color: var(--dw-bahaya); }
+.iur-rinci .periksa { color: var(--dw-biru); }
+.iur-kosong { padding: 30px 20px; text-align: center; font-size: 14px; line-height: 1.55; color: var(--dw-teks-2); }
+.iur-kosong b { display: block; margin-bottom: 6px; font-size: 16px; font-weight: 800; color: var(--dw-teks); }
+.iur-kosong p { margin: 0 0 10px; }
