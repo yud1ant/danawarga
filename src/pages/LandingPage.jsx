@@ -18,8 +18,8 @@ import './LandingPage.css';
 const FITUR_BARU = [
   {
     untuk: 'Untuk RT/RW',
-    judul: 'Data Warga',
-    isi: 'Data KK dan anggota keluarga terkumpul tanpa mengetik ulang. Warga mengisi sendiri, atau pengurus yang mengisikan.',
+    judul: 'Aplikasi Data Warga RT',
+    isi: 'Gratis tanpa batas jumlah KK. Data KK dan anggota keluarga terkumpul tanpa mengetik ulang. Warga mengisi sendiri, atau pengurus yang mengisikan.',
     poin: ['Jumlah KK, jiwa, balita, dan lansia terhitung otomatis', 'Cari data tertentu, lalu unduh ke Excel', 'Tambah kolom sendiri, misalnya daya listrik'],
     gambar: '/panduan-gambar/statistik-data-warga-rt.webp',
     alt: 'Statistik Data Warga di DANAWARGA berisi jumlah KK, jumlah jiwa, dan kelompok umur',

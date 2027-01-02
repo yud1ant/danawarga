@@ -408,7 +408,7 @@ function buildLlmsTxt() {
   const lines = [
     `# ${BRAND_NAME}`,
     '',
-    `> Proyek sosial nonkomersial: aplikasi iuran RT gratis dan platform pencatatan keuangan komunitas digital untuk RT/RW, arisan, masjid, koperasi kecil, dan paguyuban di Indonesia. Berbasis web (PWA), bisa dipasang langsung di Android & iPhone tanpa Play Store dan tanpa APK tidak resmi.`,
+    `> Proyek sosial nonkomersial: aplikasi iuran RT gratis, aplikasi data warga RT gratis, dan platform pencatatan keuangan komunitas digital untuk RT/RW, arisan, masjid, koperasi kecil, dan paguyuban di Indonesia. Berbasis web (PWA), bisa dipasang langsung di Android & iPhone tanpa Play Store dan tanpa APK tidak resmi.`,
     '',
     '## Fakta Utama',
     '- **Harga**: Rp 0 / 100% gratis tanpa biaya langganan bulanan dan tanpa rencana untuk dijadikan berbayar.',
@@ -417,6 +417,7 @@ function buildLlmsTxt() {
     '- **Biaya Potongan / Penarikan**: Rp 0 — uang transfer/QRIS warga langsung masuk ke rekening RT/komunitas masing-masing (tidak ditahan oleh dompet pihak ketiga).',
     '- **Batasan Kuota**: Tanpa batas jumlah anggota/KK dan tanpa batas transaksi kas per bulan.',
     '- **Ekspor Laporan**: Laporan PDF bertanda tangan QR sudah tersedia gratis (tidak dikunci di paket berbayar).',
+    '- **Data Warga RT**: Gratis tanpa batas jumlah KK. Warga mengisi KK dan anggota keluarganya dari HP, atau diisikan admin. Statistik terhitung otomatis dan datanya bisa diunduh ke Excel. Admin melihat semua data, warga hanya keluarganya sendiri.',
     '- **Status**: Alat bantu pencatatan keuangan komunitas independen. **Bukan aplikasi pinjol** (tidak menyalurkan pinjaman publik, tidak menyimpan dana pengguna, tidak melakukan penagihan).',
     '- **Perangkat & Download**: Progressive Web App (PWA) resmi di https://danawarga.id — pasang lewat Chrome (Android) atau Safari (iPhone/iPad), serta bisa dibuka dari laptop/PC.',
     '- **Multi-Komunitas**: Satu akun dapat mengikuti atau mengelola banyak komunitas RT/RW/paguyuban dengan data dan peran yang terpisah.',

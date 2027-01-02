@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { SEO_PAGES, buildArticleGraph, gambarArtikel, getSeoPage } from '../src/seo/seoCatalog.js';
 import { ARTIKEL_UNDUHAN } from '../src/seo/artikelUnduhan.js';
+import { ARTIKEL_DATA_WARGA_LANJUTAN } from '../src/seo/artikelDataWargaLanjutan.js';
 import { ARTIKEL_SURAT } from '../src/seo/artikelSurat.js';
 import { HALAMAN_LAMA, ambilIsiHalamanLama } from './isi-halaman-lama.mjs';
 
@@ -145,5 +146,32 @@ assert.equal(new Set(ARTIKEL_SURAT.map(p => p.title)).size, 7);
 getSeoPage('/contoh-nomor-surat-rt').sections.filter(s => s.tabel)[1].tabel.rows.forEach(([, kode, nomor], i) => assert.match(nomor, new RegExp(`^00${i + 1}/${kode}/RT\\.05-RW\\.02/(I|II)/2027$`)));
 assert.match(app, /'\/surat': <SeoSuratPage \/>/);
 assert.ok(pkk.sections.some(s => s.tautan?.[1] === '/aplikasi-kocok-arisan-online'));
+// Lanjutan klaster data warga: judul pas, tidak merebut kata kunci halaman lama, dan angka contohnya cocok.
+assert.equal(ARTIKEL_DATA_WARGA_LANJUTAN.length, 5);
+for (const p of ARTIKEL_DATA_WARGA_LANJUTAN) {
+  assert.ok(p.title.length <= 60 && p.description.length <= 160, `${p.path} ${p.title.length}/${p.description.length}`);
+  assert.doesNotMatch(p.title, /^aplikasi (data|pendataan) warga|aplikasi data warga rt gratis|format data warga/i);
+  assert.ok(gambarArtikel(p).length >= 3, p.path);
+  assert.ok(kluster.some(k => k.related.includes(p.path)), `belum ditautkan dari halaman lama: ${p.path}`);
+  assert.doesNotMatch(JSON.stringify(p), /dompet|csv|amanah|assalam|100% aman|__/i);
+}
+// Setiap artikel lanjutan menaut ke halaman utama aplikasi data warga, di isi dan di Artikel Terkait.
+for (const p of ARTIKEL_DATA_WARGA_LANJUTAN) {
+  assert.ok(p.related.includes('/aplikasi-pendataan-warga-gratis'), `${p.path} related`);
+  assert.ok(p.sections.some(s => s.tautan?.[1] === '/aplikasi-pendataan-warga-gratis') || p.faqs.some(f => f[2]?.path === '/aplikasi-pendataan-warga-gratis'), `${p.path} isi`);
+}
+// Halaman fitur data warga memberi tahu mesin pencari bahwa ini aplikasi, dan berandanya menyebut data warga.
+for (const p of ['/aplikasi-pendataan-warga-gratis', '/aplikasi-data-warga-rt-digital', '/aplikasi-data-penduduk-rt-rw', '/rekomendasi-aplikasi-data-warga-rt']) {
+  const graf = buildArticleGraph(getSeoPage(p))['@graph'];
+  const app2 = graf.find(x => x['@type'] === 'SoftwareApplication');
+  assert.ok(app2 && graf[0].about['@id'] === app2['@id'] && app2.offers.price === '0' && app2.featureList.some(f => /data warga/i.test(f)), p);
+}
+assert.ok(!buildArticleGraph(getSeoPage('/buku-kas-rt-excel'))['@graph'].some(x => x['@type'] === 'SoftwareApplication'));
+assert.match(getSeoPage('/').tldr, /aplikasi data warga RT gratis/);
+// "Tanpa batas KK, sampai 30 orang per keluarga" harus cocok dengan aturan server.
+assert.match(readFileSync('supabase/sql/supabase-data-warga-58-install.sql', 'utf8'), /NOT BETWEEN 1 AND 30 THEN/);
+const [, rekapRw, biaya] = getSeoPage('/aplikasi-data-penduduk-rt-rw').sections.filter(s => s.tabel).map(s => s.tabel.rows);
+for (const k of [1, 2, 3, 4]) assert.equal(jumlah(rekapRw.slice(0, -1), k), rp(rekapRw.at(-1)[k]));
+assert.deepEqual([rp(biaya[1][1]), rp(biaya[0][1]) * rp(biaya[1][1]), rp(biaya[2][1]) * 12], [rp(rekapRw.at(-1)[1]), rp(biaya[2][1]), rp(biaya[3][1])]);
 
 console.log(`OK: ${ARTIKEL_UNDUHAN.length} artikel baru, ${berkas} tautan unduhan, ${isi.size} halaman lama terbaca penuh`);

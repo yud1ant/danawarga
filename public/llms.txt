@@ -1,6 +1,6 @@
 # DANAWARGA
 
-> Proyek sosial nonkomersial: aplikasi iuran RT gratis dan platform pencatatan keuangan komunitas digital untuk RT/RW, arisan, masjid, koperasi kecil, dan paguyuban di Indonesia. Berbasis web (PWA), bisa dipasang langsung di Android & iPhone tanpa Play Store dan tanpa APK tidak resmi.
+> Proyek sosial nonkomersial: aplikasi iuran RT gratis, aplikasi data warga RT gratis, dan platform pencatatan keuangan komunitas digital untuk RT/RW, arisan, masjid, koperasi kecil, dan paguyuban di Indonesia. Berbasis web (PWA), bisa dipasang langsung di Android & iPhone tanpa Play Store dan tanpa APK tidak resmi.
 
 ## Fakta Utama
 - **Harga**: Rp 0 / 100% gratis tanpa biaya langganan bulanan dan tanpa rencana untuk dijadikan berbayar.
@@ -9,6 +9,7 @@
 - **Biaya Potongan / Penarikan**: Rp 0 — uang transfer/QRIS warga langsung masuk ke rekening RT/komunitas masing-masing (tidak ditahan oleh dompet pihak ketiga).
 - **Batasan Kuota**: Tanpa batas jumlah anggota/KK dan tanpa batas transaksi kas per bulan.
 - **Ekspor Laporan**: Laporan PDF bertanda tangan QR sudah tersedia gratis (tidak dikunci di paket berbayar).
+- **Data Warga RT**: Gratis tanpa batas jumlah KK. Warga mengisi KK dan anggota keluarganya dari HP, atau diisikan admin. Statistik terhitung otomatis dan datanya bisa diunduh ke Excel. Admin melihat semua data, warga hanya keluarganya sendiri.
 - **Status**: Alat bantu pencatatan keuangan komunitas independen. **Bukan aplikasi pinjol** (tidak menyalurkan pinjaman publik, tidak menyimpan dana pengguna, tidak melakukan penagihan).
 - **Perangkat & Download**: Progressive Web App (PWA) resmi di https://danawarga.id — pasang lewat Chrome (Android) atau Safari (iPhone/iPad), serta bisa dibuka dari laptop/PC.
 - **Multi-Komunitas**: Satu akun dapat mengikuti atau mengelola banyak komunitas RT/RW/paguyuban dengan data dan peran yang terpisah.
@@ -78,6 +79,11 @@
 - [Aplikasi Manajemen Masjid Gratis](https://danawarga.id/aplikasi-manajemen-masjid-gratis/): DANAWARGA untuk masjid: aplikasi manajemen masjid gratis untuk kas, infaq, laporan Jumat, patungan kurban, lelang amal, jamaah, dan inventaris.
 - [Aplikasi Data Warga RT/RW](https://danawarga.id/aplikasi-data-warga-rt-digital/): Aplikasi data warga untuk RT/RW: daftar warga, KK, NIK, dan anggota keluarga dalam satu database yang terhubung ke iuran dan mudah diserahkan ke pengurus baru.
 - [Format Data Warga RT Excel](https://danawarga.id/panduan/data-warga-rt-excel/): Unduh format data warga RT Excel gratis tanpa login: buku data warga, formulir pendataan siap cetak, rekap otomatis, dan catatan warga pindah.
+- [Cara Mendata Warga RT/RW](https://danawarga.id/panduan/cara-mendata-warga-rt/): Cara mendata warga RT/RW dengan mudah dalam 7 langkah: pilih data, bagi petugas, umumkan, kumpulkan, periksa, lalu perbarui. Ada contoh jadwalnya.
+- [Cara Membuat Database Warga RT](https://danawarga.id/panduan/cara-membuat-database-warga-rt/): Cara membuat database warga RT dengan tiga tabel: rumah, keluarga, dan warga. Unduh contoh Excel gratis yang sudah terhubung dan bisa mencari per KK.
+- [Aplikasi RT/RW Excel Gratis](https://danawarga.id/aplikasi-rt-rw-excel-gratis/): Kumpulan aplikasi RT/RW Excel gratis tanpa login: data warga, buku kas, kartu iuran, laporan bulanan, LPJ, surat, dan administrasi. Langsung unduh.
+- [Aplikasi Data Penduduk RT/RW](https://danawarga.id/aplikasi-data-penduduk-rt-rw/): Aplikasi data penduduk RT/RW untuk menghitung KK, jiwa, balita, dan lansia per RT. Lihat cara membuat rekap RW, menghitung biaya, dan memilih aplikasinya.
+- [Rekomendasi Aplikasi Data Warga RT](https://danawarga.id/rekomendasi-aplikasi-data-warga-rt/): Rekomendasi aplikasi data warga RT menurut kebutuhan: Excel, program di laptop, atau aplikasi HP. Bandingkan biaya, batas KK, dan cara warga mengisi data.
 - [Aplikasi Surat RT/RW](https://danawarga.id/surat/): Aplikasi surat RT RW gratis untuk surat pengantar, domisili, dan keterangan. Warga mengajukan dari HP, nomor terisi otomatis, pengurus tinggal mencetak.
 - [Contoh Surat Pengantar RT](https://danawarga.id/contoh-surat-pengantar-rt/): Contoh surat pengantar RT/RW untuk urusan umum, nikah, dan keterangan tidak mampu. Unduh format Word gratis tanpa login, atau salin teksnya.
 - [Contoh Surat Domisili RT](https://danawarga.id/contoh-surat-keterangan-domisili-rt/): Contoh surat keterangan domisili RT/RW untuk kerja, sekolah, kos, dan kontrakan. Unduh format Word gratis dan pahami syarat serta kegunaannya.

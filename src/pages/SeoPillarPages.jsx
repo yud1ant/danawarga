@@ -661,6 +661,66 @@ export function SeoDataWargaExcelPage() {
   );
 }
 
+export function SeoCaraMendataPage() {
+  return (
+    <SeoPillarArticle
+      path="/panduan/cara-mendata-warga-rt"
+      topic="Langkah, jadwal, dan pengumuman pendataan warga RT"
+      audience="Ketua RT, sekretaris, dan petugas pendataan"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/panduan/data-warga-rt-excel/', label: 'Unduh Formulir' }}
+    />
+  );
+}
+
+export function SeoBuatDatabasePage() {
+  return (
+    <SeoPillarArticle
+      path="/panduan/cara-membuat-database-warga-rt"
+      topic="Susunan dan contoh database warga RT di Excel"
+      audience="Sekretaris dan ketua RT/RW"
+      primaryCta={{ unduh: '/unduhan/contoh-database-warga-rt.xlsx', label: 'Unduh Contoh Gratis' }}
+      secondaryCta={{ to: '/aplikasi-data-warga-rt-digital/', label: 'Lihat Versi Aplikasi' }}
+    />
+  );
+}
+
+export function SeoRtExcelPage() {
+  return (
+    <SeoPillarArticle
+      path="/aplikasi-rt-rw-excel-gratis"
+      topic="Kumpulan berkas Excel untuk data warga, kas, dan administrasi RT"
+      audience="Ketua RT/RW, sekretaris, dan bendahara"
+      primaryCta={{ to: '/buku-kas-rt-excel/', label: 'Buku Kas RT Excel' }}
+      secondaryCta={{ to: '/panduan/data-warga-rt-excel/', label: 'Data Warga Excel' }}
+    />
+  );
+}
+
+export function SeoDataPendudukPage() {
+  return (
+    <SeoPillarArticle
+      path="/aplikasi-data-penduduk-rt-rw"
+      topic="Rekap penduduk tingkat RT dan RW, biaya, dan cara memilih aplikasi"
+      audience="Ketua RT, ketua RW, dan sekretaris"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/panduan/cara-mendata-warga-rt/', label: 'Cara Mendata Warga' }}
+    />
+  );
+}
+
+export function SeoRekomendasiDataWargaPage() {
+  return (
+    <SeoPillarArticle
+      path="/rekomendasi-aplikasi-data-warga-rt"
+      topic="Memilih aplikasi data warga RT menurut kebutuhan"
+      audience="Ketua RT/RW dan sekretaris"
+      primaryCta={{ to: '/login', label: 'Coba Akun Demo Gratis' }}
+      secondaryCta={{ to: '/aplikasi-pendataan-warga-gratis/', label: 'Lihat Fiturnya' }}
+    />
+  );
+}
+
 export function SeoSuratPage() {
   return (
     <SeoPillarArticle

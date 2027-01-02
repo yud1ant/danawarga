@@ -3,6 +3,7 @@ import { CONTACT_EMAIL } from '../lib/kontak.js';
 import { ARTIKEL_TAMU } from './artikelTamu.js';
 import { ARTIKEL_DATA_MASJID } from './artikelDataMasjid.js';
 import { ARTIKEL_DATA_WARGA } from './artikelDataWarga.js';
+import { ARTIKEL_DATA_WARGA_LANJUTAN } from './artikelDataWargaLanjutan.js';
 import { ARTIKEL_SURAT } from './artikelSurat.js';
 import { ARTIKEL_VERIFIKASI } from './artikelVerifikasi.js';
 import { ARTIKEL_IPL } from './artikelIpl.js';
@@ -89,7 +90,7 @@ export const LANDING_FAQS = [
   ],
   [
     'Apakah DANAWARGA bisa dipakai untuk mendata warga RT?',
-    'Bisa. Fitur Data Warga mencatat KK dan anggota keluarga, menghitung jumlah jiwa serta kelompok umur, dan bisa diunduh ke Excel. Di aplikasi, admin bisa melihat semua data, sedangkan warga hanya melihat keluarganya sendiri.',
+    'Bisa, gratis dan tanpa batas jumlah KK. Fitur Data Warga mencatat KK dan anggota keluarga, menghitung jumlah jiwa serta kelompok umur, dan bisa diunduh ke Excel. Di aplikasi, admin bisa melihat semua data, sedangkan warga hanya melihat keluarganya sendiri.',
     { path: '/aplikasi-pendataan-warga-gratis', label: 'Lihat aplikasi pendataan warga gratis' },
   ],
   [
@@ -178,7 +179,7 @@ export const SOFTWARE_APP_SCHEMA = {
   '@type': 'SoftwareApplication',
   '@id': `${SITE_URL}/#software`,
   name: BRAND_NAME,
-  alternateName: ['DanaWarga', 'Aplikasi Iuran RT DANAWARGA'],
+  alternateName: ['DanaWarga', 'Aplikasi Iuran RT DANAWARGA', 'Aplikasi Data Warga RT DANAWARGA'],
   applicationCategory: 'FinanceApplication',
   applicationSubCategory: 'Community Finance & RT/RW Management',
   operatingSystem: 'Web, Android, iOS',
@@ -188,7 +189,7 @@ export const SOFTWARE_APP_SCHEMA = {
   inLanguage: 'id-ID',
   isAccessibleForFree: true,
   description:
-    'Proyek sosial nonkomersial: aplikasi iuran RT gratis dan aplikasi iuran warga untuk mengelola iuran bulanan, kas RT/RW, tunggakan, Multi Payment transfer/QRIS, arisan, simpan pinjam internal, dan laporan keuangan PDF komunitas.',
+    'Proyek sosial nonkomersial: aplikasi iuran RT gratis dan aplikasi iuran warga untuk mengelola iuran bulanan, kas RT/RW, tunggakan, Multi Payment transfer/QRIS, arisan, simpan pinjam internal, dan laporan keuangan PDF komunitas. Juga aplikasi data warga RT gratis tanpa batas jumlah KK untuk mendata KK dan anggota keluarga, serta pengajuan surat RT.',
   offers: {
     '@type': 'Offer',
     price: '0',
@@ -207,6 +208,9 @@ export const SOFTWARE_APP_SCHEMA = {
     'Simpan pinjam internal dengan Buku Tabungan dan Kartu Pinjaman',
     'Arisan digital multi-slot dan kocokan pemenang transparan',
     'Laporan keuangan PDF dengan tanda tangan QR',
+    'Data warga RT: KK, NIK, dan anggota keluarga, diisi warga sendiri atau oleh admin',
+    'Statistik warga otomatis, saringan data, dan unduhan Excel',
+    'Pengajuan surat RT dengan nomor otomatis dan lapor tamu menginap',
     'Multi-komunitas (satu akun untuk banyak RT/komunitas)',
     'PWA yang bisa dipasang di Android dan iPhone tanpa Play Store',
   ],
@@ -265,6 +269,11 @@ export function buildArticleGraph(entry) {
       ],
     },
   ];
+  // Halaman fitur: kaitkan artikelnya dengan aplikasinya, memakai @id yang sama dengan beranda.
+  if (entry.aplikasi) {
+    graph[0].about = { '@id': SOFTWARE_APP_SCHEMA['@id'] };
+    graph.push(SOFTWARE_APP_SCHEMA);
+  }
   const faqSchema = buildFaqSchema(entry.faqs || []);
   if (faqSchema) graph.push(faqSchema);
   return {
@@ -324,13 +333,13 @@ export const SEO_PAGES = [
     shareImage: `${SITE_URL}/og-beranda.jpg`,
     shareDescription: 'Aplikasi Digital RT/RW, Gratis. Keuangan lengkap, data warga, surat dan administrasi lainnya.',
     datePublished: '2026-05-01',
-    dateModified: '2026-12-28',
+    dateModified: '2027-01-02',
     changefreq: 'weekly',
     priority: '1.0',
     eyebrow: 'Proyek Sosial Indonesia, 100% Gratis',
     h1: 'Kelola dana warga tanpa ribet, tanpa biaya.',
     tldr:
-      'DANAWARGA adalah proyek sosial nonkomersial berupa aplikasi iuran warga gratis berbasis web (PWA) untuk membantu pengurus RT/RW, arisan, koperasi kecil, masjid, dan paguyuban mencatat iuran bulanan warga, kas masuk-keluar, tunggakan, Multi Payment transfer/QRIS, arisan, dan simpan pinjam internal secara transparan dari HP Android, iPhone, maupun laptop.',
+      'DANAWARGA adalah proyek sosial nonkomersial berupa aplikasi iuran warga gratis berbasis web (PWA) untuk membantu pengurus RT/RW, arisan, koperasi kecil, masjid, dan paguyuban mencatat iuran bulanan warga, kas masuk-keluar, tunggakan, Multi Payment transfer/QRIS, arisan, dan simpan pinjam internal secara transparan dari HP Android, iPhone, maupun laptop. DANAWARGA juga aplikasi data warga RT gratis: KK dan anggota keluarga diisi warga sendiri, tanpa batas jumlah KK.',
     sections: [
       {
         heading: 'Fitur Utama Aplikasi Iuran Warga DANAWARGA',
@@ -341,7 +350,7 @@ export const SEO_PAGES = [
           'Kas masuk-keluar untuk beberapa kas, pindah dana, pengeluaran dengan bukti, dan laporan PDF bertanda tangan QR.',
           'Simpan pinjam internal (opsional) dengan Buku Tabungan, Kartu Pinjaman, dan penanda cicilan telat.',
           'Arisan digital multi-slot dengan kocokan transparan dan pencatatan pencairan.',
-          'Data Warga untuk RT: KK, NIK, anggota keluarga, statistik umur, saringan, dan unduhan Excel.',
+          'Aplikasi data warga RT: KK, NIK, anggota keluarga, statistik umur, saringan, dan unduhan Excel, tanpa batas jumlah KK.',
           'Fitur masjid: infaq beberapa tujuan, Laporan Jumat lewat link, patungan kurban per slot, dan lelang amal.',
           'Multi-komunitas: satu akun dapat mengelola atau mengikuti banyak RT dan paguyuban sekaligus.',
         ],
@@ -5216,6 +5225,7 @@ Disepakati dalam musyawarah warga di [tempat], tanggal [tanggal].`,
   ...ARTIKEL_VERIFIKASI,
   ...ARTIKEL_DATA_MASJID,
   ...ARTIKEL_DATA_WARGA,
+  ...ARTIKEL_DATA_WARGA_LANJUTAN,
   ...ARTIKEL_SURAT,
   ...ARTIKEL_TUTORIAL,
   ...ARTIKEL_IPL,

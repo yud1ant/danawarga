@@ -54,6 +54,11 @@ const SeoIuranLingkunganPage = lazy(() => import('./pages/SeoKeywordArticlePages
 const SeoManajemenIuranPage = lazy(() => import('./pages/SeoKeywordArticlePages').then(m => ({ default: m.SeoManajemenIuranPage })));
 const SeoDataWargaPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoDataWargaPage })));
 const SeoDataWargaExcelPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoDataWargaExcelPage })));
+const SeoCaraMendataPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoCaraMendataPage })));
+const SeoBuatDatabasePage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoBuatDatabasePage })));
+const SeoRtExcelPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoRtExcelPage })));
+const SeoDataPendudukPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoDataPendudukPage })));
+const SeoRekomendasiDataWargaPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoRekomendasiDataWargaPage })));
 const SeoSuratPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoSuratPage })));
 const SeoSuratPengantarPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoSuratPengantarPage })));
 const SeoSuratDomisiliPage = lazy(() => import('./pages/SeoPillarPages').then(m => ({ default: m.SeoSuratDomisiliPage })));
@@ -342,6 +347,11 @@ export default function App() {
         <Route path="/kebijakan-privasi" element={<KebijakanPrivasiPage />} />
         <Route path="/panduan" element={<PanduanPage />} />
         <Route path="/panduan/data-warga-rt-excel" element={<SeoDataWargaExcelPage />} />
+        <Route path="/panduan/cara-mendata-warga-rt" element={<SeoCaraMendataPage />} />
+        <Route path="/panduan/cara-membuat-database-warga-rt" element={<SeoBuatDatabasePage />} />
+        <Route path="/aplikasi-rt-rw-excel-gratis" element={<SeoRtExcelPage />} />
+        <Route path="/rekomendasi-aplikasi-data-warga-rt" element={<SeoRekomendasiDataWargaPage />} />
+        <Route path="/aplikasi-data-penduduk-rt-rw" element={<SeoDataPendudukPage />} />
         <Route path="/contoh-surat-pengantar-rt" element={<SeoSuratPengantarPage />} />
         <Route path="/contoh-surat-keterangan-domisili-rt" element={<SeoSuratDomisiliPage />} />
         <Route path="/contoh-surat-keterangan-rt-tidak-masuk-kerja" element={<SeoSuratIzinKerjaPage />} />

@@ -5,10 +5,12 @@
 // Klaim fitur harus cocok dengan src/lib/dataWarga.js, DirektoriPage.jsx, dan impor di WargaPage.
 
 const TGL = '2026-12-30';
+const TGL_UBAH = '2027-01-02';
 
 export const ARTIKEL_DATA_WARGA = [
   {
     path: '/aplikasi-data-warga-rt-digital',
+    aplikasi: true,
     group: 'Fitur',
     type: 'article',
     title: 'Aplikasi Data Warga & Database Warga untuk RT/RW',
@@ -17,7 +19,7 @@ export const ARTIKEL_DATA_WARGA = [
     description:
       'Aplikasi data warga untuk RT/RW: daftar warga, KK, NIK, dan anggota keluarga dalam satu database yang terhubung ke iuran dan mudah diserahkan ke pengurus baru.',
     datePublished: '2026-05-24',
-    dateModified: TGL,
+    dateModified: TGL_UBAH,
     changefreq: 'monthly',
     priority: '0.8',
     eyebrow: 'Database Warga Digital',
@@ -119,7 +121,7 @@ export const ARTIKEL_DATA_WARGA = [
     faqs: [
       [
         'Apa aplikasi database warga RT yang gratis?',
-        'DANAWARGA bisa dipakai gratis untuk daftar warga, KK, NIK, dan anggota keluarga. Aplikasinya dibuka lewat browser HP atau laptop, jadi tidak perlu mengunduh berkas APK.',
+        'DANAWARGA bisa dipakai gratis untuk daftar warga, KK, NIK, dan anggota keluarga, tanpa batas jumlah KK. Aplikasinya dibuka lewat browser HP atau laptop, jadi tidak perlu mengunduh berkas APK.',
       ],
       [
         'Apakah bisa dipakai untuk tingkat RW?',
@@ -146,6 +148,9 @@ export const ARTIKEL_DATA_WARGA = [
       '/administrasi-rt',
       '/surat',
       '/aplikasi-pendataan-warga-gratis',
+      '/rekomendasi-aplikasi-data-warga-rt',
+      '/panduan/cara-membuat-database-warga-rt',
+      '/aplikasi-data-penduduk-rt-rw',
       '/panduan/data-warga-rt-excel',
       '/aplikasi-lapor-tamu-rt',
       '/pencatatan-inventaris-barang-rt',
@@ -163,7 +168,7 @@ export const ARTIKEL_DATA_WARGA = [
     description:
       'Unduh format data warga RT Excel gratis tanpa login: buku data warga, formulir pendataan siap cetak, rekap otomatis, dan catatan warga pindah.',
     datePublished: TGL,
-    dateModified: TGL,
+    dateModified: TGL_UBAH,
     changefreq: 'monthly',
     priority: '0.85',
     eyebrow: 'Panduan Sekretaris RT',
@@ -271,6 +276,7 @@ export const ARTIKEL_DATA_WARGA = [
       [
         'Bagaimana cara membuat database warga RT di Excel?',
         'Buat kolom nomor KK, alamat, nama, hubungan keluarga, NIK, jenis kelamin, tanggal lahir, dan status tinggal. Ubah kolom NIK dan KK menjadi Teks, lalu pakai daftar pilihan supaya tulisannya seragam. Berkas di halaman ini sudah disiapkan seperti itu.',
+        { path: '/panduan/cara-membuat-database-warga-rt', label: 'Contoh database dengan tabel yang terhubung' },
       ],
       [
         'Bagaimana contoh formulir pendataan warga RT?',
@@ -279,7 +285,7 @@ export const ARTIKEL_DATA_WARGA = [
       [
         'Aplikasi administrasi RT Excel apa yang gratis?',
         'Berkas data warga di halaman ini gratis. Kami juga menyediakan buku kas, kartu iuran, dan laporan bulanan dalam bentuk Excel, semuanya tanpa login.',
-        { path: '/buku-kas-rt-excel', label: 'Unduh buku kas RT Excel' },
+        { path: '/aplikasi-rt-rw-excel-gratis', label: 'Lihat semua aplikasi RT Excel' },
       ],
       [
         'Apa saja buku yang harus ada di RT?',
@@ -305,6 +311,9 @@ export const ARTIKEL_DATA_WARGA = [
     related: [
       '/administrasi-rt',
       '/surat',
+      '/panduan/cara-mendata-warga-rt',
+      '/panduan/cara-membuat-database-warga-rt',
+      '/aplikasi-rt-rw-excel-gratis',
       '/aplikasi-pendataan-warga-gratis',
       '/aplikasi-data-warga-rt-digital',
       '/buku-kas-rt-excel',

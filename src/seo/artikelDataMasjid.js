@@ -30,6 +30,7 @@ const GAMBAR = {
 export const ARTIKEL_DATA_MASJID = [
   {
     path: '/aplikasi-pendataan-warga-gratis',
+    aplikasi: true,
     group: 'Fitur',
     type: 'article',
     title: 'Aplikasi Data Warga RT Gratis untuk Pendataan Warga',
@@ -38,13 +39,32 @@ export const ARTIKEL_DATA_MASJID = [
     description:
       'Aplikasi data warga RT gratis: warga mengisi KK dan anggota keluarga dari HP, rekap terhitung otomatis, dan hasil pendataan bisa diunduh ke Excel.',
     datePublished: TGL,
-    dateModified: '2027-01-01',
+    dateModified: '2027-01-02',
     changefreq: 'weekly',
     priority: '0.9',
     eyebrow: 'Administrasi Warga RT',
     tldr:
-      'DANAWARGA adalah aplikasi data warga RT gratis. Warga mengisi data keluarganya sendiri dari HP, atau pengurus yang mengisikan. Jumlah KK, jumlah jiwa, dan kelompok umur terhitung otomatis, lalu datanya bisa disaring dan diunduh ke Excel.',
+      'DANAWARGA adalah aplikasi data warga RT gratis tanpa batas jumlah KK. Warga mengisi data keluarganya sendiri dari HP, atau pengurus yang mengisikan. Jumlah KK, jumlah jiwa, dan kelompok umur terhitung otomatis, lalu datanya bisa disaring dan diunduh ke Excel.',
     sections: [
+      {
+        heading: 'DANAWARGA sebagai Aplikasi Data Warga RT',
+        tabel: {
+          caption: 'Ringkasan Fitur Data Warga',
+          polos: true,
+          ringkas: true,
+          headers: ['Hal', 'Keterangan'],
+          rows: [
+            ['Biaya', 'Gratis, tanpa langganan'],
+            ['Jumlah KK', 'Tidak dibatasi, sampai 30 orang per keluarga'],
+            ['Dibuka di', 'Android, iPhone, dan laptop lewat browser'],
+            ['Yang mengisi', 'Warga sendiri, atau diisikan admin'],
+            ['Yang dihitung otomatis', 'KK, jiwa, kelompok umur, dan pilihan lain'],
+            ['Unduhan', 'Excel, dengan kolom yang dipilih'],
+            ['Yang bisa melihat', 'Admin, dan warga untuk keluarganya sendiri'],
+          ],
+        },
+        tautan: ['Masih membandingkan beberapa pilihan? Baca', '/rekomendasi-aplikasi-data-warga-rt', 'rekomendasi aplikasi data warga RT', 'menurut kebutuhan.'],
+      },
       {
         heading: 'Kenapa RT Perlu Mendata Warga?',
         paragraphs: [
@@ -62,7 +82,7 @@ export const ARTIKEL_DATA_MASJID = [
         heading: 'Data Apa Saja yang Perlu Dicatat?',
         paragraphs: ['Tidak ada satu format yang berlaku untuk semua RT. Tanyakan dulu format yang dipakai kelurahan atau desa Anda. Yang umum dicatat:'],
         tabel: {
-          caption: 'Isi Data Warga RT dan Kegunaannya',
+          caption: 'Isi Data Warga RT dan Kegunaannya', ringkas: true,
           polos: true,
           headers: ['Data', 'Dicatat per', 'Dipakai untuk'],
           rows: [
@@ -116,6 +136,7 @@ export const ARTIKEL_DATA_MASJID = [
           'Isikan data warga yang tidak memakai aplikasi lewat tombol Isi manual.',
           'Buka Statistik untuk melihat hasilnya, atau Cari & Unduh untuk mengambil data tertentu.',
         ],
+        video: [{ no: 30, id: 'bMYHFqe5nwE', judul: 'Data warga yang diisi warga sendiri', isi: 'Warga melengkapi data keluarganya dari HP, lalu pengurus memeriksanya.' }],
         gambar: [GAMBAR.statistik],
       },
       {
@@ -163,7 +184,7 @@ Pengurus RT [05]`,
       },
     ],
     comparisonTable: {
-      caption: 'Buku, Excel, atau Aplikasi Pendataan Warga?',
+      caption: 'Buku, Excel, atau Aplikasi Pendataan Warga?', ringkas: true,
       headers: ['Kebutuhan', 'Buku atau Excel', 'DANAWARGA (Gratis)'],
       rows: [
         ['Mengumpulkan data', 'Pengurus mendatangi atau mengetik ulang', 'Warga mengisi sendiri, atau diisikan pengurus'],
@@ -176,7 +197,7 @@ Pengurus RT [05]`,
       ],
     },
     faqs: [
-      ['Apakah ada aplikasi data warga RT gratis?', 'Ada. DANAWARGA bisa dipakai RT untuk mendata KK, NIK, dan anggota keluarga tanpa biaya langganan. Aplikasi ini dibuat sebagai proyek sosial dan berjalan di browser HP maupun laptop.'],
+      ['Apakah ada aplikasi data warga RT gratis?', 'Ada. DANAWARGA bisa dipakai RT untuk mendata KK, NIK, dan anggota keluarga tanpa biaya langganan dan tanpa batas jumlah KK. Aplikasi ini dibuat sebagai proyek sosial dan berjalan di browser HP maupun laptop.'],
       ['Apakah semua warga harus memasang aplikasi?', 'Tidak. Admin bisa mengisikan data warga yang tidak memakai aplikasi, termasuk keluarga yang belum terdaftar di komunitas.'],
       ['Bisakah menambah data lain, misalnya daya listrik atau golongan darah?', 'Bisa. Admin membuat kolom sendiri dan memilih apakah diisi per keluarga atau per orang. Kolom baru ikut di saringan dan unduhan Excel. Kolom pilihan, angka, dan ya/tidak juga dihitung di statistik.'],
       ['Bagaimana cara mengambil daftar tertentu saja, misalnya lansia?', 'Buka Cari & Unduh, pilih saringan Kelompok umur, lalu pilih Lansia. Hasilnya bisa dilihat di layar atau diunduh ke Excel.'],
@@ -191,7 +212,7 @@ Pengurus RT [05]`,
       judul: 'Mau Melihat Data Warga yang Sudah Terisi?',
       isi: 'Masuk dengan akun demo, pilih RT 05 Griya Melati, lalu buka Data Warga dari Dashboard. Semua isinya karangan.',
     },
-    related: ['/administrasi-rt', '/surat', '/panduan/data-warga-rt-excel', '/aplikasi-data-warga-rt-digital', '/aplikasi-lapor-tamu-rt', '/sistem-informasi-manajemen-rt', '/kebijakan-privasi', '/aplikasi-kas-rt-tanpa-warga-pakai-aplikasi', '/aplikasi-iuran-bulanan-warga'],
+    related: ['/administrasi-rt', '/surat', '/rekomendasi-aplikasi-data-warga-rt', '/panduan/cara-mendata-warga-rt', '/aplikasi-data-penduduk-rt-rw', '/panduan/data-warga-rt-excel', '/aplikasi-data-warga-rt-digital', '/aplikasi-lapor-tamu-rt', '/sistem-informasi-manajemen-rt', '/kebijakan-privasi', '/aplikasi-kas-rt-tanpa-warga-pakai-aplikasi', '/aplikasi-iuran-bulanan-warga'],
   },
   {
     path: '/aplikasi-manajemen-masjid-gratis',
