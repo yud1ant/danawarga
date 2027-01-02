@@ -13,7 +13,7 @@ try {
   const isi = p => renderToStaticMarkup(h(Daftar, { keluarga, belum, komunitas: 'RT Uji', lihat: 'sudah', ...p }));
 
   const s = isi();
-  for (const t of ['+ Isi data warga', 'Statistik', 'Cari &amp; unduh', 'Sudah<span>1</span>', 'Belum<span>2</span>', 'Budi', '1 orang, Blok A 1', 'oleh Admin Uji', 'Cari nama anggota']) assert.ok(s.includes(t), t);
+  for (const t of ['+ Isi data warga', 'Statistik', 'Cari data dan unduh', 'Sudah<span>1</span>', 'Belum<span>2</span>', 'Budi', '1 orang, Blok A 1', 'oleh Admin Uji', 'Cari nama anggota']) assert.ok(s.includes(t), t);
   assert.equal((s.match(/class="hd-buat"/g) || []).length, 1); assert.doesNotMatch(s, /Siti|Ajak isi/);
 
   const b = isi({ lihat: 'belum' });

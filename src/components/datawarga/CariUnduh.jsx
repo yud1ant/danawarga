@@ -51,8 +51,8 @@ export default function CariUnduh({ keluarga, kolom, komunitas, saringan, setSar
   return (
     <>
       <section className="dw-panel">
-        <h2 className="dw-sec" style={{ marginTop: 0 }}>Cari siapa?</h2>
-        {!saringan.length && <p>Sekarang semua warga tampil. Tambah kriteria untuk mencari yang tertentu, misalnya {daftar.some(k => k.id === '_umur') ? 'umur di atas 60 tahun' : 'menurut status tinggal'}.</p>}
+        <h2 className="dw-sec" style={{ marginTop: 0 }}>Cari data apa?</h2>
+        {!saringan.length && <p>Sekarang semua data tampil. Tambah kriteria untuk mencari yang tertentu, misalnya {daftar.some(k => k.id === '_umur') ? 'umur di atas 60 tahun' : 'menurut status tinggal'}.</p>}
         {saringan.map((s, i) => daftar.some(k => k.id === s.kolom) && <Saringan key={i} s={s} daftar={daftar} onUbah={x => ubah(i, x)} onBuang={() => setSaringan(saringan.filter((_, n) => n !== i))} />)}
         <button type="button" className="tm-tambah" style={{ width: '100%', marginTop: 10 }} onClick={() => setSaringan([...saringan, { kolom: daftar.find(k => !k.id.startsWith('_') && k.jenis === 'pilihan')?.id || '_hubungan' }])}>+ Tambah kriteria</button>
       </section>

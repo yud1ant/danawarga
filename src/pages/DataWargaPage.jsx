@@ -121,7 +121,7 @@ function KelolaData({ tenant, settings, wargaList, setToast }) {
   const [lanjut, setLanjut] = useState(false); // sudah menekan Atur sekarang
   const [setuju, setSetuju] = useState(false); // dicentang di halaman petunjuk, dicatat server saat fitur dinyalakan
   const [tab, setTab] = useState('keluarga'); // keluarga | statistik | cari
-  const [asalCari, setAsalCari] = useState('keluarga'); // Cari & unduh bisa dibuka dari Statistik; Kembali menuju ke sana lagi
+  const [asalCari, setAsalCari] = useState('keluarga'); // Cari data dan unduh bisa dibuka dari Statistik; Kembali menuju ke sana lagi
   const [lihat, setLihat] = useState('sudah');
   const [saringan, setSaringan] = useState([]);
   const [form, setForm] = useState(null); // 'pilih' | { id, versi, warga, awal, nama }
@@ -203,7 +203,7 @@ function KelolaData({ tenant, settings, wargaList, setToast }) {
       />
       {tab === 'keluarga'
         ? <KepalaDaftar judul={labelMasjid('Data Warga', settings)} ket={`${daftarOrang(d.keluarga).length} orang di ${d.keluarga.length} keluarga`} atur="Atur isian" onAtur={() => setParams({ atur: '1' })} />
-        : <><KembaliTutup onTutup={tutupTab} /><Kepala judul={tab === 'cari' ? 'Cari & unduh' : 'Statistik'} onKembali={tutupTab} /></>}
+        : <><KembaliTutup onTutup={tutupTab} /><Kepala judul={tab === 'cari' ? 'Cari data dan unduh' : 'Statistik'} onKembali={tutupTab} /></>}
       {tab === 'keluarga' && <DaftarKeluarga keluarga={d.keluarga} belum={belum} komunitas={komunitas} labelIsi={labelMasjid('Isi data Warga', settings).replace('Warga', 'warga')} lihat={lihat} setLihat={setLihat} onStatistik={() => bukaTab('statistik')} onCari={() => bukaTab('cari')} onIsi={w => setForm(w === 'pilih' ? w : { id: idBaru(), versi: null, warga: w.id, awal: isianAwal(w), nama: w.nama })} onBuka={k => setForm({ id: k.id, versi: k.versi, warga: k.warga_id, awal: lengkapi(k.isi, k.warga_id), nama: kepala(k).nama })} />}
       {tab === 'statistik' && <StatistikWarga keluarga={d.keluarga} kolom={d.kolom} komunitas={komunitas} belum={belum.length} setToast={setToast} onBuka={s => { setSaringan([s]); bukaTab('cari'); }} />}
       {tab === 'cari' && <CariUnduh keluarga={d.keluarga} kolom={d.kolom} komunitas={komunitas} saringan={saringan} setSaringan={setSaringan} />}

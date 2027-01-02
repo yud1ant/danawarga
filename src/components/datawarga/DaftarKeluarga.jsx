@@ -19,7 +19,7 @@ export default function DaftarKeluarga({ keluarga, belum, komunitas, labelIsi = 
       <button type="button" className="hd-buat" onClick={() => onIsi('pilih')}>+ {labelIsi}</button>
       <div className="hd-ubin">
         <button type="button" onClick={onStatistik}><span className="hd-ikon"><Ikon nama="statistik" /></span>Statistik</button>
-        <button type="button" onClick={onCari}><span className="hd-ikon"><Ikon nama="unduh" /></span>Cari &amp; unduh</button>
+        <button type="button" onClick={onCari}><span className="hd-ikon"><Ikon nama="unduh" /></span>Cari data dan unduh</button>
       </div>
       <section className="hd-kartu" aria-label="Status isian">
         <TabDaftar label="Status isian" nilai={lihat} onPilih={setLihat} pilihan={[{ id: 'sudah', label: 'Sudah', n: keluarga.length }, { id: 'belum', label: 'Belum', n: belum.length }]} />
