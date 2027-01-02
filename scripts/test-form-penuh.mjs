@@ -5,6 +5,8 @@ import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
 
+const isiSimpan = new Map();
+globalThis.localStorage = { getItem: k => isiSimpan.get(k) ?? null, setItem: (k, v) => isiSimpan.set(k, String(v)), removeItem: k => isiSimpan.delete(k) };
 const baca = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const vite = await createServer({ configFile: false, logLevel: 'error', server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', esbuild: { jsx: 'automatic' } });
 try {
@@ -41,7 +43,38 @@ try {
   ada(keluarga, 'Tabungan keluarga', 'Kantong: Kurban', 'Ahmad (Anda)', 'Budi');
 
   for (const x of ['PinjamanForm', 'TarikSimpananForm']) assert.match(baca(`src/components/${x}.jsx`), /if \(!f\.metode\) return alert/);
-  assert.match(baca('src/components/Modal.jsx'), /LAYAR_PENUH = new Set\(\['pinjaman_baru', 'pinjaman_edit', 'pinjaman_atas_nama', 'tarik_simpanan', 'tarik_atas_nama'\]\)/);
+  assert.match(baca('src/components/Modal.jsx'), /LAYAR_PENUH = new Set\(\['pinjaman_baru', 'pinjaman_edit', 'pinjaman_atas_nama', 'tarik_simpanan', 'tarik_atas_nama', 'pinjaman_detail', 'pinjaman_cairkan', 'bayar_transfer'\]\)/);
+
+  // Cairkan: jumlah yang diserahkan sudah dikurangi biaya admin, cara penyerahan kosong, foto wajib.
+  const [Cair, Detail, Bayar] = [await muat('CairkanPinjaman'), await muat('PinjamanDetail'), await muat('BayarTransferForm')];
+  const loan = x => ({ id: 'L', warga_id: 'a', nama_peminjam: 'Ahmad', status: 'DISETUJUI', jumlah: 2000000, sisa: 2000000, tujuan: 'Usaha', metode: 'transfer', rek_bank: 'Bank Contoh', rek_nomor: '98765', rek_nama: 'Ahmad', tanggal: '2026-09-01', tgl_lunas: '2027-07-10', jenis_pelunasan: 'angsur', jumlah_cicilan: 10, ...x });
+  const c = r(Cair, { loan: loan({ admin_fee: 50000, admin_fee_dipotong: true }), settings: { pinjaman_batas_cash: 9000000 } });
+  ada(c, 'Serahkan ke Ahmad', fmt(1950000), 'Ahmad meminta Transfer', '98765', 'Foto bukti penyerahan', '>Lengkapi data<'); assert.doesNotMatch(c, /aria-pressed="true"/); assert.match(c, /class="hd-buat" disabled=""/);
+  assert.match(r(Cair, { loan: loan(), settings: { pinjaman_batas_cash: 100000 } }), /disabled="">Tunai/);
+  ada(r(Cair, { loan: loan(), settings: {}, memproses: true }), 'data-sibuk="true"', 'Memproses...');
+
+  // Detail: satu tombol utama sesuai keadaan dan peran.
+  const d = (x, p = {}) => r(Detail, { loan: loan(x), payments: [], settings: {}, ...p }), bos = { isAdmin: true, onOpenMultiPayment() {} };
+  const utama = s => (s.match(/class="hd-buat"[^>]*>([^<]*)/g) || []).map(x => x.split('>')[1]).join();
+  assert.equal(utama(d({ status: 'PENDING' }, bos)), 'Setujui'); ada(d({ status: 'PENDING' }, bos), '>Tolak<', 'Jumlah pengajuan', 'Menunggu');
+  assert.equal(utama(d({}, bos)), 'Cairkan pinjaman'); ada(d({}, bos), 'uang belum diserahkan'); assert.doesNotMatch(d({}, bos), /Pinjaman Anda/);
+  ada(d({}), 'Pinjaman Anda disetujui'); assert.equal(utama(d({})), '');
+  const jalan = { status: 'AKTIF', sisa: 1400000, tanggal_dicairkan: '2026-09-10' };
+  assert.equal(utama(d(jalan, bos)), 'Catat angsuran'); ada(d(jalan, bos), fmt(1400000), `Sudah dibayar ${fmt(600000)}`, 'width:30%', 'Ubah cara melunasi');
+  const w = d(jalan); assert.equal(utama(w), ''); assert.doesNotMatch(w, /Ubah cara melunasi|<footer/);
+  const lama = d(jalan, { isBendahara: true }); ada(lama, 'Pokok yang dibayar'); assert.equal(utama(lama), 'Catat angsuran'); assert.doesNotMatch(lama, /aria-pressed="true"|Ubah cara/);
+  assert.equal(utama(d({ status: 'PENDING' }, { isBendahara: true, settings: { approval_2tahap: true }, onApproveBendahara() {} })), '');
+  assert.equal(utama(d({ status: 'MENUNGGU_BENDAHARA' }, { isBendahara: true, settings: { approval_2tahap: true }, onApproveBendahara() {} })), 'Setujui');
+  ada(d({ status: 'DITOLAK', alasan_tolak: 'Kas kosong' }), 'Alasan ditolak: Kas kosong'); ada(r(Detail, { payments: [] }), 'tidak ditemukan');
+
+  // Bayar angsuran: pokok, lalu tujuan transfer. Tanpa rekening, tombolnya mati.
+  const { default: toko } = await vite.ssrLoadModule('/src/store/appStore.js');
+  const item = n => [{ jenis: 'angsuran', label: 'Pokok', nominal: n, meta: { loan_id: 'L', max: 1400000, adminFeeFull: 50000 } }];
+  const b = (n, settings) => { toko.getInitialState().settings = settings; return r(Bayar, { items: item(n), total: n }); };
+  const rek = { rek_aktif: true, rek_bank: 'Bank Contoh', rek_nomor: '1234567890', rek_nama: 'Kas RT' };
+  ada(b(200000, rek), 'Langkah 1 dari 2', 'value="200.000"', '>Lunasi<', '1234567890', '>Salin<', fmt(200000)); assert.doesNotMatch(b(200000, rek), /Biaya admin|class="hd-buat" disabled/);
+  ada(b(1400000, rek), 'Biaya admin pelunasan', fmt(1450000)); ada(b(1500000, rek), 'Melebihi sisa pinjaman'); assert.match(b(1500000, rek), /class="hd-buat" disabled/);
+  assert.match(b(200000, {}), /class="hd-buat" disabled/);
   console.log('OK test-form-penuh');
 } catch (e) { console.error(e); process.exitCode = 1; } finally { await vite.close(); }
 process.exit();

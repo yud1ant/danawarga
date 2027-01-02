@@ -7,6 +7,8 @@ import useUnggahBukti from '../lib/useUnggahBukti';
 import { notifyApprovers } from '../lib/pushNotifications';
 import { bungaJatuhTempo } from '../lib/bungaPinjaman';
 import BelumAdaRekening from './BelumAdaRekening';
+import KembaliTutup from './KembaliTutup';
+import HalamanForm, { Angka, FotoBukti, Kolom, TujuanTransfer } from './HalamanForm';
 import { adaTujuanBayar } from '../lib/tujuanBayar';
 
 export default function BayarTransferForm({ items, total, onClose }) {
@@ -100,130 +102,72 @@ export default function BayarTransferForm({ items, total, onClose }) {
 
   if (step === 'success') {
     return (
-      <div data-selesai style={{ textAlign: 'center', padding: '20px 0' }}>
-        <div style={{ fontSize: 60, marginBottom: 16 }}>✅</div>
-        <h2 style={{ fontSize: 18, fontWeight: 800, color: '#1e293b', marginBottom: 8 }}>Bukti Terkirim!</h2>
-        <p style={{ fontSize: 14, color: '#64748b', lineHeight: 1.6, marginBottom: 24 }}>
-          Pembayaran Anda sedang <strong>menunggu verifikasi Admin</strong>.<br/>
-          Status akan diperbarui secara otomatis.
-        </p>
-        <button className="btn-primary btn-block" onClick={onClose}>Selesai</button>
-      </div>
+      <HalamanForm judul="Bayar angsuran" kaki={<button type="button" className="hd-buat" onClick={onClose}>Selesai</button>}>
+        <section data-selesai className="hf-kartu hf-selesai">
+          <svg viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M8 12.5l2.8 2.8L16.5 9.5" /></svg>
+          <b>Bukti terkirim</b>
+          <p>Pembayaran {fmt(totalToPay)} sedang diperiksa pengurus. Sisa pinjaman berkurang setelah disetujui.</p>
+        </section>
+      </HalamanForm>
     );
   }
 
   const adaTujuan = adaTujuanBayar(settings);
+  const totalKaki = <div><small>Total transfer</small><b>{fmt(totalToPay)}</b></div>;
 
   if (step === 'qris') {
+    const salah = isTooLarge ? `Melebihi sisa pinjaman ${fmt(maxNominal)}.` : isTooSmall ? 'Isi jumlah yang dibayar.' : '';
     return (
-      <div>
-        <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 12, textAlign: 'center' }}>📱 Pembayaran Transfer</h2>
-        
-        <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 8, padding: 16, marginBottom: 12 }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: '#64748b', marginBottom: 8, textTransform: 'uppercase' }}>
-            {items[0]?.jenis === 'angsuran' ? 'Nominal Pokok Angsuran:' : items[0]?.jenis === 'arisan' ? 'Nominal Setoran Arisan:' : 'Nominal Pembayaran:'}
-          </div>
-          <div style={{ position: 'relative' }}>
-            <span style={{ position: 'absolute', left: 12, top: 11, fontWeight: 700, color: (isTooSmall || isTooLarge) ? '#ef4444' : '#1e293b' }}>Rp</span>
-            <input 
-              type="text" 
-              inputMode="numeric"
-              value={nominalInput.toLocaleString('id-ID')}
-              onChange={e => handleNominalChange(e.target.value)}
-              style={{ 
-                width: '100%', padding: '10px 10px 10px 36px', fontSize: 18, fontWeight: 900, borderRadius: 12, 
-                border: (isTooSmall || isTooLarge) ? '2px solid #ef4444' : '2px solid #cbd5e1', 
-                color: (isTooSmall || isTooLarge) ? '#ef4444' : '#dc2626', outline: 'none',
-                background: (isTooSmall || isTooLarge) ? '#fef2f2' : '#fff'
-              }}
-            />
-          </div>
-          {isLoanPayment && (
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8 }}>
-              <span style={{ fontSize: 10, color: '#64748b', fontWeight: 700 }}>Nominal fleksibel</span>
-              <span style={{ fontSize: 10, color: isTooLarge ? '#ef4444' : '#64748b', fontWeight: isTooLarge ? 700 : 400 }}>Max: {fmt(maxNominal)}</span>
+      <HalamanForm
+        judul="Bayar angsuran" ket="Langkah 1 dari 2: transfer"
+        kaki={<>{totalKaki}<button type="button" className="hd-buat" disabled={!isValid || !adaTujuan} onClick={() => setStep('upload')}>Sudah transfer</button></>}
+      >
+        <section className="hf-kartu">
+          <Kolom label="Jumlah pokok yang dibayar" salah={salah} ket={isLoanPayment ? `Sisa pinjaman ${fmt(maxNominal)}. Jumlahnya boleh diubah.` : ''}>{id => (
+            <div className="hf-uang">
+              <input id={id} className="hf-besar" type="text" inputMode="numeric" autoComplete="off" placeholder="0" value={nominalInput ? nominalInput.toLocaleString('id-ID') : ''} onChange={e => handleNominalChange(e.target.value)} />
+              {isLoanPayment && !isPayingFull && <button type="button" onClick={() => setNominalInput(maxNominal)}>Lunasi</button>}
             </div>
-          )}
-          {isTooSmall && <div style={{ fontSize: 10, color: '#ef4444', marginTop: 4, fontWeight: 700 }}>⚠ Masukkan nominal pembayaran</div>}
-          {isTooLarge && <div style={{ fontSize: 10, color: '#ef4444', marginTop: 4, fontWeight: 700 }}>⚠ Nominal melebihi sisa hutang</div>}
-        </div>
-
-        <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 8, padding: 12, marginBottom: 12 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, padding: '3px 0' }}>
-            <span>{items[0].label}</span><span style={{ fontWeight: 600 }}>{fmt(nominalInput)}</span>
-          </div>
-          {currentBunga > 0 && (
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, padding: '3px 0', color: '#b45309' }}>
-              <span>Bunga pinjaman{isPayingFull ? ' (sisa bunga)' : ''}</span><span style={{ fontWeight: 600 }}>{fmt(currentBunga)}</span>
-            </div>
-          )}
-          {isPayingFull && adminFeeFull > 0 && (
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, padding: '3px 0', color: '#16a34a' }}>
-              <span>Biaya Admin (Pelunasan)</span><span style={{ fontWeight: 600 }}>{fmt(adminFeeFull)}</span>
-            </div>
-          )}
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, padding: '8px 0 0', marginTop: 8, borderTop: '1px dashed #cbd5e1', fontWeight: 800 }}>
-            <span>TOTAL TRANSFER</span><span style={{ color: '#1d4ed8' }}>{fmt(totalToPay)}</span>
-          </div>
-        </div>
-        
+          )}</Kolom>
+        </section>
+        <section className="hf-kartu">
+          <Angka baris={[
+            ['Pokok angsuran', fmt(nominalInput)],
+            currentBunga > 0 && [isPayingFull ? 'Sisa bunga' : 'Bunga', fmt(currentBunga)],
+            currentAdminFee > 0 && ['Biaya admin pelunasan', fmt(currentAdminFee)],
+            ['Total transfer', fmt(totalToPay), 'jumlah'],
+          ]} />
+        </section>
+        {settings?.rek_aktif && settings?.rek_nomor && <TujuanTransfer label={`Transfer ke ${settings.rek_bank || 'rekening'}`} nomor={settings.rek_nomor} atasNama={settings.rek_nama} />}
         {settings?.qris_image && (
-          <div style={{ marginBottom: 12 }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: '#64748b', marginBottom: 6, textAlign: 'center' }}>Scan QR Code</div>
-            <img src={resolveImageUrl(settings.qris_image)} style={{ width: '100%', maxWidth: 200, height: 'auto', margin: '0 auto 8px', display: 'block', borderRadius: 8, border: '1px solid #e2e8f0' }} alt="QRIS" />
-          </div>
+          <section className="hf-kartu">
+            <span className="hf-label">Atau scan QRIS</span>
+            <img className="hf-qris" src={resolveImageUrl(settings.qris_image)} alt="QRIS komunitas" />
+          </section>
         )}
-        
-        {settings?.rek_aktif && settings?.rek_nomor && (
-          <div style={{ background: '#eff6ff', borderRadius: 8, padding: '10px 12px', marginBottom: 12 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: '#1d4ed8', marginBottom: 4 }}>Transfer via Rekening Bank</div>
-            <div style={{ fontSize: 13, fontWeight: 700, color: '#1e293b' }}>{settings.rek_bank}</div>
-            <div style={{ fontSize: 16, fontWeight: 700, color: '#1e293b', letterSpacing: '1px', margin: '2px 0' }}>{settings.rek_nomor}</div>
-            <div style={{ fontSize: 12, color: '#64748b' }}>a.n. {settings.rek_nama}</div>
-          </div>
-        )}
-        
-        {adaTujuan
-          ? <div style={{ fontSize: 12, color: '#64748b', textAlign: 'center', marginBottom: 16 }}>Transfer tepat {fmt(totalToPay)} sesuai nominal di atas</div>
-          : <BelumAdaRekening kerangka />}
-        <button 
-          className="btn-primary btn-block" 
-          disabled={!isValid || !adaTujuan}
-          style={{ opacity: isValid && adaTujuan ? 1 : 0.45, cursor: isValid && adaTujuan ? 'pointer' : 'not-allowed', filter: adaTujuan ? 'none' : 'grayscale(1)' }}
-          onClick={() => setStep('upload')}
-        >
-          Sudah Transfer, Upload Bukti →
-        </button>
-        <button className="btn-ghost btn-block" style={{ marginTop: 4 }} onClick={onClose}>Batal</button>
-      </div>
+        {!adaTujuan && <BelumAdaRekening kerangka />}
+      </HalamanForm>
     );
   }
 
+  const mundur = () => {
+    if (loading) return;
+    batalkanUnggah();
+    setGalatKirim('');
+    setStep('qris');
+  };
   return (
-    <div data-sibuk={loading}>
-      <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 12 }}>📎 Upload Bukti Transfer</h2>
-      {bukti && !mengunggah && <img src={resolveImageUrl(bukti, 'thumb')} style={{ width: '100%', maxWidth: 300, height: 'auto', borderRadius: 8, marginBottom: 12, display: 'block' }} alt="Bukti" />}
-      <label style={{ display: 'block', border: '2px dashed #e2e8f0', borderRadius: 8, padding: '20px', textAlign: 'center', cursor: 'pointer', marginBottom: 12 }}>
-        <div style={{ fontSize: 24, marginBottom: 4 }}>📷</div>
-        <div style={{ fontSize: 13, color: '#64748b' }}>{mengunggah ? 'Mengunggah foto...' : (bukti ? 'Ganti foto bukti' : 'Foto bukti transfer')}</div>
-        <input type="file" accept="image/*" style={{ display: 'none' }} disabled={loading} onChange={e => pilihFoto(e)} />
-      </label>
-      {(galatUnggah || galatKirim) && (
-        <div className="alert-w" role="alert" style={{ fontSize: 12, lineHeight: 1.5, marginBottom: 12 }}>{galatUnggah || galatKirim}</div>
-      )}
-      <button 
-        className="btn-primary btn-block" 
-        onClick={submitBukti} 
-        disabled={loading || mengunggah || !bukti}
-        style={{ 
-          opacity: (loading || mengunggah || !bukti) ? 0.5 : 1, 
-          cursor: (loading || mengunggah || !bukti) ? 'not-allowed' : 'pointer',
-          filter: (loading || mengunggah || !bukti) ? 'grayscale(0.5)' : 'none'
-        }}
+    <div className="hf-bungkus" data-sibuk={loading}>
+      <KembaliTutup onTutup={mundur} />
+      <HalamanForm
+        judul="Bayar angsuran" ket="Langkah 2 dari 2: kirim bukti"
+        kaki={<>{totalKaki}<button type="button" className="hd-buat" disabled={loading || mengunggah || !bukti} onClick={submitBukti}>{loading ? 'Mengirim...' : mengunggah ? 'Menunggu foto...' : 'Kirim bukti'}</button></>}
       >
-        {loading ? 'Mengirim...' : mengunggah ? 'Tunggu foto selesai...' : !bukti ? 'Silakan Upload Bukti' : 'Kirim Bukti Transfer'}
-      </button>
-      <button className="btn-ghost btn-block" style={{ marginTop: 4 }} onClick={() => { batalkanUnggah(); setGalatKirim(''); setStep('qris'); }} disabled={loading}>← Kembali</button>
+        <section className="hf-kartu">
+          <FotoBukti label="Foto bukti transfer" bukti={bukti} mengunggah={mengunggah} galat={galatUnggah || galatKirim} mati={loading} onPilih={pilihFoto} />
+        </section>
+        <p className="hf-teks">Sisa pinjaman berkurang setelah pengurus memeriksa buktinya.</p>
+      </HalamanForm>
     </div>
   );
 }

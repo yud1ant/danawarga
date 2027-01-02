@@ -1,4 +1,6 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
+import { resolveImageUrl } from '../utils';
+import { copyText } from '../lib/inviteLink';
 import './HalamanDaftar.css';
 import './HalamanForm.css';
 
@@ -62,3 +64,41 @@ export const Rekening = ({ nilai, nama, onUbah }) => (
     ))}
   </>
 );
+
+// Baris keterangan dan nilainya: [label, nilai, kelas]. Baris yang tidak ada dilewati.
+export const Angka = ({ baris }) => (
+  <dl className="hf-angka">
+    {baris.filter(Boolean).map(([label, nilai, kelas]) => <div key={label} className={kelas}><dt>{label}</dt><dd>{nilai}</dd></div>)}
+  </dl>
+);
+
+// Nomor rekening yang dituju, dengan tombol salin.
+export function TujuanTransfer({ label, nomor, atasNama }) {
+  const [hasil, setHasil] = useState('Salin');
+  const salin = async () => {
+    setHasil(await copyText(String(nomor).replace(/[\s.-]/g, '')) ? 'Tersalin' : 'Gagal menyalin');
+  };
+  return (
+    <section className="hf-kartu hf-rek">
+      <div><small>{label}</small><b>{nomor}</b>{atasNama && <small>a.n. {atasNama}</small>}</div>
+      <button type="button" data-salin aria-live="polite" onClick={salin}>{hasil}</button>
+    </section>
+  );
+}
+
+export function FotoBukti({ label, ket, bukti, mengunggah, galat, mati, onPilih }) {
+  return (
+    <div className="hf-kolom">
+      <span className="hf-label">{label}</span>
+      <label className="hf-foto">
+        {bukti && !mengunggah && <img src={resolveImageUrl(bukti, 'thumb')} alt="Foto bukti yang dipilih" />}
+        <span>
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
+          {mengunggah ? 'Mengunggah foto...' : bukti ? 'Ganti foto' : 'Ambil atau pilih foto'}
+        </span>
+        <input type="file" accept="image/*" aria-label={label} disabled={mati} onChange={e => onPilih(e)} />
+      </label>
+      {galat ? <small className="salah" role="alert">{galat}</small> : ket && <small>{ket}</small>}
+    </div>
+  );
+}

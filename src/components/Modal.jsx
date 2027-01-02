@@ -1,8 +1,6 @@
 import { PESAN_METODE, isKasTunaiAktif, lihatKas, metodeAwal, metodeSah } from '../lib/kasTunai';
 import { PerluKas } from './StatusKas';
 import { simpanTempatUang } from '../lib/tempatUangAwal';
-import { wajibTransferPinjaman } from '../lib/batasCashPinjaman';
-import PilihCaraCair from './kas/PilihCaraCair';
 import { STATUS_PESERTA } from '../lib/arisanView';
 import { isIuranAktif } from '../lib/fiturKomunitas';
 import { useEffect, useMemo, useState } from 'react';
@@ -11,7 +9,6 @@ import { changedColumns, mergeObjectChange } from '../lib/changedRows';
 import { useShallow } from 'zustand/react/shallow';
 import useAuthStore from '../store/authStore';
 import { fmt, fmtDate, fmtDateLong, fmtMonth, genMonths, resolveImageUrl, getBirthdayValue, resolveIuranNominal, getEffectiveDawis, getUserEffectiveDawis, getArisanParticipantSlots, getArisanWinCount, todayStr, getBulanAwalTagihan, isIuranMonthBilled } from '../utils';
-import { uploadImage } from '../lib/mediaUpload';
 import {
   cacheAccount,
   cacheMemberships,
@@ -38,6 +35,7 @@ import PinjamanAwalForm from './PinjamanAwalForm';
 import AjukanAtasNama from './AjukanAtasNama';
 import { bisaAjukanPenarikanWarga, bisaAjukanPinjamanWarga, catatanPengurus } from '../lib/pengajuanPengurus';
 import PinjamanDetail from './PinjamanDetail';
+import CairkanPinjaman from './CairkanPinjaman';
 import WargaForm from './WargaForm';
 import TarikSimpananForm from './TarikSimpananForm';
 import GantiPasswordForm from './GantiPasswordForm';
@@ -938,7 +936,7 @@ const BUTUH_KAS = new Set([
 ]);
 
 // Formulir satu layar penuh (HalamanForm): punya kepala dan tombol bawahnya sendiri.
-const LAYAR_PENUH = new Set(['pinjaman_baru', 'pinjaman_edit', 'pinjaman_atas_nama', 'tarik_simpanan', 'tarik_atas_nama']);
+const LAYAR_PENUH = new Set(['pinjaman_baru', 'pinjaman_edit', 'pinjaman_atas_nama', 'tarik_simpanan', 'tarik_atas_nama', 'pinjaman_detail', 'pinjaman_cairkan', 'bayar_transfer']);
 
 export default function Modal() {
   const tunggu = useAppStore(s => s.kasStatus !== 'siap' && BUTUH_KAS.has(s.modal?.type));
@@ -987,8 +985,6 @@ function IsiModal() {
   const tanyaTempat = (kasBankAktif && kasBankSiap === activeCommunityId) || (uangPertama && (kasBankAktif || isAdmin));
   const coordinatorDawis = getUserEffectiveDawis(user, wargaList, familyGroups, activeCommunityId);
   const coordinatorUser = { ...user, dawis: coordinatorDawis };
-  const [buktiCair, setBuktiCair] = useState('');
-  const [caraCair, setCaraCair] = useState({ id: '', metode: '' }); // per pinjaman, supaya pilihan lama tidak terbawa
   const [confirmDialog, setConfirmDialog] = useState(null);
   const [menyimpan, setMenyimpan] = useState(false); // selama true, tombol Kembali HP tidak menutup dialog
   const requestTransactionConfirm = (message = 'Apakah Anda sudah yakin data transaksi ini benar dan siap disimpan?', onConfirm) => {
@@ -1263,6 +1259,7 @@ function IsiModal() {
     'pinjaman_awal',
     'tabungan_lama',
     'pinjaman_detail',
+    'pinjaman_cairkan',
     'tarik_simpanan',
     'pinjaman_atas_nama',
     'tarik_atas_nama',
@@ -1666,7 +1663,6 @@ function IsiModal() {
               if (!res?.success) return alert(res?.msg || 'Gagal mengubah skema pembayaran');
               closeModal();
             })}
-            onClose={closeModal}
           />
         )}
 
@@ -1699,75 +1695,12 @@ function IsiModal() {
           </div>
         )}
 
-        {modal.type === 'pinjaman_cairkan' && (() => {
-          const loan = loans.find(l => l.id === modal.id);
-          const bukti = buktiCair;
-          const setBukti = setBuktiCair;
-          const wajibTransfer = wajibTransferPinjaman(loan?.jumlah, settings);
-          const cara = caraCair.id === modal.id ? caraCair.metode : '';
-          const handleFile = async (e) => {
-            const file = e.target.files[0];
-            if (!file) return;
-            try {
-              const media = await uploadImage(file, { folder: 'danawarga/pinjaman', maxW: 1000, maxH: 1000 });
-              setBukti(media);
-            } catch { alert('Gagal mengupload gambar'); }
-          };
-          return (
-            <div style={{ padding: '10px 0' }}>
-              <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 4, color: '#15803d' }}>💸 Cairkan Dana Pinjaman</h2>
-              <p style={{ fontSize: 12, color: '#64748b', marginBottom: 16 }}>Siapkan bukti transfer atau dokumentasi penyerahan tunai.</p>
-              
-              <div className="card" style={{ background: '#f0fdf4', border: '1px solid #bcf0da', padding: 12, marginBottom: 16 }}>
-                {(() => {
-                  const jasaPotong = loan?.admin_fee_dipotong === true && !loan?.admin_fee_lunas ? (Number(loan?.admin_fee) || 0) : 0;
-                  if (jasaPotong <= 0) return (<>
-                    <div style={{ fontSize: 11, color: '#15803d', fontWeight: 700 }}>NOMINAL PENCAIRAN:</div>
-                    <div style={{ fontSize: 20, fontWeight: 900, color: '#166534' }}>{fmt(loan?.jumlah || 0)}</div>
-                  </>);
-                  return (<>
-                    <div style={{ fontSize: 11, color: '#15803d', fontWeight: 700 }}>SERAHKAN / TRANSFER KE PEMINJAM:</div>
-                    <div style={{ fontSize: 20, fontWeight: 900, color: '#166534' }}>{fmt(Math.max(0, (Number(loan?.jumlah) || 0) - jasaPotong))}</div>
-                    <div style={{ fontSize: 11, color: '#166534', marginTop: 6, lineHeight: 1.5 }}>
-                      Pokok pinjaman {fmt(loan?.jumlah || 0)} − jasa admin {fmt(jasaPotong)} (dipotong saat cair, masuk kas Jasa Admin).
-                      Peminjam tetap mencicil {fmt(loan?.jumlah || 0)}.
-                    </div>
-                  </>);
-                })()}
-              </div>
-
-              <PilihCaraCair value={cara} onChange={metode => setCaraCair({ id: modal.id, metode })} diminta={loan?.metode} wajibTransfer={wajibTransfer} />
-
-              <div className="field">
-                <label className="lbl">Upload Bukti (Kamera/Galeri)</label>
-                <input type="file" accept="image/*" onChange={handleFile} style={{ display: 'none' }} id="up-bukti-cair" />
-                <button 
-                  onClick={() => document.getElementById('up-bukti-cair').click()}
-                  style={{ width: '100%', padding: '16px', border: '2px dashed #16a34a', borderRadius: 12, background: bukti ? '#f0fdf4' : '#fff', color: '#16a34a', fontWeight: 700, cursor: 'pointer' }}
-                >
-                  {bukti ? '✅ Bukti Terpilih (Ganti?)' : '📷 Ambil Foto / Pilih File'}
-                </button>
-                {bukti && <img src={resolveImageUrl(bukti, 'thumb')} style={{ width: '100%', height: 120, objectFit: 'cover', borderRadius: 8, marginTop: 10, border: '1px solid #e2e8f0' }} />}
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 20 }}>
-                <button className="btn-ghost" onClick={closeModal}>Batal</button>
-                <button 
-                  className="btn-primary" 
-                  style={{ background: '#16a34a' }}
-                  disabled={!!store.loanDisbursements[modal.id]}
-                  onClick={() => {
-                    if (!metodeSah(cara)) return alert(PESAN_METODE);
-                    if (!bukti) return alert('Mohon upload bukti pencairan (foto/struk)');
-                    requestTransactionConfirm('Apakah Anda sudah yakin pencairan pinjaman ini benar dan siap disimpan?', () => saveLoanDisbursement(modal.id, bukti, cara));
-                  }}
-                >
-                  {store.loanDisbursements[modal.id] ? 'Memproses...' : 'Konfirmasi'}
-                </button>
-              </div>
-            </div>
-          );
-        })()}
+        {modal.type === 'pinjaman_cairkan' && (
+          <CairkanPinjaman
+            key={modal.id} loan={loans.find(l => l.id === modal.id)} settings={settings} memproses={!!store.loanDisbursements[modal.id]}
+            onSimpan={(bukti, cara) => requestTransactionConfirm('Apakah Anda sudah yakin pencairan pinjaman ini benar dan siap disimpan?', () => saveLoanDisbursement(modal.id, bukti, cara))}
+          />
+        )}
 
         {modal.type === 'tarik_simpanan' && (
           <TarikSimpananForm

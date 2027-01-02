@@ -70,7 +70,8 @@ try {
     const simpan = toko.indexOf(`await simpanCaraCair('${tabel}'`);
     assert.ok(simpan > 0 && simpan < toko.indexOf(rpc), `${tabel}: cara bayar harus disimpan sebelum dicairkan`); passed++;
   }
-  for (const f of ['components/Modal', 'pages/TransaksiPage']) { assert.match(readFileSync(`src/${f}.jsx`, 'utf8'), /<PilihCaraCair /); assert.doesNotMatch(readFileSync(`src/${f}.jsx`, 'utf8'), /(tanyaCara|isKasTunaiAktif\(settings\)) && \(\s*<PilihCaraCair/, 'pilihan pencairan selalu tampil'); passed++; }
+  { const isi = readFileSync('src/components/CairkanPinjaman.jsx', 'utf8'); assert.match(isi, /<Pilihan\s+label="Uang diserahkan lewat"/); assert.doesNotMatch(isi, /isKasTunaiAktif|&& \(?\s*<Pilihan/, 'pilihan pencairan selalu tampil'); assert.ok(/metodeAwal\(/.test(isi) && /!metodeSah\(/.test(isi)); passed++; }
+  for (const f of ['pages/TransaksiPage']) { assert.match(readFileSync(`src/${f}.jsx`, 'utf8'), /<PilihCaraCair /); assert.doesNotMatch(readFileSync(`src/${f}.jsx`, 'utf8'), /(tanyaCara|isKasTunaiAktif\(settings\)) && \(\s*<PilihCaraCair/, 'pilihan pencairan selalu tampil'); passed++; }
 
   // Semua form pengurus memakai aturan yang sama.
   for (const f of ['components/IuranForm', 'components/SimpananForm', 'components/PengeluaranForm', 'components/AdminPengeluaranPage', 'components/AdminMultiPaymentPage', 'components/masjid/InfaqForm', 'components/PinjamanDetail', 'components/Modal', 'pages/KurbanPage', 'pages/LelangPage', 'pages/TransaksiPage']) {
