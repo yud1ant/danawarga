@@ -548,7 +548,7 @@ function MultiPaymentCard({ title, subtitle, points = [], note = '', onClick }) 
       <span style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px 14px', background: '#e11d48', color: '#fff' }}>
         <span style={{ fontSize: 26, lineHeight: 1 }}>🧾</span>
         <span style={{ flex: 1 }}>
-          <span style={{ display: 'block', fontSize: 18, fontWeight: 900 }}>{title}</span>
+          <span style={{ display: 'block', fontSize: 17, lineHeight: 1.25, fontWeight: 900 }}>{title}</span>
           <span style={{ display: 'block', fontSize: 12, fontWeight: 600, opacity: 0.9, marginTop: 2 }}>{subtitle}</span>
         </span>
         <span style={{ fontSize: 22, fontWeight: 900 }}>›</span>
@@ -582,10 +582,11 @@ function MasukPilihForm({ setModal, closeModal, isKolektor, isAdmin, isBendahara
   const spOn = settings?.sp_aktif !== false;
   // Daftar isi kartu mengikuti fitur komunitas, sama persis dengan bagian yang muncul di halaman Multi Payment.
   const mpSpOn = settings?.sp_aktif === true;
+  const arisanOn = settings?.arisan_aktif !== false;
   const multiPoints = [
-    ['🏘', 'Iuran & arisan', 'Pilih bulan per triwulan, bulan lunas terkunci'],
+    ...(iuranOn || arisanOn ? [['🏘', [iuranOn && 'Iuran', arisanOn && 'arisan'].filter(Boolean).join(' & ').replace(/^a/, 'A'), 'Pilih bulannya, yang sudah lunas terkunci']] : []),
     ...(mpSpOn ? [['💰', 'Tabungan', 'Pribadi, kas keluarga, kantong impian'], ['💳', 'Angsuran', 'Muncul bila warga punya pinjaman aktif']] : []),
-    ['📋', 'Lain-lain / donasi warga', 'Sumbangan dari warga yang dipilih'],
+    ['📋', 'Sumbangan dari warga', 'Dari warga yang Anda pilih'],
   ];
 
   return (
@@ -595,8 +596,8 @@ function MasukPilihForm({ setModal, closeModal, isKolektor, isAdmin, isBendahara
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {useMultiPayment && (
           <MultiPaymentCard
-            title="Multi Payment"
-            subtitle="Catat semua setoran satu warga sekaligus"
+            title="Catat pembayaran warga"
+            subtitle="Satu atau beberapa sekaligus (Multi Payment)"
             points={multiPoints}
             note="Tersimpan sekaligus: kalau satu item gagal, tidak ada yang tercatat."
             onClick={() => setModal({ type: 'multi_admin' })}
@@ -629,8 +630,8 @@ function MasukPilihForm({ setModal, closeModal, isKolektor, isAdmin, isBendahara
         {/* Sumbangan/hibah hanya dicatat admin/bendahara; koordinator cukup iuran. */}
         {!(isKolektor && !canManageBalances) && (
           <button style={{ background: '#7c3aed', color: '#fff', padding: '10px 16px', display: 'block', width: '100%', borderRadius: 8, fontWeight: 500, border: 'none', cursor: 'pointer', textAlign: useMultiPayment ? 'left' : 'center' }} onClick={() => setModal({ type: 'lainlain' })}>
-            📋 {isMasjid(settings) ? 'Infaq, donatur, dan pemasukan lain' : !iuranOn ? 'Pemasukan kas (infaq, sumbangan, hibah)' : useMultiPayment ? 'Lain-Lain' : 'Lain-Lain (Sumbangan, Hibah, dll)'}
-            {useMultiPayment && <span style={{ display: 'block', fontSize: 11, opacity: 0.85, marginTop: 2 }}>Sumbangan, hibah, atau pemasukan lain. Nama pemberi boleh kosong</span>}
+            📋 {isMasjid(settings) ? 'Infaq, donatur, dan pemasukan lain' : !iuranOn ? 'Pemasukan kas (infaq, sumbangan, hibah)' : useMultiPayment ? 'Pemasukan lain (Lain-Lain)' : 'Lain-Lain (Sumbangan, Hibah, dll)'}
+            {useMultiPayment && <span style={{ display: 'block', fontSize: 11, opacity: 0.85, marginTop: 2 }}>Hibah, sewa, atau uang yang bukan dari warga tertentu</span>}
           </button>
         )}
         {canManageBalances && (

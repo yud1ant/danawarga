@@ -797,12 +797,6 @@ export default function TransferPaymentPage() {
                 </div>
               )}
 
-              {!spAktif && (
-                <div style={{ background: '#fff7ed', border: '1px solid #fed7aa', color: '#9a3412', padding: '12px 14px', borderRadius: 16, marginBottom: 16, fontSize: 12, fontWeight: 700 }}>
-                  Modul Simpan Pinjam sedang nonaktif. Halaman ini hanya bisa dipakai untuk pembayaran non-SP seperti iuran.
-                </div>
-              )}
-
               {/* Info Motivasi Menabung - Muncul jika mode tabungan atau memang tidak ada iuran */}
               {spAktif && (viewMode === 'tabungan' || iuranItems.length === 0) && (
                 <div style={{ 
@@ -1165,11 +1159,11 @@ export default function TransferPaymentPage() {
                     className="btn-primary btn-block"
                     style={{
                       marginTop: 16,
-                      opacity: canProceed ? 1 : 0.5,
-                      cursor: canProceed ? 'pointer' : 'not-allowed',
-                      filter: canProceed ? 'none' : 'grayscale(0.5)'
+                      opacity: canProceed && adaTujuan ? 1 : 0.5,
+                      cursor: canProceed && adaTujuan ? 'pointer' : 'not-allowed',
+                      filter: canProceed && adaTujuan ? 'none' : 'grayscale(0.5)'
                     }}
-                    disabled={!canProceed}
+                    disabled={!canProceed || !adaTujuan}
                     onClick={() => {
                       const its = buildItems();
                       setItems(its);
@@ -1178,7 +1172,7 @@ export default function TransferPaymentPage() {
                       setStep('qris');
                     }}
                   >
-                    {canProceed ? 'Lanjutkan ke Pembayaran ->' : 'Pilih Pembayaran / Isi Nominal'}
+                    {!adaTujuan ? 'Belum ada rekening atau QRIS' : canProceed ? 'Lanjutkan ke Pembayaran ->' : 'Pilih Pembayaran / Isi Nominal'}
                   </button>
                 </div>
               </div>

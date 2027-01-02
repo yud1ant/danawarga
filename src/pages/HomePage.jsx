@@ -1,4 +1,4 @@
-import { isKasSaja } from '../lib/fiturKomunitas';
+import { isIuranAktif, isKasSaja, isPinjamanAktif } from '../lib/fiturKomunitas';
 import { isMasjid } from '../lib/masjid';
 import KartuKasMasjid from '../components/masjid/KartuKasMasjid';
 import TombolInfaq from '../components/masjid/TombolInfaq';
@@ -18,6 +18,8 @@ import useAuthStore from '../store/authStore';
 import { BRAND_NAME, DEFAULT_JENIS_IURAN } from '../constants';
 import OnboardingCard from '../components/OnboardingCard';
 import PengingatSaya from '../components/PengingatSaya';
+import StatusLaporan from '../components/StatusLaporan';
+import { iuranMenunggu, kunciIuran } from '../lib/laporanSaya';
 import AjakanPasangIos from '../components/AjakanPasangIos';
 import SapaWargaCard from '../components/SapaWargaCard';
 import JalanPintasHome from '../components/JalanPintasHome';
@@ -32,6 +34,11 @@ import { useKasSiap } from '../lib/kasSiap';
 // Daftar kota baru diunduh bila ajakannya memang perlu tampil.
 const KartuKota = lazy(() => import('../components/KartuKota'));
 const KartuRekening = lazy(() => import('../components/KartuRekening'));
+
+const gabung = isi => {
+  const teks = isi.length > 2 ? `${isi.slice(0, -1).join(', ')}, dan ${isi.at(-1)}` : isi.join(' dan ');
+  return teks.charAt(0).toUpperCase() + teks.slice(1);
+};
 
 function HomeIcon({ children, size = 18, bg = '#eef2ff', color = '#4f46e5' }) {
   return (
@@ -221,7 +228,7 @@ const normalizeSlide = slide => {
 };
 
 export default function HomePage() {
-  const {
+  const { transferReports,
     settings,
     txns,
     loans,
@@ -232,7 +239,7 @@ export default function HomePage() {
     activeCommunityId,
     funds,
     setModal,
-  } = useAppStore(useShallow(s => ({
+  } = useAppStore(useShallow(s => ({ transferReports: s.transferReports,
     settings: s.settings,
     txns: s.txns,
     loans: s.loans,
@@ -269,6 +276,8 @@ export default function HomePage() {
     ? outletMode === 'warga' && roles.includes('warga')
     : roles.includes('warga') && !roles.some(r => ['admin', 'bendahara', 'koordinator'].includes(r));
   const showPaymentQuickAction = modeWarga && !kasSaja;
+  // Hanya sebut yang dipakai komunitas ini.
+  const isiBayar = [isIuranAktif(settings) && 'Iuran', settings?.sp_aktif !== false && 'tabungan', isPinjamanAktif(settings) && 'cicilan'].filter(Boolean);
   const now = new Date();
   const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   const kasSiap = useKasSiap();
@@ -339,9 +348,16 @@ export default function HomePage() {
         t.bulan === currentMonth
       )
     )).length;
+    // Yang buktinya sedang diperiksa bukan lunas, tetapi warganya tidak perlu membayar lagi.
+    const menunggu = iuranMenunggu({ transferReports, txns });
+    const pendingThisMonth = activeNonArisanObligations.filter(item => (
+      menunggu.has(kunciIuran(item.target_warga_id, item.fund_id, currentMonth))
+      && !(txns || []).some(t => t.jenis_txn === 'IURAN' && t.dana === item.fund_id && t.warga_id === item.target_warga_id && t.bulan === currentMonth)
+    )).length;
     const monthStatus = activeNonArisanObligations.length === 0
       ? 'Tidak ada'
-      : (paidThisMonth >= activeNonArisanObligations.length ? 'Lunas' : 'Belum Lunas');
+      : paidThisMonth >= activeNonArisanObligations.length ? 'Lunas'
+        : pendingThisMonth > 0 && paidThisMonth + pendingThisMonth >= activeNonArisanObligations.length ? 'Diperiksa' : 'Belum Lunas';
 
     return {
       totalTabungan,
@@ -350,7 +366,7 @@ export default function HomePage() {
       // Sebelum transaksi datang belum bisa dikatakan belum lunas.
       monthStatus: kasSiap ? monthStatus : 'Memuat…',
     };
-  }, [showPaymentQuickAction, kasSiap, user, wargaList, activeCommunityId, txns, withdrawals, loans, settings, familyGroups, currentMonth]);
+  }, [showPaymentQuickAction, kasSiap, user, wargaList, activeCommunityId, txns, withdrawals, loans, settings, familyGroups, transferReports, currentMonth]);
   const arisanWinnerSummary = useMemo(() => {
     // Kartu hanya untuk komunitas yang memakai fitur arisan dan punya arisan.
     if (!showPaymentQuickAction || settings?.arisan_aktif === false) return null;
@@ -469,6 +485,7 @@ export default function HomePage() {
       {showPaymentQuickAction && (
         <>
         <PengingatSaya />
+        <StatusLaporan />
         <button
           type="button"
           onClick={() => setShowPaymentInfo(true)}
@@ -493,19 +510,21 @@ export default function HomePage() {
           </HomeIcon>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 14, fontWeight: 900, color: '#ffffff' }}>Bayar / Setor</div>
-            <div style={{ fontSize: 12, color: '#d1fae5', lineHeight: 1.45, marginTop: 2 }}>Iuran, tabungan, dan cicilan dalam satu laporan</div>
+            <div style={{ fontSize: 12, color: '#d1fae5', lineHeight: 1.45, marginTop: 2 }}>{isiBayar.length ? `${gabung(isiBayar)}${isiBayar.length > 1 ? ' dalam satu laporan' : ''}` : 'Kirim laporan pembayaran'}</div>
           </div>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#7c2d12', fontSize: 11, fontWeight: 900, background: '#facc15', border: '1px solid #eab308', borderRadius: 999, padding: '7px 10px', whiteSpace: 'nowrap', boxShadow: '0 6px 14px rgba(234,179,8,0.18)' }}>Buka ›</span>
         </button>
         {homeFinanceSummary && (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: -2 }}>
+            {(settings?.sp_aktif !== false || homeFinanceSummary.totalTabungan > 0) && (
             <HomeMiniStat
               label="Tabungan Saya"
               value={kasSiap ? fmt(homeFinanceSummary.totalTabungan) : 'Memuat…'}
               tone="rose"
               icon={<><path d="M4 7h16v11H4z" /><path d="M7 10h5" /><path d="M7 14h2" /><path d="M16 11v3" /></>}
             />
-            {(settings?.pinjaman_aktif !== false || homeFinanceSummary.sisaPinjaman > 0) && (
+            )}
+            {(isPinjamanAktif(settings) || homeFinanceSummary.sisaPinjaman > 0) && (
             <HomeMiniStat
               label="Sisa Pinjaman"
               value={homeFinanceSummary.sisaPinjaman > 0 ? fmt(homeFinanceSummary.sisaPinjaman) : kasSiap ? 'Tidak ada' : 'Memuat…'}
@@ -535,9 +554,9 @@ export default function HomePage() {
                   padding: '3px 8px',
                   fontSize: 10,
                   fontWeight: 950,
-                  color: !kasSiap ? '#64748b' : homeFinanceSummary.monthStatus === 'Lunas' ? '#166534' : '#be123c',
-                  background: !kasSiap ? '#f1f5f9' : homeFinanceSummary.monthStatus === 'Lunas' ? '#dcfce7' : '#ffe4e6',
-                  border: `1px solid ${!kasSiap ? '#e2e8f0' : homeFinanceSummary.monthStatus === 'Lunas' ? '#bbf7d0' : '#fecdd3'}`,
+                  color: !kasSiap ? '#64748b' : homeFinanceSummary.monthStatus === 'Lunas' ? '#166534' : homeFinanceSummary.monthStatus === 'Diperiksa' ? '#1d4ed8' : '#be123c',
+                  background: !kasSiap ? '#f1f5f9' : homeFinanceSummary.monthStatus === 'Lunas' ? '#dcfce7' : homeFinanceSummary.monthStatus === 'Diperiksa' ? '#dbeafe' : '#ffe4e6',
+                  border: `1px solid ${!kasSiap ? '#e2e8f0' : homeFinanceSummary.monthStatus === 'Lunas' ? '#bbf7d0' : homeFinanceSummary.monthStatus === 'Diperiksa' ? '#bfdbfe' : '#fecdd3'}`,
                   whiteSpace: 'nowrap',
                 }}
               >
@@ -611,7 +630,7 @@ export default function HomePage() {
             </div>
             <h2 style={{ fontSize: 18, fontWeight: 900, color: '#0f172a', margin: '0 0 8px' }}>Bayar / Setor Sekaligus</h2>
             <p style={{ fontSize: 13, color: '#475569', lineHeight: 1.65, margin: '0 0 16px' }}>
-              Anda akan dialihkan ke halaman multi-payment. Di halaman tersebut Anda bisa membayar iuran, setor tabungan, dan membayar cicilan sekaligus dalam satu laporan transfer.
+              Pilih yang mau dibayar{isiBayar.length ? `: ${gabung(isiBayar).toLowerCase()}` : ''}. {isiBayar.length > 1 ? 'Boleh beberapa sekaligus dalam satu laporan transfer.' : 'Lalu kirim bukti transfernya ke pengurus.'}
             </p>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
               <button type="button" className="btn-ghost" onClick={() => setShowPaymentInfo(false)}>Batal</button>

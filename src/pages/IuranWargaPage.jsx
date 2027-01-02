@@ -7,9 +7,11 @@ import { fmt, fmtDate, fmtMonth, genMonths, getBulanAwalTagihan, isIuranMonthBil
 import { DEFAULT_JENIS_IURAN } from '../constants';
 import CustomSelect from '../components/CustomSelect';
 import InfoPrivat from '../components/InfoPrivat';
+import StatusLaporan from '../components/StatusLaporan';
+import { iuranMenunggu, kunciIuran } from '../lib/laporanSaya';
 
 export default function IuranWargaPage() {
-  const { txns, settings, wargaList, familyGroups } = useAppStore(useShallow(s => ({ txns: s.txns, settings: s.settings, wargaList: s.wargaList, familyGroups: s.familyGroups })));
+  const { txns, settings, wargaList, familyGroups, transferReports } = useAppStore(useShallow(s => ({ transferReports: s.transferReports, txns: s.txns, settings: s.settings, wargaList: s.wargaList, familyGroups: s.familyGroups })));
   const { user } = useAuthStore();
   const navigate = useNavigate();
   const wargaData = wargaList?.find(w => (
@@ -89,6 +91,7 @@ export default function IuranWargaPage() {
     });
   }, [ji, wargaData, txns, wargaId, tahun, monthsInYear, myFamily, isKepalaKeluarga, familyMembers, settings]);
 
+  const menunggu = useMemo(() => iuranMenunggu({ transferReports, txns }), [transferReports, txns]);
   const aktifStats = iuranStats.filter(s => s.aktif && s.nominal > 0);
   const visibleStats = iuranStats.filter(s => (
     (s.aktif && s.nominal > 0) || s.myTxnsYear.length > 0
@@ -121,6 +124,7 @@ export default function IuranWargaPage() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <InfoPrivat halaman="iuran" />
+      <StatusLaporan />
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, alignItems: 'center', marginBottom: 4 }}>
         <div style={{ marginBottom: -20 }}>
           <CustomSelect
@@ -303,6 +307,10 @@ export default function IuranWargaPage() {
               const unpaidStats = aktifStats.filter(s => s.ditagih(m) && !s.paid.has(m));
               const hasApplicableStats = applicableStats.length > 0;
               const isComplete = hasApplicableStats && unpaidStats.length === 0;
+              const diperiksa = s => menunggu.has(kunciIuran(s.target_warga_id, s.fund_id, m));
+              const belumCount = unpaidStats.filter(s => !diperiksa(s)).length;
+              // Semua sisanya sedang diperiksa pengurus: jangan ditulis belum bayar.
+              const hanyaMenunggu = unpaidStats.length > 0 && belumCount === 0;
               const isExpanded = !!expandedMonths[m];
 
               return (
@@ -314,13 +322,13 @@ export default function IuranWargaPage() {
                   >
                     <div style={{ minWidth: 0 }}>
                       <div style={{ fontSize: 14, fontWeight: 800, color: '#0f172a' }}>{fmtMonth(m)}</div>
-                      <div style={{ fontSize: 11, fontWeight: 700, color: isComplete ? '#15803d' : '#dc2626', marginTop: 3 }}>
+                      <div style={{ fontSize: 11, fontWeight: 700, color: isComplete ? '#15803d' : hanyaMenunggu ? '#1d4ed8' : '#dc2626', marginTop: 3 }}>
                         {hasApplicableStats ? `${paidStats.length}/${applicableStats.length} lunas` : 'Tidak ada tagihan'}
                       </div>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-                      <span style={{ fontSize: 11, fontWeight: 800, color: isComplete ? '#15803d' : '#b91c1c', background: isComplete ? '#dcfce7' : '#fee2e2', border: `1px solid ${isComplete ? '#bbf7d0' : '#fecaca'}`, borderRadius: 999, padding: '5px 9px', whiteSpace: 'nowrap' }}>
-                        {!hasApplicableStats ? 'Tidak ditagih' : isComplete ? 'Lunas' : `${unpaidStats.length} belum`}
+                      <span style={{ fontSize: 11, fontWeight: 800, color: isComplete ? '#15803d' : hanyaMenunggu ? '#1d4ed8' : '#b91c1c', background: isComplete ? '#dcfce7' : hanyaMenunggu ? '#dbeafe' : '#fee2e2', border: `1px solid ${isComplete ? '#bbf7d0' : hanyaMenunggu ? '#bfdbfe' : '#fecaca'}`, borderRadius: 999, padding: '5px 9px', whiteSpace: 'nowrap' }}>
+                        {!hasApplicableStats ? 'Tidak ditagih' : isComplete ? 'Lunas' : hanyaMenunggu ? 'Diperiksa' : `${belumCount} belum`}
                       </span>
                       <span style={{ color: '#94a3b8', fontSize: 16, lineHeight: 1 }}>{isExpanded ? '^' : 'v'}</span>
                     </div>
@@ -329,8 +337,8 @@ export default function IuranWargaPage() {
                   {unpaidStats.length > 0 && (
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                       {unpaidStats.map(s => (
-                        <span key={s.id} style={{ fontSize: 11, color: '#b91c1c', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 999, padding: '5px 8px', fontWeight: 800, maxWidth: '100%', overflowWrap: 'anywhere' }}>
-                          {s.nama.replace('Iuran ', '')}
+                        <span key={s.key} style={{ fontSize: 11, color: diperiksa(s) ? '#1d4ed8' : '#b91c1c', background: diperiksa(s) ? '#eff6ff' : '#fef2f2', border: `1px solid ${diperiksa(s) ? '#bfdbfe' : '#fecaca'}`, borderRadius: 999, padding: '5px 8px', fontWeight: 800, maxWidth: '100%', overflowWrap: 'anywhere' }}>
+                          {s.nama.replace('Iuran ', '')}{diperiksa(s) ? ' · diperiksa' : ''}
                         </span>
                       ))}
                     </div>
@@ -350,7 +358,7 @@ export default function IuranWargaPage() {
                         ) : null;
                       }) : (
                         <div style={{ background: '#f8fafc', borderRadius: 10, padding: '8px 10px', fontSize: 11, fontWeight: 700, color: '#64748b' }}>
-                          Belum ada pembayaran tercatat untuk bulan ini.
+                          {hanyaMenunggu ? 'Bukti sudah dikirim, menunggu diperiksa pengurus.' : 'Belum ada pembayaran tercatat untuk bulan ini.'}
                         </div>
                       )}
                     </div>

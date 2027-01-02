@@ -78,6 +78,9 @@ button.dw-main { cursor: pointer; min-height: 44px; }
 .dw-tips span { width: 24px; text-align: center; flex-shrink: 0; }
 [id^="warga-bagian-"] { scroll-margin-top: 20px; }
 
+.dw-mulai h2 { font-size: 15px; font-weight: 900; color: #0f172a; }
+.dw-mulai > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.dw-mulai .dw-btn { min-width: 0; padding: 10px 8px; text-align: center; white-space: normal; line-height: 1.3; }
 .dw-empty { text-align: center; color: #64748b; font-size: 13px; line-height: 1.5; padding: 36px 20px; background: #fff; border: 1px solid #e2e8f0; border-radius: 18px; }
 .dw-empty strong { display: block; font-size: 15px; color: #0f172a; margin-bottom: 4px; }
 
